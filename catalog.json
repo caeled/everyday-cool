@@ -683,6 +683,22 @@
       "hubParent": "stem-room",
       "importCommit": null,
       "download": "downloads/photography-workbench.zip"
+    },
+    {
+      "id": "davids-arcade",
+      "title": "David's Arcade",
+      "topic": "Computing",
+      "hook": "Flynn has an arcade. Now David does too.",
+      "description": "Built at David's request (2026-11-28): his own room, headlined by Shardstorm and Bug Hunt visiting from Nerd Heaven, plus the full shelf \u2014 every cabinet from Flynn's Arcade, copied in so the room stands on its own. David is also the house QA: the Dash Builder in Nerd Heaven is Made for David, and its spawn shapes, profile inventories, plantable start/goal posts, and five play modes all came from his test notes.",
+      "starter": "Start with Bug Hunt \u2014 Clippy is the boss, and the X-Ray (F2) shows the trick shots.",
+      "original": "https://github.com/caeled/everyday-cool/tree/main/projects/davids-arcade",
+      "originLabel": "Workshop source",
+      "source": null,
+      "entry": "projects/davids-arcade/index.html",
+      "detail": "22 cabinets \u00b7 Shardstorm + Bug Hunt + the full Flynn's shelf",
+      "bundled": true,
+      "importCommit": null,
+      "download": "downloads/davids-arcade.zip"
     }
   ]
 }

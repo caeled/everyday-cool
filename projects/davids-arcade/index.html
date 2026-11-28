@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>David's Arcade — a room of his own</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #0a0e1a; color: #e8ecf4; font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .wrap { max-width: 1060px; margin: 0 auto; padding: 28px 20px 56px; }
+  .crumb { color: #8fa3c8; font-size: 13.5px; margin: 0 0 10px; }
+  .crumb a { color: #7ef0d4; }
+  h1 { margin: 0 0 6px; font-size: 44px; letter-spacing: .04em; color: #7ef0d4; text-shadow: 0 0 18px rgba(126,240,212,.45), 0 0 42px rgba(244,114,182,.25); }
+  .lede { color: #c4cfe4; font-size: 17.5px; margin: 0 0 18px; max-width: 46em; }
+  figure.banner { margin: 0 0 8px; }
+  figure.banner img { width: 100%; height: auto; display: block; border-radius: 14px; border: 1px solid #2a3556; box-shadow: 0 10px 40px rgba(0,0,0,.5); }
+  figure.banner figcaption { color: #8fa3c8; font-size: 13px; margin-top: 7px; }
+  h2 { margin: 34px 0 4px; font-size: 24px; color: #f4f7ff; }
+  h2 .sub { display: block; font-size: 14.5px; font-weight: 400; color: #8fa3c8; margin-top: 3px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(225px, 1fr)); gap: 13px; margin-top: 14px; }
+  a.card { display: block; background: #111830; border: 1px solid #26335c; border-radius: 12px; padding: 15px 16px 13px; text-decoration: none; color: inherit; transition: border-color .15s, transform .15s; }
+  a.card:hover { border-color: #7ef0d4; transform: translateY(-2px); }
+  a.card h3 { margin: 0 0 5px; font-size: 17.5px; color: #7ef0d4; }
+  a.card p { margin: 0; font-size: 14px; color: #b9c5de; }
+  a.card.star { border-color: #7a5b23; background: #1a1830; }
+  a.card.star h3 { color: #ffcf7d; }
+  details { margin-top: 36px; background: #0e1428; border: 1px solid #26335c; border-radius: 12px; padding: 14px 18px; }
+  details summary { cursor: pointer; font-weight: 700; color: #f4f7ff; }
+  details li { margin: 5px 0; color: #c4cfe4; }
+  details a, .lede a { color: #7ef0d4; }
+  footer { margin-top: 34px; color: #8fa3c8; font-size: 13.5px; }
+  footer a { color: #7ef0d4; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="crumb"><a href="../../index.html">Everyday Cool</a> · The Arcades</p>
+  <h1>DAVID'S ARCADE</h1>
+  <p class="lede">Flynn has an arcade. Now David does too — this room was built at his request on 28 November 2026, and stocked the way he ordered it: his two headliners up front, and the whole shelf from Flynn's Arcade behind them. David is also the house QA department — the <a href="../nerd-heaven-tech-support/dash-builder.html">Dash Builder</a> in Nerd Heaven is Made for David, and half of what it does now came out of his test notes.</p>
+  <figure class="banner">
+    <img src="assets/davids-arcade-banner.jpg" alt="A cozy arcade nook at night: three neon-trimmed cabinets, one showing a geometric shard-ship among asteroids, one showing a paperclip character at a shooting gallery, a small stool waiting in front.">
+    <figcaption>Image Created with Muse.</figcaption>
+  </figure>
+
+  <h2>David's headliners<span class="sub">The two he named first. Both visit from Nerd Heaven — their lessons live there, linked from inside each game.</span></h2>
+  <div class="grid">
+    <a class="card star" href="games/shardstorm.html"><h3>🪨 Shardstorm</h3><p>Asteroids re-thought: the ship is a chord, and every hit cuts the rocks smaller instead of breaking your ship. Steven's original — fly it in Flow, or dare the 3 Lives mode.</p></a>
+    <a class="card star" href="games/bughunt.html"><h3>🔫 Bug Hunt</h3><p>The tech-support shooting gallery. Bugs ship themselves if they escape — and Clippy is the boss. Turn on the X-Ray (F2) and set up trick shots off the traces.</p></a>
+    <a class="card star" href="../nerd-heaven-tech-support/dash-builder.html"><h3>🏁 Dash Builder</h3><p>Made for David: his level studio in Nerd Heaven. Paint a level, plant the start and goal posts, and run it as a Cube, a Ship, a UFO, a Wave, or a Spider. His QA bench — it stays in Nerd Heaven, where his saved levels and profiles live.</p></a>
+  </div>
+
+  <h2>The full shelf<span class="sub">Every cabinet from Flynn's Arcade, copied in so this room stands on its own. Twenty cabinets, one stool.</span></h2>
+  <div class="grid">
+    <a class="card" href="games/asteroids.html"><h3>Asteroids</h3><p>The original rock-breaker. Thrust is a steering wheel.</p></a>
+    <a class="card" href="games/tron.html"><h3>Tron Light Cycles</h3><p>Don't cross the trails — especially your own.</p></a>
+    <a class="card" href="games/invaders.html"><h3>Space Invaders</h3><p>The rows descend. Hold the line.</p></a>
+    <a class="card" href="games/defender.html"><h3>Defender</h3><p>Radar, humanoids, and a whole planet to watch at once.</p></a>
+    <a class="card" href="games/paper-airplane.html"><h3>Paper Airplane</h3><p>Fold it, trim it, fly it — a builder and a flight simulator in one.</p></a>
+    <a class="card" href="games/primordial-soup.html"><h3>Primordial Soup</h3><p>Life, simmering in a dish. Nudge the chemistry and watch.</p></a>
+    <a class="card" href="games/robot-daemon-scroller.html"><h3>Robot Daemon Scroller</h3><p>Bit &amp; Byte's side-scrolling run through the machine.</p></a>
+    <a class="card" href="games/pinball.html"><h3>Pinball</h3><p>Flippers, bumpers, and honest gravity.</p></a>
+    <a class="card" href="games/breakout.html"><h3>Breakout</h3><p>Paddle, ball, wall. This cabinet also holds Tempest and Frogger stages inside it.</p></a>
+    <a class="card" href="games/tempest.html"><h3>Tempest</h3><p>The tube shooter in its own cabinet — with the Geometry Lab riding along.</p></a>
+    <a class="card" href="games/frogger.html"><h3>Frogger</h3><p>Cross the road, ride the river, get home.</p></a>
+    <a class="card" href="games/ai-karts.html"><h3>AI Karts</h3><p>Eight karts, one race, no mercy for the slow line.</p></a>
+    <a class="card" href="games/solitaire.html"><h3>Solitaire</h3><p>Seeing the patterns — with a counting table of honest odds.</p></a>
+    <a class="card" href="games/gin-rummy.html"><h3>Gin Rummy</h3><p>The card table. Knock when you're ready.</p></a>
+    <a class="card" href="games/tarot.html"><h3>Tarot of the AIs</h3><p>A reading from the machine deck — all 78 cards, and what patterns really are.</p></a>
+    <a class="card" href="games/bulletin-board.html"><h3>Arcade Bulletin Board</h3><p>The BBS door: card games, rules, and the board itself, one pin at a time.</p></a>
+    <a class="card" href="games/crossroads.html"><h3>Crossroads of the Elements: Space</h3><p>The 1992 MajorBBS classic, reskinned for orbit.</p></a>
+    <a class="card" href="games/infinity-complex.html"><h3>Infinity Complex</h3><p>A hotel of endless rooms. Check in; the corridor fractal does the rest.</p></a>
+    <a class="card" href="games/wandering-hub.html"><h3>The Wandering Hub</h3><p>A hub that wanders. Follow it and see the whole valley.</p></a>
+    <a class="card" href="games/gravity-golf.html"><h3>Gravity Golf</h3><p>Orbital Slingshot: don't aim at the hole — aim at a future the planet will bend you into.</p></a>
+  </div>
+
+  <details>
+    <summary>Help — how this room works</summary>
+    <ul>
+      <li><b>Playing:</b> every cabinet teaches its own keys on its own page. The little pill at the bottom-left of each game — "← David's Arcade" — brings you back to this shelf.</li>
+      <li><b>The headliners</b> are Steven's originals from Nerd Heaven, copied here whole. Their lesson pages stayed in Nerd Heaven; the links inside each game will take you there and the back link brings you home.</li>
+      <li><b>The shelf</b> is Flynn's Arcade's twenty cabinets, copied in on the day this room opened so David's room works by itself, offline and in its own download. If a cabinet is ever fixed, the fix belongs in both rooms — that's written down in this project's notes.</li>
+      <li><b>Dash Builder</b> is the one card that leaves the room: David's levels and QA profiles are saved in Nerd Heaven, so his studio stays where his work is.</li>
+    </ul>
+  </details>
+
+  <footer>
+    <p>David's Arcade is part of <a href="../../index.html">Everyday Cool</a>. Questions or feedback? <a href="https://groups.google.com/g/everydaycool">Join our Forum</a> — anyone may ask to join; members post.</p>
+  </footer>
+</div>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('sw.js').catch(function () {});
+  });
+}
+</script>
+</body>
+</html>
