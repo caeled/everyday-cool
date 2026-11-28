@@ -53,3 +53,7 @@ corollary alpha, runs in both directions).
 
 Local changes to imported files: the navigation adaptations listed above,
 and nothing else.
+
+## AUTO mode (2026-11-28, later the same day)
+
+Flynn's QA asked his arcade for an autoclicker mode; David seconded it for this room before it was even built. The action cabinets here carry the same fitted AUTO block as Flynn's room (see that project's notes for the full record): `games/shardstorm.html` and `games/bughunt.html` (from Nerd Heaven — the originals there were fitted in the same pass, so the copies stay in step), plus `games/asteroids.html`, `games/invaders.html`, `games/defender.html`, `games/robot-daemon-scroller.html`, `games/pinball.html`, `games/ai-karts.html`, `games/breakout.html`. This is a second sanctioned adaptation for the copies, of the same standing as the pill relabel: if a cabinet's AUTO block is ever changed at home, it is re-fitted here in the same pass. The front page's Help (`index.html`) explains the button. Service worker cache `davids-arcade-v2` in `sw.js`.

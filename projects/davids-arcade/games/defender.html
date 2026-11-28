@@ -1018,5 +1018,95 @@ cv.addEventListener('pointerdown', function(ev){
   if (new URLSearchParams(location.search).get('pop') === '1') document.body.classList.add('pop');
 })();
 </script>
+
+<script>
+/* AUTO mode — fitted block (2026-11-28), Flynn's QA request, seconded by David.
+   The cabinet presses its own fire input about four times a second (or holds
+   the gas, where that is the verb); the player keeps the steering and the aim.
+   Input layer only: no game code is touched. The choice is remembered per
+   cabinet, across both arcades. */
+(function () {
+  var CFG = {"keys": ["Space"], "hold": [], "pointer": false};
+  var KEYINFO = {
+    'Space': { key: ' ', code: 'Space', keyCode: 32 },
+    'ArrowLeft': { key: 'ArrowLeft', code: 'ArrowLeft', keyCode: 37 },
+    'ArrowRight': { key: 'ArrowRight', code: 'ArrowRight', keyCode: 39 },
+    'ArrowUp': { key: 'ArrowUp', code: 'ArrowUp', keyCode: 38 }
+  };
+  var slug = (location.pathname.split('/').pop() || 'game').replace(/\.html$/, '');
+  var LS = 'autofire-' + slug;
+  var on = false, timer = null, holdTimer = null;
+  try { on = localStorage.getItem(LS) === '1'; } catch (e) {}
+  var btn = document.createElement('button');
+  btn.type = 'button';
+  btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+  btn.setAttribute('aria-label', 'Auto mode: the cabinet presses its fire input for you; you steer and aim');
+  btn.style.cssText = 'position:fixed;right:14px;bottom:14px;z-index:10001;background:#14101e;color:#7ef0d4;font:700 13px/1 system-ui,sans-serif;padding:10px 14px;border-radius:999px;border:1px solid #7ef0d488;box-shadow:0 4px 16px rgba(0,0,0,.4);cursor:pointer;';
+  function label() { btn.textContent = on ? '\u25B6 AUTO: ON' : 'AUTO: OFF'; btn.setAttribute('aria-pressed', on ? 'true' : 'false'); }
+  function keyEvent(type, name) {
+    var info = KEYINFO[name]; if (!info) return;
+    var ev = new KeyboardEvent(type, { key: info.key, code: info.code, bubbles: true, cancelable: true });
+    try { Object.defineProperty(ev, 'keyCode', { value: info.keyCode }); Object.defineProperty(ev, 'which', { value: info.keyCode }); } catch (e) {}
+    document.dispatchEvent(ev);
+  }
+  var lastX = null, lastY = null;
+  window.addEventListener('pointermove', function (e) { lastX = e.clientX; lastY = e.clientY; }, { passive: true });
+  function mainCanvas() {
+    var best = null, bestArea = 0, list = document.querySelectorAll('canvas');
+    for (var i = 0; i < list.length; i++) {
+      var c = list[i];
+      if (getComputedStyle(c).position === 'fixed') continue;
+      var a = (c.width || 0) * (c.height || 0);
+      if (a > bestArea) { bestArea = a; best = c; }
+    }
+    return best;
+  }
+  function pointerPulse() {
+    var c = mainCanvas(); if (!c) return;
+    var r = c.getBoundingClientRect(); if (!r.width || !r.height) return;
+    var x = (lastX !== null && lastX >= r.left && lastX <= r.right) ? lastX : r.left + r.width / 2;
+    var y = (lastY !== null && lastY >= r.top && lastY <= r.bottom) ? lastY : r.top + r.height / 2;
+    var opts = { bubbles: true, cancelable: true, clientX: x, clientY: y, button: 0, pointerId: 1, pointerType: 'mouse', isPrimary: true };
+    try { c.dispatchEvent(new PointerEvent('pointerdown', opts)); } catch (e) {}
+    c.dispatchEvent(new MouseEvent('mousedown', opts));
+    setTimeout(function () {
+      try { c.dispatchEvent(new PointerEvent('pointerup', opts)); } catch (e) {}
+      c.dispatchEvent(new MouseEvent('mouseup', opts));
+      c.dispatchEvent(new MouseEvent('click', opts));
+    }, 60);
+  }
+  function pulse() {
+    var ae = document.activeElement;
+    if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.tagName === 'SELECT')) return;
+    for (var i = 0; i < CFG.keys.length; i++) {
+      (function (name) {
+        keyEvent('keydown', name);
+        setTimeout(function () { keyEvent('keyup', name); }, 110);
+      })(CFG.keys[i]);
+    }
+    if (CFG.pointer) pointerPulse();
+  }
+  function start() {
+    for (var i = 0; i < CFG.hold.length; i++) keyEvent('keydown', CFG.hold[i]);
+    if (CFG.hold.length) holdTimer = setInterval(function () { for (var i = 0; i < CFG.hold.length; i++) keyEvent('keydown', CFG.hold[i]); }, 1500);
+    if (CFG.keys.length || CFG.pointer) timer = setInterval(pulse, 240);
+  }
+  function stop() {
+    if (timer) { clearInterval(timer); timer = null; }
+    if (holdTimer) { clearInterval(holdTimer); holdTimer = null; }
+    for (var i = 0; i < CFG.hold.length; i++) keyEvent('keyup', CFG.hold[i]);
+    for (var j = 0; j < CFG.keys.length; j++) keyEvent('keyup', CFG.keys[j]);
+  }
+  btn.addEventListener('click', function () {
+    on = !on;
+    try { localStorage.setItem(LS, on ? '1' : '0'); } catch (e) {}
+    label();
+    if (on) start(); else stop();
+  });
+  label();
+  document.body.appendChild(btn);
+  if (on) start();
+})();
+</script>
 </body>
 </html>
