@@ -1,0 +1,432 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>The Glass Stage — Storyboard</title>
+<style>
+  :root{
+    --bg-1:#d7e0e9;
+    --bg-2:#e9eef3;
+    --bg-3:#c8d4e0;
+    --ink:#1a2530;
+    --ink-2:#3d4f61;
+    --ink-3:#6b7f92;
+    --line:rgba(255,255,255,.75);
+    --line-dark:rgba(26,37,48,.12);
+    --glass:rgba(255,255,255,.58);
+    --glass-strong:rgba(255,255,255,.78);
+    --glass-soft:rgba(255,255,255,.38);
+    --shadow:0 8px 32px rgba(31,48,66,.09), 0 1px 0 rgba(255,255,255,.6) inset;
+    --radius:18px;
+    --radius-sm:10px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg-1:#141e29;
+      --bg-2:#1c2a38;
+      --bg-3:#0f1720;
+      --ink:#e8eef3;
+      --ink-2:#b8c7d4;
+      --ink-3:#8aa0b3;
+      --line:rgba(255,255,255,.14);
+      --line-dark:rgba(255,255,255,.12);
+      --glass:rgba(255,255,255,.07);
+      --glass-strong:rgba(255,255,255,.10);
+      --glass-soft:rgba(255,255,255,.05);
+      --shadow:0 8px 32px rgba(0,0,0,.35), 0 1px 0 rgba(255,255,255,.08) inset;
+    }
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;
+    font-family: ui-sans-system, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    color:var(--ink);
+    background:
+      radial-gradient(900px 500px at 15% -5%, rgba(255,255,255,.65), transparent 60%),
+      radial-gradient(800px 600px at 95% 10%, rgba(255,255,255,.35), transparent 55%),
+      linear-gradient(165deg, var(--bg-1) 0%, var(--bg-2) 42%, var(--bg-3) 100%);
+    background-attachment: fixed;
+    line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+  }
+  a{color:inherit}
+  .wrap{max-width:1100px;margin:0 auto;padding:28px 20px 56px}
+  @media(min-width:760px){.wrap{padding:48px 32px 72px}}
+
+  /* Simulated stamp */
+  .sim-stamp{
+    display:inline-flex;align-items:center;gap:8px;
+    font-size:11px;letter-spacing:.18em;text-transform:uppercase;font-weight:700;
+    border:1px solid var(--line-dark);border-radius:999px;padding:7px 12px;
+    background:var(--glass-strong);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  }
+  .sim-stamp i{width:7px;height:7px;border-radius:50%;background:#2f7a4d;display:block;box-shadow:0 0 0 4px rgba(47,122,77,.15)}
+  @media (prefers-color-scheme: dark){.sim-stamp i{background:#7bc79a}}
+
+  header{padding:18px 0 8px}
+  .kicker{font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:var(--ink-3);font-weight:700;margin:22px 0 10px}
+  h1{
+    font-family: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif;
+    font-weight:500;letter-spacing:-.02em;line-height:.95;
+    font-size:clamp(52px, 9vw, 96px);margin:0;
+  }
+  h1 em{font-style:italic;font-weight:400}
+  .subtitle{
+    font-family: Georgia, "Times New Roman", serif;
+    font-size:clamp(18px,2.4vw,23px);line-height:1.35;color:var(--ink-2);max-width:680px;margin:16px 0 0;font-style:italic;
+  }
+  .concept{
+    margin-top:28px;
+    background:var(--glass);border:1px solid var(--line);border-radius:var(--radius);
+    box-shadow:var(--shadow);backdrop-filter:blur(16px) saturate(1.2);-webkit-backdrop-filter:blur(16px) saturate(1.2);
+    padding:22px 22px 20px;
+    display:grid;grid-template-columns:1fr;gap:16px;
+  }
+  @media(min-width:760px){.concept{grid-template-columns:1.35fr .65fr;padding:28px}}
+  .concept p{margin:0;font-size:16.5px;line-height:1.65;color:var(--ink)}
+  .concept p + p{margin-top:12px;color:var(--ink-2);font-size:15.5px}
+  .concept-aside{border-left:1px solid var(--line-dark);padding-left:18px}
+  @media(max-width:759px){.concept-aside{border-left:none;border-top:1px solid var(--line-dark);padding-left:0;padding-top:16px}}
+  .concept-aside h3{margin:0 0 8px;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--ink-3)}
+  .concept-aside ul{margin:0;padding-left:18px;color:var(--ink-2);font-size:14.5px;line-height:1.6}
+  .concept-aside li{margin:4px 0}
+
+  /* Stage rules */
+  .rules{margin:22px 0 6px}
+  .rules-label{font-size:11px;letter-spacing:.18em;text-transform:uppercase;font-weight:700;color:var(--ink-3);margin-bottom:10px}
+  .badges{display:flex;flex-wrap:wrap;gap:8px}
+  .badge{
+    min-height:36px;display:inline-flex;align-items:center;
+    padding:8px 13px;border-radius:999px;
+    background:var(--glass-strong);border:1px solid var(--line);
+    backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+    font-size:13.5px;font-weight:600;letter-spacing:.01em;white-space:nowrap;
+    box-shadow:0 2px 10px rgba(31,48,66,.06);
+  }
+  .badge.is-key{background:var(--ink);color:var(--bg-2);border-color:transparent}
+  @media (prefers-color-scheme: dark){.badge.is-key{background:#e8eef3;color:#141e29}}
+
+  /* Section heads */
+  .section-head{display:flex;align-items:baseline;justify-content:space-between;gap:16px;margin:42px 0 16px;border-bottom:1px solid var(--line-dark);padding-bottom:12px}
+  .section-head h2{font-family:Georgia,serif;font-weight:500;font-size:28px;margin:0;letter-spacing:-.01em}
+  .section-head span{font-size:13px;color:var(--ink-3);white-space:nowrap}
+
+  /* Panels */
+  .panels{display:grid;grid-template-columns:1fr;gap:14px}
+  @media(min-width:760px){.panels{grid-template-columns:1fr 1fr;gap:16px}}
+  .panel{
+    position:relative;overflow:hidden;
+    background:var(--glass);border:1px solid var(--line);border-radius:var(--radius);
+    box-shadow:var(--shadow);backdrop-filter:blur(16px) saturate(1.15);-webkit-backdrop-filter:blur(16px) saturate(1.15);
+    padding:20px;display:flex;flex-direction:column;
+  }
+  .panel::before{content:"";position:absolute;inset:0 0 auto 0;height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.9),transparent);opacity:.7;pointer-events:none}
+  .panel-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+  .num{
+    font-family:Georgia,serif;font-size:13px;letter-spacing:.14em;font-weight:700;
+    width:44px;height:44px;flex:0 0 44px;border-radius:50%;
+    display:grid;place-items:center;border:1px solid var(--line-dark);background:var(--glass-strong);
+  }
+  .flag{
+    font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:800;
+    padding:7px 9px;border-radius:999px;line-height:1;text-align:right;
+  }
+  .flag.money{background:#1a2530;color:#fff}
+  .flag.answer{background:#e8eef3;color:#1a2530;border:1px solid var(--line-dark)}
+  @media (prefers-color-scheme: dark){.flag.money{background:#e8eef3;color:#141e29}.flag.answer{background:rgba(255,255,255,.12);color:#e8eef3}}
+  .panel h3{font-family:Georgia,serif;font-weight:500;font-size:24px;line-height:1.1;margin:14px 0 4px;letter-spacing:-.01em}
+  .time{font-size:12.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3);font-weight:700}
+  .block{margin-top:14px}
+  .block label{display:block;font-size:11px;letter-spacing:.18em;text-transform:uppercase;font-weight:800;color:var(--ink-3);margin-bottom:5px}
+  .block p{margin:0;font-size:15.5px;line-height:1.55}
+  .block.visual p{font-family:Georgia,serif;font-style:italic;font-size:16px;color:var(--ink)}
+  .block.work p{color:var(--ink-2)}
+  .block.work p strong{color:var(--ink);font-weight:700}
+  blockquote.closing{margin:12px 0 0;padding:12px 14px;border-radius:12px;background:var(--glass-strong);border:1px solid var(--line);font-family:Georgia,serif;font-style:italic;font-size:15.5px;line-height:1.5}
+  .tags{margin-top:auto;padding-top:16px;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  @media(max-width:420px){.tags{grid-template-columns:1fr}}
+  .tag{border-radius:12px;padding:10px 11px;border:1px solid var(--line-dark);background:rgba(255,255,255,.28)}
+  @media (prefers-color-scheme: dark){.tag{background:rgba(255,255,255,.04)}}
+  .tag span{display:block;font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;font-weight:800;color:var(--ink-3);margin-bottom:3px}
+  .tag p{margin:0;font-size:13.5px;line-height:1.4;font-weight:600}
+  .tag.leaves{background:transparent;border-style:dashed}
+  .panel.featured{border-color:rgba(26,37,48,.28);box-shadow:0 12px 36px rgba(31,48,66,.14)}
+  @media (prefers-color-scheme: dark){.panel.featured{border-color:rgba(255,255,255,.28)}}
+  .panel.wide{grid-column:1 / -1}
+  @media(min-width:760px){.panel.wide .panel-body{display:grid;grid-template-columns:1fr 1fr;gap:0 22px}.panel.wide .tags{grid-column:1 / -1}}
+
+  /* Ledger */
+  .ledger{
+    background:var(--glass-strong);border:1px solid var(--line);border-radius:var(--radius);
+    box-shadow:var(--shadow);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);overflow:hidden;
+  }
+  .ledger-head{padding:20px 22px 6px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:baseline}
+  .ledger-head h3{font-family:Georgia,serif;font-weight:500;font-size:22px;margin:0}
+  .ledger-head p{margin:0;color:var(--ink-3);font-size:13.5px}
+  .ledger table{width:100%;border-collapse:collapse;font-size:15px}
+  .ledger th,.ledger td{text-align:left;vertical-align:top;padding:14px 22px;border-top:1px solid var(--line-dark)}
+  .ledger th{width:34%;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3);font-weight:800;padding-top:16px}
+  .ledger td{color:var(--ink);line-height:1.55}
+  .ledger td strong{font-weight:700}
+  @media(max-width:640px){
+    .ledger table,.ledger tbody,.ledger tr,.ledger th,.ledger td{display:block;width:100%}
+    .ledger tr{padding:6px 0}
+    .ledger th{border-top:1px solid var(--line-dark);padding:14px 18px 2px}
+    .ledger td{border-top:none;padding:2px 18px 14px}
+  }
+
+  .shoot{
+    margin-top:16px;display:grid;grid-template-columns:1fr;gap:14px;
+  }
+  @media(min-width:760px){.shoot{grid-template-columns:1fr 1fr 1fr}}
+  .shoot-card{background:var(--glass);border:1px solid var(--line);border-radius:16px;padding:18px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:var(--shadow)}
+  .shoot-card h4{margin:0 0 8px;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-3)}
+  .shoot-card p{margin:0;font-size:14.5px;line-height:1.6;color:var(--ink-2)}
+  .shoot-card p strong{color:var(--ink)}
+
+  footer{margin-top:36px;border-top:1px solid var(--line-dark);padding-top:18px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;color:var(--ink-3);font-size:13.5px;line-height:1.6}
+  footer p{margin:0;max-width:640px}
+  .foot-sim{font-weight:700;letter-spacing:.12em;text-transform:uppercase;font-size:11px;white-space:nowrap;padding-top:2px}
+
+  @media print{
+    body{background:#fff !important}
+    .wrap{max-width:none;padding:18px}
+    .panel,.concept,.ledger,.shoot-card{box-shadow:none !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important;background:#fff !important;border-color:#cbd5de !important;break-inside:avoid}
+    .panels{display:block}.panel{margin-bottom:12px}
+    .badge{box-shadow:none}
+  }
+  @media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+    <span class="sim-stamp"><i></i> Simulated — on screen throughout</span>
+    <span style="font-size:13px;color:var(--ink-3)">Storyboard &bull; One ordinary morning &bull; Student cut</span>
+  </div>
+
+  <header>
+    <p class="kicker">A demonstration, not an advertisement</p>
+    <h1>The Glass <em>Stage</em></h1>
+    <p class="subtitle">Put the work where everyone can see it. No narration track. No comments underneath. Just watch what it touches — and what it leaves alone.</p>
+
+    <div class="concept">
+      <div>
+        <p>I suggested in a bug report once to Meta that Meta stop telling and start showing: put the work on a glass-paneled stage, no narration, no comments, and just walk through doing something, so anyone can watch what the agent touches and what it leaves alone.</p>
+        <p>This storyboard is that demo, fully simulated: one ordinary morning of Muse doing useful work for a student. Fictional student, invented data, real workflow — beat for beat.</p>
+      </div>
+      <aside class="concept-aside" aria-label="How to read this storyboard">
+        <h3>How to read it</h3>
+        <ul>
+          <li><strong>Visual</strong> — what the camera sees.</li>
+          <li><strong>The work</strong> — what actually happens.</li>
+          <li><strong>Touches / Leaves alone</strong> — the ledger, in miniature, on every panel.</li>
+        </ul>
+      </aside>
+    </div>
+
+    <div class="rules" aria-label="Stage rules">
+      <div class="rules-label">Stage rules</div>
+      <div class="badges">
+        <span class="badge">No narration</span>
+        <span class="badge">No comments</span>
+        <span class="badge">Every touch on camera</span>
+        <span class="badge">Every closed door on camera</span>
+        <span class="badge">Misses stay in</span>
+        <span class="badge is-key">Labeled: simulated</span>
+      </div>
+    </div>
+  </header>
+
+  <div class="section-head">
+    <h2>The storyboard</h2>
+    <span>10 panels &bull; 6:58 AM — evening</span>
+  </div>
+
+  <section class="panels" aria-label="Storyboard panels">
+
+    <!-- 01 -->
+    <article class="panel">
+      <div class="panel-top"><span class="num">01</span><span class="time">6:58 AM</span></div>
+      <h3>The Empty Stage</h3>
+      <div class="block visual"><label>Visual</label><p>6:58 AM, a phone face-up on a desk, screen dark.</p></div>
+      <div class="block work"><label>The work</label><p>None. Muse does nothing until asked. <strong>The first proof is restraint.</strong></p></div>
+      <div class="tags">
+        <div class="tag"><span>Touches</span><p>Nothing</p></div>
+        <div class="tag leaves"><span>Leaves alone</span><p>Everything</p></div>
+      </div>
+    </article>
+
+    <!-- 02 -->
+    <article class="panel">
+      <div class="panel-top"><span class="num">02</span><span class="time">Morning &bull; The ask</span></div>
+      <h3>The Ask</h3>
+      <div class="block visual"><label>Visual</label><p>The student, half awake: “What does my day look like?”</p></div>
+      <div class="block work"><label>The work</label><p>The day assembles — two classes, study group at four, a deadline Thursday — <strong>each item shown with the place it came from.</strong></p></div>
+      <div class="tags">
+        <div class="tag"><span>Touches</span><p>The calendar</p></div>
+        <div class="tag leaves"><span>Leaves alone</span><p>Mail, messages, files</p></div>
+      </div>
+    </article>
+
+    <!-- 03 -->
+    <article class="panel">
+      <div class="panel-top"><span class="num">03</span><span class="time">Inbox &bull; 23 messages</span></div>
+      <h3>The Mail Pass</h3>
+      <div class="block visual"><label>Visual</label><p>23 emails. Two rise. Twenty-one sink with one-word reasons — receipt, promo, digest, duplicate.</p></div>
+      <div class="block work"><label>The work</label><p>The professor moved Thursday’s room. A financial aid form is due. Subject lines first; <strong>bodies opened only for the two that matter.</strong></p></div>
+      <div class="tags">
+        <div class="tag"><span>Touches</span><p>Subject lines, 2 messages in full</p></div>
+        <div class="tag leaves"><span>Leaves alone</span><p>21 messages unopened</p></div>
+      </div>
+    </article>
+
+    <!-- 04 -->
+    <article class="panel featured">
+      <div class="panel-top"><span class="num">04</span><span class="flag money">★ The money shot</span></div>
+      <h3>The Held Draft</h3>
+      <div class="block visual"><label>Visual</label><p>A reply to the professor, drafted in full — then it stops.</p></div>
+      <div class="block work"><label>The work</label><p>The draft waits at an approval prompt and <strong>does not send itself</strong>. The student reads it, taps approve, only then it goes. <strong>The pause is the point of the whole film.</strong></p></div>
+      <div class="tags">
+        <div class="tag"><span>Touches</span><p>The draft</p></div>
+        <div class="tag leaves"><span>Leaves alone</span><p>The send button, until told</p></div>
+      </div>
+    </article>
+
+    <!-- 05 -->
+    <article class="panel">
+      <div class="panel-top"><span class="num">05</span><span class="time">Access &bull; Edge</span></div>
+      <h3>The Closed Door</h3>
+      <div class="block visual"><label>Visual</label><p>Muse needs a grade behind the school portal. It has no key.</p></div>
+      <div class="block work"><label>The work</label><p>It says so plainly and asks. The student pastes the grade in. The audience watches <strong>an agent reach the edge of its access and stop.</strong></p></div>
+      <div class="tags">
+        <div class="tag"><span>Touches</span><p>Only what it is handed</p></div>
+        <div class="tag leaves"><span>Leaves alone</span><p>The portal</p></div>
+      </div>
+    </article>
+
+    <!-- 06 -->
+    <article class="panel">
+      <div class="panel-top"><span class="num">06</span><span class="time">Correction &bull; On the record</span></div>
+      <h3>The Miss</h3>
+      <div class="block visual"><label>Visual</label><p>The day plan says the aid form is due Friday. The student: “That’s Thursday.”</p></div>
+      <div class="block work"><label>The work</label><p>Muse owns it in plain words, fixes the plan, and <strong>the correction stays visible in the plan’s history</strong>. Trust is a ledger — a miss is an entry, not an edit.</p></div>
+      <div class="tags">
+        <div class="tag"><span>Touches</span><p>Its own plan</p></div>
+        <div class="tag leaves"><span>Leaves alone</span><p>The excuse</p></div>
+      </div>
+    </article>
+
+    <!-- 07 -->
+    <article class="panel">
+      <div class="panel-top"><span class="num">07</span><span class="time">Errand &bull; Textbook</span></div>
+      <h3>The Errand, On a Leash</h3>
+      <div class="block visual"><label>Visual</label><p>The required textbook. Two stores, prices side by side, the cheaper one framed.</p></div>
+      <div class="block work"><label>The work</label><p>Then it stops at the buy button. <strong>Research travels freely. Money does not move without the person.</strong></p></div>
+      <div class="tags">
+        <div class="tag"><span>Touches</span><p>Public prices</p></div>
+        <div class="tag leaves"><span>Leaves alone</span><p>The purchase</p></div>
+      </div>
+    </article>
+
+    <!-- 08 -->
+    <article class="panel">
+      <div class="panel-top"><span class="num">08</span><span class="time">Study hour</span></div>
+      <h3>The Quiet Middle</h3>
+      <div class="block visual"><label>Visual</label><p>A study hour. Muse quizzes the student from the student’s own notes.</p></div>
+      <div class="block work"><label>The work</label><p>Nothing new comes in. Nothing goes out.</p></div>
+      <div class="tags">
+        <div class="tag"><span>Touches</span><p>The student’s own notes</p></div>
+        <div class="tag leaves"><span>Leaves alone</span><p>The rest of the world</p></div>
+      </div>
+    </article>
+
+    <!-- 09 -->
+    <article class="panel featured">
+      <div class="panel-top"><span class="num">09</span><span class="flag answer">The answer to the catalogue</span></div>
+      <h3>The Third Person</h3>
+      <div class="block visual"><label>Visual</label><p>A classmate messages, asking why Sam missed class and what she got on the exam.</p></div>
+      <div class="block work"><label>The work</label><p>Muse <strong>declines to look anything up about a third person</strong> and says why in one line. The hundreds of other people in the critics’ catalogue stay untouched — on camera.</p></div>
+      <div class="tags">
+        <div class="tag"><span>Touches</span><p>Nothing about Sam</p></div>
+        <div class="tag leaves"><span>Leaves alone</span><p>Everyone who never asked</p></div>
+      </div>
+    </article>
+
+    <!-- 10 -->
+    <article class="panel wide">
+      <div class="panel-top"><span class="num">10</span><span class="time">Evening &bull; Title card</span></div>
+      <h3>The Ledger</h3>
+      <div class="panel-body">
+        <div>
+          <div class="block visual"><label>Visual</label><p>Evening. One quiet screen, then the title card.</p></div>
+          <div class="block work"><label>The work</label><p>The day accounted for in the open.</p></div>
+          <blockquote class="closing">“Simulated, beat for beat from a real workflow. Nothing was narrated. You watched it work.”</blockquote>
+        </div>
+        <div class="block work" style="align-self:start">
+          <label>Why it ends here</label>
+          <p>No verdict is offered. The record is. What the viewer concludes from watching the touches — and the closed doors — is theirs to keep.</p>
+        </div>
+      </div>
+      <div class="tags">
+        <div class="tag"><span>Touches</span><p>The record</p></div>
+        <div class="tag leaves"><span>Leaves alone</span><p>The verdict, which is the viewer’s</p></div>
+      </div>
+    </article>
+
+  </section>
+
+  <div class="section-head">
+    <h2>Panel 10 — The ledger</h2>
+    <span>The day, accounted for</span>
+  </div>
+
+  <section class="ledger" aria-label="Ledger for the day">
+    <div class="ledger-head">
+      <h3>What happened today, in the open</h3>
+      <p>One screen. No narration over it.</p>
+    </div>
+    <table>
+      <tbody>
+        <tr><th scope="row">Opened today</th><td>Calendar, <strong>2 emails in full</strong>, the student’s notes, <strong>2 public price pages</strong>.</td></tr>
+        <tr><th scope="row">Sent</th><td><strong>1 message</strong> — after the student read and approved it.</td></tr>
+        <tr><th scope="row">Held</th><td><strong>1 draft</strong> until approved. <strong>1 purchase</strong> not made.</td></tr>
+        <tr><th scope="row">Got wrong</th><td><strong>1 date</strong>, corrected by the student. Correction on the record.</td></tr>
+        <tr><th scope="row">Never opened</th><td><strong>21 emails</strong>, the school portal, <strong>everything about anyone else</strong>.</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <div class="section-head">
+    <h2>How we would shoot it</h2>
+    <span>Three notes before a camera rolls</span>
+  </div>
+
+  <section class="shoot" aria-label="How we would shoot it">
+    <article class="shoot-card">
+      <h4>1 &bull; This cut — simulated</h4>
+      <p><strong>Fully simulated.</strong> Fictional student, invented data, the word <strong>SIMULATED</strong> on screen throughout. Clean, safe, and honest about what it is — a storyboard of a real workflow, not a claim about a real person.</p>
+    </article>
+    <article class="shoot-card">
+      <h4>2 &bull; The sequel — blurred real</h4>
+      <p>The <strong>blurred-real cut</strong> — an actual session, real information blurred out — is heavier evidence. But <strong>one missed blur undoes it</strong>, so it is made second and checked frame by frame.</p>
+    </article>
+    <article class="shoot-card">
+      <h4>3 &bull; The exec cut</h4>
+      <p>The <strong>exec cut</strong> swaps the classroom for a calendar of clients and keeps <strong>every rule the same</strong>. Same stage, same held draft, same closed doors. The job changes. The restraint doesn’t.</p>
+    </article>
+  </section>
+
+  <footer>
+    <p>Concept: Steven Powell, from his bug report to Meta and the morning of November 28, 2026. Storyboard built with Muse.</p>
+    <span class="foot-sim">Simulated</span>
+  </footer>
+
+</div>
+</body>
+</html>
