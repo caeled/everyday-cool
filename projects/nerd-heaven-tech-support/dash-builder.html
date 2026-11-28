@@ -103,8 +103,8 @@
       </ul>
       <h3>The editor</h3>
       <ul>
-        <li><b>Paint:</b> pick a tool — <b>▦ Block</b>, <b>▲ Spike</b>, or <b>⌫ Erase</b> — then click or drag on the grid. Blocks are solid: land on top and you can run across them. Spikes are trouble wherever they sit.</li>
-        <li><b>The ground</b> is the bottom row of blocks. Erase some of it and you have made a pit — fall in and the run is over. The green flag at the far end is the finish; it always stands in the last column.</li>
+        <li><b>Paint:</b> pick a tool — <b>▦ Block</b>, <b>▲ Spike</b>, <b>⌫ Erase</b>, <b>🚩 Start</b>, or <b>🏁 Goal</b> — then click or drag on the grid. Blocks are solid: land on top and you can run across them. Spikes are trouble wherever they sit.</li>
+        <li><b>The ground</b> is the bottom row of blocks. Erase some of it and you have made a pit — fall in and the run is over. The green flag at the far end is the finish; it always stands in the last column. Plant a <b>🚩 Start</b> post and the run begins at its column instead; plant a <b>🏁 Goal</b> post and touching it finishes the level — the end flag then steps aside. There is only ever one of each: planting a new one moves it.</li>
         <li><b>Scroll:</b> a level can be much wider than the screen. Drag the scroll slider under the grid to travel along it.</li>
         <li><b>Level length:</b> the −10 / +10 buttons shrink or stretch the level (20 to 200 columns). Stretching adds fresh ground at the end; shrinking cuts the end off, so export first if you love what is there.</li>
         <li><b>Clear:</b> wipes the level back to bare ground. It asks first, because it clears your work.</li>
@@ -116,6 +116,7 @@
         <li>Land on <b>top</b> of a block and you are safe. Hit a block's <b>side</b> and the run ends, exactly like the game this honours.</li>
         <li>Fall below the world — down a pit you dug — and the run ends.</li>
         <li>Reach the <b>green flag</b> and the level is complete, with your attempts printed on the banner.</li>
+        <li><b>Modes:</b> the picker beside Play chooses who runs. <b>Cube</b> jumps. <b>Ship</b> flies — hold to climb, release to sink. <b>UFO</b> flaps — every tap is one flap, even mid-air. <b>Wave</b> rides a diagonal — hold to rise, release to fall, and touching anything at all ends the run. <b>Spider</b> flips gravity with every tap, and runs on the ceiling as happily as the floor.</li>
       </ul>
       <h3>The numbers under the cube</h3>
       <ul>
@@ -155,6 +156,8 @@
         <button class="tbtn tool" id="toolBlock" aria-pressed="true">▦ Block</button>
         <button class="tbtn tool" id="toolSpike" aria-pressed="false">▲ Spike</button>
         <button class="tbtn tool" id="toolErase" aria-pressed="false">⌫ Erase</button>
+        <button class="tbtn tool" id="toolStart" aria-pressed="false">🚩 Start</button>
+        <button class="tbtn tool" id="toolGoal" aria-pressed="false">🏁 Goal</button>
       </div>
       <div class="tgroup"><span class="glabel">Level length</span>
         <button class="tbtn" id="lenMinus">− 10</button>
@@ -164,6 +167,7 @@
       </div>
       <div class="tgroup"><span class="glabel">Play it</span>
         <button class="tbtn go" id="playBtn">▶ Play my level</button>
+        <select id="modeSel" aria-label="Play mode"><option value="cube">🟦 Cube</option><option value="ship">🚀 Ship</option><option value="ufo">🛸 UFO</option><option value="wave">〰️ Wave</option><option value="spider">🕷️ Spider</option></select>
         <button class="tbtn go hidden" id="editBtn">✎ Back to the editor</button>
         <button class="tbtn hidden" id="restartBtn">↻ Restart run</button>
       </div>
@@ -301,10 +305,10 @@ function dashCoreFactory() {
     var body = parts[2], raw = '', i = 0;
     while (i < body.length) {
       var j = i, num = '';
-      while (j < body.length && /[0-9a-z]/i.test(body.charAt(j))) { num += body.charAt(j); j++; }
+      while (j < body.length && /[0-9a-z]/.test(body.charAt(j))) { num += body.charAt(j); j++; }
       if (!num || j >= body.length) return null;
       var count = parseInt(num, 36), ch = body.charAt(j);
-      if (!(count > 0) || '.#^'.indexOf(ch) < 0) return null;
+      if (!(count > 0) || '.#^SG'.indexOf(ch) < 0) return null;
       for (var k = 0; k < count; k++) raw += ch;
       i = j + 1;
     }
@@ -315,15 +319,22 @@ function dashCoreFactory() {
   }
 
   /* ---- the player simulation ---- */
-  function createSim(grid) {
+  function createSim(grid, modeName) {
     var startCol = grid.length > 2 ? 1 : 0;
+    var goalC = -1, goalR = -1;
+    for (var c = 0; c < grid.length; c++) for (var r2 = 0; r2 < ROWS; r2++) {
+      if (grid[c][r2] === 'S') startCol = c;
+      if (grid[c][r2] === 'G' && goalC < 0) { goalC = c; goalR = r2; }
+    }
     var bottom = ROWS * CELL;
     for (var r = ROWS - 1; r >= 0; r--) {
       if (isSolid(grid, startCol, r)) { bottom = r * CELL; break; }
     }
     return {
       x: startCol * CELL + 1, y: bottom - CUBE, vy: 0,
-      grounded: true, angle: 0, dead: false, complete: false, steps: 0
+      grounded: true, angle: 0, dead: false, complete: false, steps: 0,
+      mode: modeName || 'cube', gravDir: 1, prevHeld: false,
+      goalC: goalC, goalR: goalR
     };
   }
   function overlappedCells(s, grid) {
@@ -338,30 +349,55 @@ function dashCoreFactory() {
   function stepSim(s, grid, jumpHeld) {
     if (s.dead || s.complete) return s;
     s.steps++;
-    if (jumpHeld && s.grounded) { s.vy = -JUMP; s.grounded = false; }
-    s.vy += GRAV * DT;
-    if (s.vy > 1400) s.vy = 1400;
+    var smode = s.mode || 'cube';
+    var tapped = jumpHeld && !s.prevHeld; s.prevHeld = jumpHeld;
+    if (s.gravDir === undefined) s.gravDir = 1;
+    if (smode === 'ship') {
+      s.vy += (jumpHeld ? -GRAV * 1.9 : GRAV) * DT;
+      if (s.vy > 560) s.vy = 560; if (s.vy < -560) s.vy = -560;
+    } else if (smode === 'ufo') {
+      if (tapped) s.vy = -620;
+      s.vy += GRAV * DT;
+      if (s.vy > 1400) s.vy = 1400;
+    } else if (smode === 'wave') {
+      s.vy = jumpHeld ? -430 : 430;
+    } else if (smode === 'spider') {
+      if (tapped) { s.gravDir = -s.gravDir; s.vy = 0; s.grounded = false; }
+      s.vy += GRAV * s.gravDir * DT;
+      if (s.vy > 1400) s.vy = 1400; if (s.vy < -1400) s.vy = -1400;
+    } else {
+      if (jumpHeld && s.grounded) { s.vy = -JUMP; s.grounded = false; }
+      s.vy += GRAV * DT;
+      if (s.vy > 1400) s.vy = 1400;
+    }
 
     /* vertical move, then resolve */
     var prevBottom = s.y + CUBE, prevTop = s.y, wasGrounded = s.grounded;
     s.y += s.vy * DT;
     s.grounded = false;
     var cells = overlappedCells(s, grid), i, cell;
+    if (smode === 'wave' && cells.length) { s.dead = true; return s; }
     if (cells.length) {
-      if (s.vy >= 0) {
-        var landTop = Infinity;
-        for (i = 0; i < cells.length; i++) { cell = cells[i]; if (prevBottom <= cell.top + 0.6 && cell.top < landTop) landTop = cell.top; }
-        if (landTop === Infinity) { for (i = 0; i < cells.length; i++) landTop = Math.min(landTop, cells[i].top); }
-        s.y = landTop - CUBE; s.vy = 0; s.grounded = true;
+      var landTop = Infinity, bonkBottom = -Infinity;
+      for (i = 0; i < cells.length; i++) { cell = cells[i]; if (prevBottom <= cell.top + 0.6 && cell.top < landTop) landTop = cell.top; if (prevTop >= cell.bottom - 0.6 && cell.bottom > bonkBottom) bonkBottom = cell.bottom; }
+      if (landTop === Infinity) { for (i = 0; i < cells.length; i++) landTop = Math.min(landTop, cells[i].top); }
+      if (bonkBottom === -Infinity) { for (i = 0; i < cells.length; i++) bonkBottom = Math.max(bonkBottom, cells[i].bottom); }
+      var toGround = s.gravDir === -1 ? (s.vy <= 0) : (s.vy >= 0);
+      if (toGround) {
+        s.y = s.gravDir === -1 ? bonkBottom : landTop - CUBE;
+        s.vy = 0; s.grounded = true;
       } else {
-        var bonkBottom = -Infinity;
-        for (i = 0; i < cells.length; i++) { cell = cells[i]; if (prevTop >= cell.bottom - 0.6 && cell.bottom > bonkBottom) bonkBottom = cell.bottom; }
-        if (bonkBottom === -Infinity) { for (i = 0; i < cells.length; i++) bonkBottom = Math.max(bonkBottom, cells[i].bottom); }
-        s.y = bonkBottom; s.vy = 0;
+        s.y = s.gravDir === -1 ? landTop - CUBE : bonkBottom;
+        s.vy = 0;
       }
     }
-    if (s.grounded && !wasGrounded) s.angle = (Math.round(s.angle / 90) * 90) % 360;
-    if (!s.grounded) s.angle = (s.angle + 360 * DT) % 360;
+    if (smode === 'cube') {
+      if (s.grounded && !wasGrounded) s.angle = (Math.round(s.angle / 90) * 90) % 360;
+      if (!s.grounded) s.angle = (s.angle + 360 * DT) % 360;
+    } else if (smode === 'ship') { s.angle = Math.max(-30, Math.min(30, s.vy * 0.05)); }
+    else if (smode === 'ufo') { s.angle = Math.max(-18, Math.min(18, s.vy * 0.03)); }
+    else if (smode === 'wave') { s.angle = s.vy < 0 ? -53 : 53; }
+    else if (smode === 'spider') { s.angle = s.gravDir === -1 ? 180 : 0; }
 
     /* horizontal move, then resolve: a block's side is fatal */
     s.x += SPEED * DT;
@@ -379,12 +415,19 @@ function dashCoreFactory() {
       if (s.x < hx1 && s.x + CUBE > hx0 && s.y < hy1 && s.y + CUBE > hy0) { s.dead = true; return s; }
     }
 
-    /* fell out of the world */
+    /* fell out of the world, either way */
     if (s.y > ROWS * CELL + 40) { s.dead = true; return s; }
+    if (s.y < -CUBE - 40) { s.dead = true; return s; }
 
-    /* the finish flag stands in the last column */
-    var poleX = (grid.length - 1) * CELL + CELL / 2;
-    if (s.x + CUBE / 2 >= poleX) s.complete = true;
+    /* the finish: a planted goal post if there is one, else the flag in the last column */
+    if (s.goalC !== undefined && s.goalC !== null && s.goalC >= 0) {
+      var gc0 = Math.floor(s.x / CELL), gc1 = Math.floor((s.x + CUBE - 0.001) / CELL);
+      var gr0 = Math.floor(s.y / CELL), gr1 = Math.floor((s.y + CUBE - 0.001) / CELL);
+      if (gc0 <= s.goalC && s.goalC <= gc1 && gr0 <= s.goalR && s.goalR <= gr1) s.complete = true;
+    } else {
+      var poleX = (grid.length - 1) * CELL + CELL / 2;
+      if (s.x + CUBE / 2 >= poleX) s.complete = true;
+    }
     return s;
   }
 
@@ -427,14 +470,31 @@ function dashExportShell() {
         ctx.fillStyle = '#ff6083'; ctx.beginPath();
         ctx.moveTo(x + 2, y + C.CELL); ctx.lineTo(x + C.CELL / 2, y + 3); ctx.lineTo(x + C.CELL - 2, y + C.CELL);
         ctx.closePath(); ctx.fill();
+      } else if (ch === 'S') {
+        ctx.strokeStyle = '#58dcff'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(x + C.CELL / 2, y + C.CELL); ctx.lineTo(x + C.CELL / 2, y + 4); ctx.stroke(); ctx.lineWidth = 1;
+        ctx.fillStyle = '#58dcff'; ctx.beginPath();
+        ctx.moveTo(x + C.CELL / 2, y + 4); ctx.lineTo(x + C.CELL / 2 + 15, y + 10); ctx.lineTo(x + C.CELL / 2, y + 16);
+        ctx.closePath(); ctx.fill();
+      } else if (ch === 'G') {
+        ctx.strokeStyle = '#e8ecf4'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(x + C.CELL / 2, y + C.CELL); ctx.lineTo(x + C.CELL / 2, y + 4); ctx.stroke(); ctx.lineWidth = 1;
+        for (var qx = 0; qx < 2; qx++) for (var qy = 0; qy < 2; qy++) {
+          ctx.fillStyle = (qx + qy) % 2 ? '#0b0e18' : '#e8ecf4';
+          ctx.fillRect(x + C.CELL / 2 + 2 + qx * 7, y + 4 + qy * 7, 7, 7);
+        }
       }
     }
+    var hasGoal = false;
+    for (var sc2 = 0; sc2 < grid.length; sc2++) for (var sr2 = 0; sr2 < C.ROWS; sr2++) if (grid[sc2][sr2] === 'G') hasGoal = true;
     var fx = (grid.length - 1) * C.CELL - camX;
+    if (!hasGoal) {
     ctx.strokeStyle = '#4af2b2'; ctx.lineWidth = 3;
     ctx.beginPath(); ctx.moveTo(fx + C.CELL / 2, 0); ctx.lineTo(fx + C.CELL / 2, cv.height); ctx.stroke(); ctx.lineWidth = 1;
     ctx.fillStyle = '#4af2b2'; ctx.beginPath();
     ctx.moveTo(fx + C.CELL / 2, 6); ctx.lineTo(fx + C.CELL / 2 + 22, 15); ctx.lineTo(fx + C.CELL / 2, 24);
     ctx.closePath(); ctx.fill();
+    }
   }
   function draw() {
     var camX = Math.max(0, Math.min(sim.x - 240, grid.length * C.CELL - cv.width));
@@ -507,6 +567,7 @@ var LS_LEVEL = 'dashbuilder.level.v1';
 
 var grid = null;
 var tool = '#';
+var playMode = 'cube';
 var scrollX = 0;
 var mode = 'edit'; /* 'edit' | 'play' */
 var sim = null, attempts = 1, jumpHeld = false, rafId = null, acc = 0, lastTs = 0, pauseUntil = 0;
@@ -562,20 +623,39 @@ function drawWorld(camX, forPlay) {
       ctx.fillStyle = '#ff6083'; ctx.beginPath();
       ctx.moveTo(x + 2, y + C.CELL); ctx.lineTo(x + C.CELL / 2, y + 3); ctx.lineTo(x + C.CELL - 2, y + C.CELL);
       ctx.closePath(); ctx.fill();
+    } else if (ch === 'S') {
+      ctx.strokeStyle = '#58dcff'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(x + C.CELL / 2, y + C.CELL); ctx.lineTo(x + C.CELL / 2, y + 4); ctx.stroke(); ctx.lineWidth = 1;
+      ctx.fillStyle = '#58dcff'; ctx.beginPath();
+      ctx.moveTo(x + C.CELL / 2, y + 4); ctx.lineTo(x + C.CELL / 2 + 15, y + 10); ctx.lineTo(x + C.CELL / 2, y + 16);
+      ctx.closePath(); ctx.fill();
+    } else if (ch === 'G') {
+      ctx.strokeStyle = '#e8ecf4'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(x + C.CELL / 2, y + C.CELL); ctx.lineTo(x + C.CELL / 2, y + 4); ctx.stroke(); ctx.lineWidth = 1;
+      for (var qx = 0; qx < 2; qx++) for (var qy = 0; qy < 2; qy++) {
+        ctx.fillStyle = (qx + qy) % 2 ? '#0b0e18' : '#e8ecf4';
+        ctx.fillRect(x + C.CELL / 2 + 2 + qx * 7, y + 4 + qy * 7, 7, 7);
+      }
     }
   }
-  /* the finish flag, last column */
+  /* the finish flag, last column — it steps aside when a goal post is planted */
+  var hasGoal = false, startDrawCol = 1;
+  for (var sc = 0; sc < grid.length; sc++) for (var sr = 0; sr < C.ROWS; sr++) {
+    if (grid[sc][sr] === 'G') hasGoal = true;
+    if (grid[sc][sr] === 'S') startDrawCol = sc;
+  }
   var fx = (grid.length - 1) * C.CELL - camX;
+  if (!hasGoal) {
   ctx.strokeStyle = '#4af2b2'; ctx.lineWidth = 3;
   ctx.beginPath(); ctx.moveTo(fx + C.CELL / 2, 0); ctx.lineTo(fx + C.CELL / 2, cv.height); ctx.stroke(); ctx.lineWidth = 1;
   ctx.fillStyle = '#4af2b2'; ctx.beginPath();
   ctx.moveTo(fx + C.CELL / 2, 6); ctx.lineTo(fx + C.CELL / 2 + 22, 15); ctx.lineTo(fx + C.CELL / 2, 24);
   ctx.closePath(); ctx.fill();
+  }
   if (!forPlay) {
     ctx.fillStyle = 'rgba(88,220,255,.85)'; ctx.font = '700 11px sans-serif';
-    ctx.fillText('START', C.CELL - camX + 2, 14);
-    ctx.fillStyle = 'rgba(74,242,178,.9)';
-    ctx.fillText('FINISH', fx - 8, 40);
+    ctx.fillText('START', startDrawCol * C.CELL - camX + 2, 14);
+    if (!hasGoal) { ctx.fillStyle = 'rgba(74,242,178,.9)'; ctx.fillText('FINISH', fx - 8, 40); }
   }
 }
 function drawCube(s, camX) {
@@ -583,10 +663,36 @@ function drawCube(s, camX) {
   ctx.save();
   ctx.translate(s.x - camX + C.CUBE / 2, s.y + C.CUBE / 2);
   ctx.rotate(s.angle * Math.PI / 180);
-  ctx.fillStyle = s.dead ? '#ff6083' : '#58dcff';
-  ctx.fillRect(-C.CUBE / 2, -C.CUBE / 2, C.CUBE, C.CUBE);
-  ctx.strokeStyle = 'rgba(255,255,255,.65)'; ctx.strokeRect(-C.CUBE / 2 + 0.5, -C.CUBE / 2 + 0.5, C.CUBE - 1, C.CUBE - 1);
-  ctx.fillStyle = '#0a2e3d'; ctx.fillRect(-8, -4, 16, 8);
+  var body = s.dead ? '#ff6083' : '#58dcff';
+  var sm = s.mode || 'cube';
+  if (sm === 'ship') {
+    ctx.fillStyle = body; ctx.beginPath();
+    ctx.moveTo(16, 0); ctx.lineTo(-10, -11); ctx.lineTo(-5, 0); ctx.lineTo(-10, 11); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#ffcf7d'; ctx.beginPath(); ctx.moveTo(-12, -4); ctx.lineTo(-18, 0); ctx.lineTo(-12, 4); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#0a2e3d'; ctx.fillRect(0, -3, 7, 6);
+  } else if (sm === 'ufo') {
+    ctx.fillStyle = body; ctx.beginPath(); ctx.ellipse(0, 4, 16, 7, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#bfe9ff'; ctx.beginPath(); ctx.ellipse(0, -2, 8, 7, 0, Math.PI, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#ffcf7d';
+    [-10, 0, 10].forEach(function (lx) { ctx.beginPath(); ctx.arc(lx, 6, 2, 0, Math.PI * 2); ctx.fill(); });
+  } else if (sm === 'wave') {
+    ctx.fillStyle = body; ctx.beginPath();
+    ctx.moveTo(17, 0); ctx.lineTo(-13, -8); ctx.lineTo(-7, 0); ctx.lineTo(-13, 8); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#0a2e3d'; ctx.fillRect(2, -2, 6, 4);
+  } else if (sm === 'spider') {
+    ctx.strokeStyle = body; ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(-10, 8); ctx.lineTo(-14, 15); ctx.moveTo(0, 9); ctx.lineTo(0, 16); ctx.moveTo(10, 8); ctx.lineTo(14, 15);
+    ctx.stroke(); ctx.lineWidth = 1;
+    ctx.fillStyle = body; ctx.fillRect(-C.CUBE / 2, -C.CUBE / 2, C.CUBE, C.CUBE - 6);
+    ctx.strokeStyle = 'rgba(255,255,255,.65)'; ctx.strokeRect(-C.CUBE / 2 + 0.5, -C.CUBE / 2 + 0.5, C.CUBE - 1, C.CUBE - 7);
+    ctx.fillStyle = '#0a2e3d'; ctx.fillRect(-8, -10, 16, 8);
+  } else {
+    ctx.fillStyle = body;
+    ctx.fillRect(-C.CUBE / 2, -C.CUBE / 2, C.CUBE, C.CUBE);
+    ctx.strokeStyle = 'rgba(255,255,255,.65)'; ctx.strokeRect(-C.CUBE / 2 + 0.5, -C.CUBE / 2 + 0.5, C.CUBE - 1, C.CUBE - 1);
+    ctx.fillStyle = '#0a2e3d'; ctx.fillRect(-8, -4, 16, 8);
+  }
   ctx.restore();
 }
 function drawEditor() { drawWorld(scrollX, false); }
@@ -610,7 +716,14 @@ function drawPlayer() {
 }
 
 /* ---------- the editor ---------- */
-function editorSetCell(c, r, ch) { DashCore.setCell(grid, c, r, ch); }
+function editorSetCell(c, r, ch) {
+  if (ch === 'S' || ch === 'G') {
+    for (var cc = 0; cc < grid.length; cc++) for (var rr = 0; rr < C.ROWS; rr++) {
+      if (grid[cc][rr] === ch) grid[cc][rr] = '.';
+    }
+  }
+  DashCore.setCell(grid, c, r, ch);
+}
 function paintAt(clientX, clientY) {
   var rect = cv.getBoundingClientRect();
   var px = (clientX - rect.left) * (cv.width / rect.width) + scrollX;
@@ -632,7 +745,7 @@ cv.addEventListener('pointermove', function (e) { if (painting && mode === 'edit
 window.addEventListener('pointerup', function () { painting = false; jumpHeld = false; });
 function setTool(t, btn) {
   tool = t;
-  ['toolBlock', 'toolSpike', 'toolErase'].forEach(function (id) {
+  ['toolBlock', 'toolSpike', 'toolErase', 'toolStart', 'toolGoal'].forEach(function (id) {
     document.getElementById(id).setAttribute('aria-pressed', 'false');
   });
   btn.setAttribute('aria-pressed', 'true');
@@ -640,6 +753,8 @@ function setTool(t, btn) {
 document.getElementById('toolBlock').addEventListener('click', function () { setTool('#', this); });
 document.getElementById('toolSpike').addEventListener('click', function () { setTool('^', this); });
 document.getElementById('toolErase').addEventListener('click', function () { setTool('erase', this); });
+document.getElementById('toolStart').addEventListener('click', function () { setTool('S', this); });
+document.getElementById('toolGoal').addEventListener('click', function () { setTool('G', this); });
 scrollXEl.addEventListener('input', function () { scrollX = parseInt(scrollXEl.value, 10) || 0; if (mode === 'edit') drawEditor(); });
 function syncScroll() {
   var max = Math.max(0, grid.length * C.CELL - cv.width);
@@ -687,7 +802,7 @@ function startPlay() {
   document.getElementById('scrollRow').classList.add('hidden');
   document.getElementById('playBar').classList.remove('hidden');
   attempts = 1; acc = 0; lastTs = 0; pauseUntil = 0; jumpHeld = false;
-  sim = DashCore.createSim(grid);
+  sim = DashCore.createSim(grid, playMode);
   setPlayStatus('Attempt 1 <span class="att">— tap, click the level, or hold Space to jump.</span>');
   cancelAnimationFrame(rafId);
   rafId = requestAnimationFrame(frameLoop);
@@ -704,7 +819,7 @@ function stopPlay() {
 }
 function restartRun() {
   attempts = 1; acc = 0; pauseUntil = 0; jumpHeld = false;
-  sim = DashCore.createSim(grid);
+  sim = DashCore.createSim(grid, playMode);
   setPlayStatus('Attempt 1 <span class="att">— tap, click the level, or hold Space to jump.</span>');
 }
 function stepPlayer(held) { DashCore.stepSim(sim, grid, held); }
@@ -723,7 +838,7 @@ function frameLoop(ts) {
       setPlayStatus('Attempt ' + attempts + ' — crash! <span class="att">Back to the start…</span>');
       attempts++;
       pauseUntil = now + 400;
-      sim = DashCore.createSim(grid);
+      sim = DashCore.createSim(grid, playMode);
     } else if (sim.complete) {
       setPlayStatus('🏁 LEVEL COMPLETE! <span class="att">Attempts: ' + attempts + '</span>');
     }
@@ -854,6 +969,47 @@ function runProofs() {
   var code6 = DashCore.serialize(grid);
   row('Export carries the level', 'The standalone export contains this level\'s share code as its data, the DASH-PLAYER-EXPORT marker, and the credit line', html6.indexOf(code6) >= 0 && html6.indexOf('DASH-PLAYER-EXPORT') >= 0 && html6.indexOf('Made with Dash Builder in Nerd Heaven') >= 0);
 
+  /* 7 — a planted start post moves the spawn */
+  var g7 = DashCore.makeLevel(30);
+  DashCore.setCell(g7, 6, K.ROWS - 2, 'S');
+  var s7 = DashCore.createSim(g7);
+  row('Planted start post', 'A start post at column 6 spawns the runner there (x = ' + s7.x + ') instead of the default column 1', s7.x === 6 * K.CELL + 1);
+
+  /* 8 — a planted goal post finishes the level early */
+  var g8 = DashCore.makeLevel(30);
+  DashCore.setCell(g8, 8, K.ROWS - 2, 'G');
+  var s8 = DashCore.createSim(g8); guard = 0;
+  while (!s8.dead && !s8.complete && guard++ < 120 * 30) DashCore.stepSim(s8, g8, false);
+  row('Planted goal post', 'Running into the goal post at column 8 completes the level long before the end flag (the runner stopped at x = ' + Math.round(s8.x) + ')', s8.complete && !s8.dead && s8.x < 20 * K.CELL);
+
+  /* 9 — the four new modes, each checked on its own physics */
+  var g9 = DashCore.makeLevel(30);
+  var ship = DashCore.createSim(g9, 'ship'), shipY0 = ship.y;
+  for (var i9 = 0; i9 < 30; i9++) DashCore.stepSim(ship, g9, true);
+  var shipRose = ship.y < shipY0 - 20 && !ship.dead;
+  var wv = DashCore.createSim(g9, 'wave'); guard = 0;
+  while (!wv.dead && guard++ < 120 * 5) DashCore.stepSim(wv, g9, false);
+  var g9b = DashCore.makeLevel(30);
+  for (var cx9 = 0; cx9 < 30; cx9++) DashCore.setCell(g9b, cx9, 0, '#');
+  var sp = DashCore.createSim(g9b, 'spider');
+  DashCore.stepSim(sp, g9b, true);
+  guard = 0;
+  while (!sp.grounded && guard++ < 120 * 5) DashCore.stepSim(sp, g9b, false);
+  var spiderCeiling = sp.grounded && sp.y === K.CELL && sp.gravDir === -1;
+  var uf = DashCore.createSim(g9, 'ufo');
+  for (var iu = 0; iu < 10; iu++) DashCore.stepSim(uf, g9, false);
+  DashCore.stepSim(uf, g9, true);
+  row('Ship, UFO, Wave, Spider', 'Ship rises while held; the Wave dies on the ground it slides into; the Spider flips gravity on one tap and lands on the ceiling (y = ' + sp.y + '); the UFO answers a tap with a flap (vy = ' + Math.round(uf.vy) + ')', shipRose && wv.dead && spiderCeiling && uf.vy < -500);
+
+  /* 10 — start and goal survive a share code */
+  var g10 = DashCore.makeLevel(30);
+  DashCore.setCell(g10, 6, K.ROWS - 2, 'S');
+  DashCore.setCell(g10, 20, K.ROWS - 2, 'G');
+  var code10 = DashCore.serialize(g10);
+  var back10 = DashCore.parse(code10);
+  var s10 = back10 ? DashCore.createSim(back10) : null;
+  row('Posts ride the share code', 'A level with a start and a goal post serializes and parses back identical, and the parsed level still spawns at the post', !!back10 && JSON.stringify(back10) === JSON.stringify(g10) && !!s10 && s10.x === 6 * K.CELL + 1 && s10.goalC === 20);
+
   syncLen(); drawEditor();
   return rows;
 }
@@ -970,7 +1126,7 @@ drawEditor();
   var invList = document.getElementById('invList');
   var spawnOn = false;
 
-  function toolName(t) { return t === '#' ? 'Block' : t === '^' ? 'Spike' : 'Erase'; }
+  function toolName(t) { return t === '#' ? 'Block' : t === '^' ? 'Spike' : t === 'S' ? 'Start' : t === 'G' ? 'Goal' : 'Erase'; }
   function shapeName(x) { return { rect: 'Rectangle', outline: 'Outline', row: 'Row', col: 'Column', stairsUp: 'Stairs up', stairsDown: 'Stairs down' }[x] || x; }
   function clamp(v, lo, hi) { v = parseInt(v, 10); if (!(v >= lo)) v = lo; if (v > hi) v = hi; return v; }
   function curSetup() { return { tool: tool, shape: shapeEl.value, w: clamp(wEl.value, 1, 16), h: clamp(hEl.value, 1, 12) }; }
@@ -1021,6 +1177,8 @@ drawEditor();
   function applySetup(su) {
     if (su.tool === '#') document.getElementById('toolBlock').click();
     else if (su.tool === '^') document.getElementById('toolSpike').click();
+    else if (su.tool === 'S') document.getElementById('toolStart').click();
+    else if (su.tool === 'G') document.getElementById('toolGoal').click();
     else document.getElementById('toolErase').click();
     shapeEl.value = su.shape; wEl.value = String(su.w); hEl.value = String(su.h);
     if (!spawnOn) modeBtn.click();
@@ -1083,6 +1241,10 @@ drawEditor();
 
   renderProfiles();
 })();
+</script>
+
+<script>
+document.getElementById('modeSel').addEventListener('change', function () { playMode = this.value; });
 </script>
 </body>
 </html>
