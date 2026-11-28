@@ -2,7 +2,7 @@
   "commit": "c19bbb3db16b80366369c994862b280806a7e5d6",
   "files": {
     ".gitignore": "79df2019fa8ee9c859c45ab50cbae7cd52e40bff",
-    "COLLECTION.md": "c9a9b3d6e071ad868d91f7d265e80f6d942ebc5b",
+    "COLLECTION.md": "f9eec8572cb709a80f76d58a4551f5f27bff624e",
     "Download-Media.bat": "5a047f455d05a20214f08031f29402064399cbd4",
     "Download-Media.ps1": "a52715eac9912004f25af674c1b95e3f8119dba9",
     "LICENSE": "3fc2091353b62711e7999e650939200ccb0a1d38",
@@ -103,7 +103,7 @@
     "cryptography-ecc-lab-lesson.html": "92f826003d9f1d543d9818bec131823992c6fa7f",
     "cryptography-ecc-lab.html": "a5263fe2626d853309aecdcbf15acb0339548428",
     "dash-builder-lesson.html": "a059a4a6bcdb6b2486488b351003a573b4fa119b",
-    "dash-builder.html": "717f34f206d484f4475fe2b94a3614e7877d5ac1",
+    "dash-builder.html": "c2d8a662dfb3aab4dfa7ac03ae8ae20aa7dbe237",
     "discovery.html": "c0e8f5661b255954b85b6bdff7f6f746d13a5660",
     "emulatorjs-5200/LICENSE-a5200-gpl-2.0.txt": "5faed7e2c09b1621aa711794b981c1c30224935a",
     "emulatorjs-5200/LICENSE-emulatorjs-gpl-3.0.txt": "372f2fd95ce1fd475aa30f2d4d8ddff64bd6bf62",
@@ -404,7 +404,7 @@
     "gates-pattern.jpg": "5e531fc2d014dff13bfd6684e55176a2532f9bd6",
     "icons/icon-192.png": "f417e75ddbcd751dae8e1f36b67b4c4a819e4903",
     "icons/icon-512.png": "98b51712a164a7feef77224b987d33fe9da866c0",
-    "index.html": "112aadb20ed00ed26ea5978949ca7c2d18f0eb0f",
+    "index.html": "205e55fd523c214573758f8d6dafe3af7cca25d3",
     "javatari/index.html": "7bd72cb1101e96c36f03a0a240ad131fe8071d47",
     "javatari/javatari.js": "d0dd67d0fc8b5a330244da130197ee4e438b7b7e",
     "javatari/license.txt": "eb4b33b308f5e5ee63c2f3dade08e8351f668b7b",
@@ -597,7 +597,7 @@
     "sorting-trees-race-lesson.html": "c842b5986f5214f3d3c079b93e23040b888803a8",
     "sorting-trees-race.html": "1e69f3db90ee9296efede288fb54e2a9c54cac25",
     "style.css": "a8e4fa5a11d43a478cee231352b2a808a4cba19f",
-    "sw.js": "9e040d8dffa94f786280fd2fa1a017cf1168c235",
+    "sw.js": "4375745baa62ce89cf391b3ee8eb61332d125fdb",
     "the-2600-console-lesson.html": "aa9bed7476a479b83d9eae1bf9fd3178569f9e50",
     "the-2600-console.html": "703d54236bf314d5233a37bb6d1803fab1bbea45",
     "the-5200-console-lesson.html": "f4197d5ae06011b96aac9cc3d8a02e2703d429a9",
@@ -641,7 +641,10 @@
     "xray-time-machine-lesson.html": "4ef36bda2301ab2cf2499549ff8da3cf647e3950",
     "xray-time-machine.html": "d4ce5931ef55085eba5128076de5c61f29757f40",
     "look-at-the-dangers.html": "b6489a63c47f60b10e10a481c307fac82867e6e0",
-    "the-glass-stage-storyboard.html": "be6fddfabb33b03b9abf98127b1e35c3a703d336"
+    "the-glass-stage-storyboard.html": "be6fddfabb33b03b9abf98127b1e35c3a703d336",
+    "save_agent.py": "107d3e868af6d393023e3bd7c506953187608c91",
+    "selftest.py": "ddc5183bcb72a921a74e267f5b5c42ce6582b519",
+    "the-save-agent.html": "0ef831da5f43a30287a0bd89448f3c798e91b845"
   },
   "imported": "2026-10-06",
   "source": "https://github.com/caeled/nerd-heaven-tech-support"

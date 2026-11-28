@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>The Save Agent — The Lesson · Nerd Heaven</title>
+<style>
+  :root{
+    --bg:#040711; --panel:rgba(9,13,24,.88); --panel2:#0a1020; --border:rgba(148,179,255,.16);
+    --text:#eef3ff; --dim:#9aa9cc; --amber:#ffbe5c; --cyan:#58dcff;
+    --mint:#4af2b2; --rose:#ff6083; --violet:#a78bfa;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(1000px 520px at 70% -10%,#101a3a 0%,var(--bg) 55%);color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,sans-serif;line-height:1.6}
+  .wrap{max-width:860px;margin:0 auto;padding:22px 18px 44px}
+  .eyebrow{color:var(--amber);font-size:11.5px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;margin:0 0 6px}
+  h1{font-size:27px;margin:0 0 8px;font-weight:700;letter-spacing:-.3px}
+  h1 span{color:var(--cyan)}
+  h2{font-size:20px;margin:30px 0 8px;font-weight:700;border-top:1px solid var(--border);padding-top:20px}
+  p{color:#c9d4f2;font-size:14.5px;margin:8px 0}
+  .lead{font-size:15.5px;color:var(--text)}
+  a{color:var(--cyan)}
+  .play{display:inline-block;background:#0a2e3d;border:1px solid rgba(88,220,255,.5);color:var(--cyan);text-decoration:none;
+    border-radius:9px;padding:8px 15px;font-size:14px;font-weight:600;margin:10px 0 2px}
+  .formula{background:var(--panel);border:1px solid var(--border);border-left:3px solid var(--amber);
+    border-radius:10px;padding:11px 16px;margin:12px 0;font-size:15.5px;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;overflow-x:auto;white-space:nowrap}
+  .formula small{display:block;color:var(--dim);font-family:inherit;font-size:12.5px;margin-top:4px;white-space:normal}
+  .honest{background:var(--panel2);border:1px dashed var(--border);border-radius:10px;padding:10px 15px;margin:12px 0}
+  .honest p{margin:2px 0;font-size:13.5px}
+  .honest b{color:var(--amber)}
+  table{border-collapse:collapse;margin:12px 0;width:100%;font-size:13.8px}
+  th,td{border:1px solid var(--border);padding:7px 11px;text-align:left;vertical-align:top}
+  th{background:var(--panel2);color:var(--dim)}
+  td{color:#c9d4f2}
+  ol,ul{color:#c9d4f2;font-size:14.5px;padding-left:22px}
+  li{margin:5px 0}
+  code{background:var(--panel2);border:1px solid var(--border);border-radius:5px;padding:0 5px;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;color:var(--amber)}
+  .receipt{color:var(--mint);font-weight:600}
+  .bad{color:var(--rose);font-weight:600}
+  .keepgoing{display:grid;gap:9px;margin:14px 0}
+  .keepgoing a{display:block;background:var(--panel);border:1px solid var(--border);border-radius:11px;
+    padding:11px 15px;text-decoration:none;color:var(--text)}
+  .keepgoing a:hover{border-color:var(--cyan)}
+  .keepgoing b{display:block;font-size:14.5px}
+  .keepgoing span{color:var(--dim);font-size:13px}
+  footer{color:var(--dim);font-size:12px;margin-top:26px;text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <p class="eyebrow">Nerd Heaven · The back door to Dash Builder</p>
+  <h1>The Save Agent <span>— the lesson</span></h1>
+  <p class="lead">David builds levels in <a href="dash-builder.html">Dash Builder</a>. The studio
+  keeps his level in the browser he built it in — one browser, on one machine, in a pocket
+  that clearing the browser's data would empty. Export and share codes already let a level
+  travel as a file or a line of text. What was missing was an <em>address</em>: a place a
+  level can live, with a link somebody else can simply open. This lesson builds that place —
+  a save agent: a tiny server whose whole job is keeping games other people made.</p>
+
+  <a class="play" href="save_agent.py" download>⬇ save_agent.py — the agent itself (one Python file)</a><br>
+  <a class="play" href="selftest.py" download>⬇ selftest.py — its self-test (15 checks)</a><br>
+  <a class="play" href="dash-builder.html">Open Dash Builder →</a>
+
+  <h2>Why a web page can't keep your game</h2>
+  <p>Every page in this collection is a static file. It can compute, draw, and play — but it
+  has no disk of its own. The one pocket it is given, <code>localStorage</code>, belongs to
+  one browser on one device: it cannot be read by your brother's tablet, it has no address
+  anyone can link to, and it vanishes if the browser's site data is cleared. A save that
+  other people can load needs a <em>keeper</em> — a small program that is allowed to hold
+  files and answer when asked. That is all a server is, at this size: a keeper with a
+  doorbell.</p>
+
+  <h2>What the agent is</h2>
+  <p>One Python file, standard library only — no installs, the same pattern as the
+  <a href="../baton-box/">Baton Box</a> relay across the hall. Run it and it keeps a
+  <code>saves/</code> folder beside itself: one folder per game, one plain JSON file per
+  save, holding the game's own text (for Dash Builder, its share code) plus the name and
+  the date. You can open any save in a text editor and read it. There is no database and
+  nothing is kept anywhere else. Its home page, <code>http://localhost:8919/</code>, is the
+  shelf: every save, with a play link beside it.</p>
+  <div class="formula">POST a name and a game's text → get back a play link
+  <small>The whole protocol, in one line. Anything a game can turn into text, the agent can keep.</small></div>
+
+  <h2>Run it (five minutes)</h2>
+  <ol>
+    <li>Download <code>save_agent.py</code> above into a folder of its own. (Its
+    <code>selftest.py</code> is worth the extra click — run it first and watch it check
+    itself, 15 for 15.)</li>
+    <li>In that folder make a <code>games/</code> folder and put a copy of
+    <code>dash-builder.html</code> in it — the agent serves the game, and serves it with
+    its saving powers switched on.</li>
+    <li>Run <code>python save_agent.py</code>. It answers on this machine only, at
+    port 8919.</li>
+    <li>Open <code>http://localhost:8919/games/dash-builder.html</code> and bookmark it.
+    The studio's <b>Save Agent panel</b> wakes up on its own — it knocks, the agent answers
+    with its name, and only then do the buttons appear.</li>
+    <li>Build, press <b>Save this level to the agent</b>, give it a name. The agent hands
+    back a <b>play link</b> — <code>/play/dash-builder/your-level</code> — that opens the
+    game with your level loaded and a run already starting.</li>
+  </ol>
+  <p>Add <code>--lan</code> and the same links work from any machine in the house — a
+  brother's laptop, a tablet at the kitchen table. That flag is the whole difference
+  between "my machine" and "my house," and it is yours to choose each time you run it.</p>
+
+  <h2>The protocol — built to be borrowed</h2>
+  <p>The agent knows nothing about Dash Builder. It knows games by name and saves as
+  text, which is why the next game that learns to serialize itself — the Voxel Builder is
+  the obvious candidate — can move in without the agent changing a line.</p>
+  <table>
+    <tr><th>Request</th><th>What happens</th></tr>
+    <tr><td><code>GET /api/ping</code></td><td>The agent answers with its name, <code>save-agent</code>. A game page knocks with this before showing any save buttons — no answer, no buttons, no dead ends.</td></tr>
+    <tr><td><code>POST /api/save</code></td><td>Body: a game name, a save name, and the game's text. The save is written to <code>saves/&lt;game&gt;/&lt;name&gt;.json</code> and the agent replies with the play path.</td></tr>
+    <tr><td><code>GET /api/list?game=…</code></td><td>Every save for that game: name, date, size.</td></tr>
+    <tr><td><code>GET /api/save/&lt;game&gt;/&lt;name&gt;</code></td><td>The save back, byte for byte.</td></tr>
+    <tr><td><code>DELETE /api/save/&lt;game&gt;/&lt;name&gt;</code></td><td>The save leaves the shelf.</td></tr>
+    <tr><td><code>GET /play/&lt;game&gt;/&lt;name&gt;</code></td><td>A redirect into the served game with <code>?save=&lt;name&gt;</code> — the game loads the save and starts a run.</td></tr>
+  </table>
+  <p>Names are tamed on the way in: whatever a player types becomes a slug — lowercase,
+  dashes, nothing else — so a name like <code>../../evil</code> becomes a harmless file
+  inside the saves folder or is refused outright; it can never become a path out of it.
+  A save's text is capped at 256 KB, which is a mansion next to a Dash Builder share code.</p>
+
+  <div class="honest">
+    <p><b>The honest limits.</b> This is a home tool, and it knows it. There are no
+    accounts and no passwords: run it with <code>--lan</code> and anyone on your network
+    can save and load — at home, that openness is the point; it is also why you should
+    <b>never</b> forward its port to the internet. The Save Agent panel stays hidden on
+    the public web copy of Dash Builder, and that is not a bug: browsers refuse to let a
+    secure public page talk to a program on your own machine, so the panel simply never
+    hears an answer there. Open the studio <em>through the agent</em> — that address is
+    the one with saving switched on.</p>
+  </div>
+
+  <h2>The receipts</h2>
+  <p>Checked the way this room checks things — by driving the shipped code, on
+  28 November 2026, the day David's QA rounds closed and his arcade opened. The self-test
+  starts the agent against a throwaway folder and exercises the whole protocol over real
+  HTTP: <span class="receipt">15 of 15 checks pass</span> — identity, save, list,
+  byte-exact return, traversal refused, oversize refused, play redirect, shelf, delete.
+  Then the end-to-end drive, through the real page: with no agent running, the studio's
+  panel <span class="receipt">stays hidden</span>; served by the agent, it
+  <span class="receipt">wakes</span>; two blocks painted with real clicks and saved
+  through the real button became a file on disk; and the play link, opened fresh,
+  <span class="receipt">loaded a level byte-identical to the one painted</span> and
+  started a run on it — the cube promptly crashed, which is the level working, not the
+  link. <span class="receipt">Zero page errors</span> throughout. The receipt that
+  matters most is still the family's: David saving a level and Flynn opening it.</p>
+
+  <h2>Keep going</h2>
+  <div class="keepgoing">
+    <a href="dash-builder.html"><b>Dash Builder →</b><span>The studio this was built for — made for David, who is also its QA.</span></a>
+    <a href="../baton-box/"><b>The Baton Box →</b><span>The agent's older cousin: a relay server that passes whole games between people. Same pattern, bigger job.</span></a>
+    <a href="../davids-arcade/"><b>David's Arcade →</b><span>The room this lesson serves — the save panel's play links are how its builder's levels travel.</span></a>
+    <a href="the-dos-workbench-lesson.html"><b>The DOS Workbench — the lesson →</b><span>The other bench in this room where the exhibit hands you a real machine to run yourself.</span></a>
+  </div>
+
+  <footer>Everyday Cool · Nerd Heaven · The Save Agent — one file, no installs, your saves stay yours.
+  <br>Questions or feedback? <a href="https://groups.google.com/g/everydaycool">Join our Forum</a> — anyone may ask to join; members post.</footer>
+
+</div>
+</body>
+</html>

@@ -209,6 +209,16 @@
     <p class="note"><span id="saveStatus">Your level is kept in this browser.</span> A share code is your whole level in one line — give it to a friend and their Dash Builder can stand your level up exactly. <b>Export</b> goes one better: a whole web page with your level inside it.</p>
   </div>
 
+  <div class="panel hidden" id="saveAgentPanel">
+    <h2><b>The Save Agent</b> — this level, kept on your own little server</h2>
+    <p class="note">Your Save Agent is running, so this studio can keep levels <em>outside</em> this browser: as plain files on your own machine, each with a <b>play link</b> anyone in the house can open to play the level. This panel only appears when the agent answers — a page on the public web can't keep files for you, which is the whole point of <a href="the-save-agent.html">the Save Agent lesson</a>.</p>
+    <div class="toolbar">
+      <button class="tbtn big" id="agentSaveBtn">Save this level to the agent</button>
+      <span class="note" id="agentStatus">Connected to the Save Agent.</span>
+    </div>
+    <div id="agentList" style="margin-top:8px"></div>
+  </div>
+
     <div class="panel">
     <h2><b>Profiles</b> — a spawn inventory for every tester</h2>
     <p class="note">A profile keeps its own <b>inventory</b> of spawn setups — a paint tool, a shape, and a size — so every tester can keep the pieces they test with and call one back in a single click. Set the tool, shape, and size in the studio above, then save the setup to the active profile. Clicking an inventory item loads it and turns Spawn on. Profiles and inventories live in this browser's storage, the same place the level lives. The level itself is still the studio's one autosave, shared by every profile.</p>
@@ -1245,6 +1255,124 @@ drawEditor();
 
 <script>
 document.getElementById('modeSel').addEventListener('change', function () { playMode = this.value; });
+</script>
+
+<script>
+/* ---------- the Save Agent (fitted 2026-11-28) ----------
+   Page-level wiring, outside the game factory: exports do not inherit it.
+   The panel wakes only when a Save Agent answers its ping — on the public
+   web copy it stays hidden, because a static page cannot keep files. */
+(function () {
+  var panel = document.getElementById('saveAgentPanel');
+  if (!panel || !window.DB) return;
+  var GAME = 'dash-builder';
+  var statusEl = document.getElementById('agentStatus');
+  var listEl = document.getElementById('agentList');
+  var AGENT = null;
+  function candidates() {
+    var out = [];
+    if (/^https?:$/.test(location.protocol)) out.push(location.origin);
+    out.push('http://localhost:8919', 'http://127.0.0.1:8919');
+    return out.filter(function (v, i) { return out.indexOf(v) === i; });
+  }
+  function ping(base) {
+    return fetch(base + '/api/ping', { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) { return (j && j.agent === 'save-agent') ? base : null; })
+      .catch(function () { return null; });
+  }
+  function findAgent() {
+    var chain = Promise.resolve(null);
+    candidates().forEach(function (base) {
+      chain = chain.then(function (found) { return found || ping(base); });
+    });
+    return chain;
+  }
+  function setStatus(t) { if (statusEl) statusEl.textContent = t; }
+  function el(tag, text, cls) {
+    var e = document.createElement(tag);
+    if (text !== null && text !== undefined) e.textContent = text;
+    if (cls) e.className = cls;
+    return e;
+  }
+  function refreshList() {
+    if (!AGENT) return;
+    fetch(AGENT + '/api/list?game=' + GAME, { cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        listEl.textContent = '';
+        var saves = (j && j.saves) || [];
+        if (!saves.length) { listEl.appendChild(el('p', 'Nothing saved to the agent yet.', 'note')); return; }
+        saves.forEach(function (sv) {
+          var row = el('div', null, null);
+          row.style.cssText = 'display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:4px 0';
+          row.appendChild(el('b', sv.name));
+          row.appendChild(el('span', sv.saved_at ? ('saved ' + sv.saved_at.slice(0, 10)) : '', 'note'));
+          var load = el('button', 'Load', 'tbtn');
+          load.addEventListener('click', function () { loadSave(sv.name, false); });
+          row.appendChild(load);
+          var play = el('a', 'Play link', 'tbtn');
+          play.href = AGENT + '/play/' + GAME + '/' + sv.name;
+          play.target = '_blank'; play.rel = 'noopener';
+          play.style.textDecoration = 'none';
+          row.appendChild(play);
+          var del = el('button', '\u2715', 'tbtn');
+          del.setAttribute('aria-label', 'Delete ' + sv.name);
+          del.addEventListener('click', function () {
+            if (!window.confirm('Delete the saved level "' + sv.name + '" from the agent?')) return;
+            fetch(AGENT + '/api/save/' + GAME + '/' + sv.name, { method: 'DELETE' })
+              .then(function () { setStatus('Deleted "' + sv.name + '".'); refreshList(); });
+          });
+          row.appendChild(del);
+          listEl.appendChild(row);
+        });
+      })
+      .catch(function () {});
+  }
+  function loadSave(name, thenPlay) {
+    fetch(AGENT + '/api/save/' + GAME + '/' + encodeURIComponent(name), { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) {
+        if (!j || !j.data) { setStatus('The agent has no save called "' + name + '".'); return; }
+        var g = window.DB.core.parse(j.data);
+        if (!g) { setStatus('That save did not parse — nothing loaded.'); return; }
+        if (window.DB.mode && window.DB.mode() === 'play' && window.stopPlay) window.stopPlay();
+        window.DB.setGrid(g);
+        setStatus('Loaded "' + name + '" from the agent.');
+        if (thenPlay && window.startPlay) window.startPlay();
+      })
+      .catch(function () { setStatus('The agent did not answer.'); });
+  }
+  document.getElementById('agentSaveBtn').addEventListener('click', function () {
+    if (!AGENT) return;
+    var name = window.prompt('Name this level (letters, numbers and dashes):', 'my-level');
+    if (!name) return;
+    var code = window.DB.core.serialize(window.DB.getGrid());
+    fetch(AGENT + '/api/save', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ game: GAME, name: name, data: code })
+    })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (j && j.ok) {
+          setStatus('Saved "' + j.name + '". Its play link: ' + AGENT + j.play);
+          refreshList();
+        } else {
+          setStatus('The agent refused the save: ' + ((j && j.error) || 'unknown error'));
+        }
+      })
+      .catch(function () { setStatus('The agent did not answer.'); });
+  });
+  findAgent().then(function (base) {
+    if (!base) return;
+    AGENT = base;
+    panel.classList.remove('hidden');
+    setStatus('Connected to the Save Agent at ' + base + '.');
+    refreshList();
+    var m = /[?&]save=([a-z0-9-]+)/.exec(location.search);
+    if (m) loadSave(m[1], true);
+  });
+})();
 </script>
 </body>
 </html>
