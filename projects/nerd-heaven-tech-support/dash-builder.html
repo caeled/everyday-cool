@@ -167,6 +167,19 @@
         <button class="tbtn go hidden" id="editBtn">✎ Back to the editor</button>
         <button class="tbtn hidden" id="restartBtn">↻ Restart run</button>
       </div>
+            <div class="tgroup"><span class="glabel">Spawn — shapes &amp; sizes</span>
+        <select id="spawnShape" aria-label="Spawn shape">
+          <option value="rect">▦ Rectangle</option>
+          <option value="outline">▢ Outline</option>
+          <option value="row">━ Row</option>
+          <option value="col">┃ Column</option>
+          <option value="stairsUp">◢ Stairs up</option>
+          <option value="stairsDown">◣ Stairs down</option>
+        </select>
+        <label>W <input id="spawnW" type="number" min="1" max="16" value="3" style="width:3.4em"></label>
+        <label>H <input id="spawnH" type="number" min="1" max="12" value="2" style="width:3.4em"></label>
+        <button class="tbtn" id="spawnMode" aria-pressed="false">Spawn: OFF</button>
+      </div>
       <div class="tgroup"><span class="glabel">Keep it forever</span>
         <button class="tbtn big" id="exportBtn">⬇ Export — save my level as a page</button>
       </div>
@@ -192,7 +205,23 @@
     <p class="note"><span id="saveStatus">Your level is kept in this browser.</span> A share code is your whole level in one line — give it to a friend and their Dash Builder can stand your level up exactly. <b>Export</b> goes one better: a whole web page with your level inside it.</p>
   </div>
 
-  <div class="panel">
+    <div class="panel">
+    <h2><b>Profiles</b> — a spawn inventory for every tester</h2>
+    <p class="note">A profile keeps its own <b>inventory</b> of spawn setups — a paint tool, a shape, and a size — so every tester can keep the pieces they test with and call one back in a single click. Set the tool, shape, and size in the studio above, then save the setup to the active profile. Clicking an inventory item loads it and turns Spawn on. Profiles and inventories live in this browser's storage, the same place the level lives. The level itself is still the studio's one autosave, shared by every profile.</p>
+    <div class="toolbar">
+      <div class="tgroup"><span class="glabel">Active profile</span>
+        <select id="profSelect" aria-label="Active profile"></select>
+        <button class="tbtn" id="profNew">＋ New profile</button>
+        <button class="tbtn danger" id="profDel">Delete profile</button>
+      </div>
+      <div class="tgroup"><span class="glabel">Spawn setup</span>
+        <button class="tbtn go" id="invSave">＋ Save current setup to inventory</button>
+      </div>
+    </div>
+    <div id="invList" style="margin-top:10px"></div>
+  </div>
+
+<div class="panel">
     <h2>Proofs — the player, driven headlessly</h2>
     <p class="note">When this studio was built, a test driver loaded this exact page and <em>played</em> it: ran the cube into a spike with no jump and watched it die, timed a jump over the same spike, landed the cube on a block and ran it across, ran an empty level to the flag, painted squares in the editor and round-tripped them through a share code, and exported a page and checked the level was inside it. The same proofs re-run live, right here, when you press the button — against the page you are looking at.</p>
     <div style="margin:10px 0"><button class="tbtn go" id="runProofsBtn">▶ Run the proofs</button></div>
@@ -926,6 +955,133 @@ drawEditor();
   }
   try { if (localStorage.getItem(pageKey)) requestAnimationFrame(function () { setBig(true); }); } catch (e) {}
   if (new URLSearchParams(location.search).get('pop') === '1') document.body.classList.add('pop');
+})();
+</script>
+
+<script>
+(function () {
+  'use strict';
+  var LS_PROFILES = 'dashbuilder.profiles.v1';
+  var shapeEl = document.getElementById('spawnShape');
+  var wEl = document.getElementById('spawnW');
+  var hEl = document.getElementById('spawnH');
+  var modeBtn = document.getElementById('spawnMode');
+  var profSel = document.getElementById('profSelect');
+  var invList = document.getElementById('invList');
+  var spawnOn = false;
+
+  function toolName(t) { return t === '#' ? 'Block' : t === '^' ? 'Spike' : 'Erase'; }
+  function shapeName(x) { return { rect: 'Rectangle', outline: 'Outline', row: 'Row', col: 'Column', stairsUp: 'Stairs up', stairsDown: 'Stairs down' }[x] || x; }
+  function clamp(v, lo, hi) { v = parseInt(v, 10); if (!(v >= lo)) v = lo; if (v > hi) v = hi; return v; }
+  function curSetup() { return { tool: tool, shape: shapeEl.value, w: clamp(wEl.value, 1, 16), h: clamp(hEl.value, 1, 12) }; }
+  function setupLabel(su) { return toolName(su.tool) + ' \u00B7 ' + shapeName(su.shape) + ' ' + su.w + '\u00D7' + su.h; }
+
+  var store = null;
+  function seedStore() {
+    return { active: 'David', profiles: { 'David': [
+      { tool: '#', shape: 'rect', w: 3, h: 2 },
+      { tool: '^', shape: 'row', w: 4, h: 1 }
+    ] } };
+  }
+  function loadStore() {
+    try { var raw = localStorage.getItem(LS_PROFILES); if (raw) { var p = JSON.parse(raw); if (p && p.profiles && p.active) return p; } } catch (e) {}
+    return seedStore();
+  }
+  function saveStore() { try { localStorage.setItem(LS_PROFILES, JSON.stringify(store)); } catch (e) {} }
+  store = loadStore(); saveStore();
+
+  function renderProfiles() {
+    profSel.innerHTML = '';
+    Object.keys(store.profiles).forEach(function (name) {
+      var o = document.createElement('option');
+      o.value = name; o.textContent = name;
+      if (name === store.active) o.selected = true;
+      profSel.appendChild(o);
+    });
+    renderInventory();
+  }
+  function renderInventory() {
+    var inv = store.profiles[store.active] || [];
+    invList.innerHTML = '';
+    if (!inv.length) {
+      var p = document.createElement('p'); p.className = 'note';
+      p.textContent = store.active + "'s inventory is empty. Set a paint tool, a shape, and a size in the studio, then save the setup here.";
+      invList.appendChild(p); return;
+    }
+    inv.forEach(function (su, idx) {
+      var row = document.createElement('div'); row.style.margin = '6px 0';
+      var b = document.createElement('button'); b.className = 'tbtn'; b.textContent = '\u21D3 ' + setupLabel(su);
+      b.addEventListener('click', function () { applySetup(su); });
+      var x = document.createElement('button'); x.className = 'tbtn danger'; x.textContent = '\u2715'; x.style.marginLeft = '6px';
+      x.setAttribute('aria-label', 'Remove ' + setupLabel(su));
+      x.addEventListener('click', function () { inv.splice(idx, 1); saveStore(); renderInventory(); });
+      row.appendChild(b); row.appendChild(x); invList.appendChild(row);
+    });
+  }
+  function applySetup(su) {
+    if (su.tool === '#') document.getElementById('toolBlock').click();
+    else if (su.tool === '^') document.getElementById('toolSpike').click();
+    else document.getElementById('toolErase').click();
+    shapeEl.value = su.shape; wEl.value = String(su.w); hEl.value = String(su.h);
+    if (!spawnOn) modeBtn.click();
+  }
+  profSel.addEventListener('change', function () { store.active = profSel.value; saveStore(); renderInventory(); });
+  document.getElementById('profNew').addEventListener('click', function () {
+    var name = window.prompt('Name the new profile:');
+    if (!name) return;
+    name = name.trim().slice(0, 24);
+    if (!name || store.profiles[name]) return;
+    store.profiles[name] = []; store.active = name; saveStore(); renderProfiles();
+  });
+  document.getElementById('profDel').addEventListener('click', function () {
+    if (Object.keys(store.profiles).length <= 1) { window.alert('Keep at least one profile.'); return; }
+    if (!window.confirm('Delete profile "' + store.active + '" and its inventory?')) return;
+    delete store.profiles[store.active];
+    store.active = Object.keys(store.profiles)[0]; saveStore(); renderProfiles();
+  });
+  document.getElementById('invSave').addEventListener('click', function () {
+    store.profiles[store.active].push(curSetup()); saveStore(); renderInventory();
+  });
+
+  function setSpawn(on) {
+    spawnOn = on;
+    modeBtn.textContent = on ? 'Spawn: ON' : 'Spawn: OFF';
+    modeBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+  }
+  modeBtn.addEventListener('click', function () { setSpawn(!spawnOn); });
+
+  function stamp(c0, r0, su) {
+    var ch = su.tool === 'erase' ? '.' : su.tool;
+    var w = su.w, h = su.h, dc, dr;
+    function put(c, r) { editorSetCell(c, r, ch); }
+    if (su.shape === 'rect' || su.shape === 'row' || su.shape === 'col') {
+      var W = su.shape === 'col' ? 1 : w, H = su.shape === 'row' ? 1 : h;
+      for (dc = 0; dc < W; dc++) for (dr = 0; dr < H; dr++) put(c0 + dc, r0 + dr);
+    } else if (su.shape === 'outline') {
+      for (dc = 0; dc < w; dc++) { put(c0 + dc, r0); put(c0 + dc, r0 + h - 1); }
+      for (dr = 0; dr < h; dr++) { put(c0, r0 + dr); put(c0 + w - 1, r0 + dr); }
+    } else if (su.shape === 'stairsUp' || su.shape === 'stairsDown') {
+      var steps = Math.min(w, h);
+      for (var i = 0; i < w; i++) {
+        var lvl = Math.min(steps - 1, Math.floor(i * steps / w));
+        var topRow = su.shape === 'stairsUp' ? (r0 + h - 1 - lvl) : (r0 + lvl);
+        for (var r = topRow; r < r0 + h; r++) put(c0 + i, r);
+      }
+    }
+    save(); drawEditor();
+  }
+  cv.addEventListener('pointerdown', function (e) {
+    if (!spawnOn || mode !== 'edit') return;
+    e.stopImmediatePropagation(); e.preventDefault();
+    var rect = cv.getBoundingClientRect();
+    var px = (e.clientX - rect.left) * (cv.width / rect.width) + scrollX;
+    var py = (e.clientY - rect.top) * (cv.height / rect.height);
+    var c = Math.floor(px / C.CELL), r = Math.floor(py / C.CELL);
+    if (c < 0 || c >= grid.length || r < 0 || r >= C.ROWS) return;
+    stamp(c, r, curSetup());
+  }, true);
+
+  renderProfiles();
 })();
 </script>
 </body>
