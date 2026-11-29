@@ -2,7 +2,7 @@
   "commit": "c19bbb3db16b80366369c994862b280806a7e5d6",
   "files": {
     ".gitignore": "79df2019fa8ee9c859c45ab50cbae7cd52e40bff",
-    "COLLECTION.md": "2b34f5c58d2ef3f5d10d9467ccf3a71c7d71cdfd",
+    "COLLECTION.md": "e9208f2d5b8b0cb8bf7f4ecef251b5e484637448",
     "Download-Media.bat": "5a047f455d05a20214f08031f29402064399cbd4",
     "Download-Media.ps1": "a52715eac9912004f25af674c1b95e3f8119dba9",
     "LICENSE": "3fc2091353b62711e7999e650939200ccb0a1d38",
@@ -647,7 +647,7 @@
     "the-save-agent.html": "0ef831da5f43a30287a0bd89448f3c798e91b845",
     "PC-WiFi-Lens.zip": "7506148934e52d0c555bbf55c326efeb67b6b523",
     "pc-wifi-lens.html": "d26fd602835651e6265f9238f615064d1a9941b6",
-    "wifi-propagation-workshop.html": "1db90a2c8394163f1384ea698e9826edb16b8f0d"
+    "wifi-propagation-workshop.html": "391e5f894d1e63aa228c6b49977a314eb5ff2694"
   },
   "imported": "2026-10-06",
   "source": "https://github.com/caeled/nerd-heaven-tech-support"
