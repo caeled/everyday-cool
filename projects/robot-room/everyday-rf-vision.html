@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Everyday RF Vision — Robot Room</title>
+<style>
+  :root{ --bg:#0b0f1c; --panel:#111830; --panel2:#0d1428; --line:#26335e; --ink:#dbe4ff; --dim:#93a3cf; --cyan:#38e1ff; --amber:#ffbe5c; --green:#5eeaa0; --red:#ff7a7a; }
+  *{ box-sizing:border-box; }
+  body{ margin:0; background:var(--bg); color:var(--ink); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,sans-serif; line-height:1.55; }
+  .wrap{ max-width:1060px; margin:0 auto; padding:22px 16px 60px; }
+  a{ color:var(--cyan); }
+  .back{ font-size:13.5px; }
+  h1{ font-size:29px; margin:12px 0 4px; letter-spacing:.2px; }
+  .sub{ color:var(--dim); font-size:15.5px; margin:0 0 14px; max-width:820px; }
+  .strip{ display:inline-block; background:#2a1503; color:var(--amber); border:1px solid #6b4a12; border-radius:8px; padding:4px 10px; font-size:12.5px; font-weight:700; letter-spacing:.4px; margin-bottom:12px; }
+  .grid{ display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  @media (max-width:900px){ .grid{ grid-template-columns:1fr; } }
+  .card{ background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:14px 16px; margin-bottom:14px; }
+  .card h2{ font-size:16.5px; margin:0 0 6px; color:#fff; }
+  .card p{ font-size:14px; color:var(--dim); margin:6px 0; }
+  .card p b, .card li b{ color:var(--ink); }
+  canvas{ display:block; width:100%; height:auto; background:#070b16; border:1px solid var(--line); border-radius:10px; }
+  .controls{ display:flex; flex-wrap:wrap; gap:8px; margin:10px 0 4px; }
+  button, select{ background:#1a2450; color:var(--ink); border:1px solid #35478a; border-radius:9px; padding:7px 13px; font-size:13.5px; cursor:pointer; }
+  button:hover{ background:#232f66; }
+  button.on{ background:#0e4d3a; border-color:#1f9d74; color:#c9ffe9; }
+  button.warn.on{ background:#5a2b12; border-color:#b06a1f; color:#ffe3c2; }
+  label{ font-size:13.5px; color:var(--dim); display:inline-flex; align-items:center; gap:7px; }
+  input[type=range]{ accent-color:var(--cyan); }
+  .reads{ display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:10px; }
+  .read{ background:var(--panel2); border:1px solid var(--line); border-radius:10px; padding:10px 12px; }
+  .read .k{ font-size:11.5px; letter-spacing:.8px; color:var(--dim); text-transform:uppercase; }
+  .read .v{ font-size:21px; font-weight:700; margin-top:2px; }
+  .read .n{ font-size:12px; color:var(--dim); margin-top:2px; }
+  .ok{ color:var(--green); } .bad{ color:var(--red); } .mid{ color:var(--amber); }
+  ul{ margin:6px 0 6px 18px; padding:0; font-size:14px; color:var(--dim); }
+  li{ margin:4px 0; }
+  .doors{ display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:10px; margin-top:8px; }
+  .door{ display:block; background:var(--panel2); border:1px solid var(--line); border-radius:10px; padding:11px 13px; text-decoration:none; }
+  .door b{ color:#fff; display:block; margin-bottom:2px; }
+  .door span{ font-size:13px; color:var(--dim); }
+  .foot{ font-size:12.5px; color:var(--dim); margin-top:16px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="index.html">← Robot Room</a>
+  <h1>Everyday RF Vision</h1>
+  <p class="sub">The other sense. A camera forms an image out of light; a Wi-Fi receiver forms one out of <b>reflections</b> — every wall, rack, and person in the room bends the signal on its way past, and the receiver reads the bend. Nothing here is a picture. It is what the room looks like on the inside of a radio.</p>
+  <span class="strip">A SIMULATED ROOM — THE PHYSICS IS REAL, THE FURNITURE ISN'T</span>
+
+  <div class="grid">
+    <div class="card">
+      <h2>The room — what's actually there</h2>
+      <canvas id="scene" width="880" height="600"></canvas>
+      <p>An access point (left) talks to a receiver with three antennas (right). The gold rays are the paths the signal takes: straight across, and bounced off the person. <b>Drag the person.</b> Everything the receiver "sees" arrives along paths like these — there is no other view.</p>
+      <div class="controls">
+        <button id="btnWalk">▶ Walk the room</button>
+        <button id="btnStand" class="on">Stand still</button>
+        <button id="btnLeave">Person leaves</button>
+      </div>
+      <div class="controls">
+        <button id="btnLights" class="warn">💡 Lights: on</button>
+        <button id="btnRack" class="warn">Steel rack: off</button>
+        <button id="btnMicro" class="warn">Microwave dryer: off</button>
+        <label>Band
+          <select id="selBand">
+            <option value="24" selected>2.4 GHz (λ ≈ 12.3 cm)</option>
+            <option value="5">5 GHz (λ ≈ 5.8 cm)</option>
+          </select>
+        </label>
+        <label>Breathing <input type="range" id="rngBreath" min="8" max="20" step="1" value="13"> <span id="breathVal">13 /min</span></label>
+      </div>
+    </div>
+
+    <div>
+      <div class="card">
+        <h2>The camera's view</h2>
+        <canvas id="cam" width="880" height="300"></canvas>
+        <p id="camNote">What a camera in the corner sees. Sharp, detailed — and completely dependent on light.</p>
+      </div>
+      <div class="card">
+        <h2>The receiver's retina — channel state, live</h2>
+        <canvas id="retina" width="880" height="300"></canvas>
+        <p>Thirty subcarriers (rows), the last twelve seconds (columns), brightness = signal strength on each. This scrolling smear is the closest thing a radio has to an image. Nobody looks at it — a trained network does, the way your cortex reads a retina. Watch it change as the person moves: <b>the room is in the smear.</b></p>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>What the receiver's cortex makes of it</h2>
+    <div class="reads">
+      <div class="read"><div class="k">Presence</div><div class="v" id="rPresent">—</div><div class="n" id="rPresentN">Is anyone in the room at all?</div></div>
+      <div class="read"><div class="k">Activity</div><div class="v" id="rActivity">—</div><div class="n">From how fast the channel churns.</div></div>
+      <div class="read"><div class="k">Estimated position</div><div class="v" id="rPos">—</div><div class="n" id="rPosN">Matched against a survey of this room, taken empty and occupied, cell by cell — the way real indoor positioning works.</div></div>
+      <div class="read"><div class="k">Position error</div><div class="v" id="rErr">—</div><div class="n">RF vision is blurry. The blur is the lesson.</div></div>
+      <div class="read"><div class="k">Breathing</div><div class="v" id="rBreath">—</div><div class="n" id="rBreathN">A standing person's chest moves the bounce path by millimetres. At 5 GHz that swings the phase hard; needs ~10 s standing still.</div></div>
+      <div class="read"><div class="k">Confidence</div><div class="v" id="rConf">—</div><div class="n" id="rConfN">How much the cortex trusts its own picture.</div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Why it matters</h2>
+    <p>Machines act on what they <b>think</b> they see. When a device's picture of the world is wrong — a load misread, a pallet taken for an empty one, a person standing where the map says nobody is — the machine doesn't hesitate. It proceeds, confidently, on a false world. Every sense a machine has, light or radio, is a chain of guesses between the world and the decision. This bench is about reading one of those chains honestly: what it can really tell, where it blurs, and what blinds it.</p>
+  </div>
+
+  <div class="card">
+    <h2>What's real, what's simplified</h2>
+    <ul>
+      <li><b>Real:</b> the channel really is the sum of a direct path and reflections, each with amplitude falling with distance and phase set by path length in wavelengths — that's the arithmetic below, run live on 30 subcarriers × 3 antennas.</li>
+      <li><b>Real:</b> a breathing chest really does swing the phase of a bounced path, and published systems read breathing, gait, and whole-body pose from exactly this kind of data — CMU's DensePose-from-WiFi produced body skeletons from Wi-Fi channel state; MIT's RF-Pose tracked people through walls. The "cortex" in those systems is a trained neural network.</li>
+      <li><b>Real:</b> position here is estimated by fingerprint matching against a pre-surveyed grid — the genuine technique behind Wi-Fi indoor positioning (finer systems add 802.11mc time-of-flight ranging).</li>
+      <li><b>Simplified:</b> one bounce off the person, mirror-image wall bounces, no antenna patterns, no furniture clutter beyond the rack. The cortex here is thresholds and a frequency count, not a trained net — it shows the <i>sense</i> the real systems feed on, not their full eyesight.</li>
+      <li><b>A real weakness, kept:</b> one link across a room has mirror ambiguities — spots on opposite sides of the access-point line can bend the signal almost identically, and the guess occasionally lands on the wrong side. Real deployments break the tie with several links watching at once. Here you get to watch it be wrong, and see the error readout say so.</li>
+      <li><b>The dryer:</b> a microwave source at 2.45 GHz sits inside the 2.4 GHz band. Turn it on and watch confidence: the sense doesn't go dark, it goes <i>mad</i> — drowned in noise, reporting a room that isn't there.</li>
+    </ul>
+    <p>Reading: <a href="https://en.wikipedia.org/wiki/Channel_state_information" target="_blank" rel="noopener">Channel state information</a> · <a href="https://en.wikipedia.org/wiki/Multipath_propagation" target="_blank" rel="noopener">Multipath propagation</a> · <a href="https://en.wikipedia.org/wiki/Wi-Fi_positioning_system" target="_blank" rel="noopener">Wi-Fi positioning</a> · Geng et al., "DensePose from WiFi" (Carnegie Mellon, 2023) · Zhao et al., "Through-Wall Human Pose Estimation Using Radio Signals" (MIT CSAIL, 2018).</p>
+  </div>
+
+  <div class="card">
+    <h2>Keep going — the senses and the signal</h2>
+    <div class="doors">
+      <a class="door" href="everyday-vision.html"><b>Everyday Vision →</b><span>The other sense: the same pipeline — threshold, blobs, tracking — run on light.</span></a>
+      <a class="door" href="../nerd-heaven-tech-support/wifi-propagation-workshop.html"><b>WaveFloor RF →</b><span>The same physics from the other direction: what the room does to the signal, on a factory floor.</span></a>
+      <a class="door" href="../nerd-heaven-tech-support/pc-wifi-lens.html"><b>PC Wi-Fi Lens →</b><span>The instrument that reads real air — and its lesson in what the numbers mean.</span></a>
+    </div>
+  </div>
+
+  <p class="foot">Everyday RF Vision · Robot Room · A simulated room: the channel arithmetic is the real multipath sum, computed live; the position survey, breathing count, and confidence are honest simplifications, labeled as such on the page.</p>
+</div>
+
+<script>
+"use strict";
+/* Everyday RF Vision — the channel is the sum of its paths.
+   H_k = sum over paths of A * exp(-i * 2*pi*f_k*d / c). Everything the
+   "cortex" reports is derived from that sum and nothing else. */
+const C0 = 299792458, K = 30, NA = 3;
+const ROOM = { w: 8, h: 6 };
+const TX = { x: 0.45, y: 3.0 };
+const RX = [ {x:7.55,y:2.55}, {x:7.55,y:3.0}, {x:7.55,y:3.45} ];
+const RACK = { x0: 4.3, y0: 0.7, x1: 5.9, y1: 1.5 };
+
+const S = {
+  t: 0, band: "24", lights: true, rack: false, micro: false,
+  mode: "stand",               // stand | walk | leave
+  person: { x: 3.4, y: 3.6 },
+  walkPhase: 0,
+  breathRate: 13,              // per minute, true value
+  hist: [],                    // |H| columns, antenna 1: [K] per tick
+  phaseBuf: [], ampBuf: [],    // unwrapped phase + amplitude of the watched subcarrier
+  breathHold: 0,
+  prevPhase: null, watchedK: 15, watchedVal: undefined,
+  Hring: [], motion: 0,
+  est: null, estErr: null, present: false, energy: 0, floor: 0, conf: 0,
+  breathEst: null, breathSmooth: null, sigAvg: null, activity: "—",
+};
+const BANDS = { "24": { f0: 2.437e9, span: 20e6 }, "5": { f0: 5.18e9, span: 40e6 } };
+function freq(k){ const b = BANDS[S.band]; return b.f0 + (k - (K-1)/2) * (b.span/(K-1)); }
+function noiseSigma(){ return S.micro ? 0.12 : 0.004; }
+let gaussSpare = null;
+function gauss(){ if(gaussSpare !== null){ const v = gaussSpare; gaussSpare = null; return v; }
+  let u = 0, v = 0; while(u === 0) u = Math.random(); v = Math.random();
+  const r = Math.sqrt(-2*Math.log(u)), th = 2*Math.PI*v;
+  gaussSpare = r*Math.sin(th); return r*Math.cos(th); }
+
+function segHitsRack(x1,y1,x2,y2){
+  // sample the segment; good enough for a teaching shadow
+  for(let i = 1; i < 12; i++){ const f = i/12, x = x1+(x2-x1)*f, y = y1+(y2-y1)*f;
+    if(x > RACK.x0 && x < RACK.x1 && y > RACK.y0 && y < RACK.y1) return true; }
+  return false;
+}
+/* All paths from TX to antenna a, as {d, amp}. personPos null = empty room. */
+function paths(a, personPos){
+  const rx = RX[a], out = [];
+  const dDir = Math.hypot(rx.x-TX.x, rx.y-TX.y);
+  out.push({ d: dDir, amp: 1/dDir });
+  // wall bounces via image transmitters (N, S, E, W walls)
+  const imgs = [ {x:TX.x, y:-TX.y}, {x:TX.x, y:2*ROOM.h-TX.y}, {x:-TX.x, y:TX.y}, {x:2*ROOM.w-TX.x, y:TX.y} ];
+  for(const im of imgs){ const d = Math.hypot(rx.x-im.x, rx.y-im.y); out.push({ d, amp: 0.35/d }); }
+  if(S.rack){ // one strong bounce off the rack face
+    const cx = (RACK.x0+RACK.x1)/2, cy = (RACK.y0+RACK.y1)/2;
+    const d = Math.hypot(cx-TX.x, cy-TX.y) + Math.hypot(rx.x-cx, rx.y-cy);
+    out.push({ d, amp: 2.2/(Math.hypot(cx-TX.x,cy-TX.y)*Math.hypot(rx.x-cx,rx.y-cy)) });
+  }
+  if(personPos){
+    const d1 = Math.hypot(personPos.x-TX.x, personPos.y-TX.y);
+    const d2 = Math.hypot(rx.x-personPos.x, rx.y-personPos.y);
+    let amp = 1.5/(d1*d2);
+    if(S.rack && (segHitsRack(TX.x,TX.y,personPos.x,personPos.y) || segHitsRack(personPos.x,personPos.y,rx.x,rx.y))) amp *= 0.25;
+    const chest = S.mode === "stand" ? 0.006*Math.sin(2*Math.PI*(S.breathRate/60)*S.t) : 0;
+    out.push({ d: d1 + d2 + chest, amp, person: true });
+  }
+  return out;
+}
+/* Channel for all antennas/subcarriers. Returns flat Float arrays re, im. */
+function channel(personPos, withNoise){
+  const re = new Float64Array(NA*K), im = new Float64Array(NA*K), sg = noiseSigma();
+  for(let a = 0; a < NA; a++){
+    const ps = paths(a, personPos);
+    for(let k = 0; k < K; k++){
+      const f = freq(k); let r = 0, i = 0;
+      for(const p of ps){ const ph = -2*Math.PI*f*p.d/C0; r += p.amp*Math.cos(ph); i += p.amp*Math.sin(ph); }
+      if(withNoise){ r += sg*gauss(); i += sg*gauss(); }
+      re[a*K+k] = r; im[a*K+k] = i;
+    }
+  }
+  return { re, im };
+}
+let H0 = null;            // empty-room channel (no noise) — the install-time calibration
+let survey = [];          // fingerprint grid: {x, y, sig}
+/* The signature is the complex perturbation itself — how the channel moved
+   from the empty room, per antenna and subcarrier, phase included. */
+function signature(H){
+  const sig = new Float64Array(2*NA*K);
+  for(let j = 0; j < NA*K; j++){ sig[2*j] = H.re[j]-H0.re[j]; sig[2*j+1] = H.im[j]-H0.im[j]; }
+  return sig;
+}
+function recalibrate(){
+  S.phaseBuf = []; S.ampBuf = []; S.prevPhase = null; S.watchedVal = undefined; S.sigAvg = null;
+  H0 = channel(null, false);
+  survey = [];
+  for(let gx = 1.0; gx <= 7.01; gx += 0.5) for(let gy = 0.75; gy <= 5.26; gy += 0.5)
+    survey.push({ x: gx, y: gy, sig: signature(channel({x:gx, y:gy}, false)) });
+}
+function matchPosition(sig){
+  let best = [];
+  for(const cell of survey){
+    let d = 0; for(let j = 0; j < 2*NA*K; j++){ const v = sig[j]-cell.sig[j]; d += v*v; }
+    best.push({ x: cell.x, y: cell.y, d });
+  }
+  best.sort((p,q) => p.d-q.d);
+  const top = best.slice(0,3); let ws = 0, x = 0, y = 0;
+  for(const c of top){ const w = 1/(c.d + 1e-6); ws += w; x += c.x*w; y += c.y*w; }
+  return { x: x/ws, y: y/ws, d0: top[0].d, d1: top[1].d };
+}
+
+function step(dt){
+  S.t += dt;
+  if(S.mode === "walk"){
+    const wp = [ [1.6,1.4],[6.4,1.4],[6.4,4.6],[1.6,4.6] ];
+    const per = []; let total = 0;
+    for(let i = 0; i < 4; i++){ const a = wp[i], b = wp[(i+1)%4]; const L = Math.hypot(b[0]-a[0], b[1]-a[1]); per.push(L); total += L; }
+    let s = (S.walkPhase + 0.9*dt) % total; S.walkPhase = (S.walkPhase + 0.9*dt) % total;
+    for(let i = 0; i < 4; i++){ if(s <= per[i]){ const a = wp[i], b = wp[(i+1)%4], f = per[i] ? s/per[i] : 0;
+      S.person.x = a[0]+(b[0]-a[0])*f; S.person.y = a[1]+(b[1]-a[1])*f; break; } s -= per[i]; }
+  }
+  const pos = S.mode === "leave" ? null : S.person;
+  const H = channel(pos, true);
+  const sig = signature(H);
+  // energy vs a live noise-floor sample (noise laid over the empty room)
+  const Hn = channel(null, true), sign = signature(Hn);
+  let E = 0, E0 = 0; for(let j = 0; j < 2*NA*K; j++){ E += sig[j]*sig[j]; E0 += sign[j]*sign[j]; }
+  S.energy = E/(2*NA*K); S.floor = E0/(2*NA*K);
+  S.present = S.energy > 9*S.floor && S.mode !== "leave";
+  // motion: channel change over half a second (a walking body scrambles it;
+  // a breathing chest barely stirs it)
+  S.Hring.push(H); if(S.Hring.length > 11) S.Hring.shift();
+  if(S.Hring.length > 10){ const old = S.Hring[0]; let m = 0;
+    for(let j = 0; j < NA*K; j++){ const dr = H.re[j]-old.re[j], di = H.im[j]-old.im[j]; m += dr*dr+di*di; }
+    S.motion = 0.8*S.motion + 0.2*(m/(NA*K)); }
+  S.activity = !S.present ? "—" : (S.motion > 0.0022 ? "Moving" : (S.mode === "stand" ? "Standing" : "Still"));
+  // position estimate — matched against a half-second average of the
+  // signature, the way real systems average channel state before reading it
+  if(!S.sigAvg) S.sigAvg = Float64Array.from(sig);
+  else for(let j = 0; j < 2*NA*K; j++) S.sigAvg[j] += 0.12*(sig[j]-S.sigAvg[j]);
+  if(S.present){ const m = matchPosition(S.sigAvg); S.est = m;
+    S.estErr = Math.hypot(m.x - S.person.x, m.y - S.person.y);
+    let qual = 1 - m.d0/Math.max(m.d1, 1e-12);            // how decisively the best cell beats the runner-up
+    let snr = Math.min(1, Math.log10(S.energy/Math.max(S.floor,1e-12))/2 + 0.3);
+    S.conf = Math.max(0.04, Math.min(0.96, (0.15 + 0.85*qual) * snr * (S.micro ? 0.3 : 1)));
+  } else { S.est = null; S.estErr = null; S.conf = S.micro ? 0.1 : 0.9; }
+  // breathing: unwrapped phase of the most-perturbed subcarrier (antenna 1).
+  // The pick is sticky — switching mid-listen would tear the phase record.
+  let bk = 0, bv = -1; for(let k = 0; k < K; k++){ const v = Math.hypot(sig[2*(K+k)], sig[2*(K+k)+1]); if(v > bv){ bv = v; bk = k; } }
+  const listening = S.activity === "Standing" && S.phaseBuf.length > 50;
+  if(!listening && (S.watchedVal === undefined || bv > 1.6*S.watchedVal)){ if(bk !== S.watchedK){ S.phaseBuf = []; S.ampBuf = []; S.prevPhase = null; } S.watchedK = bk; }
+  S.watchedVal = S.watchedVal === undefined ? bv : 0.98*S.watchedVal + 0.02*bv;
+  const ph = Math.atan2(H.im[K+bk], H.re[K+bk]);
+  if(S.prevPhase !== null){ let d = ph - S.prevPhase; while(d > Math.PI) d -= 2*Math.PI; while(d < -Math.PI) d += 2*Math.PI;
+    const last = S.phaseBuf.length ? S.phaseBuf[S.phaseBuf.length-1] : 0; S.phaseBuf.push(last + d);
+    S.ampBuf.push(Math.hypot(H.re[K+bk], H.im[K+bk]));
+    if(S.phaseBuf.length > 320){ S.phaseBuf.shift(); S.ampBuf.shift(); }
+  }
+  S.prevPhase = ph;
+  // retina history (antenna 1 magnitudes)
+  const col = new Float32Array(K); for(let k = 0; k < K; k++) col[k] = Math.hypot(H.re[K+k], H.im[K+k]);
+  S.hist.push(col); if(S.hist.length > 240) S.hist.shift();
+  // breathing estimate, when standing still with a full enough window.
+  // The breath rides in the phase or in the amplitude depending on how the
+  // bounce phasor sits against the static sum — so listen to both and
+  // trust whichever speaks more clearly (peak vs the band's median).
+  function rateFrom(buf){
+    const n = buf.length, W = 61, hp = new Float64Array(n);
+    for(let j = 0; j < n; j++){ let s = 0, c = 0;
+      for(let o = -W; o <= W; o += 2){ const q = j+o; if(q >= 0 && q < n){ s += buf[q]; c++; } }
+      hp[j] = buf[j] - s/c; }
+    const mags = [];
+    for(let bpm = 8; bpm <= 22; bpm += 0.25){
+      const w = 2*Math.PI*(bpm/60)*0.05; let r = 0, i = 0;
+      for(let j = 0; j < n; j++){ const v = hp[j] * (0.5 - 0.5*Math.cos(2*Math.PI*j/(n-1)));
+        r += v*Math.cos(w*j); i += v*Math.sin(w*j); }
+      mags.push({ bpm, m: r*r + i*i });
+    }
+    mags.sort((a,b) => a.m-b.m);
+    const med = mags[Math.floor(mags.length/2)].m, top = mags[mags.length-1];
+    return { bpm: top.bpm, score: top.m/Math.max(med, 1e-12) };
+  }
+  let fresh = null;
+  if(S.present && S.activity === "Standing" && S.phaseBuf.length >= 200){
+    const rp = rateFrom(S.phaseBuf), ra = rateFrom(S.ampBuf);
+    const pick = rp.score >= ra.score ? rp : ra;
+    S.breathScore = pick.score;
+    if(pick.score > 3) fresh = pick.bpm;
+  }
+  if(fresh !== null){ S.breathSmooth = S.breathSmooth ? 0.6*S.breathSmooth + 0.4*fresh : fresh; S.breathHold = 40; }
+  if(S.breathHold > 0){ S.breathHold--; S.breathEst = S.breathSmooth; } else S.breathEst = null;
+  if(S.activity !== "Standing"){ S.breathSmooth = null; S.breathHold = 0; }
+}
+</script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const scene = $("scene"), sctx = scene.getContext("2d");
+const cam = $("cam"), cctx = cam.getContext("2d");
+const ret = $("retina"), rctx = ret.getContext("2d");
+const OX = 128, OY = 66, SC = 78;
+const mx = x => OX + x*SC, my = y => OY + y*SC;
+
+function drawScene(){
+  const g = sctx; g.clearRect(0,0,880,600);
+  g.strokeStyle = "#26335e"; g.strokeRect(mx(0), my(0), ROOM.w*SC, ROOM.h*SC);
+  g.fillStyle = "#131c3a"; g.fillRect(mx(0), my(0), ROOM.w*SC, ROOM.h*SC);
+  g.fillStyle = "#22305e"; for(let x = 1; x < 8; x++) for(let y = 1; y < 6; y++){ g.beginPath(); g.arc(mx(x), my(y), 2, 0, 7); g.fill(); }
+  if(S.rack){ g.fillStyle = "#3d4a75"; g.fillRect(mx(RACK.x0), my(RACK.y0), (RACK.x1-RACK.x0)*SC, (RACK.y1-RACK.y0)*SC);
+    g.fillStyle = "#93a3cf"; g.font = "12px sans-serif"; g.fillText("STEEL RACK", mx(RACK.x0)+8, my(RACK.y0)+20); }
+  // rays: direct + person bounce to the middle antenna
+  const rx = RX[1];
+  g.strokeStyle = "rgba(56,225,255,.35)"; g.beginPath(); g.moveTo(mx(TX.x), my(TX.y)); g.lineTo(mx(rx.x), my(rx.y)); g.stroke();
+  if(S.mode !== "leave"){
+    g.strokeStyle = "rgba(255,190,92,.85)"; g.lineWidth = 1.6; g.beginPath();
+    g.moveTo(mx(TX.x), my(TX.y)); g.lineTo(mx(S.person.x), my(S.person.y)); g.lineTo(mx(rx.x), my(rx.y)); g.stroke(); g.lineWidth = 1;
+  }
+  // TX / RX
+  g.fillStyle = "#38e1ff"; g.fillRect(mx(TX.x)-6, my(TX.y)-6, 12, 12);
+  g.fillStyle = "#dbe4ff"; g.font = "12px sans-serif"; g.fillText("AP", mx(TX.x)-6, my(TX.y)-12);
+  for(const a of RX){ g.fillStyle = "#5eeaa0"; g.beginPath(); g.arc(mx(a.x), my(a.y), 5, 0, 7); g.fill(); }
+  g.fillStyle = "#dbe4ff"; g.fillText("RECEIVER ×3", mx(7.55)-86, my(3.45)+26);
+  if(S.mode !== "leave"){
+    g.fillStyle = "#ffbe5c"; g.beginPath(); g.arc(mx(S.person.x), my(S.person.y), 15, 0, 7); g.fill();
+    g.fillStyle = "#0b0f1c"; g.font = "bold 11px sans-serif"; g.fillText("YOU", mx(S.person.x)-11, my(S.person.y)+4);
+  }
+  if(S.est){ g.strokeStyle = "#ff7a7a"; g.lineWidth = 2; const e = S.est;
+    g.beginPath(); g.arc(mx(e.x), my(e.y), 13, 0, 7); g.stroke();
+    g.beginPath(); g.moveTo(mx(e.x)-19, my(e.y)); g.lineTo(mx(e.x)+19, my(e.y)); g.moveTo(mx(e.x), my(e.y)-19); g.lineTo(mx(e.x), my(e.y)+19); g.stroke(); g.lineWidth = 1;
+    g.fillStyle = "#ff7a7a"; g.font = "12px sans-serif"; g.fillText("RECEIVER'S GUESS", mx(e.x)-44, my(e.y)-24);
+  }
+  if(S.micro){ g.fillStyle = "rgba(255,122,122,.9)"; g.font = "bold 15px sans-serif"; g.fillText("☢ MICROWAVE DRYER RUNNING — 2.45 GHz", mx(0.3), my(0.45)); }
+}
+function drawCam(){
+  const g = cctx; g.clearRect(0,0,880,300);
+  if(!S.lights){ g.fillStyle = "#000"; g.fillRect(0,0,880,300); g.fillStyle = "#445"; g.font = "16px sans-serif"; g.fillText("— dark —", 400, 155); return; }
+  g.fillStyle = "#1a2342"; g.fillRect(0,0,880,300);
+  g.strokeStyle = "#3d4a75"; g.strokeRect(90, 40, 700, 220);
+  if(S.rack){ g.fillStyle = "#5a6aa0"; g.fillRect(90+4.3*82, 40+ (6-1.5)*36, 1.6*82, 0.8*36); }
+  g.fillStyle = "#38e1ff"; g.fillRect(90+0.45*82-5, 40+(6-3.0)*36-5, 10, 10);
+  if(S.mode !== "leave"){ const px = 90+S.person.x*82, py = 40+(6-S.person.y)*36;
+    g.fillStyle = "#ffbe5c"; g.beginPath(); g.arc(px, py-12, 8, 0, 7); g.fill(); g.fillRect(px-6, py-4, 12, 22); }
+  g.fillStyle = "#93a3cf"; g.font = "12px sans-serif"; g.fillText("corner camera", 96, 30);
+}
+const retOff = document.createElement("canvas"); retOff.width = 240; retOff.height = 30;
+function drawRetina(){
+  const g = retOff.getContext("2d"); const img = g.createImageData(240, 30);
+  for(let x = 0; x < 240; x++){ const col = S.hist[x];
+    for(let y = 0; y < 30; y++){ const v = col ? Math.min(1, col[29-y]/0.32) : 0;
+      const idx = (y*240+x)*4;
+      img.data[idx] = 10 + v*v*255; img.data[idx+1] = 16 + v*190; img.data[idx+2] = 34 + (1-v)*120 + v*60; img.data[idx+3] = 255; } }
+  g.putImageData(img, 0, 0);
+  rctx.imageSmoothingEnabled = true; rctx.clearRect(0,0,880,300); rctx.drawImage(retOff, 0, 0, 880, 300);
+  rctx.fillStyle = "#93a3cf"; rctx.font = "12px sans-serif"; rctx.fillText("subcarrier 30 ↑ · time → · subcarrier 1 ↓", 10, 292);
+}
+function fmt(n, d){ return n === null || n === undefined ? "—" : n.toFixed(d); }
+function drawReads(){
+  $("rPresent").textContent = S.mode === "leave" ? "No one" : (S.present ? "Someone" : "No one");
+  $("rPresent").className = "v " + (S.present ? "ok" : "");
+  $("rActivity").textContent = S.activity;
+  $("rPos").textContent = S.est ? "(" + fmt(S.est.x,1) + " m, " + fmt(S.est.y,1) + " m)" : "—";
+  $("rErr").textContent = S.estErr !== null && S.estErr !== undefined ? fmt(S.estErr,1) + " m" : "—";
+  $("rErr").className = "v " + (S.estErr === null ? "" : S.estErr < 0.8 ? "ok" : S.estErr < 1.6 ? "mid" : "bad");
+  $("rBreath").textContent = S.breathEst ? Math.round(S.breathEst) + " /min" : (S.present && S.activity === "Standing" ? "listening…" : "—");
+  $("rBreathN").textContent = "True rate here: " + S.breathRate + " /min. Chest motion ≈ 6 mm; at 5 GHz that is a tenth of a wavelength, every breath.";
+  $("rConf").textContent = Math.round(S.conf*100) + "%";
+  $("rConf").className = "v " + (S.conf > 0.6 ? "ok" : S.conf > 0.3 ? "mid" : "bad");
+  $("rConfN").textContent = S.micro ? "The dryer is flooding the band — the picture is mostly noise." :
+    (S.present ? "How much the cortex trusts its own picture." : "An empty room is the one picture it knows cold.");
+}
+function render(){ drawScene(); drawCam(); drawRetina(); drawReads(); }
+
+function setMode(m){ S.mode = m; S.phaseBuf = []; S.ampBuf = []; S.prevPhase = null; S.sigAvg = null;
+  $("btnWalk").classList.toggle("on", m === "walk"); $("btnStand").classList.toggle("on", m === "stand"); }
+$("btnWalk").onclick = () => setMode("walk");
+$("btnStand").onclick = () => setMode("stand");
+$("btnLeave").onclick = () => setMode("leave");
+$("btnLights").onclick = e => { S.lights = !S.lights; e.target.textContent = S.lights ? "💡 Lights: on" : "💡 Lights: OFF";
+  e.target.classList.toggle("on", !S.lights); $("camNote").textContent = S.lights ? "What a camera in the corner sees. Sharp, detailed — and completely dependent on light." :
+  "The camera is blind. The receiver below hasn't noticed anything change — radio doesn't need the lights on. That's the whole trade: blurry, but unblinking."; };
+$("btnRack").onclick = e => { S.rack = !S.rack; e.target.textContent = S.rack ? "Steel rack: ON" : "Steel rack: off";
+  e.target.classList.toggle("on", S.rack); recalibrate(); };
+$("btnMicro").onclick = e => { S.micro = !S.micro; e.target.textContent = S.micro ? "Microwave dryer: RUNNING" : "Microwave dryer: off";
+  e.target.classList.toggle("on", S.micro); };
+$("selBand").onchange = e => { S.band = e.target.value; recalibrate(); };
+$("rngBreath").oninput = e => { S.breathRate = +e.target.value; $("breathVal").textContent = S.breathRate + " /min"; };
+let dragging = false;
+function evtPos(ev){ const r = scene.getBoundingClientRect(); return { x: (ev.clientX-r.left)*(880/r.width), y: (ev.clientY-r.top)*(600/r.height) }; }
+scene.addEventListener("pointerdown", ev => { const p = evtPos(ev);
+  if(S.mode !== "leave" && Math.hypot(p.x-mx(S.person.x), p.y-my(S.person.y)) < 30){ dragging = true; setMode("stand"); } });
+scene.addEventListener("pointermove", ev => { if(!dragging) return; const p = evtPos(ev);
+  S.person.x = Math.max(0.3, Math.min(7.7, (p.x-OX)/SC)); S.person.y = Math.max(0.3, Math.min(5.7, (p.y-OY)/SC)); });
+window.addEventListener("pointerup", () => dragging = false);
+
+window.__rfv = {
+  state(){ return { present: S.present, activity: S.activity, est: S.est ? {x:+S.est.x.toFixed(2), y:+S.est.y.toFixed(2)} : null,
+    truePos: S.mode === "leave" ? null : {x:+S.person.x.toFixed(2), y:+S.person.y.toFixed(2)}, err: S.estErr === null ? null : +S.estErr.toFixed(2),
+    breathEst: S.breathEst ? +S.breathEst.toFixed(1) : null, breathTrue: S.breathRate, breathScore: S.breathScore ? +S.breathScore.toFixed(1) : null, conf: +S.conf.toFixed(2),
+    band: S.band, micro: S.micro, lights: S.lights, motion: +S.motion.toFixed(5), energy: S.energy, floor: S.floor }; },
+  setPerson(x, y){ S.person.x = x; S.person.y = y; S.phaseBuf = []; S.ampBuf = []; S.prevPhase = null; S.sigAvg = null; },
+  setMode(m){ setMode(m); },
+  setMicro(b){ S.micro = !!b; }, setLights(b){ S.lights = !!b; },
+  setBand(b){ S.band = b; recalibrate(); },
+  setRack(b){ S.rack = !!b; recalibrate(); },
+  tick(n){ for(let i = 0; i < n; i++) step(0.05); render(); },
+};
+recalibrate();
+let lastTs = null, acc = 0;
+function loop(ts){ if(lastTs === null) lastTs = ts; acc += Math.min(0.25, (ts-lastTs)/1000); lastTs = ts;
+  while(acc >= 0.05){ step(0.05); acc -= 0.05; } render(); requestAnimationFrame(loop); }
+requestAnimationFrame(loop);
+</script>
+<style>
+  .szbar-fx{position:fixed;left:50%;transform:translateX(-50%);bottom:10px;z-index:10002;display:flex;gap:8px}
+  .szbar-fx button{background:#0d1522;color:#e8ecf4;border:1px solid #2a3a55;border-radius:8px;padding:6px 14px;font:inherit;font-size:.85rem;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+  body.pop header,body.pop footer,body.pop .topbar{display:none}
+</style>
+<script>
+/* full screen & pop-out (fitted 2026-11-29 — display only; the bench's own
+   machinery is untouched). SIZE is deliberately omitted: this bench is an
+   app shell on a grid, and widening one canvas would break its rails —
+   the same call the collection's size rollout made for app-shell exhibits. */
+(function () {
+  function mainCanvas() {
+    var best = null, ba = 0;
+    Array.prototype.forEach.call(document.querySelectorAll('canvas'), function (c) {
+      if (getComputedStyle(c).position === 'fixed') return;
+      var a = (c.width || 0) * (c.height || 0);
+      if (a > ba) { ba = a; best = c; }
+    });
+    return best;
+  }
+  function build() {
+    var bc = mainCanvas(); if (!bc) return;
+    var bar = document.createElement('div'); bar.className = 'szbar-fx';
+    var fb = document.createElement('button'); fb.type = 'button'; fb.textContent = 'FULL SCREEN';
+    fb.addEventListener('click', function () {
+      var t = bc.closest('.canvas-wrap') || bc.parentElement || bc;
+      if (document.fullscreenElement) document.exitFullscreen();
+      else if (t.requestFullscreen) t.requestFullscreen();
+    });
+    bar.appendChild(fb);
+    var pb = document.createElement('button'); pb.type = 'button'; pb.textContent = 'POP OUT';
+    pb.addEventListener('click', function () { window.open(location.pathname + '?pop=1', 'sz-pop', 'width=1240,height=940'); });
+    bar.appendChild(pb);
+    document.body.appendChild(bar);
+  }
+  if (document.readyState === 'complete') build(); else window.addEventListener('load', build);
+  if (new URLSearchParams(location.search).get('pop') === '1') document.body.classList.add('pop');
+})();
+</script>
+</body>
+</html>
