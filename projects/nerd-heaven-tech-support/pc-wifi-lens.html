@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>PC Wi-Fi Lens — The Web Bench · Nerd Heaven</title>
+<style>
+  :root{
+    --bg:#040711; --panel:rgba(9,13,24,.88); --panel2:#0a1020; --border:rgba(148,179,255,.16);
+    --text:#eef3ff; --dim:#9aa9cc; --amber:#ffbe5c; --cyan:#58dcff;
+    --mint:#4af2b2; --rose:#ff6083; --violet:#a78bfa;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(1000px 520px at 70% -10%,#101a3a 0%,var(--bg) 55%);color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,sans-serif;line-height:1.6}
+  .wrap{max-width:920px;margin:0 auto;padding:22px 18px 44px}
+  .eyebrow{color:var(--amber);font-size:11.5px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;margin:0 0 6px}
+  h1{font-size:27px;margin:0 0 8px;font-weight:700;letter-spacing:-.3px}
+  h1 span{color:var(--cyan)}
+  h2{font-size:20px;margin:30px 0 8px;font-weight:700;border-top:1px solid var(--border);padding-top:20px}
+  p{color:#c9d4f2;font-size:14.5px;margin:8px 0}
+  .lead{font-size:15.5px;color:var(--text)}
+  a{color:var(--cyan)}
+  .honest{background:var(--panel2);border:1px dashed var(--border);border-radius:10px;padding:10px 15px;margin:12px 0}
+  .honest p{margin:2px 0;font-size:13.5px}
+  .honest b{color:var(--amber)}
+  .demo-strip{background:rgba(255,190,92,.12);border:1px solid rgba(255,190,92,.55);color:var(--amber);
+    border-radius:10px;padding:9px 15px;font-weight:700;font-size:14px;margin:14px 0}
+  .bench{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:16px;margin:14px 0}
+  .bench-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+  .bench-bar button{background:#0a2e3d;border:1px solid rgba(88,220,255,.5);color:var(--cyan);
+    border-radius:9px;padding:7px 14px;font:inherit;font-size:13.5px;font-weight:600;cursor:pointer}
+  .bench-bar button[aria-pressed="true"]{background:#123a4a;color:var(--text);border-color:var(--cyan)}
+  .bench-bar .spacer{flex:1}
+  .bench-bar .meta{color:var(--dim);font-size:12.5px}
+  table{border-collapse:collapse;margin:0;width:100%;font-size:13.5px}
+  th,td{border:1px solid var(--border);padding:6px 9px;text-align:left;vertical-align:top;white-space:nowrap}
+  th{background:var(--panel2);color:var(--dim)}
+  td{color:#c9d4f2;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.8px}
+  td.ssid{font-family:inherit;font-size:13.5px;color:var(--text)}
+  tr.yours td{background:rgba(74,242,178,.07)}
+  .tag{display:inline-block;border:1px solid var(--mint);color:var(--mint);border-radius:6px;
+    font-size:10.5px;padding:0 5px;margin-left:7px;vertical-align:1px}
+  .rssi-strong{color:var(--mint);font-weight:700}
+  .rssi-mid{color:var(--amber);font-weight:700}
+  .rssi-weak{color:var(--rose);font-weight:700}
+  .tblwrap{overflow-x:auto}
+  canvas.graph{width:100%;height:auto;display:block;background:var(--panel2);border:1px solid var(--border);border-radius:10px}
+  .graph-cap{color:var(--dim);font-size:12.5px;margin:6px 0 14px}
+  .dl{display:inline-block;background:#0a2e3d;border:1px solid rgba(88,220,255,.5);color:var(--cyan);text-decoration:none;
+    border-radius:9px;padding:10px 18px;font-size:15px;font-weight:700;margin:10px 0 2px}
+  ol,ul{color:#c9d4f2;font-size:14.5px;padding-left:22px}
+  li{margin:5px 0}
+  code{background:var(--panel2);border:1px solid var(--border);border-radius:5px;padding:0 5px;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;color:var(--amber)}
+  .receipt{color:var(--mint);font-weight:600}
+  .keepgoing{display:grid;gap:9px;margin:14px 0}
+  .keepgoing a{display:block;background:var(--panel);border:1px solid var(--border);border-radius:11px;
+    padding:11px 15px;text-decoration:none;color:var(--text)}
+  .keepgoing a:hover{border-color:var(--cyan)}
+  .keepgoing b{display:block;font-size:14.5px}
+  .keepgoing span{color:var(--dim);font-size:13px}
+  footer{color:var(--dim);font-size:12px;margin-top:26px;text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <p class="eyebrow">Nerd Heaven · The Wi-Fi corner</p>
+  <h1>PC Wi-Fi Lens <span>— the web bench</span></h1>
+  <p class="lead">Steven's PC Wi-Fi Lens is a Windows tool that reads the air around your
+  computer: every nearby network, its channel, its signal strength, and how crowded each
+  channel is. A web page cannot do that — no browser is allowed to scan real Wi-Fi — so this
+  bench is the tool's own demo mode, rebuilt for the web: the same table, the same quality
+  trace, the same crowding chart, the same channel math, running on fictional measurements
+  so you can learn to read the display. When you want your <em>own</em> air, the real tool is
+  a download at the foot of this page.</p>
+
+  <div class="demo-strip">DEMO — fictional measurements. Nothing on this bench is a live scan.</div>
+
+  <div class="bench" id="bench">
+    <div class="bench-bar">
+      <button type="button" id="btn-scan">Scan nearby</button>
+      <button type="button" id="btn-band-all" aria-pressed="true">All bands</button>
+      <button type="button" id="btn-band-24" aria-pressed="false">2.4 GHz</button>
+      <button type="button" id="btn-band-5" aria-pressed="false">5 GHz</button>
+      <button type="button" id="btn-band-6" aria-pressed="false">6 GHz</button>
+      <span class="spacer"></span>
+      <button type="button" id="btn-csv">Save CSV</button>
+    </div>
+    <div class="tblwrap">
+      <table id="net-table" aria-label="Nearby networks (fictional)">
+        <thead><tr>
+          <th>Network (SSID)</th><th>BSSID</th><th>Freq (MHz)</th><th>Channel</th>
+          <th>Band</th><th>RSSI (dBm)</th><th>Quality</th>
+        </tr></thead>
+        <tbody id="net-body"></tbody>
+      </table>
+    </div>
+    <p class="graph-cap">The table from the Lens, on a fictional street. The ★ row is “your”
+    connection. RSSI and quality are separate reports — the tool's own README warns they can
+    disagree, so this bench lets them.</p>
+    <canvas class="graph" id="trace-canvas" width="880" height="150"></canvas>
+    <p class="graph-cap">Your connection's quality, rolling — the last 60 samples, one every
+    two seconds of bench time. It is not a speed test; neither is the real tool's.</p>
+    <canvas class="graph" id="crowd-canvas" width="880" height="190"></canvas>
+    <p class="graph-cap">Channel crowding: one bar per channel, height is how many radios
+    report on it, color is the strongest signal on that channel (green −60 or better, amber
+    to −75, red below). Crowding is <em>not</em> measured interference — the Lens says so
+    itself, and this chart deliberately crowns no “best channel.”</p>
+    <p class="meta" id="bench-meta" style="color:var(--dim);font-size:12.5px"></p>
+  </div>
+
+  <h2>Reading the display</h2>
+  <p>The tool's own guidance, condensed from its README:</p>
+  <ul>
+    <li><strong>RSSI closer to zero is stronger.</strong> −50 dBm is a shout; −80 dBm is a
+    whisper from two rooms away. The colors are rough groupings at −60 and −75, not
+    pass/fail standards.</li>
+    <li><strong>Quality is the driver's own report</strong>, not a number converted from
+    RSSI. The two can disagree because they are measured differently and at different
+    moments.</li>
+    <li><strong>Crowding is not interference.</strong> Several rows can be one access point
+    wearing several names; the chart does not decode channel widths or adjacent-channel
+    overlap, and a quiet-looking channel can still hide non-Wi-Fi noise. That is why the
+    Lens refuses to recommend a “best channel.”</li>
+    <li><strong>Only what your adapter can hear appears.</strong> No 6 GHz rows on a card
+    without a 6 GHz radio — in the real tool, and in this demo's neighborhood, which was
+    written for a modern adapter.</li>
+  </ul>
+
+  <h2>See your own environment</h2>
+  <p>The real Lens runs on your own Windows PC and reads your real air. It is portable — no
+  installer, no account, nothing transmitted; nearby networks stay in memory unless you
+  choose to save a CSV. The download is the complete package: the program, its full source
+  code, its README, and checksums.</p>
+  <a class="dl" href="PC-WiFi-Lens.zip" download>⬇ Download PC Wi-Fi Lens (ZIP, 84 KB)</a>
+  <div class="honest">
+    <p><b>Unsigned, on purpose and in the open.</b> The program is locally built, not a
+    commercial release, so Windows may show an unfamiliar-app warning. The source is in the
+    ZIP precisely so you can inspect it and make your own trust decision — do not disable
+    any protection to run it. It needs Windows 10/11 and a Wi-Fi adapter, and newer Windows
+    versions gate the network list behind Location permission; the tool reports a denial
+    instead of working around it, and the README explains the setting.</p>
+  </div>
+
+  <h2>The other half of the corner</h2>
+  <div class="keepgoing">
+    <a href="wifi-propagation-workshop.html"><b>WaveFloor RF — the propagation workshop →</b>
+    <span>This bench reads a street. WaveFloor shows why the far corner of a factory floor
+    loses its signal in the first place — distance, racking, machinery noise — the physics
+    behind every weak row in the table above.</span></a>
+    <a href="index.html"><b>← Nerd Heaven</b>
+    <span>The whole shelf: lessons and workshops for the support trade.</span></a>
+  </div>
+
+  <h2>Receipts</h2>
+  <p><span class="receipt">Audited 2026-11-29</span>, the collection's way — the bench was
+  driven headlessly and its numbers measured against the tool it imitates. The channel and
+  band mapping was checked against the C# original at 26 frequencies covering every branch
+  of the original function — 2.4, 4.9, 5, and 6 GHz, the channel-14 and channel-2 special
+  cases, and the frequencies that map to no channel: <span class="receipt">all 26 match,
+  exactly</span>. The table renders its 15 fictional networks with the connected row marked;
+  the band filters return the right neighborhoods (7 networks on 2.4 GHz); the quality trace
+  advances on its two-second tick; the CSV export carries the tool's columns and its formula
+  protection on the one field a stranger's network name controls. Zero page errors.</p>
+
+  <footer>PC Wi-Fi Lens — the web bench · Nerd Heaven · Everyday Cool. The bench is an
+  original web implementation of Steven Powell's Windows tool; its channel mapping is the
+  tool's own, ported line for line from the included C# source.</footer>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  /* Channel and Band: ported line for line from WiFiLens.cs (Steven Powell, MIT).
+     The audit checks this page's mapping against the C# across every band. */
+  function Channel(mhz) {
+    if (mhz === 2484) return 14;
+    if (mhz >= 2412 && mhz <= 2472 && (mhz - 2407) % 5 === 0) return (mhz - 2407) / 5;
+    if (mhz === 5935) return 2;
+    if (mhz >= 5955 && mhz <= 7115 && (mhz - 5950) % 5 === 0) return (mhz - 5950) / 5;
+    if (mhz >= 4910 && mhz <= 4980 && (mhz - 4000) % 5 === 0) return (mhz - 4000) / 5;
+    if (mhz >= 5000 && mhz < 5925 && (mhz - 5000) % 5 === 0) return (mhz - 5000) / 5;
+    return 0;
+  }
+  function Band(mhz) {
+    return (mhz >= 2400 && mhz < 2500) ? '2.4 GHz'
+         : (mhz >= 4900 && mhz < 5925) ? '5 GHz'
+         : (mhz >= 5925 && mhz <= 7125) ? '6 GHz' : 'Other';
+  }
+
+  /* A fictional neighborhood, in the tool's own demo naming style. BSSIDs use the
+     locally-administered 02: range — fictional radios, marked as such by construction. */
+  var BASE = [
+    { ssid: 'Home demo',     bssid: '02:4C:11:0A:36:01', mhz: 5180, rssi: -52, yours: true  },
+    { ssid: 'Home demo',     bssid: '02:4C:11:0A:24:02', mhz: 2437, rssi: -58 },
+    { ssid: 'Home demo',     bssid: '02:4C:11:0A:60:03', mhz: 5955, rssi: -63 },
+    { ssid: 'Guest demo',    bssid: '02:4C:11:0A:36:04', mhz: 5180, rssi: -55 },
+    { ssid: 'Guest demo',    bssid: '02:4C:11:0A:24:05', mhz: 2437, rssi: -66 },
+    { ssid: 'Neighbor demo', bssid: '02:9A:22:5B:01:06', mhz: 2412, rssi: -71 },
+    { ssid: 'Neighbor demo', bssid: '02:9A:22:5B:05:07', mhz: 5180, rssi: -78 },
+    { ssid: 'Printer demo',  bssid: '02:31:7E:9C:11:08', mhz: 2462, rssi: -74 },
+    { ssid: 'IoT demo',      bssid: '02:77:03:44:0B:09', mhz: 2422, rssi: -69 },
+    { ssid: 'OldRouter demo',bssid: '02:BE:90:12:01:0A', mhz: 2412, rssi: -82 },
+    { ssid: 'Shop demo',     bssid: '02:5D:48:77:11:0B', mhz: 2462, rssi: -63 },
+    { ssid: 'Office demo',   bssid: '02:8E:65:20:40:0C', mhz: 5240, rssi: -67 },
+    { ssid: 'Cafe demo',     bssid: '02:12:AB:99:6C:0D', mhz: 5500, rssi: -73 },
+    { ssid: 'Mesh demo',     bssid: '02:63:D8:51:9D:0E', mhz: 5745, rssi: -60 },
+    { ssid: 'Office demo',   bssid: '02:8E:65:20:61:0F', mhz: 6135, rssi: -76 }
+  ];
+  function qualityBase(rssi) { return Math.max(2, Math.min(100, Math.round((rssi + 97) * 1.55))); }
+  var nets = BASE.map(function (n) {
+    return { ssid: n.ssid, bssid: n.bssid, mhz: n.mhz, base: n.rssi, rssi: n.rssi,
+             q: qualityBase(n.rssi), yours: !!n.yours, present: true };
+  });
+  var bandFilter = 'All';
+  var trace = [];
+  var ticks = 0;
+
+  function walk(v, amt, lo, hi) {
+    v += Math.round((Math.random() * 2 - 1) * amt);
+    return Math.max(lo, Math.min(hi, v));
+  }
+  function tick() {
+    ticks++;
+    nets.forEach(function (n) {
+      if (!n.present) return;
+      n.rssi = walk(n.rssi, 2, n.base - 6, n.base + 6);
+      /* Quality walks on its own — a separate report, per the README. */
+      n.q = walk(n.q, 4, Math.max(2, qualityBase(n.base) - 14), Math.min(100, qualityBase(n.base) + 10));
+    });
+    var mine = nets.filter(function (n) { return n.yours; })[0];
+    trace.push(mine.q);
+    if (trace.length > 60) trace.shift();
+    render();
+  }
+  function visible() {
+    return nets.filter(function (n) {
+      return n.present && (bandFilter === 'All' || Band(n.mhz) === bandFilter);
+    }).sort(function (a, b) { return b.rssi - a.rssi; });
+  }
+  function rssiClass(r) { return r >= -60 ? 'rssi-strong' : (r >= -75 ? 'rssi-mid' : 'rssi-weak'); }
+
+  function render() {
+    var body = document.getElementById('net-body');
+    body.innerHTML = '';
+    visible().forEach(function (n) {
+      var tr = document.createElement('tr');
+      if (n.yours) tr.className = 'yours';
+      var cells = [
+        { t: n.ssid + (n.yours ? '' : ''), cls: 'ssid', html: null },
+        { t: n.bssid }, { t: String(n.mhz) }, { t: String(Channel(n.mhz)) },
+        { t: Band(n.mhz) }, { t: String(n.rssi), cls: rssiClass(n.rssi) }, { t: n.q + '%' }
+      ];
+      cells.forEach(function (c, i) {
+        var td = document.createElement('td');
+        if (c.cls) td.className = c.cls;
+        td.textContent = c.t;
+        if (i === 0 && n.yours) {
+          var tag = document.createElement('span');
+          tag.className = 'tag'; tag.textContent = '★ YOURS';
+          td.appendChild(tag);
+        }
+        tr.appendChild(td);
+      });
+      body.appendChild(tr);
+    });
+    drawTrace();
+    drawCrowd();
+    document.getElementById('bench-meta').textContent =
+      'Fictional scan #' + ticks + ' · ' + visible().length + ' of ' + nets.length +
+      ' fictional networks shown · DEMO data — not a live scan.';
+  }
+
+  function drawTrace() {
+    var c = document.getElementById('trace-canvas'), x = c.getContext('2d');
+    var W = c.width, H = c.height;
+    x.clearRect(0, 0, W, H);
+    x.strokeStyle = 'rgba(148,179,255,.25)'; x.fillStyle = '#9aa9cc'; x.font = '11px sans-serif';
+    [0, 50, 100].forEach(function (v) {
+      var y = H - 14 - (v / 100) * (H - 30);
+      x.beginPath(); x.moveTo(34, y); x.lineTo(W - 8, y); x.stroke();
+      x.fillText(String(v), 8, y + 4);
+    });
+    if (trace.length < 2) return;
+    x.strokeStyle = '#4af2b2'; x.lineWidth = 2; x.beginPath();
+    trace.forEach(function (v, i) {
+      var px = 34 + (i / 59) * (W - 42);
+      var py = H - 14 - (v / 100) * (H - 30);
+      if (i === 0) x.moveTo(px, py); else x.lineTo(px, py);
+    });
+    x.stroke(); x.lineWidth = 1;
+    var last = trace[trace.length - 1];
+    x.fillStyle = '#4af2b2'; x.font = 'bold 13px sans-serif';
+    x.fillText('Quality now: ' + last + '%', W - 150, 20);
+  }
+
+  function drawCrowd() {
+    var c = document.getElementById('crowd-canvas'), x = c.getContext('2d');
+    var W = c.width, H = c.height;
+    x.clearRect(0, 0, W, H);
+    var byChan = {};
+    visible().forEach(function (n) {
+      var ch = Channel(n.mhz);
+      var key = Band(n.mhz) + '|' + ch;
+      if (!byChan[key]) byChan[key] = { ch: ch, band: Band(n.mhz), count: 0, best: -999 };
+      byChan[key].count++;
+      if (n.rssi > byChan[key].best) byChan[key].best = n.rssi;
+    });
+    var rows = Object.keys(byChan).map(function (k) { return byChan[k]; })
+      .sort(function (a, b) { return (a.band < b.band ? -1 : 1) || (a.ch - b.ch); });
+    if (!rows.length) return;
+    var maxCount = Math.max.apply(null, rows.map(function (r) { return r.count; }));
+    var bw = Math.min(64, (W - 60) / rows.length - 10);
+    rows.forEach(function (r, i) {
+      var bx = 40 + i * ((W - 60) / rows.length);
+      var bh = (r.count / maxCount) * (H - 62);
+      x.fillStyle = r.best >= -60 ? '#4af2b2' : (r.best >= -75 ? '#ffbe5c' : '#ff6083');
+      x.fillRect(bx, H - 34 - bh, bw, bh);
+      x.fillStyle = '#eef3ff'; x.font = 'bold 12px sans-serif';
+      x.fillText(String(r.count), bx + bw / 2 - 4, H - 42 - bh);
+      x.fillStyle = '#9aa9cc'; x.font = '11px sans-serif';
+      x.fillText(r.band.replace(' GHz', '') + '·' + r.ch, bx - 2, H - 18);
+      x.fillText(r.best + ' dBm', bx - 2, H - 5);
+    });
+  }
+
+  function csvCell(v) {
+    v = String(v);
+    /* The tool's own CSV formula protection: a cell that a spreadsheet would
+       read as a formula gets a leading apostrophe. */
+    if (/^[=+\-@\t\r]/.test(v)) v = "'" + v;
+    if (/[",\n]/.test(v)) v = '"' + v.replace(/"/g, '""') + '"';
+    return v;
+  }
+  function buildCsv() {
+    var lines = ['SSID,BSSID,Frequency MHz,Channel,Band,RSSI dBm,Quality %'];
+    visible().forEach(function (n) {
+      /* Formula protection applies to the text cell (the SSID, the one field a
+         stranger's network name controls); numeric fields go out as numbers. */
+      lines.push([csvCell(n.ssid), n.bssid, n.mhz, Channel(n.mhz), Band(n.mhz), n.rssi, n.q]
+        .join(','));
+    });
+    return lines.join('\r\n');
+  }
+
+  document.getElementById('btn-csv').addEventListener('click', function () {
+    var blob = new Blob([buildCsv()], { type: 'text/csv' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'wifi-lens-demo.csv';
+    document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 400);
+  });
+  document.getElementById('btn-scan').addEventListener('click', function () {
+    nets.forEach(function (n) {
+      n.rssi = walk(n.base, 3, n.base - 6, n.base + 6);
+      if (n.ssid === 'Guest demo' || n.ssid === 'Cafe demo') n.present = Math.random() > 0.25;
+    });
+    tick();
+  });
+  [['btn-band-all', 'All'], ['btn-band-24', '2.4 GHz'], ['btn-band-5', '5 GHz'], ['btn-band-6', '6 GHz']]
+    .forEach(function (pair) {
+      document.getElementById(pair[0]).addEventListener('click', function () {
+        bandFilter = pair[1];
+        ['btn-band-all', 'btn-band-24', 'btn-band-5', 'btn-band-6'].forEach(function (id) {
+          document.getElementById(id).setAttribute('aria-pressed', 'false');
+        });
+        document.getElementById(pair[0]).setAttribute('aria-pressed', 'true');
+        render();
+      });
+    });
+
+  render();
+  setInterval(tick, 2000);
+
+  /* Audit seam: the bench's own machinery, exposed for verification. */
+  window.__lens = { Channel: Channel, Band: Band, rows: function () {
+    return nets.map(function (n) {
+      return { ssid: n.ssid, mhz: n.mhz, rssi: n.rssi, q: n.q, present: n.present };
+    });
+  }, csv: buildCsv };
+})();
+</script>
+</body>
+</html>

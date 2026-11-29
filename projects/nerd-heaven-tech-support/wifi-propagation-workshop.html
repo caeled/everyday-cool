@@ -1,0 +1,2080 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>WaveFloor RF — Wi-Fi Propagation &amp; Manufacturing Floor Troubleshooting Workshop</title>
+<style>
+  :root {
+    --bg-deep: #040812;
+    --bg-elev: #081022;
+    --panel-bg: rgba(9, 16, 32, 0.9);
+    --panel-border: rgba(125, 190, 255, 0.17);
+    --panel-border-hi: rgba(84, 220, 255, 0.52);
+    --text-main: #edf5ff;
+    --text-dim: #9ab2d6;
+    --text-muted: #657c9e;
+    --cyan: #54dcff;
+    --mint: #46f0b0;
+    --amber: #ffb857;
+    --orange: #ff6e3a;
+    --rose: #ff5b82;
+    --violet: #b08cff;
+    --radius-lg: 14px;
+    --radius-md: 10px;
+    --radius-sm: 7px;
+    --mono: ui-monospace, "Cascadia Mono", "SFMono-Regular", Menlo, Consolas, monospace;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    height: 100%;
+    background:
+      radial-gradient(circle at 14% 0%, rgba(84, 220, 255, 0.1), transparent 44%),
+      radial-gradient(circle at 86% 6%, rgba(176, 140, 255, 0.09), transparent 42%),
+      radial-gradient(circle at 50% 100%, rgba(70, 240, 176, 0.07), transparent 46%),
+      var(--bg-deep);
+    color: var(--text-main);
+    font-family: var(--sans);
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: rgba(4, 8, 18, 0.6); }
+  ::-webkit-scrollbar-thumb { background: rgba(125, 190, 255, 0.24); border-radius: 999px; }
+  ::-webkit-scrollbar-thumb:hover { background: rgba(84, 220, 255, 0.5); }
+
+  /* Top Bar */
+  .topbar {
+    position: sticky; top: 0; z-index: 60;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 9px 16px;
+    background: rgba(5, 10, 22, 0.95);
+    border-bottom: 1px solid var(--panel-border);
+    backdrop-filter: blur(16px);
+    flex-wrap: wrap;
+  }
+  .brand-group { display: flex; align-items: center; gap: 10px; }
+  .nav-pill {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 5px 11px; border-radius: 999px;
+    background: rgba(255, 255, 255, 0.04); border: 1px solid var(--panel-border);
+    color: var(--text-dim); text-decoration: none; font-size: 11.5px; font-weight: 650;
+    transition: all 0.15s ease; cursor: pointer;
+  }
+  .nav-pill:hover { color: #fff; border-color: var(--cyan); background: rgba(84, 220, 255, 0.12); }
+
+  .brand-title {
+    font-size: 15.5px; font-weight: 850; letter-spacing: 0.09em; text-transform: uppercase;
+    background: linear-gradient(120deg, #dcfaff 0%, #54dcff 36%, #46f0b0 70%, #b08cff 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .brand-sub { font-size: 11px; color: var(--text-muted); font-weight: 500; }
+
+  .preset-bar {
+    display: flex; align-items: center; gap: 4px; flex-wrap: wrap;
+    background: rgba(255, 255, 255, 0.03); padding: 3px;
+    border-radius: 999px; border: 1px solid var(--panel-border);
+  }
+  .preset-btn {
+    border: 1px solid transparent; background: transparent; color: var(--text-dim);
+    font-size: 11.3px; font-weight: 700; padding: 5px 11px; border-radius: 999px;
+    cursor: pointer; transition: all 0.15s ease; white-space: nowrap;
+  }
+  .preset-btn:hover { color: #fff; background: rgba(255, 255, 255, 0.06); }
+  .preset-btn.active {
+    color: #fff;
+    background: linear-gradient(135deg, rgba(84, 220, 255, 0.25), rgba(176, 140, 255, 0.22));
+    border-color: rgba(84, 220, 255, 0.55);
+    box-shadow: 0 0 14px rgba(84, 220, 255, 0.18);
+  }
+
+  /* Main Layout */
+  .app-shell {
+    display: grid;
+    grid-template-columns: 268px minmax(520px, 1fr) 365px;
+    gap: 12px;
+    padding: 12px 14px 16px;
+    min-height: calc(100vh - 54px);
+    align-items: start;
+  }
+  @media (max-width: 1300px) {
+    .app-shell { grid-template-columns: 242px 1fr; }
+    .right-dock { grid-column: 1 / -1; }
+  }
+  @media (max-width: 860px) { .app-shell { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--panel-bg);
+    border: 1px solid var(--panel-border);
+    border-radius: var(--radius-lg);
+    backdrop-filter: blur(12px);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.44), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  }
+
+  /* Left Dock: Floor Builder Palette & Layers */
+  .left-dock {
+    display: flex; flex-direction: column; gap: 10px;
+    position: sticky; top: 64px;
+    max-height: calc(100vh - 78px); overflow-y: auto;
+  }
+  .section-head {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 9px 12px 7px;
+    border-bottom: 1px solid rgba(125, 190, 255, 0.1);
+  }
+  .section-title {
+    font-size: 10.8px; font-weight: 800; letter-spacing: 0.09em; text-transform: uppercase;
+    color: var(--cyan);
+  }
+  .section-badge {
+    font-size: 10px; font-family: var(--mono); color: var(--text-muted);
+    background: rgba(255,255,255,0.04); padding: 2px 7px; border-radius: 999px;
+  }
+
+  .tool-list { display: flex; flex-direction: column; gap: 4px; padding: 8px; }
+  .tool-btn {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 7px 9px; border-radius: var(--radius-sm);
+    background: rgba(255,255,255,0.025); border: 1px solid transparent;
+    color: var(--text-main); cursor: pointer; text-align: left; transition: all 0.13s ease;
+  }
+  .tool-btn:hover { background: rgba(84, 220, 255, 0.08); border-color: rgba(84, 220, 255, 0.25); }
+  .tool-btn.active {
+    background: linear-gradient(135deg, rgba(84, 220, 255, 0.18), rgba(70, 240, 176, 0.12));
+    border-color: rgba(84, 220, 255, 0.55);
+  }
+  .tool-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .tool-sw { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; }
+  .tool-name { font-size: 11.8px; font-weight: 700; }
+  .tool-sub { font-size: 10px; color: var(--text-muted); }
+  .db-tag { font-family: var(--mono); font-size: 10px; color: var(--amber); background: rgba(255,184,87,0.1); padding: 2px 6px; border-radius: 5px; flex-shrink: 0; }
+
+  .layer-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; padding: 8px; }
+  .toggle-chip {
+    display: flex; align-items: center; gap: 6px;
+    padding: 6px 8px; border-radius: var(--radius-sm);
+    background: rgba(255,255,255,0.03); border: 1px solid var(--panel-border);
+    color: var(--text-dim); font-size: 10.8px; font-weight: 650; cursor: pointer;
+    transition: all 0.13s ease;
+  }
+  .toggle-chip.on { color: #fff; border-color: rgba(84, 220, 255, 0.45); background: rgba(84, 220, 255, 0.12); }
+  .toggle-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--text-muted); }
+  .toggle-chip.on .toggle-dot { background: var(--mint); box-shadow: 0 0 8px var(--mint); }
+
+  .quick-actions { display: flex; flex-direction: column; gap: 6px; padding: 8px; }
+  .btn-stock {
+    padding: 7px 10px; border-radius: 8px; font-size: 11.5px; font-weight: 750;
+    background: linear-gradient(135deg, rgba(255, 184, 87, 0.2), rgba(255, 110, 58, 0.18));
+    border: 1px solid rgba(255, 184, 87, 0.5); color: #fff; cursor: pointer;
+    transition: all 0.14s ease;
+  }
+  .btn-stock:hover { filter: brightness(1.15); }
+  .btn-ghost {
+    padding: 6px 10px; border-radius: 8px; font-size: 11.2px; font-weight: 700;
+    background: rgba(255,255,255,0.04); border: 1px solid var(--panel-border);
+    color: var(--text-dim); cursor: pointer; transition: all 0.14s ease;
+  }
+  .btn-ghost:hover { color: #fff; border-color: var(--cyan); }
+  .btn-danger { border-color: rgba(255, 91, 130, 0.42); color: #ff8aa4; }
+  .btn-danger:hover { background: rgba(255, 91, 130, 0.16); color: #fff; border-color: var(--rose); }
+
+  /* Center Stage */
+  .center-stage { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+
+  .stage-header {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 9px 12px; flex-wrap: wrap;
+    border-bottom: 1px solid rgba(125, 190, 255, 0.1);
+  }
+  .view-mode-group { display: flex; gap: 4px; flex-wrap: wrap; }
+  .mode-btn {
+    padding: 5px 10px; border-radius: 8px; font-size: 11.2px; font-weight: 700;
+    background: rgba(255,255,255,0.035); border: 1px solid var(--panel-border);
+    color: var(--text-dim); cursor: pointer; transition: all 0.13s ease;
+  }
+  .mode-btn:hover { color: #fff; }
+  .mode-btn.active { color: #fff; background: rgba(84, 220, 255, 0.17); border-color: rgba(84, 220, 255, 0.55); }
+
+  .alert-badges { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .status-pill {
+    font-family: var(--mono); font-size: 10.8px; font-weight: 800;
+    padding: 4px 9px; border-radius: 999px; border: 1px solid transparent;
+  }
+  .status-pill.good { background: rgba(70, 240, 176, 0.16); color: #78f8c8; border-color: rgba(70, 240, 176, 0.45); }
+  .status-pill.warn { background: rgba(255, 184, 87, 0.18); color: #ffd088; border-color: rgba(255, 184, 87, 0.5); }
+  .status-pill.bad { background: rgba(255, 91, 130, 0.22); color: #ff8aa4; border-color: rgba(255, 91, 130, 0.58); }
+
+  .canvas-wrap {
+    position: relative; width: 100%; height: 530px;
+    background: #060b16;
+    overflow: hidden;
+  }
+  #rf-canvas { width: 100%; height: 100%; display: block; }
+
+  .legend-bar {
+    position: absolute; bottom: 10px; left: 12px;
+    display: flex; align-items: center; gap: 8px;
+    background: rgba(5, 10, 22, 0.84); border: 1px solid rgba(125, 190, 255, 0.2);
+    padding: 5px 10px; border-radius: 8px; font-family: var(--mono); font-size: 10px; color: var(--text-dim);
+    pointer-events: none;
+  }
+  .legend-grad { width: 110px; height: 8px; border-radius: 999px; }
+
+  .canvas-hint {
+    position: absolute; top: 10px; right: 12px;
+    font-size: 10.5px; color: var(--text-muted);
+    background: rgba(5, 10, 22, 0.84); border: 1px solid rgba(125, 190, 255, 0.16);
+    padding: 4px 10px; border-radius: 999px; pointer-events: none;
+  }
+
+  /* Walk & Client Bar */
+  .client-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 9px 13px; flex-wrap: wrap;
+    border-top: 1px solid rgba(125, 190, 255, 0.1);
+    background: rgba(7, 13, 27, 0.78);
+  }
+  .client-btns { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .walk-btn {
+    padding: 6px 12px; border-radius: 8px; font-size: 11.5px; font-weight: 800;
+    background: rgba(70, 240, 176, 0.14); border: 1px solid rgba(70, 240, 176, 0.48);
+    color: var(--mint); cursor: pointer; transition: all 0.14s ease;
+  }
+  .walk-btn.active { background: rgba(70, 240, 176, 0.28); color: #fff; box-shadow: 0 0 12px rgba(70,240,176,0.25); }
+
+  /* Link Budget Strip */
+  .budget-strip {
+    padding: 8px 13px;
+    border-top: 1px solid rgba(125, 190, 255, 0.08);
+    font-family: var(--mono); font-size: 11px; color: var(--text-dim);
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    background: rgba(5, 9, 20, 0.75);
+  }
+  .budget-strip strong { color: #fff; }
+  .budget-strip .b-cyan { color: var(--cyan); }
+  .budget-strip .b-amber { color: var(--amber); }
+  .budget-strip .b-rose { color: var(--rose); }
+  .budget-strip .b-mint { color: var(--mint); }
+
+  /* KPI Strip */
+  .kpi-strip { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+  @media (max-width: 900px) { .kpi-strip { grid-template-columns: repeat(2, 1fr); } }
+  .kpi-card {
+    padding: 9px 11px; border-radius: var(--radius-md);
+    background: var(--panel-bg); border: 1px solid var(--panel-border);
+  }
+  .kpi-lbl { font-size: 9.8px; font-weight: 750; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); }
+  .kpi-val { font-family: var(--mono); font-size: 16.5px; font-weight: 850; color: #fff; margin-top: 2px; }
+  .kpi-sub { font-family: var(--mono); font-size: 10.2px; color: var(--mint); margin-top: 1px; }
+  .kpi-sub.warn { color: var(--amber); }
+  .kpi-sub.bad { color: var(--rose); }
+  .kpi-sub.neu { color: var(--text-muted); }
+
+  /* Right Dock */
+  .right-dock {
+    display: flex; flex-direction: column; gap: 0;
+    position: sticky; top: 64px;
+    max-height: calc(100vh - 78px); overflow-y: auto;
+  }
+  .dock-tabs {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 6px;
+    border-bottom: 1px solid rgba(125, 190, 255, 0.1);
+  }
+  .dock-tab {
+    padding: 7px 10px; border-radius: 8px; border: 1px solid transparent;
+    background: transparent; color: var(--text-dim); font-size: 11.4px; font-weight: 750;
+    cursor: pointer; transition: all 0.14s ease;
+  }
+  .dock-tab.active { color: #fff; background: rgba(84, 220, 255, 0.16); border-color: rgba(84, 220, 255, 0.45); }
+
+  .workbench-body { padding: 11px 13px; display: flex; flex-direction: column; gap: 10px; }
+  .ctrl-group { display: flex; flex-direction: column; gap: 4px; }
+  .ctrl-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .ctrl-label { font-size: 11.4px; font-weight: 650; color: var(--text-dim); }
+  .ctrl-val { font-family: var(--mono); font-size: 11.4px; font-weight: 750; color: var(--cyan); }
+
+  input[type="range"] {
+    -webkit-appearance: none; appearance: none; width: 100%; height: 5px;
+    border-radius: 999px; background: rgba(125, 190, 255, 0.2); outline: none;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none; width: 14px; height: 14px;
+    border-radius: 50%; background: var(--cyan); border: 2px solid #050c1b;
+    box-shadow: 0 0 10px rgba(84, 220, 255, 0.55); cursor: pointer;
+  }
+  input[type="range"].amber-range::-webkit-slider-thumb { background: var(--amber); }
+
+  .seg-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+  .seg-row.two { grid-template-columns: repeat(2, 1fr); }
+  .seg-row.four { grid-template-columns: repeat(4, 1fr); }
+  .seg-btn {
+    padding: 5px 5px; border-radius: 7px; font-size: 10.5px; font-weight: 700;
+    background: rgba(255,255,255,0.035); border: 1px solid var(--panel-border);
+    color: var(--text-dim); cursor: pointer; transition: all 0.12s ease;
+  }
+  .seg-btn.active { background: rgba(84, 220, 255, 0.18); color: #fff; border-color: rgba(84, 220, 255, 0.55); }
+  .divider { height: 1px; background: rgba(125, 190, 255, 0.1); margin: 2px 0; }
+
+  .ap-chip-bar { display: flex; flex-wrap: wrap; gap: 4px; }
+  .ap-chip {
+    padding: 4px 8px; border-radius: 7px; font-family: var(--mono); font-size: 10.8px; font-weight: 800;
+    background: rgba(255,255,255,0.04); border: 1px solid var(--panel-border);
+    color: var(--text-dim); cursor: pointer;
+  }
+  .ap-chip.active { background: rgba(84, 220, 255, 0.2); color: #fff; border-color: var(--cyan); }
+
+  /* Diagnostic Graphs & Roam Log */
+  .graph-stack { padding: 10px 12px; display: flex; flex-direction: column; gap: 10px; }
+  .graph-box {
+    background: rgba(4, 8, 18, 0.78); border: 1px solid rgba(125, 190, 255, 0.15);
+    border-radius: var(--radius-md); padding: 8px 10px;
+  }
+  .graph-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px; }
+  .graph-title { font-size: 10.8px; font-weight: 750; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.05em; }
+  .graph-legend { font-size: 10px; font-family: var(--mono); color: var(--text-muted); }
+  .graph-canvas { width: 100%; height: 122px; display: block; }
+
+  .roam-log {
+    max-height: 155px; overflow-y: auto; display: flex; flex-direction: column; gap: 4px;
+    font-family: var(--mono); font-size: 10.5px;
+  }
+  .log-entry { padding: 4px 7px; border-radius: 5px; background: rgba(255,255,255,0.03); border-left: 3px solid var(--cyan); color: var(--text-dim); }
+  .log-entry.warn { border-left-color: var(--amber); color: #ffe0ad; }
+  .log-entry.bad { border-left-color: var(--rose); color: #ffb3c4; }
+  .log-entry.good { border-left-color: var(--mint); color: #b7fce0; }
+
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand-group">
+    <a class="nav-pill" href="index.html">← Portal</a>
+    <div>
+      <div class="brand-title">WaveFloor RF</div>
+      <div class="brand-sub">Wi-Fi Propagation, Multipath &amp; Manufacturing Floor Troubleshooting Workshop</div>
+    </div>
+  </div>
+
+  <div class="preset-bar" id="preset-bar">
+    <button class="preset-btn active" data-preset="mfc_warehouse">1. MFC Steel Racking Warehouse</button>
+    <button class="preset-btn" data-preset="cnc_floor">2. CNC Plant + Crowd + RF Noise</button>
+    <button class="preset-btn" data-preset="sticky_trap">3. Max-Power &amp; Sticky Client Trap</button>
+    <button class="preset-btn" data-preset="aisle_pro">4. Engineered 5/6 GHz Aisle Design</button>
+  </div>
+</header>
+
+<main class="app-shell">
+  <!-- LEFT DOCK: Floor Builder Palette & Visual Layers -->
+  <aside class="left-dock">
+    <div class="card">
+      <div class="section-head">
+        <span class="section-title">Floorplan &amp; RF Tool Palette</span>
+        <span class="section-badge">Click / Drag</span>
+      </div>
+      <div class="tool-list" id="tool-list"></div>
+      <div class="quick-actions">
+        <button class="btn-stock" id="btn-toggle-stock">📦 Toggle Racks: STOCKED ↔ EMPTY</button>
+        <button class="btn-ghost" id="btn-toggle-crowd">👥 Toggle Shift-Change Crowd</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-head">
+        <span class="section-title">RF Visualization Overlays</span>
+      </div>
+      <div class="layer-grid" id="layer-toggles">
+        <button class="toggle-chip on" data-layer="heatmap"><span class="toggle-dot"></span>RF Heatmap</button>
+        <button class="toggle-chip on" data-layer="rays"><span class="toggle-dot"></span>Multipath Rays</button>
+        <button class="toggle-chip on" data-layer="waves"><span class="toggle-dot"></span>Wave Ripples</button>
+        <button class="toggle-chip on" data-layer="fresnel"><span class="toggle-dot"></span>Fresnel / LOS</button>
+        <button class="toggle-chip on" data-layer="labels"><span class="toggle-dot"></span>AP &amp; Rack Tags</button>
+        <button class="toggle-chip on" data-layer="route"><span class="toggle-dot"></span>Walk Path</button>
+      </div>
+    </div>
+
+    <div class="card" style="padding:10px 12px;">
+      <div style="font-size:10.8px; font-weight:800; color:var(--amber); text-transform:uppercase; letter-spacing:0.07em; margin-bottom:4px;">Troubleshooting Brief</div>
+      <div id="scenario-brief" style="font-size:11.3px; color:var(--text-dim); line-height:1.48;"></div>
+    </div>
+  </aside>
+
+  <!-- CENTER STAGE: Interactive 60m x 36m RF Floorplan -->
+  <section class="center-stage">
+    <div class="card" style="overflow:hidden;">
+      <div class="stage-header">
+        <div class="view-mode-group" id="map-modes">
+          <button class="mode-btn active" data-map="rssi">RSSI Signal (dBm)</button>
+          <button class="mode-btn" data-map="sinr">SINR / Interference (dB)</button>
+          <button class="mode-btn" data-map="rate">Est. PHY Rate (Mbps)</button>
+          <button class="mode-btn" data-map="cells">AP Coverage Cells</button>
+        </div>
+        <div class="alert-badges">
+          <span class="status-pill good" id="health-pill">LINK HEALTHY</span>
+        </div>
+      </div>
+
+      <div class="canvas-wrap">
+        <canvas id="rf-canvas"></canvas>
+        <div class="legend-bar" id="legend-bar">
+          <span id="leg-min">-90 dBm</span>
+          <div class="legend-grad" id="leg-grad" style="background:linear-gradient(90deg,#1a1f36,#c93855,#ff8c38,#ffd54f,#36e39c);"></div>
+          <span id="leg-max">-40 dBm</span>
+        </div>
+        <div class="canvas-hint" id="canvas-hint">Drag APs or the moving Client directly · Select a tool on the left to add/erase obstacles &amp; APs</div>
+      </div>
+
+      <div class="client-bar">
+        <div class="client-btns">
+          <button class="walk-btn active" id="btn-walk">🚶 Patrol Floor Walk: ON</button>
+          <button class="btn-ghost" id="btn-add-ap">+ Add AP</button>
+          <button class="btn-ghost" id="btn-auto-chan">✨ Auto-Fix Channels</button>
+          <button class="btn-ghost" id="btn-reset-scene">↺ Reset Floor</button>
+        </div>
+        <div style="display:flex; align-items:center; gap:6px;">
+          <span style="font-size:11px; color:var(--text-muted); font-weight:700;">Client Device:</span>
+          <button class="mode-btn active" data-client="scanner">Handheld Scanner (12 dBm)</button>
+          <button class="mode-btn" data-client="phone">Smartphone (14 dBm)</button>
+          <button class="mode-btn" data-client="laptop">Laptop 2×2 (17 dBm)</button>
+        </div>
+      </div>
+
+      <div class="budget-strip" id="budget-strip">
+        <span>Link Budget: <strong class="b-cyan">AP-1 (5 GHz Ch 36)</strong> · Tx +17 dBm − FSPL 58 dB − Obstacles 14 dB = <strong class="b-mint">-55 dBm</strong></span>
+        <span>Uplink (Client→AP): <strong class="b-amber">-61 dBm</strong></span>
+      </div>
+    </div>
+
+    <!-- Live Client Telemetry KPI Strip -->
+    <div class="kpi-strip">
+      <div class="kpi-card">
+        <div class="kpi-lbl">Downlink RSSI</div>
+        <div class="kpi-val" id="kpi-dl">-58 <span style="font-size:11px;color:var(--text-muted)">dBm</span></div>
+        <div class="kpi-sub" id="kpi-ap-conn">Associated: AP-1</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-lbl">Uplink (Client→AP)</div>
+        <div class="kpi-val" id="kpi-ul">-64 <span style="font-size:11px;color:var(--text-muted)">dBm</span></div>
+        <div class="kpi-sub" id="kpi-asym">Balanced Link</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-lbl">Effective SINR</div>
+        <div class="kpi-val" id="kpi-sinr">29 <span style="font-size:11px;color:var(--text-muted)">dB</span></div>
+        <div class="kpi-sub neu" id="kpi-cci">CCI: None · Noise -94</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-lbl">Wi-Fi 6 PHY Rate</div>
+        <div class="kpi-val" id="kpi-rate">432 <span style="font-size:11px;color:var(--text-muted)">Mbps</span></div>
+        <div class="kpi-sub neu" id="kpi-mcs">MCS 9 · 40 MHz</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-lbl">Multipath / Loss</div>
+        <div class="kpi-val" id="kpi-obs">12 <span style="font-size:11px;color:var(--text-muted)">dB</span></div>
+        <div class="kpi-sub neu" id="kpi-rays">3 steel reflections</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- RIGHT DOCK: AP & Client Workbench + Spectrum & Roam Diagnostics -->
+  <aside class="right-dock card">
+    <div class="dock-tabs">
+      <button class="dock-tab active" data-dock="workbench">📡 AP &amp; Client Config</button>
+      <button class="dock-tab" data-dock="diag">📊 Spectrum &amp; Roam Log</button>
+    </div>
+
+    <!-- TAB 1: WORKBENCH -->
+    <div class="workbench-body" id="dock-workbench">
+      <div class="ctrl-group">
+        <div class="ctrl-row"><span class="ctrl-label">Select Access Point to Tune</span><span class="ctrl-val" id="ap-count-lbl">3 APs</span></div>
+        <div class="ap-chip-bar" id="ap-chip-bar"></div>
+      </div>
+
+      <div id="ap-editor">
+        <div class="ctrl-group" style="margin-bottom:8px;">
+          <div class="ctrl-row"><span class="ctrl-label">Radio Band (Frequency)</span><span class="ctrl-val" id="val-band">5 GHz</span></div>
+          <div class="seg-row" id="seg-band">
+            <button class="seg-btn" data-val="2.4">2.4 GHz</button>
+            <button class="seg-btn active" data-val="5">5 GHz</button>
+            <button class="seg-btn" data-val="6">6 GHz (6E)</button>
+          </div>
+        </div>
+
+        <div class="ctrl-group" style="margin-bottom:8px;">
+          <div class="ctrl-row"><span class="ctrl-label">Channel Assignment</span><span class="ctrl-val" id="val-chan">Ch 36</span></div>
+          <div class="seg-row four" id="seg-chan"></div>
+        </div>
+
+        <div class="ctrl-group" style="margin-bottom:8px;">
+          <div class="ctrl-row"><span class="ctrl-label">Channel Width (Noise Floor Tradeoff)</span><span class="ctrl-val" id="val-width">40 MHz</span></div>
+          <div class="seg-row four" id="seg-width">
+            <button class="seg-btn" data-val="20">20 MHz</button>
+            <button class="seg-btn active" data-val="40">40 MHz</button>
+            <button class="seg-btn" data-val="80">80 MHz</button>
+            <button class="seg-btn" data-val="160">160 MHz</button>
+          </div>
+        </div>
+
+        <div class="ctrl-group" style="margin-bottom:8px;">
+          <div class="ctrl-row"><span class="ctrl-label">AP Transmit Power (EIRP)</span><span class="ctrl-val" id="val-tx">16 dBm (40 mW)</span></div>
+          <input type="range" id="ctrl-tx" min="6" max="23" step="1" value="16" />
+        </div>
+
+        <div class="ctrl-group" style="margin-bottom:8px;">
+          <div class="ctrl-row"><span class="ctrl-label">Antenna Pattern</span><span class="ctrl-val" id="val-ant">Omni Ceiling</span></div>
+          <div class="seg-row two" id="seg-ant">
+            <button class="seg-btn active" data-val="omni">Omni Ceiling (360°)</button>
+            <button class="seg-btn" data-val="patch">Directional Aisle Patch</button>
+          </div>
+        </div>
+
+        <div class="ctrl-group" id="aim-group" style="margin-bottom:8px;">
+          <div class="ctrl-row"><span class="ctrl-label">Directional Patch Aim Angle</span><span class="ctrl-val" id="val-aim">0° (East)</span></div>
+          <input type="range" id="ctrl-aim" class="amber-range" min="0" max="355" step="5" value="0" />
+        </div>
+
+        <div style="display:flex; gap:6px;">
+          <button class="btn-ghost" id="btn-apply-band-all" style="flex:1;">Apply Band to All APs</button>
+          <button class="btn-ghost btn-danger" id="btn-del-ap">🗑 Delete AP</button>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="ctrl-group">
+        <div class="ctrl-row"><span class="ctrl-label">Client Roaming Aggressiveness</span><span class="ctrl-val" id="val-roam">Balanced (-70 dBm)</span></div>
+        <div class="seg-row" id="seg-roam">
+          <button class="seg-btn" data-val="sticky">Sticky (-80)</button>
+          <button class="seg-btn active" data-val="balanced">Balanced (-70)</button>
+          <button class="seg-btn" data-val="fast">802.11k/v/r (-65)</button>
+        </div>
+      </div>
+
+      <div class="ctrl-group">
+        <div class="ctrl-row"><span class="ctrl-label">Ambient Industrial Noise Floor</span><span class="ctrl-val" id="val-noise">-94 dBm</span></div>
+        <input type="range" id="ctrl-noise" class="amber-range" min="-96" max="-74" step="1" value="-94" />
+      </div>
+
+      <div class="ctrl-group">
+        <div class="ctrl-row"><span class="ctrl-label">Walk Patrol Speed</span><span class="ctrl-val" id="val-walkspd">1.6 m/s (Walking)</span></div>
+        <input type="range" id="ctrl-walkspd" min="0.5" max="4.5" step="0.1" value="1.6" />
+      </div>
+    </div>
+
+    <!-- TAB 2: SPECTRUM & ROAM DIAGNOSTICS -->
+    <div class="graph-stack hidden" id="dock-diag">
+      <div class="graph-box">
+        <div class="graph-head">
+          <span class="graph-title">Live RF Spectrum Analyzer</span>
+          <span class="graph-legend" id="spec-band-lbl">5 GHz Band</span>
+        </div>
+        <canvas class="graph-canvas" id="spec-canvas"></canvas>
+      </div>
+
+      <div class="graph-box">
+        <div class="graph-head">
+          <span class="graph-title">Walk-Test Downlink vs Uplink RSSI</span>
+          <span class="graph-legend">Cyan=DL · Amb=UL · Mint=Roam</span>
+        </div>
+        <canvas class="graph-canvas" id="walk-canvas"></canvas>
+      </div>
+
+      <div class="graph-box">
+        <div class="graph-head">
+          <span class="graph-title">Client Roaming &amp; RF Event Log</span>
+          <button class="btn-ghost" id="btn-clear-log" style="padding:1px 6px;font-size:9.5px;">Clear</button>
+        </div>
+        <div class="roam-log" id="roam-log"></div>
+      </div>
+    </div>
+  </aside>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  /* =========================================================================
+     PHYSICAL FLOORPLAN DIMENSIONS (Meters) & MATERIAL RF DATABASE
+     ========================================================================= */
+  const FLOOR_W = 60; // meters
+  const FLOOR_H = 36; // meters
+
+  // Attenuation in dB per frequency band (2.4 / 5 / 6 GHz) + specular reflectivity (0..1)
+  const MATERIALS = {
+    rack_empty: {
+      name: 'Empty Steel Racking',
+      short: 'Empty Rack',
+      loss: { '2.4': 4.5, '5': 6.0, '6': 7.5 },
+      reflect: 0.72,
+      fill: 'rgba(92, 118, 158, 0.34)',
+      stroke: '#7e9cc9',
+      hatch: true
+    },
+    rack_liquid: {
+      name: 'Rack: Liquid / Water Stock',
+      short: 'Liquid Stock',
+      loss: { '2.4': 14.0, '5': 18.5, '6': 22.0 },
+      reflect: 0.55,
+      fill: 'rgba(38, 145, 225, 0.42)',
+      stroke: '#54dcff',
+      hatch: false
+    },
+    rack_metal: {
+      name: 'Rack: Metal Parts / Cans',
+      short: 'Metal Stock',
+      loss: { '2.4': 18.0, '5': 23.0, '6': 27.0 },
+      reflect: 0.94,
+      fill: 'rgba(255, 130, 62, 0.36)',
+      stroke: '#ff8a4c',
+      hatch: true
+    },
+    cnc_machine: {
+      name: 'Steel CNC / Heavy Machine',
+      short: 'CNC Machine',
+      loss: { '2.4': 17.0, '5': 22.0, '6': 25.0 },
+      reflect: 0.92,
+      fill: 'rgba(176, 140, 255, 0.32)',
+      stroke: '#b08cff',
+      hatch: true
+    },
+    concrete: {
+      name: 'Concrete / Cinderblock Wall',
+      short: 'Concrete Wall',
+      loss: { '2.4': 11.0, '5': 15.0, '6': 18.5 },
+      reflect: 0.65,
+      fill: 'rgba(130, 142, 165, 0.58)',
+      stroke: '#cbd8ed',
+      hatch: false
+    },
+    drywall: {
+      name: 'Office Drywall Partition',
+      short: 'Drywall',
+      loss: { '2.4': 3.0, '5': 4.0, '6': 5.0 },
+      reflect: 0.25,
+      fill: 'rgba(155, 175, 210, 0.28)',
+      stroke: '#8ea3c9',
+      hatch: false
+    },
+    crowd: {
+      name: 'Human Workers (~65% Water)',
+      short: 'Workers',
+      loss: { '2.4': 5.0, '5': 6.8, '6': 8.5 },
+      reflect: 0.22,
+      fill: 'rgba(70, 240, 176, 0.28)',
+      stroke: '#46f0b0',
+      isCircle: true
+    }
+  };
+
+  const CLIENT_PROFILES = {
+    scanner: { name: 'Handheld Scanner', txDbm: 12, antGain: -2.0, streams: 1, icon: '📱' },
+    phone:   { name: 'Smartphone',       txDbm: 14, antGain: 0.0,  streams: 2, icon: '📲' },
+    laptop:  { name: 'Laptop 2×2',       txDbm: 17, antGain: 2.0,  streams: 2, icon: '💻' }
+  };
+
+  const BAND_CHANNELS = {
+    '2.4': [1, 3, 6, 11],
+    '5':   [36, 44, 52, 100],
+    '6':   [5, 37, 69, 101]
+  };
+  const BAND_FREQ_MHZ = { '2.4': 2437, '5': 5240, '6': 6255 };
+  const AP_COLORS = ['#54dcff', '#46f0b0', '#ffb857', '#b08cff', '#ff5b82', '#7cf2ff'];
+
+  const TOOLS = [
+    { id: 'select',      name: 'Select / Move AP & Client', sub: 'Drag APs or client on floor', color: '#54dcff', tag: 'MOVE' },
+    { id: 'add_ap',      name: 'Place Access Point (AP)',   sub: 'Click floor to add AP',       color: '#46f0b0', tag: '+AP' },
+    { id: 'rack_liquid', name: 'Rack: Liquid / Food Stock', sub: 'Heavy water RF absorption',   color: '#54dcff', tag: '-18dB' },
+    { id: 'rack_metal',  name: 'Rack: Metal Parts / Cans',  sub: 'Blocks & bounces RF waves',   color: '#ff8a4c', tag: '-23dB' },
+    { id: 'rack_empty',  name: 'Empty Steel Racking',       sub: 'Steel uprights + reflections',color: '#7e9cc9', tag: '-6dB' },
+    { id: 'cnc_machine', name: 'CNC / Steel Machinery',     sub: 'Solid industrial obstacle',   color: '#b08cff', tag: '-22dB' },
+    { id: 'concrete',    name: 'Concrete / Block Wall',     sub: 'Fire wall / dock partition',  color: '#cbd8ed', tag: '-15dB' },
+    { id: 'crowd',       name: 'Human Worker Cluster',      sub: 'Body-shadowing water loss',   color: '#46f0b0', tag: '-7dB' },
+    { id: 'interferer',  name: 'Non-Wi-Fi RF Interferer',   sub: 'RF welder / microwave noise', color: '#ff5b82', tag: 'NOISE' },
+    { id: 'erase',       name: 'Erase Obstacle / AP',       sub: 'Click any item to remove',    color: '#ff5b82', tag: 'DEL' }
+  ];
+
+  /* =========================================================================
+     PRESET MANUFACTURING / WAREHOUSE SCENARIOS
+     ========================================================================= */
+  const PRESETS = {
+    mfc_warehouse: {
+      brief: 'Classic Manufacturing / Fulfillment Center (60×36 m): Parallel steel racking rows loaded with liquid & metal-part pallets. Notice how RF travels cleanly down open aisles ("waveguide effect") but collapses trying to cut diagonally across stocked racks! Click "Toggle Racks: STOCKED ↔ EMPTY" to see why empty-building surveys fail once inventory arrives.',
+      noiseFloor: -94,
+      roamMode: 'balanced',
+      clientType: 'scanner',
+      aps: [
+        { id: 1, name: 'AP-1', x: 11, y: 7,  band: '5', ch: 36, width: 40, tx: 16, ant: 'omni', aim: 0 },
+        { id: 2, name: 'AP-2', x: 30, y: 18, band: '5', ch: 44, width: 40, tx: 16, ant: 'omni', aim: 0 },
+        { id: 3, name: 'AP-3', x: 49, y: 29, band: '5', ch: 100, width: 40, tx: 16, ant: 'omni', aim: 0 }
+      ],
+      obstacles: [
+        // 5 parallel high-bay steel racking aisles!
+        { id: 101, type: 'rack_liquid', x: 14, y: 6,  w: 2.6, h: 22 },
+        { id: 102, type: 'rack_metal',  x: 22, y: 6,  w: 2.6, h: 22 },
+        { id: 103, type: 'rack_liquid', x: 34, y: 6,  w: 2.6, h: 22 },
+        { id: 104, type: 'rack_metal',  x: 42, y: 6,  w: 2.6, h: 22 },
+        // Concrete shipping office wall bottom-left
+        { id: 105, type: 'concrete',    x: 2,  y: 26, w: 9,   h: 1.0 },
+        { id: 106, type: 'concrete',    x: 10.5, y: 26, w: 1.0, h: 8.5 },
+        // Packing station workers
+        { id: 107, type: 'crowd',       x: 29, y: 31, r: 2.2 },
+        { id: 108, type: 'crowd',       x: 52, y: 15, r: 2.2 }
+      ],
+      interferers: [],
+      route: [
+        { x: 6, y: 18 }, { x: 19, y: 29 }, { x: 19, y: 4 }, { x: 29, y: 4 },
+        { x: 29, y: 31 }, { x: 39, y: 31 }, { x: 39, y: 4 }, { x: 52, y: 12 }, { x: 52, y: 29 }, { x: 19, y: 31 }
+      ]
+    },
+    cnc_floor: {
+      brief: 'Heavy Manufacturing Plant: Solid steel CNC cells, shift-change worker clusters (~65% water body shadowing), and a loud 2.4 GHz industrial RF dielectric heater / microwave interferer. Switch between RSSI and SINR heatmaps to see how the RF interferer kills SNR right next to AP-2!',
+      noiseFloor: -92,
+      roamMode: 'balanced',
+      clientType: 'laptop',
+      aps: [
+        { id: 1, name: 'AP-1', x: 10, y: 9,  band: '2.4', ch: 1,  width: 20, tx: 15, ant: 'omni', aim: 0 },
+        { id: 2, name: 'AP-2', x: 30, y: 12, band: '2.4', ch: 6,  width: 20, tx: 15, ant: 'omni', aim: 0 },
+        { id: 3, name: 'AP-3', x: 50, y: 24, band: '2.4', ch: 11, width: 20, tx: 15, ant: 'omni', aim: 0 }
+      ],
+      obstacles: [
+        { id: 201, type: 'cnc_machine', x: 13, y: 14, w: 7, h: 5 },
+        { id: 202, type: 'cnc_machine', x: 25, y: 21, w: 8, h: 5.5 },
+        { id: 203, type: 'cnc_machine', x: 40, y: 10, w: 7, h: 6 },
+        { id: 204, type: 'concrete',    x: 34, y: 2,  w: 1.0, h: 14 },
+        { id: 205, type: 'crowd',       x: 20, y: 10, r: 2.4 },
+        { id: 206, type: 'crowd',       x: 36, y: 25, r: 2.5 },
+        { id: 207, type: 'crowd',       x: 47, y: 16, r: 2.2 }
+      ],
+      interferers: [
+        { id: 301, x: 32, y: 17, band: '2.4', powerDbm: -66, radiusM: 12, label: 'RF Welder / Heater (2.4G)' }
+      ],
+      route: [
+        { x: 8, y: 22 }, { x: 18, y: 9 }, { x: 31, y: 17 }, { x: 48, y: 14 }, { x: 45, y: 29 }, { x: 16, y: 29 }
+      ]
+    },
+    sticky_trap: {
+      brief: 'Classic Troubleshooting Trap! Both APs are blasted at MAX 23 dBm on the SAME channel (Ch 6). Watch two disasters happen at once: (1) Co-Channel Interference destroys SINR in the middle; (2) the Handheld Scanner (12 dBm Tx) hears AP-1 fine but its weak reply DIES on uplink, and its sticky roaming holds AP-1 way too long! Fix it by lowering AP Tx to ~14 dBm, separating channels, or switching to 5 GHz.',
+      noiseFloor: -93,
+      roamMode: 'sticky',
+      clientType: 'scanner',
+      aps: [
+        { id: 1, name: 'AP-1', x: 12, y: 18, band: '2.4', ch: 6, width: 40, tx: 23, ant: 'omni', aim: 0 },
+        { id: 2, name: 'AP-2', x: 48, y: 18, band: '2.4', ch: 6, width: 40, tx: 23, ant: 'omni', aim: 0 }
+      ],
+      obstacles: [
+        { id: 401, type: 'rack_metal',  x: 25, y: 5,  w: 2.6, h: 11 },
+        { id: 402, type: 'rack_liquid', x: 33, y: 20, w: 2.6, h: 12 },
+        { id: 403, type: 'crowd',       x: 30, y: 16, r: 2.2 }
+      ],
+      interferers: [],
+      route: [
+        { x: 9, y: 18 }, { x: 51, y: 18 }, { x: 51, y: 28 }, { x: 9, y: 28 }
+      ]
+    },
+    aisle_pro: {
+      brief: 'Best-Practice High-Bay MFC Design: Directional patch antennas mounted at aisle ends firing straight down each steel racking aisle on non-overlapping 5 GHz channels (Ch 36, 44, 52, 100) at balanced 15 dBm Tx power + 802.11k/v/r fast roaming. Watch smooth handoffs, zero CCI, and balanced uplink/downlink everywhere!',
+      noiseFloor: -95,
+      roamMode: 'fast',
+      clientType: 'scanner',
+      aps: [
+        { id: 1, name: 'AP-1', x: 18, y: 3.5,  band: '5', ch: 36,  width: 20, tx: 15, ant: 'patch', aim: 90 },
+        { id: 2, name: 'AP-2', x: 30, y: 32.5, band: '5', ch: 44,  width: 20, tx: 15, ant: 'patch', aim: 270 },
+        { id: 3, name: 'AP-3', x: 42, y: 3.5,  band: '5', ch: 52,  width: 20, tx: 15, ant: 'patch', aim: 90 },
+        { id: 4, name: 'AP-4', x: 54, y: 18,   band: '5', ch: 100, width: 20, tx: 14, ant: 'omni',  aim: 0 }
+      ],
+      obstacles: [
+        { id: 501, type: 'rack_liquid', x: 12, y: 6, w: 2.6, h: 24 },
+        { id: 502, type: 'rack_metal',  x: 22, y: 6, w: 2.6, h: 24 },
+        { id: 503, type: 'rack_liquid', x: 34, y: 6, w: 2.6, h: 24 },
+        { id: 504, type: 'rack_metal',  x: 46, y: 6, w: 2.6, h: 24 }
+      ],
+      interferers: [],
+      route: [
+        { x: 18, y: 6 }, { x: 18, y: 31 }, { x: 30, y: 31 }, { x: 30, y: 6 },
+        { x: 42, y: 6 }, { x: 42, y: 31 }, { x: 54, y: 28 }, { x: 54, y: 8 }
+      ]
+    }
+  };
+
+  /* =========================================================================
+     WORKSHOP STATE
+     ========================================================================= */
+  let nextId = 900;
+  let currentPresetKey = 'mfc_warehouse';
+
+  const st = {
+    tool: 'select',
+    mapMode: 'rssi', // 'rssi' | 'sinr' | 'rate' | 'cells'
+    dockTab: 'workbench',
+    layers: { heatmap: true, rays: true, waves: true, fresnel: true, labels: true, route: true },
+    aps: [],
+    obstacles: [],
+    interferers: [],
+    route: [],
+    selectedApId: 1,
+    noiseFloor: -94,
+    roamMode: 'balanced',
+    clientType: 'scanner',
+    client: { x: 18, y: 18, assocApId: 1 },
+    walking: true,
+    walkSpeed: 1.6,
+    routeIdx: 0,
+    wavePhase: 0,
+    racksStocked: true,
+    crowdVisible: true,
+    dragging: null, // { type: 'ap'|'client'|'draw', id?, startX?, startY?, curX?, curY? }
+    heatmapDirty: true,
+    walkHistory: [], // { dl, ul, sinr, roamed }
+    roamLog: []
+  };
+
+  // Offscreen heatmap buffer (fast grid evaluation 90x54)
+  const HM_W = 96, HM_H = 58;
+  const hmCanvas = document.createElement('canvas');
+  hmCanvas.width = HM_W; hmCanvas.height = HM_H;
+  const hmCtx = hmCanvas.getContext('2d');
+  const hmImg = hmCtx.createImageData(HM_W, HM_H);
+
+  /* =========================================================================
+     GEOMETRY & RF PROPAGATION ENGINE
+     ========================================================================= */
+  function segIntersectsRect(x1, y1, x2, y2, rx, ry, rw, rh) {
+    // Slab intersection for segment [0,1] vs AABB
+    let t0 = 0, t1 = 1;
+    const dx = x2 - x1, dy = y2 - y1;
+    const checks = [
+      [-dx, x1 - rx], [dx, rx + rw - x1],
+      [-dy, y1 - ry], [dy, ry + rh - y1]
+    ];
+    for (const [p, q] of checks) {
+      if (Math.abs(p) < 1e-8) { if (q < 0) return false; }
+      else {
+        const r = q / p;
+        if (p < 0) { if (r > t1) return false; if (r > t0) t0 = r; }
+        else       { if (r < t0) return false; if (r < t1) t1 = r; }
+      }
+    }
+    return t0 <= t1;
+  }
+
+  function segIntersectsCircle(x1, y1, x2, y2, cx, cy, r) {
+    const dx = x2 - x1, dy = y2 - y1;
+    const lenSq = dx * dx + dy * dy;
+    if (lenSq < 1e-6) return Math.hypot(x1 - cx, y1 - cy) <= r;
+    const t = Math.max(0, Math.min(1, ((cx - x1) * dx + (cy - y1) * dy) / lenSq));
+    const px = x1 + t * dx, py = y1 + t * dy;
+    return Math.hypot(px - cx, py - cy) <= r;
+  }
+
+  function antennaGainDb(ap, tx, ty) {
+    if (ap.ant !== 'patch') return 3.0; // standard ceiling omni ~3 dBi
+    const ang = Math.atan2(ty - ap.y, tx - ap.x);
+    const aimRad = (ap.aim * Math.PI) / 180;
+    let diff = Math.abs(((ang - aimRad + Math.PI * 3) % (Math.PI * 2)) - Math.PI);
+    // Directional patch: +7 dBi forward lobe (~65° beamwidth), -14 dB front-to-back ratio!
+    const norm = Math.cos(Math.min(Math.PI, diff * 1.15));
+    return -7.0 + 14.0 * Math.pow(Math.max(0, (norm + 1) * 0.5), 2.4);
+  }
+
+  function calcLinkFromAp(ap, x, y, collectHits = false) {
+    const dist = Math.max(0.8, Math.hypot(x - ap.x, y - ap.y));
+    const freq = BAND_FREQ_MHZ[ap.band] || 5240;
+    // Free-Space Path Loss + slight indoor floor-clutter exponent (n ~ 2.15)
+    const fspl = 21.5 * Math.log10(dist) + 20 * Math.log10(freq) - 27.55;
+    const antGain = antennaGainDb(ap, x, y);
+
+    let obsLoss = 0;
+    const hitList = [];
+    for (const ob of st.obstacles) {
+      if (ob.type === 'crowd' && !st.crowdVisible) continue;
+      const mat = MATERIALS[ob.type];
+      if (!mat) continue;
+      const hit = mat.isCircle
+        ? segIntersectsCircle(ap.x, ap.y, x, y, ob.x, ob.y, ob.r)
+        : segIntersectsRect(ap.x, ap.y, x, y, ob.x, ob.y, ob.w, ob.h);
+      if (hit) {
+        const l = mat.loss[ap.band] || 8;
+        obsLoss += l;
+        if (collectHits) hitList.push({ name: mat.short, db: l });
+      }
+    }
+
+    // Multipath diffraction / corridor waveguide recovery when heavily blocked (real waves diffract around rack ends!)
+    const effectiveObsLoss = obsLoss > 24 ? 24 + (obsLoss - 24) * 0.45 : obsLoss;
+
+    const rssi = ap.tx + antGain - fspl - effectiveObsLoss;
+    return { rssi, fspl, antGain, obsLoss: effectiveObsLoss, dist, hitList };
+  }
+
+  function channelsOverlap(apA, apB) {
+    if (apA.band !== apB.band) return 0; // different bands don't interfere
+    if (apA.ch === apB.ch) return 1.0;   // Full Co-Channel Interference (CCI)
+    if (apA.band === '2.4') {
+      const diff = Math.abs(apA.ch - apB.ch);
+      const span = apA.width >= 40 || apB.width >= 40 ? 7 : 4;
+      if (diff < span) return 0.75 * (1 - diff / span); // Adjacent Channel Interference (ACI)
+    } else if (apA.width >= 80 || apB.width >= 80) {
+      if (Math.abs(apA.ch - apB.ch) <= 8) return 0.55;
+    }
+    return 0;
+  }
+
+  function localNoiseAt(x, y, band, widthMhz) {
+    // Thermal noise rises +3 dB every time channel width doubles (20->40->80->160)
+    const widthPenalty = 3 * Math.log2(Math.max(20, widthMhz) / 20);
+    let noiseMw = Math.pow(10, (st.noiseFloor + widthPenalty) / 10);
+    for (const inf of st.interferers) {
+      if (inf.band !== band) continue;
+      const d = Math.max(1, Math.hypot(x - inf.x, y - inf.y));
+      if (d < inf.radiusM * 2.2) {
+        const infDbm = inf.powerDbm - 22 * Math.log10(d / 2.0);
+        noiseMw += Math.pow(10, infDbm / 10);
+      }
+    }
+    return 10 * Math.log10(noiseMw);
+  }
+
+  // Evaluate complete RF metrics at point (x,y), optionally anchored to a specific associated AP
+  function evaluateRFAt(x, y, forcedApId = null) {
+    if (st.aps.length === 0) return null;
+    const links = st.aps.map(ap => ({ ap, ...calcLinkFromAp(ap, x, y, forcedApId !== null) }));
+    links.sort((a, b) => b.rssi - a.rssi);
+
+    let primary = links[0];
+    if (forcedApId !== null) {
+      const found = links.find(l => l.ap.id === forcedApId);
+      if (found) primary = found;
+    }
+
+    // Interference power from same/overlapping channel APs (CCI / ACI)
+    let interfMw = 0;
+    let cciCount = 0;
+    for (const l of links) {
+      if (l.ap.id === primary.ap.id) continue;
+      const ov = channelsOverlap(primary.ap, l.ap);
+      if (ov > 0 && l.rssi > -86) {
+        interfMw += Math.pow(10, l.rssi / 10) * ov;
+        cciCount++;
+      }
+    }
+
+    const noiseDbm = localNoiseAt(x, y, primary.ap.band, primary.ap.width);
+    const totalNoiseInterfDbm = 10 * Math.log10(Math.pow(10, noiseDbm / 10) + interfMw);
+    const sinr = primary.rssi - totalNoiseInterfDbm;
+
+    // Wi-Fi 6 (802.11ax) MCS table approximation from SINR + Channel Width + Client Spatial Streams
+    const prof = CLIENT_PROFILES[st.clientType];
+    let mcs = 0;
+    if (sinr >= 36) mcs = 11;
+    else if (sinr >= 32) mcs = 10;
+    else if (sinr >= 28) mcs = 9;
+    else if (sinr >= 24) mcs = 7;
+    else if (sinr >= 19) mcs = 5;
+    else if (sinr >= 14) mcs = 3;
+    else if (sinr >= 9)  mcs = 1;
+    else if (sinr >= 5)  mcs = 0;
+    else mcs = -1; // dropped!
+
+    const base20Rates = [8.6, 17.2, 25.8, 34.4, 51.6, 68.8, 77.4, 86.0, 103.2, 114.7, 129.0, 143.4];
+    const widthMult = primary.ap.width / 20;
+    const cciPenalty = cciCount > 0 ? 1 / (1 + cciCount * 0.55) : 1.0;
+    const phyMbps = mcs >= 0 ? base20Rates[mcs] * widthMult * prof.streams * cciPenalty : 0;
+
+    // Asymmetric Uplink RSSI (Client -> AP): Client Tx + Client Ant - FSPL - ObsLoss + AP AntGain!
+    const uplinkRssi = prof.txDbm + prof.antGain - primary.fspl - primary.obsLoss + primary.antGain;
+    const uplinkSinr = uplinkRssi - totalNoiseInterfDbm;
+
+    return {
+      primary, best: links[0], links, noiseDbm, totalNoiseInterfDbm,
+      sinr, cciCount, mcs, phyMbps, uplinkRssi, uplinkSinr
+    };
+  }
+
+  /* =========================================================================
+     MULTIPATH REFLECTION TRACER (Mirror Bounce off Steel Racks & Walls)
+     ========================================================================= */
+  function traceReflections(ap, cx, cy) {
+    const rays = [];
+    for (const ob of st.obstacles) {
+      if (ob.type === 'crowd') continue;
+      const mat = MATERIALS[ob.type];
+      if (!mat || mat.reflect < 0.5) continue;
+      // Check specular bounce off left/right vertical faces (dominant steel racking aisles!)
+      const faces = [
+        { x: ob.x, yMin: ob.y, yMax: ob.y + ob.h, side: -1 },
+        { x: ob.x + ob.w, yMin: ob.y, yMax: ob.y + ob.h, side: 1 }
+      ];
+      for (const f of faces) {
+        // Mirror AP across vertical line x = f.x
+        const mirX = 2 * f.x - ap.x;
+        // Both AP and Client must be on the same side of face
+        if ((ap.x - f.x) * (cx - f.x) <= 0) continue;
+        const t = (f.x - mirX) / (cx - mirX);
+        if (t <= 0 || t >= 1) continue;
+        const hitY = ap.y + t * (cy - ap.y);
+        if (hitY >= f.yMin && hitY <= f.yMax) {
+          const totalD = Math.hypot(f.x - ap.x, hitY - ap.y) + Math.hypot(cx - f.x, cy - hitY);
+          if (totalD < 48) {
+            rays.push({ bx: f.x, by: hitY, reflect: mat.reflect, dist: totalD, matName: mat.short });
+          }
+        }
+      }
+      if (rays.length >= 6) break;
+    }
+    return rays;
+  }
+
+  /* =========================================================================
+     HEATMAP GENERATOR (Fast Offscreen Pixel Buffer)
+     ========================================================================= */
+  function colorFromNorm(t) {
+    // Deep Indigo -> Crimson -> Orange -> Gold -> Emerald Mint
+    const c = Math.max(0, Math.min(1, t));
+    let r, g, b;
+    if (c < 0.25) {
+      const u = c / 0.25;
+      r = 22 + u * 185; g = 24 + u * 30; b = 52 + u * 36;
+    } else if (c < 0.5) {
+      const u = (c - 0.25) / 0.25;
+      r = 207 + u * 48; g = 54 + u * 86; b = 88 - u * 38;
+    } else if (c < 0.78) {
+      const u = (c - 0.5) / 0.28;
+      r = 255 - u * 40; g = 140 + u * 82; b = 50 + u * 35;
+    } else {
+      const u = (c - 0.78) / 0.22;
+      r = 215 - u * 155; g = 222 + u * 20; b = 85 + u * 95;
+    }
+    return [Math.round(r), Math.round(g), Math.round(b)];
+  }
+
+  function hexToRgb(hex) {
+    const n = parseInt(hex.slice(1), 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  }
+
+  function rebuildHeatmap() {
+    if (!st.heatmapDirty) return;
+    st.heatmapDirty = false;
+    const data = hmImg.data;
+    const mode = st.mapMode;
+
+    for (let gy = 0; gy < HM_H; gy++) {
+      const my = ((gy + 0.5) / HM_H) * FLOOR_H;
+      for (let gx = 0; gx < HM_W; gx++) {
+        const mx = ((gx + 0.5) / HM_W) * FLOOR_W;
+        const idx = (gy * HM_W + gx) * 4;
+        const rf = evaluateRFAt(mx, my);
+        if (!rf) {
+          data[idx] = 10; data[idx + 1] = 16; data[idx + 2] = 30; data[idx + 3] = 255;
+          continue;
+        }
+        let rgb;
+        if (mode === 'rssi') {
+          const norm = (rf.primary.rssi + 92) / 52; // -92..-40 dBm
+          rgb = colorFromNorm(norm);
+        } else if (mode === 'sinr') {
+          const norm = (rf.sinr - 2) / 36; // 2..38 dB
+          rgb = colorFromNorm(norm);
+        } else if (mode === 'rate') {
+          const norm = Math.min(1, rf.phyMbps / 650);
+          rgb = colorFromNorm(norm);
+        } else {
+          // AP Coverage Cells (color by serving AP + highlight overlap boundary!)
+          const apIdx = st.aps.findIndex(a => a.id === rf.primary.ap.id);
+          rgb = hexToRgb(AP_COLORS[Math.max(0, apIdx) % AP_COLORS.length]);
+          const fade = Math.max(0.18, Math.min(0.82, (rf.primary.rssi + 92) / 48));
+          // Show roaming overlap contour where 2nd best AP is within 6 dB
+          const overlap = rf.links.length > 1 && (rf.primary.rssi - rf.links[1].rssi) < 5 && rf.links[1].rssi > -78;
+          rgb = overlap
+            ? [255, 255, 255]
+            : [Math.round(rgb[0] * fade), Math.round(rgb[1] * fade), Math.round(rgb[2] * fade)];
+        }
+        data[idx] = rgb[0];
+        data[idx + 1] = rgb[1];
+        data[idx + 2] = rgb[2];
+        data[idx + 3] = 188;
+      }
+    }
+    hmCtx.putImageData(hmImg, 0, 0);
+  }
+
+  /* =========================================================================
+     ROAMING STATE MACHINE & EVENT LOG
+     ========================================================================= */
+  function addLog(msg, level = '') {
+    const t = new Date().toTimeString().slice(0, 8);
+    st.roamLog.unshift({ t, msg, level });
+    if (st.roamLog.length > 24) st.roamLog.pop();
+    const box = document.getElementById('roam-log');
+    box.innerHTML = st.roamLog.map(e => `<div class="log-entry ${e.level}">[${e.t}] ${e.msg}</div>`).join('');
+  }
+
+  let stickyWarnCooldown = 0;
+  let dropWarnCooldown = 0;
+
+  function stepRoaming(dt) {
+    if (st.aps.length === 0) return null;
+    if (!st.aps.some(a => a.id === st.client.assocApId)) {
+      st.client.assocApId = st.aps[0].id;
+    }
+    const rf = evaluateRFAt(st.client.x, st.client.y, st.client.assocApId);
+    if (!rf) return null;
+
+    const triggerDbm = st.roamMode === 'sticky' ? -80 : (st.roamMode === 'fast' ? -65 : -70);
+    const hysteresisDb = st.roamMode === 'sticky' ? 14 : (st.roamMode === 'fast' ? 5 : 8);
+
+    const curRssi = rf.primary.rssi;
+    const bestRssi = rf.best.rssi;
+
+    stickyWarnCooldown = Math.max(0, stickyWarnCooldown - dt);
+    dropWarnCooldown = Math.max(0, dropWarnCooldown - dt);
+
+    if (rf.best.ap.id !== rf.primary.ap.id) {
+      if (curRssi < triggerDbm && (bestRssi - curRssi) >= hysteresisDb) {
+        const oldName = rf.primary.ap.name;
+        st.client.assocApId = rf.best.ap.id;
+        addLog(`ROAM ${oldName} (${Math.round(curRssi)} dBm) → ${rf.best.ap.name} (${Math.round(bestRssi)} dBm)`, 'good');
+        return evaluateRFAt(st.client.x, st.client.y, st.client.assocApId);
+      } else if (curRssi < -72 && (bestRssi - curRssi) > 12 && stickyWarnCooldown <= 0) {
+        addLog(`STICKY CLIENT: Holding ${rf.primary.ap.name} (${Math.round(curRssi)} dBm) while ${rf.best.ap.name} is ${Math.round(bestRssi)} dBm!`, 'warn');
+        stickyWarnCooldown = 4.5;
+      }
+    }
+
+    if ((rf.uplinkSinr < 7 || rf.sinr < 7) && dropWarnCooldown <= 0) {
+      addLog(rf.uplinkSinr < rf.sinr
+        ? `UPLINK DROP: ${CLIENT_PROFILES[st.clientType].name} reply too weak (${Math.round(rf.uplinkRssi)} dBm) to reach ${rf.primary.ap.name}!`
+        : `PACKET LOSS: SINR ${Math.round(rf.sinr)} dB (CCI / RF Interference)`, 'bad');
+      dropWarnCooldown = 4.0;
+    }
+
+    return rf;
+  }
+
+  /* =========================================================================
+     UI GENERATION & BINDINGS
+     ========================================================================= */
+  const toolListEl = document.getElementById('tool-list');
+  TOOLS.forEach(t => {
+    const b = document.createElement('button');
+    b.className = 'tool-btn' + (t.id === st.tool ? ' active' : '');
+    b.dataset.tool = t.id;
+    b.innerHTML = `
+      <div class="tool-left">
+        <span class="tool-sw" style="background:${t.color};box-shadow:0 0 7px ${t.color}"></span>
+        <div style="min-width:0">
+          <div class="tool-name">${t.name}</div>
+          <div class="tool-sub">${t.sub}</div>
+        </div>
+      </div>
+      <span class="db-tag">${t.tag}</span>
+    `;
+    b.addEventListener('click', () => selectTool(t.id));
+    toolListEl.appendChild(b);
+  });
+
+  function selectTool(id) {
+    st.tool = id;
+    document.querySelectorAll('.tool-btn').forEach(b => b.classList.toggle('active', b.dataset.tool === id));
+    const hints = {
+      select: 'Drag any AP or the moving Client directly · Click an AP to tune its radio settings',
+      add_ap: 'Click anywhere on the floorplan to drop a new Access Point',
+      erase: 'Click any AP, steel rack, wall, crowd, or RF interferer to remove it',
+      crowd: 'Click anywhere on the floor to place a Human Worker cluster (~65% water loss)',
+      interferer: 'Click anywhere on the floor to place a 2.4 GHz RF Welder / Microwave noise source'
+    };
+    document.getElementById('canvas-hint').textContent = hints[id] || 'Click & drag on the floorplan to draw this obstacle';
+  }
+
+  document.querySelectorAll('#layer-toggles .toggle-chip').forEach(b => {
+    b.addEventListener('click', () => {
+      const l = b.dataset.layer;
+      st.layers[l] = !st.layers[l];
+      b.classList.toggle('on', st.layers[l]);
+    });
+  });
+
+  document.querySelectorAll('#map-modes .mode-btn').forEach(b => {
+    b.addEventListener('click', () => {
+      st.mapMode = b.dataset.map;
+      st.heatmapDirty = true;
+      document.querySelectorAll('#map-modes .mode-btn').forEach(x => x.classList.toggle('active', x === b));
+      updateLegend();
+    });
+  });
+
+  function updateLegend() {
+    const minEl = document.getElementById('leg-min'), maxEl = document.getElementById('leg-max'), grad = document.getElementById('leg-grad');
+    if (st.mapMode === 'rssi') {
+      minEl.textContent = '-92 dBm'; maxEl.textContent = '-40 dBm';
+      grad.style.background = 'linear-gradient(90deg,#1a1f36,#c93855,#ff8c38,#ffd54f,#36e39c)';
+    } else if (st.mapMode === 'sinr') {
+      minEl.textContent = '2 dB (Drop)'; maxEl.textContent = '38 dB (Clean)';
+      grad.style.background = 'linear-gradient(90deg,#1a1f36,#c93855,#ff8c38,#ffd54f,#36e39c)';
+    } else if (st.mapMode === 'rate') {
+      minEl.textContent = '0 Mbps'; maxEl.textContent = '650+ Mbps';
+      grad.style.background = 'linear-gradient(90deg,#1a1f36,#c93855,#ff8c38,#ffd54f,#36e39c)';
+    } else {
+      minEl.textContent = 'AP Cell Colors'; maxEl.textContent = 'White = Roam Overlap';
+      grad.style.background = 'linear-gradient(90deg,#54dcff,#46f0b0,#ffb857,#b08cff,#ffffff)';
+    }
+  }
+
+  document.querySelectorAll('.dock-tab').forEach(t => {
+    t.addEventListener('click', () => {
+      st.dockTab = t.dataset.dock;
+      document.querySelectorAll('.dock-tab').forEach(x => x.classList.toggle('active', x === t));
+      document.getElementById('dock-workbench').classList.toggle('hidden', st.dockTab !== 'workbench');
+      document.getElementById('dock-diag').classList.toggle('hidden', st.dockTab !== 'diag');
+    });
+  });
+
+  // Client profile selector
+  document.querySelectorAll('[data-client]').forEach(b => {
+    b.addEventListener('click', () => {
+      st.clientType = b.dataset.client;
+      document.querySelectorAll('[data-client]').forEach(x => x.classList.toggle('active', x === b));
+      st.heatmapDirty = true;
+      addLog(`Switched client device to ${CLIENT_PROFILES[st.clientType].name} (${CLIENT_PROFILES[st.clientType].txDbm} dBm Tx)`);
+    });
+  });
+
+  document.getElementById('btn-walk').addEventListener('click', () => {
+    st.walking = !st.walking;
+    const b = document.getElementById('btn-walk');
+    b.classList.toggle('active', st.walking);
+    b.textContent = st.walking ? '🚶 Patrol Floor Walk: ON' : '🚶 Patrol Floor Walk: PAUSED';
+  });
+
+  document.getElementById('btn-toggle-stock').addEventListener('click', () => {
+    st.racksStocked = !st.racksStocked;
+    st.obstacles.forEach((ob, idx) => {
+      if (ob.type === 'rack_liquid' || ob.type === 'rack_metal') {
+        ob._origType = ob.type;
+        ob.type = 'rack_empty';
+      } else if (ob.type === 'rack_empty') {
+        ob.type = ob._origType || (idx % 2 === 0 ? 'rack_liquid' : 'rack_metal');
+      }
+    });
+    st.heatmapDirty = true;
+    addLog(st.racksStocked ? 'Racks LOADED with Liquid & Metal inventory! Expect +12–18 dB extra attenuation.' : 'Racks EMPTIED (Empty steel uprights only). Notice massive coverage recovery!', st.racksStocked ? 'warn' : 'good');
+  });
+
+  document.getElementById('btn-toggle-crowd').addEventListener('click', () => {
+    st.crowdVisible = !st.crowdVisible;
+    st.heatmapDirty = true;
+    addLog(st.crowdVisible ? 'Shift-change human worker clusters ACTIVE (body-water RF shadowing)' : 'Human worker clusters hidden (Empty shift)');
+  });
+
+  document.getElementById('btn-add-ap').addEventListener('click', () => {
+    const id = nextId++;
+    const chList = BAND_CHANNELS['5'];
+    const ch = chList[st.aps.length % chList.length];
+    const ap = { id, name: `AP-${st.aps.length + 1}`, x: 24 + (st.aps.length * 6) % 24, y: 15 + (st.aps.length * 4) % 10, band: '5', ch, width: 40, tx: 16, ant: 'omni', aim: 0 };
+    st.aps.push(ap);
+    st.selectedApId = id;
+    st.heatmapDirty = true;
+    refreshApEditor();
+    addLog(`Added ${ap.name} (5 GHz Ch ${ap.ch}) — drag to position`, 'good');
+  });
+
+  document.getElementById('btn-auto-chan').addEventListener('click', () => {
+    const clean24 = [1, 6, 11];
+    const clean5 = [36, 44, 52, 100];
+    const clean6 = [5, 37, 69, 101];
+    st.aps.forEach((ap, i) => {
+      ap.ch = ap.band === '2.4' ? clean24[i % 3] : (ap.band === '5' ? clean5[i % 4] : clean6[i % 4]);
+      if (ap.tx > 17) ap.tx = 15;
+    });
+    st.heatmapDirty = true;
+    refreshApEditor();
+    addLog('Auto-Channel Planner: Assigned non-overlapping channels & balanced Tx power!', 'good');
+  });
+
+  document.getElementById('btn-clear-log').addEventListener('click', () => {
+    st.roamLog = [];
+    document.getElementById('roam-log').innerHTML = '';
+  });
+
+  /* =========================================================================
+     AP EDITOR CONTROLS
+     ========================================================================= */
+  function getSelectedAp() {
+    return st.aps.find(a => a.id === st.selectedApId) || st.aps[0] || null;
+  }
+
+  function refreshApEditor() {
+    document.getElementById('ap-count-lbl').textContent = `${st.aps.length} AP${st.aps.length === 1 ? '' : 's'}`;
+    const bar = document.getElementById('ap-chip-bar');
+    bar.innerHTML = '';
+    st.aps.forEach((ap, idx) => {
+      const btn = document.createElement('button');
+      btn.className = 'ap-chip' + (ap.id === st.selectedApId ? ' active' : '');
+      btn.style.borderLeft = `3px solid ${AP_COLORS[idx % AP_COLORS.length]}`;
+      btn.textContent = `${ap.name} (${ap.band}G·${ap.ch})`;
+      btn.addEventListener('click', () => { st.selectedApId = ap.id; refreshApEditor(); });
+      bar.appendChild(btn);
+    });
+
+    const ap = getSelectedAp();
+    document.getElementById('ap-editor').style.opacity = ap ? '1' : '0.35';
+    if (!ap) return;
+
+    document.getElementById('val-band').textContent = `${ap.band} GHz`;
+    document.querySelectorAll('#seg-band .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.val === ap.band));
+
+    // Dynamic channel buttons for band
+    const chBox = document.getElementById('seg-chan');
+    chBox.innerHTML = '';
+    BAND_CHANNELS[ap.band].forEach(c => {
+      const b = document.createElement('button');
+      b.className = 'seg-btn' + (ap.ch === c ? ' active' : '');
+      b.textContent = `Ch ${c}`;
+      b.addEventListener('click', () => { ap.ch = c; st.heatmapDirty = true; refreshApEditor(); });
+      chBox.appendChild(b);
+    });
+    document.getElementById('val-chan').textContent = `Ch ${ap.ch}`;
+
+    document.getElementById('val-width').textContent = `${ap.width} MHz`;
+    document.querySelectorAll('#seg-width .seg-btn').forEach(b => b.classList.toggle('active', +b.dataset.val === ap.width));
+
+    const mw = Math.round(Math.pow(10, ap.tx / 10));
+    document.getElementById('ctrl-tx').value = ap.tx;
+    document.getElementById('val-tx').textContent = `${ap.tx} dBm (${mw} mW)`;
+
+    document.getElementById('val-ant').textContent = ap.ant === 'patch' ? 'Directional Patch' : 'Omni Ceiling';
+    document.querySelectorAll('#seg-ant .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.val === ap.ant));
+    document.getElementById('aim-group').style.display = ap.ant === 'patch' ? 'flex' : 'none';
+    document.getElementById('ctrl-aim').value = ap.aim;
+    document.getElementById('val-aim').textContent = `${ap.aim}°`;
+  }
+
+  document.querySelectorAll('#seg-band .seg-btn').forEach(b => b.addEventListener('click', () => {
+    const ap = getSelectedAp(); if (!ap) return;
+    ap.band = b.dataset.val;
+    ap.ch = BAND_CHANNELS[ap.band][0];
+    if (ap.band === '2.4' && ap.width > 40) ap.width = 20;
+    st.heatmapDirty = true; refreshApEditor();
+  }));
+  document.querySelectorAll('#seg-width .seg-btn').forEach(b => b.addEventListener('click', () => {
+    const ap = getSelectedAp(); if (!ap) return;
+    ap.width = +b.dataset.val;
+    st.heatmapDirty = true; refreshApEditor();
+  }));
+  document.getElementById('ctrl-tx').addEventListener('input', e => {
+    const ap = getSelectedAp(); if (!ap) return;
+    ap.tx = +e.target.value; st.heatmapDirty = true; refreshApEditor();
+  });
+  document.querySelectorAll('#seg-ant .seg-btn').forEach(b => b.addEventListener('click', () => {
+    const ap = getSelectedAp(); if (!ap) return;
+    ap.ant = b.dataset.val; st.heatmapDirty = true; refreshApEditor();
+  }));
+  document.getElementById('ctrl-aim').addEventListener('input', e => {
+    const ap = getSelectedAp(); if (!ap) return;
+    ap.aim = +e.target.value; st.heatmapDirty = true; refreshApEditor();
+  });
+  document.getElementById('btn-apply-band-all').addEventListener('click', () => {
+    const sel = getSelectedAp(); if (!sel) return;
+    const chs = BAND_CHANNELS[sel.band];
+    st.aps.forEach((ap, i) => {
+      ap.band = sel.band;
+      ap.ch = chs[i % chs.length];
+      if (ap.band === '2.4' && ap.width > 40) ap.width = 20;
+    });
+    st.heatmapDirty = true; refreshApEditor();
+    addLog(`Switched all APs to ${sel.band} GHz band`, 'good');
+  });
+  document.getElementById('btn-del-ap').addEventListener('click', () => {
+    if (st.aps.length <= 1) return;
+    st.aps = st.aps.filter(a => a.id !== st.selectedApId);
+    st.selectedApId = st.aps[0].id;
+    st.heatmapDirty = true; refreshApEditor();
+  });
+
+  document.querySelectorAll('#seg-roam .seg-btn').forEach(b => b.addEventListener('click', () => {
+    st.roamMode = b.dataset.val;
+    document.querySelectorAll('#seg-roam .seg-btn').forEach(x => x.classList.toggle('active', x === b));
+    const names = { sticky: 'Sticky (-80 dBm)', balanced: 'Balanced (-70 dBm)', fast: '802.11k/v/r (-65 dBm)' };
+    document.getElementById('val-roam').textContent = names[st.roamMode];
+  }));
+  document.getElementById('ctrl-noise').addEventListener('input', e => {
+    st.noiseFloor = +e.target.value;
+    document.getElementById('val-noise').textContent = `${st.noiseFloor} dBm`;
+    st.heatmapDirty = true;
+  });
+  document.getElementById('ctrl-walkspd').addEventListener('input', e => {
+    st.walkSpeed = +e.target.value;
+    document.getElementById('val-walkspd').textContent = `${st.walkSpeed.toFixed(1)} m/s`;
+  });
+
+  function loadPreset(key) {
+    currentPresetKey = key;
+    const p = PRESETS[key];
+    st.aps = p.aps.map(a => ({ ...a }));
+    st.obstacles = p.obstacles.map(o => ({ ...o }));
+    st.interferers = p.interferers.map(f => ({ ...f }));
+    st.route = p.route.map(r => ({ ...r }));
+    st.noiseFloor = p.noiseFloor;
+    st.roamMode = p.roamMode;
+    st.clientType = p.clientType;
+    st.selectedApId = st.aps[0].id;
+    st.client = { x: st.route[0].x, y: st.route[0].y, assocApId: st.aps[0].id };
+    st.routeIdx = 1 % st.route.length;
+    st.racksStocked = true;
+    st.crowdVisible = true;
+    st.walkHistory = [];
+    st.roamLog = [];
+    st.heatmapDirty = true;
+
+    document.querySelectorAll('#preset-bar .preset-btn').forEach(b => b.classList.toggle('active', b.dataset.preset === key));
+    document.getElementById('scenario-brief').textContent = p.brief;
+    document.querySelectorAll('[data-client]').forEach(x => x.classList.toggle('active', x.dataset.client === st.clientType));
+    document.querySelectorAll('#seg-roam .seg-btn').forEach(x => x.classList.toggle('active', x.dataset.val === st.roamMode));
+    const names = { sticky: 'Sticky (-80 dBm)', balanced: 'Balanced (-70 dBm)', fast: '802.11k/v/r (-65 dBm)' };
+    document.getElementById('val-roam').textContent = names[st.roamMode];
+    document.getElementById('ctrl-noise').value = st.noiseFloor;
+    document.getElementById('val-noise').textContent = `${st.noiseFloor} dBm`;
+    refreshApEditor();
+    addLog(`Loaded scenario: ${key.replace('_', ' ').toUpperCase()}`);
+  }
+  document.querySelectorAll('#preset-bar .preset-btn').forEach(b => b.addEventListener('click', () => loadPreset(b.dataset.preset)));
+  document.getElementById('btn-reset-scene').addEventListener('click', () => loadPreset(currentPresetKey));
+
+  /* =========================================================================
+     CANVAS INTERACTION (Drag APs, Drag Client, Draw Racks/Walls, Add/Erase)
+     ========================================================================= */
+  const canvas = document.getElementById('rf-canvas');
+  const ctx = canvas.getContext('2d');
+
+  function resizeCanvas(c) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const r = c.getBoundingClientRect();
+    if (!r.width || !r.height) return;
+    if (c.width !== Math.round(r.width * dpr) || c.height !== Math.round(r.height * dpr)) {
+      c.width = Math.round(r.width * dpr); c.height = Math.round(r.height * dpr);
+    }
+    c.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  function pxToMeters(px, py) {
+    const r = canvas.getBoundingClientRect();
+    return { x: (px / r.width) * FLOOR_W, y: (py / r.height) * FLOOR_H };
+  }
+  function mToPx(mx, my, W, H) {
+    return { x: (mx / FLOOR_W) * W, y: (my / FLOOR_H) * H };
+  }
+
+  canvas.addEventListener('mousedown', e => {
+    const r = canvas.getBoundingClientRect();
+    const m = pxToMeters(e.clientX - r.left, e.clientY - r.top);
+
+    if (st.tool === 'add_ap') {
+      const id = nextId++;
+      const ap = { id, name: `AP-${st.aps.length + 1}`, x: m.x, y: m.y, band: '5', ch: BAND_CHANNELS['5'][st.aps.length % 4], width: 40, tx: 16, ant: 'omni', aim: 0 };
+      st.aps.push(ap); st.selectedApId = id; st.heatmapDirty = true; refreshApEditor();
+      addLog(`Placed ${ap.name} at (${m.x.toFixed(0)}m, ${m.y.toFixed(0)}m)`, 'good');
+      return;
+    }
+    if (st.tool === 'crowd') {
+      st.obstacles.push({ id: nextId++, type: 'crowd', x: m.x, y: m.y, r: 2.3 });
+      st.heatmapDirty = true; return;
+    }
+    if (st.tool === 'interferer') {
+      st.interferers.push({ id: nextId++, x: m.x, y: m.y, band: '2.4', powerDbm: -66, radiusM: 12, label: 'RF Noise Source' });
+      st.heatmapDirty = true; addLog('Added 2.4 GHz RF Interferer — watch SINR drop!', 'warn'); return;
+    }
+    if (st.tool === 'erase') {
+      // Check APs
+      const apHit = st.aps.find(a => Math.hypot(a.x - m.x, a.y - m.y) < 2.2);
+      if (apHit && st.aps.length > 1) {
+        st.aps = st.aps.filter(a => a.id !== apHit.id);
+        st.selectedApId = st.aps[0].id; st.heatmapDirty = true; refreshApEditor(); return;
+      }
+      // Check Interferers
+      const infHit = st.interferers.find(f => Math.hypot(f.x - m.x, f.y - m.y) < 2.4);
+      if (infHit) { st.interferers = st.interferers.filter(f => f.id !== infHit.id); st.heatmapDirty = true; return; }
+      // Check Obstacles
+      const obHit = st.obstacles.find(o => o.type === 'crowd'
+        ? Math.hypot(o.x - m.x, o.y - m.y) <= o.r + 0.6
+        : (m.x >= o.x - 0.5 && m.x <= o.x + o.w + 0.5 && m.y >= o.y - 0.5 && m.y <= o.y + o.h + 0.5));
+      if (obHit) { st.obstacles = st.obstacles.filter(o => o.id !== obHit.id); st.heatmapDirty = true; return; }
+      return;
+    }
+
+    if (st.tool === 'select') {
+      // Hit test Client first
+      if (Math.hypot(st.client.x - m.x, st.client.y - m.y) < 2.4) {
+        st.walking = false;
+        document.getElementById('btn-walk').classList.remove('active');
+        document.getElementById('btn-walk').textContent = '🚶 Patrol Floor Walk: PAUSED';
+        st.dragging = { type: 'client' };
+        return;
+      }
+      // Hit test APs
+      const ap = st.aps.find(a => Math.hypot(a.x - m.x, a.y - m.y) < 2.4);
+      if (ap) {
+        st.selectedApId = ap.id; refreshApEditor();
+        st.dragging = { type: 'ap', id: ap.id };
+        return;
+      }
+      // Hit test Interferers
+      const inf = st.interferers.find(f => Math.hypot(f.x - m.x, f.y - m.y) < 2.4);
+      if (inf) { st.dragging = { type: 'inf', id: inf.id }; return; }
+      return;
+    }
+
+    // Obstacle rectangle drawing tool (rack_liquid, rack_metal, rack_empty, cnc_machine, concrete)
+    st.dragging = { type: 'draw', mat: st.tool, startX: m.x, startY: m.y, curX: m.x, curY: m.y };
+  });
+
+  canvas.addEventListener('mousemove', e => {
+    if (!st.dragging) return;
+    const r = canvas.getBoundingClientRect();
+    const m = pxToMeters(e.clientX - r.left, e.clientY - r.top);
+    m.x = Math.max(1, Math.min(FLOOR_W - 1, m.x));
+    m.y = Math.max(1, Math.min(FLOOR_H - 1, m.y));
+
+    if (st.dragging.type === 'client') {
+      st.client.x = m.x; st.client.y = m.y;
+    } else if (st.dragging.type === 'ap') {
+      const ap = st.aps.find(a => a.id === st.dragging.id);
+      if (ap) { ap.x = m.x; ap.y = m.y; st.heatmapDirty = true; }
+    } else if (st.dragging.type === 'inf') {
+      const inf = st.interferers.find(f => f.id === st.dragging.id);
+      if (inf) { inf.x = m.x; inf.y = m.y; st.heatmapDirty = true; }
+    } else if (st.dragging.type === 'draw') {
+      st.dragging.curX = m.x; st.dragging.curY = m.y;
+    }
+  });
+
+  window.addEventListener('mouseup', () => {
+    if (!st.dragging) return;
+    if (st.dragging.type === 'draw') {
+      const x = Math.min(st.dragging.startX, st.dragging.curX);
+      const y = Math.min(st.dragging.startY, st.dragging.curY);
+      const w = Math.max(1.2, Math.abs(st.dragging.curX - st.dragging.startX));
+      const h = Math.max(1.2, Math.abs(st.dragging.curY - st.dragging.startY));
+      st.obstacles.push({ id: nextId++, type: st.dragging.mat, x, y, w, h });
+      st.heatmapDirty = true;
+    }
+    st.dragging = null;
+  });
+
+  /* =========================================================================
+     MAIN FLOORPLAN RENDERER
+     ========================================================================= */
+  function renderFloor(W, H, rf) {
+    ctx.clearRect(0, 0, W, H);
+
+    // 1. Live RF Heatmap (smoothly upscaled)
+    if (st.layers.heatmap) {
+      rebuildHeatmap();
+      ctx.save();
+      ctx.imageSmoothingEnabled = true;
+      ctx.drawImage(hmCanvas, 0, 0, W, H);
+      ctx.restore();
+    }
+
+    // 2. Architectural Meter Grid (5m bays)
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.06)'; ctx.lineWidth = 1;
+    for (let x = 0; x <= FLOOR_W; x += 5) {
+      const px = (x / FLOOR_W) * W;
+      ctx.beginPath(); ctx.moveTo(px, 0); ctx.lineTo(px, H); ctx.stroke();
+    }
+    for (let y = 0; y <= FLOOR_H; y += 5) {
+      const py = (y / FLOOR_H) * H;
+      ctx.beginPath(); ctx.moveTo(0, py); ctx.lineTo(W, py); ctx.stroke();
+    }
+    ctx.restore();
+
+    // 3. Animated RF Wavefront Ripples from APs
+    if (st.layers.waves) {
+      st.aps.forEach((ap, idx) => {
+        const p = mToPx(ap.x, ap.y, W, H);
+        const col = AP_COLORS[idx % AP_COLORS.length];
+        for (let w = 0; w < 3; w++) {
+          const frac = (((st.wavePhase * 0.45 + w / 3) % 1) + 1) % 1;
+          const rad = frac * (W * 0.28);
+          ctx.save();
+          ctx.strokeStyle = col;
+          ctx.globalAlpha = (1 - frac) * 0.34;
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          if (ap.ant === 'patch') {
+            const aim = (ap.aim * Math.PI) / 180;
+            ctx.arc(p.x, p.y, rad, aim - 0.62, aim + 0.62);
+          } else {
+            ctx.arc(p.x, p.y, rad, 0, Math.PI * 2);
+          }
+          ctx.stroke();
+          ctx.restore();
+        }
+      });
+    }
+
+    // 4. Obstacles (Steel Racks, Liquid/Metal Stock, CNC, Concrete, Human Crowds)
+    for (const ob of st.obstacles) {
+      if (ob.type === 'crowd' && !st.crowdVisible) continue;
+      const mat = MATERIALS[ob.type];
+      if (!mat) continue;
+
+      if (mat.isCircle) {
+        const p = mToPx(ob.x, ob.y, W, H);
+        const rx = (ob.r / FLOOR_W) * W;
+        ctx.save();
+        ctx.fillStyle = mat.fill; ctx.strokeStyle = mat.stroke; ctx.lineWidth = 1.8;
+        ctx.beginPath(); ctx.arc(p.x, p.y, rx, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        // Little worker shoulder icons inside crowd circle
+        ctx.fillStyle = '#d4ffef';
+        for (let k = 0; k < 4; k++) {
+          const a = k * 1.57 + 0.4;
+          ctx.beginPath(); ctx.arc(p.x + Math.cos(a) * rx * 0.45, p.y + Math.sin(a) * rx * 0.45, 3.2, 0, Math.PI * 2); ctx.fill();
+        }
+        if (st.layers.labels) {
+          ctx.fillStyle = '#e0fff4'; ctx.font = '700 9.5px monospace'; ctx.textAlign = 'center';
+          ctx.fillText('WORKERS (-7dB)', p.x, p.y + rx + 11);
+        }
+        ctx.restore();
+      } else {
+        const p1 = mToPx(ob.x, ob.y, W, H);
+        const pw = (ob.w / FLOOR_W) * W, ph = (ob.h / FLOOR_H) * H;
+        ctx.save();
+        ctx.fillStyle = mat.fill; ctx.strokeStyle = mat.stroke; ctx.lineWidth = 1.8;
+        ctx.fillRect(p1.x, p1.y, pw, ph);
+        ctx.strokeRect(p1.x, p1.y, pw, ph);
+
+        // Industrial steel rack cross-bracing pattern
+        if (mat.hatch) {
+          ctx.strokeStyle = 'rgba(255,255,255,0.16)'; ctx.lineWidth = 1;
+          ctx.beginPath();
+          const step = 14;
+          for (let y = p1.y; y < p1.y + ph; y += step) {
+            ctx.moveTo(p1.x, y); ctx.lineTo(p1.x + pw, Math.min(p1.y + ph, y + step));
+          }
+          ctx.stroke();
+        }
+        if (st.layers.labels && pw > 16 && ph > 14) {
+          ctx.save();
+          ctx.fillStyle = '#eef5ff'; ctx.font = '800 9.5px monospace'; ctx.textAlign = 'center';
+          if (ph > pw * 1.8) {
+            ctx.translate(p1.x + pw * 0.5, p1.y + ph * 0.5);
+            ctx.rotate(-Math.PI * 0.5);
+            ctx.fillText(mat.short.toUpperCase(), 0, 3);
+          } else {
+            ctx.fillText(mat.short.toUpperCase(), p1.x + pw * 0.5, p1.y + ph * 0.5 + 3);
+          }
+          ctx.restore();
+        }
+        ctx.restore();
+      }
+    }
+
+    // Active drag-to-draw obstacle preview
+    if (st.dragging && st.dragging.type === 'draw') {
+      const p1 = mToPx(Math.min(st.dragging.startX, st.dragging.curX), Math.min(st.dragging.startY, st.dragging.curY), W, H);
+      const pw = (Math.abs(st.dragging.curX - st.dragging.startX) / FLOOR_W) * W;
+      const ph = (Math.abs(st.dragging.curY - st.dragging.startY) / FLOOR_H) * H;
+      ctx.strokeStyle = '#54dcff'; ctx.lineWidth = 2; ctx.setLineDash([5, 4]);
+      ctx.strokeRect(p1.x, p1.y, pw, ph); ctx.setLineDash([]);
+    }
+
+    // 5. Non-Wi-Fi RF Interferers (Pulsing Noise Jammer Halo)
+    for (const inf of st.interferers) {
+      const p = mToPx(inf.x, inf.y, W, H);
+      const rPx = (inf.radiusM / FLOOR_W) * W;
+      const pulse = 0.7 + 0.3 * Math.sin(st.wavePhase * 5);
+      const g = ctx.createRadialGradient(p.x, p.y, 4, p.x, p.y, rPx);
+      g.addColorStop(0, `rgba(255, 65, 115, ${0.52 * pulse})`);
+      g.addColorStop(0.6, `rgba(255, 65, 115, ${0.16 * pulse})`);
+      g.addColorStop(1, 'rgba(255, 65, 115, 0)');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(p.x, p.y, rPx, 0, Math.PI * 2); ctx.fill();
+
+      ctx.fillStyle = '#ff4b78'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(p.x, p.y, 9, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fff'; ctx.font = '800 9.5px monospace'; ctx.textAlign = 'center';
+      ctx.fillText('⚡ ' + inf.label, p.x, p.y - 14);
+    }
+
+    // 6. Walk Patrol Route Path
+    if (st.layers.route && st.route.length > 1) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.28)'; ctx.lineWidth = 1.6; ctx.setLineDash([6, 6]);
+      ctx.beginPath();
+      st.route.forEach((pt, i) => {
+        const px = mToPx(pt.x, pt.y, W, H);
+        if (i === 0) ctx.moveTo(px.x, px.y); else ctx.lineTo(px.x, px.y);
+      });
+      ctx.closePath(); ctx.stroke(); ctx.setLineDash([]);
+      ctx.restore();
+    }
+
+    // 7. Direct LOS Fresnel Zone + Multipath Steel Reflection Rays to Client!
+    const cp = mToPx(st.client.x, st.client.y, W, H);
+    if (rf) {
+      const ap = rf.primary.ap;
+      const apPx = mToPx(ap.x, ap.y, W, H);
+
+      // Fresnel Zone ellipse + Direct Ray
+      if (st.layers.fresnel) {
+        const ang = Math.atan2(cp.y - apPx.y, cp.x - apPx.x);
+        const len = Math.hypot(cp.x - apPx.x, cp.y - apPx.y);
+        ctx.save();
+        ctx.translate((apPx.x + cp.x) * 0.5, (apPx.y + cp.y) * 0.5);
+        ctx.rotate(ang);
+        ctx.fillStyle = rf.primary.obsLoss > 10 ? 'rgba(255, 91, 130, 0.14)' : 'rgba(70, 240, 176, 0.12)';
+        ctx.strokeStyle = rf.primary.obsLoss > 10 ? 'rgba(255, 91, 130, 0.55)' : 'rgba(70, 240, 176, 0.55)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.ellipse(0, 0, len * 0.5, Math.min(22, len * 0.08), 0, 0, Math.PI * 2);
+        ctx.fill(); ctx.stroke();
+        ctx.restore();
+
+        // Direct LOS beam
+        ctx.strokeStyle = rf.sinr >= 18 ? '#46f0b0' : (rf.sinr >= 10 ? '#ffb857' : '#ff5b82');
+        ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.moveTo(apPx.x, apPx.y); ctx.lineTo(cp.x, cp.y); ctx.stroke();
+      }
+
+      // Specular Multipath Reflections off steel racking & machinery!
+      if (st.layers.rays) {
+        const rays = traceReflections(ap, st.client.x, st.client.y);
+        rays.forEach(ray => {
+          const bp = mToPx(ray.bx, ray.by, W, H);
+          ctx.save();
+          ctx.strokeStyle = 'rgba(255, 195, 90, 0.72)';
+          ctx.lineWidth = 1.5; ctx.setLineDash([5, 4]);
+          ctx.beginPath(); ctx.moveTo(apPx.x, apPx.y); ctx.lineTo(bp.x, bp.y); ctx.lineTo(cp.x, cp.y); ctx.stroke();
+          ctx.setLineDash([]);
+          // Bounce spark dot on steel surface
+          ctx.fillStyle = '#ffd570';
+          ctx.beginPath(); ctx.arc(bp.x, bp.y, 3.5, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        });
+        document.getElementById('kpi-rays').textContent = `${rays.length} steel reflection${rays.length === 1 ? '' : 's'}`;
+      }
+    }
+
+    // 8. Access Points (Omni & Directional Patch Cone)
+    st.aps.forEach((ap, idx) => {
+      const p = mToPx(ap.x, ap.y, W, H);
+      const col = AP_COLORS[idx % AP_COLORS.length];
+      const isSel = ap.id === st.selectedApId;
+
+      ctx.save();
+      if (ap.ant === 'patch') {
+        const aim = (ap.aim * Math.PI) / 180;
+        ctx.fillStyle = col + '26';
+        ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.arc(p.x, p.y, 46, aim - 0.55, aim + 0.55); ctx.closePath(); ctx.fill();
+      }
+      ctx.fillStyle = '#091224';
+      ctx.strokeStyle = isSel ? '#ffffff' : col;
+      ctx.lineWidth = isSel ? 3 : 2.2;
+      ctx.shadowColor = col; ctx.shadowBlur = isSel ? 16 : 8;
+      ctx.beginPath(); ctx.arc(p.x, p.y, 11.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.shadowBlur = 0;
+
+      ctx.fillStyle = col;
+      ctx.beginPath(); ctx.arc(p.x, p.y, 4.5, 0, Math.PI * 2); ctx.fill();
+
+      if (st.layers.labels) {
+        ctx.fillStyle = 'rgba(5, 10, 22, 0.88)';
+        ctx.strokeStyle = col; ctx.lineWidth = 1;
+        const txt = `${ap.name} · ${ap.band}G Ch${ap.ch} (${ap.tx}dBm)`;
+        ctx.font = '800 9.5px monospace';
+        const tw = ctx.measureText(txt).width + 10;
+        const bx = Math.max(6, Math.min(W - tw - 6, p.x - tw * 0.5));
+        const by = Math.max(6, p.y - 29);
+        ctx.beginPath(); ctx.roundRect(bx, by, tw, 16, 4); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#fff'; ctx.textAlign = 'left';
+        ctx.fillText(txt, bx + 5, by + 11);
+      }
+      ctx.restore();
+    });
+
+    // 9. Moving Mobile Client (Handheld / Phone / Laptop)
+    ctx.save();
+    ctx.fillStyle = '#071122';
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.5;
+    ctx.shadowColor = '#54dcff'; ctx.shadowBlur = 14;
+    ctx.beginPath(); ctx.arc(cp.x, cp.y, 12, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.shadowBlur = 0;
+    ctx.font = '13px system-ui'; ctx.textAlign = 'center';
+    ctx.fillText(CLIENT_PROFILES[st.clientType].icon, cp.x, cp.y + 4.5);
+
+    if (rf) {
+      const tag = `${Math.round(rf.primary.rssi)} dBm · ${Math.round(rf.phyMbps)} Mbps`;
+      ctx.font = '800 10px monospace';
+      const tw = ctx.measureText(tag).width + 10;
+      const bx = Math.max(6, Math.min(W - tw - 6, cp.x - tw * 0.5));
+      const by = Math.min(H - 34, cp.y + 16);
+      ctx.fillStyle = 'rgba(5, 10, 22, 0.9)';
+      ctx.strokeStyle = rf.sinr >= 18 ? '#46f0b0' : '#ff5b82';
+      ctx.beginPath(); ctx.roundRect(bx, by, tw, 17, 4); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fff'; ctx.textAlign = 'left';
+      ctx.fillText(tag, bx + 5, by + 12);
+    }
+    ctx.restore();
+    ctx.textAlign = 'left';
+  }
+
+  /* =========================================================================
+     SPECTRUM ANALYZER & WALK-TEST TIMELINE GRAPHS
+     ========================================================================= */
+  function renderDiagnostics(rf) {
+    if (st.dockTab !== 'diag' || !rf) return;
+    const pad = { l: 32, r: 10, t: 12, b: 20 };
+
+    // 1. Live RF Spectrum Analyzer for active band
+    const sc = document.getElementById('spec-canvas');
+    resizeCanvas(sc);
+    const sg = sc.getContext('2d');
+    const sw = sc.clientWidth, sh = sc.clientHeight;
+    sg.clearRect(0, 0, sw, sh);
+    const gw = sw - pad.l - pad.r, gh = sh - pad.t - pad.b;
+
+    const band = rf.primary.ap.band;
+    document.getElementById('spec-band-lbl').textContent = `${band} GHz Spectrum`;
+    const chMin = band === '2.4' ? 0 : (band === '5' ? 30 : 0);
+    const chMax = band === '2.4' ? 13 : (band === '5' ? 115 : 115);
+
+    // Baseline noise floor
+    const nfY = pad.t + gh - ((st.noiseFloor + 100) / 65) * gh;
+    sg.strokeStyle = 'rgba(255,255,255,0.22)'; sg.setLineDash([4, 4]);
+    sg.beginPath(); sg.moveTo(pad.l, nfY); sg.lineTo(sw - pad.r, nfY); sg.stroke(); sg.setLineDash([]);
+
+    // Draw each AP's OFDM spectral mask envelope!
+    rf.links.forEach((l, i) => {
+      if (l.ap.band !== band) return;
+      const apIdx = st.aps.findIndex(a => a.id === l.ap.id);
+      const col = AP_COLORS[Math.max(0, apIdx) % AP_COLORS.length];
+      const cx = pad.l + ((l.ap.ch - chMin) / (chMax - chMin)) * gw;
+      const halfW = band === '2.4' ? (l.ap.width / 20) * (gw * 0.14) : (l.ap.width / 20) * (gw * 0.045);
+      const peakY = pad.t + gh - Math.max(0.05, Math.min(1, (l.rssi + 100) / 65)) * gh;
+
+      sg.fillStyle = col + '33';
+      sg.strokeStyle = col; sg.lineWidth = l.ap.id === rf.primary.ap.id ? 2.4 : 1.5;
+      sg.beginPath();
+      sg.moveTo(cx - halfW * 1.25, pad.t + gh);
+      sg.lineTo(cx - halfW * 0.8, peakY);
+      sg.lineTo(cx + halfW * 0.8, peakY);
+      sg.lineTo(cx + halfW * 1.25, pad.t + gh);
+      sg.closePath();
+      sg.fill(); sg.stroke();
+      sg.fillStyle = col; sg.font = '700 9px monospace'; sg.textAlign = 'center';
+      sg.fillText(`${l.ap.name}`, cx, Math.max(pad.t + 8, peakY - 3));
+    });
+
+    // Non-Wi-Fi RF Interferer wideband noise hump!
+    st.interferers.filter(f => f.band === band).forEach(inf => {
+      const d = Math.max(1, Math.hypot(st.client.x - inf.x, st.client.y - inf.y));
+      const lvl = inf.powerDbm - 22 * Math.log10(d / 2.0);
+      const y = pad.t + gh - Math.max(0.05, Math.min(1, (lvl + 100) / 65)) * gh;
+      sg.fillStyle = 'rgba(255, 75, 120, 0.32)'; sg.strokeStyle = '#ff4b78'; sg.lineWidth = 2;
+      sg.beginPath();
+      sg.moveTo(pad.l + gw * 0.25, pad.t + gh);
+      sg.quadraticCurveTo(pad.l + gw * 0.55, y - 16, pad.l + gw * 0.85, pad.t + gh);
+      sg.fill(); sg.stroke();
+    });
+    sg.textAlign = 'left';
+
+    // 2. Walk-Test Downlink & Uplink RSSI History
+    const wc = document.getElementById('walk-canvas');
+    resizeCanvas(wc);
+    const wg = wc.getContext('2d');
+    const ww = wc.clientWidth, wh = wc.clientHeight;
+    wg.clearRect(0, 0, ww, wh);
+    const wgw = ww - pad.l - pad.r, wgh = wh - pad.t - pad.b;
+
+    // -70 dBm VoIP/Scanner threshold line
+    const thY = pad.t + wgh - ((-70 + 95) / 55) * wgh;
+    wg.strokeStyle = 'rgba(255, 91, 130, 0.35)'; wg.setLineDash([4, 4]);
+    wg.beginPath(); wg.moveTo(pad.l, thY); wg.lineTo(ww - pad.r, thY); wg.stroke(); wg.setLineDash([]);
+
+    if (st.walkHistory.length > 2) {
+      const plot = (key, col) => {
+        wg.strokeStyle = col; wg.lineWidth = 2; wg.beginPath();
+        st.walkHistory.forEach((h, i) => {
+          const x = pad.l + (i / Math.max(1, st.walkHistory.length - 1)) * wgw;
+          const y = pad.t + wgh - Math.max(0, Math.min(1, (h[key] + 95) / 55)) * wgh;
+          if (i === 0) wg.moveTo(x, y); else wg.lineTo(x, y);
+        });
+        wg.stroke();
+      };
+      plot('dl', '#54dcff');
+      plot('ul', '#ffb857');
+    }
+    wg.fillStyle = '#7e93b8'; wg.font = '600 9px monospace';
+    wg.fillText('-40', 4, pad.t + 8);
+    wg.fillText('-70', 4, thY + 3);
+    wg.fillText('-95', 4, pad.t + wgh);
+  }
+
+  /* =========================================================================
+     HUD & KPI UPDATES
+     ========================================================================= */
+  function updateTelemetry(rf) {
+    if (!rf) return;
+    const dl = Math.round(rf.primary.rssi);
+    const ul = Math.round(rf.uplinkRssi);
+    const sinr = Math.round(rf.sinr);
+    const asym = dl - ul;
+
+    document.getElementById('kpi-dl').innerHTML = `${dl} <span style="font-size:11px;color:var(--text-muted)">dBm</span>`;
+    document.getElementById('kpi-ap-conn').textContent = `${rf.primary.ap.name} · ${rf.primary.ap.band}G Ch ${rf.primary.ap.ch}`;
+
+    document.getElementById('kpi-ul').innerHTML = `${ul} <span style="font-size:11px;color:var(--text-muted)">dBm</span>`;
+    const asEl = document.getElementById('kpi-asym');
+    if (asym > 8 && ul < -78) { asEl.textContent = `⚠ Asymmetric (-${asym} dB!)`; asEl.className = 'kpi-sub bad'; }
+    else if (asym > 6) { asEl.textContent = `AP louder by +${asym} dB`; asEl.className = 'kpi-sub warn'; }
+    else { asEl.textContent = 'Balanced Link'; asEl.className = 'kpi-sub'; }
+
+    document.getElementById('kpi-sinr').innerHTML = `${sinr} <span style="font-size:11px;color:var(--text-muted)">dB</span>`;
+    const cciEl = document.getElementById('kpi-cci');
+    cciEl.textContent = rf.cciCount > 0 ? `⚠ CCI: ${rf.cciCount} AP conflict!` : `Clean · Noise ${Math.round(rf.noiseDbm)}`;
+    cciEl.className = 'kpi-sub ' + (rf.cciCount > 0 ? 'bad' : 'neu');
+
+    document.getElementById('kpi-rate').innerHTML = `${Math.round(rf.phyMbps)} <span style="font-size:11px;color:var(--text-muted)">Mbps</span>`;
+    document.getElementById('kpi-mcs').textContent = rf.mcs >= 0 ? `MCS ${rf.mcs} · ${rf.primary.ap.width} MHz` : 'DISCONNECTED';
+
+    document.getElementById('kpi-obs').innerHTML = `${Math.round(rf.primary.obsLoss)} <span style="font-size:11px;color:var(--text-muted)">dB</span>`;
+
+    // Health badge
+    const hp = document.getElementById('health-pill');
+    if (rf.mcs < 0 || rf.uplinkSinr < 7) {
+      hp.className = 'status-pill bad';
+      hp.textContent = rf.uplinkSinr < 7 && dl > -74 ? '⚠ ASYMMETRIC UPLINK FAILURE' : '❌ LINK DROPPED / HIGH INTERFERENCE';
+    } else if (rf.cciCount > 0 || (rf.best.ap.id !== rf.primary.ap.id && rf.best.rssi - dl > 11)) {
+      hp.className = 'status-pill warn';
+      hp.textContent = rf.cciCount > 0 ? '⚠ CO-CHANNEL INTERFERENCE (CCI)' : '⚠ STICKY CLIENT HOLDING WEAK AP';
+    } else {
+      hp.className = 'status-pill good';
+      hp.textContent = `✓ HEALTHY LINK · ${rf.primary.ap.name}`;
+    }
+
+    // Link Budget math bar
+    const obsTxt = rf.primary.hitList.length
+      ? rf.primary.hitList.map(h => `${h.name} -${Math.round(h.db)}dB`).slice(0, 3).join(', ')
+      : 'Clear LOS (0 dB)';
+    document.getElementById('budget-strip').innerHTML = `
+      <span><strong class="b-cyan">${rf.primary.ap.name} (${rf.primary.dist.toFixed(1)}m)</strong>:
+        Tx +${rf.primary.ap.tx} dBm + Ant ${rf.primary.antGain.toFixed(1)} − FSPL ${rf.primary.fspl.toFixed(0)} dB − Obs <strong class="b-rose">${rf.primary.obsLoss.toFixed(0)} dB</strong> (${obsTxt}) = <strong class="b-mint">${dl} dBm</strong>
+      </span>
+      <span>Client Uplink (${CLIENT_PROFILES[st.clientType].txDbm} dBm): <strong class="b-amber">${ul} dBm</strong></span>
+    `;
+  }
+
+  /* =========================================================================
+     MAIN LOOP
+     ========================================================================= */
+  let lastTs = performance.now();
+  let histTimer = 0;
+
+  function tick(ts) {
+    const dt = Math.min(0.05, (ts - lastTs) / 1000);
+    lastTs = ts;
+    st.wavePhase += dt * 1.4;
+
+    // Move client along floor patrol route
+    if (st.walking && st.route.length > 1) {
+      const target = st.route[st.routeIdx];
+      const dx = target.x - st.client.x, dy = target.y - st.client.y;
+      const dist = Math.hypot(dx, dy);
+      const step = st.walkSpeed * dt * 2.2;
+      if (dist <= step) {
+        st.client.x = target.x; st.client.y = target.y;
+        st.routeIdx = (st.routeIdx + 1) % st.route.length;
+      } else {
+        st.client.x += (dx / dist) * step;
+        st.client.y += (dy / dist) * step;
+      }
+    }
+
+    const rf = stepRoaming(dt);
+
+    histTimer += dt;
+    if (rf && histTimer >= 0.14) {
+      histTimer = 0;
+      st.walkHistory.push({ dl: rf.primary.rssi, ul: rf.uplinkRssi, sinr: rf.sinr });
+      if (st.walkHistory.length > 120) st.walkHistory.shift();
+    }
+
+    resizeCanvas(canvas);
+    renderFloor(canvas.clientWidth, canvas.clientHeight, rf);
+    updateTelemetry(rf);
+    renderDiagnostics(rf);
+
+    requestAnimationFrame(tick);
+  }
+
+  loadPreset('mfc_warehouse');
+  updateLegend();
+  requestAnimationFrame(tick);
+})();
+</script>
+
+<section style="max-width:900px;margin:26px auto 8px;padding:18px 20px;background:rgba(9,13,24,.88);border:1px solid rgba(148,179,255,.25);border-radius:14px;color:#c9d4f2;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Inter,sans-serif;line-height:1.6">
+  <h2 style="color:#eef3ff;font-size:19px;margin:0 0 8px">Why this floor matters: the robots drive on it</h2>
+  <p style="font-size:14.5px;margin:8px 0">The newest traffic on a plant floor isn't a laptop or a scanner — it's <strong style="color:#eef3ff">AMRs, autonomous mobile robots</strong>, hauling parts and pallets between cells. An AMR lives on Wi-Fi the way the walker in this workshop does: missions, traffic coordination at intersections, and map updates all arrive over the air, from a fleet manager that expects an answer. Everything this bench models happens to them at machine stakes:</p>
+  <ul style="font-size:14.5px;padding-left:22px;margin:8px 0">
+    <li style="margin:5px 0"><strong style="color:#eef3ff">They roam constantly.</strong> At 1–2 m/s a robot crosses a coverage cell every 15–40 seconds. A slow handoff isn't a moment of buffering — past roughly 50 ms the control link can drop, and the robot's answer to a dropped link is an emergency stop, in a travel lane, with a load on its back.</li>
+    <li style="margin:5px 0"><strong style="color:#eef3ff">A sticky radio drags a dying link down the aisle.</strong> The workshop's “Sticky (−80)” roaming policy is the failure mode: the robot holds its first access point while the signal rots behind steel racking, instead of taking the strong AP passing overhead.</li>
+    <li style="margin:5px 0"><strong style="color:#eef3ff">A dead corner is a stopped robot, not a spinner.</strong> Where a phone shows a loading icon, an AMR halts its mission and the fleet routes around it — one bad corner taxes every robot behind it.</li>
+    <li style="margin:5px 0"><strong style="color:#eef3ff">The floor fights back.</strong> Variable-frequency drives, welders, and big motors raise the noise floor (this bench's noise slider); metal racking shadows and reflects (its obstruction and multipath readouts). MiR's published floor for its own robots: at least −67 dBm from the best AP <em>at the robot</em>, a second AP no worse than −75, SNR of 20 or better, and full coverage along the travel path — surveyed at robot height, on the route, not from a desk.</li>
+    <li style="margin:5px 0"><strong style="color:#eef3ff">The fixes are the workshop's own dials:</strong> fast roaming (802.11k/v/r — the third policy in this bench), 20–30% cell overlap instead of the office-standard 15–20%, APs placed for travel routes rather than floor area, and the fleet on its own SSID.</li>
+  </ul>
+  <p style="font-size:14.5px;margin:8px 0">Read further:</p>
+  <ul style="font-size:14.5px;padding-left:22px;margin:8px 0">
+    <li style="margin:5px 0"><a href="https://jk.de/media/a2/cc/90/1739201876/MiR_Network_Wi-Fi_Guide.pdf?ts=1739201876" target="_blank" rel="noopener" style="color:#58dcff">MiR Network and Wi-Fi Guide</a> — a robot maker's own network requirements: signal floors, roaming, channel planning, and a site checklist, written for the plants its AMRs drive in.</li>
+    <li style="margin:5px 0"><a href="https://techblog.jcditservices.com/books/wireless-articles/page/designing-wireless-for-robotics-and-amrs-in-warehouse-environments" target="_blank" rel="noopener" style="color:#58dcff">Designing Wireless for Robotics and AMRs in Warehouse Environments</a> — a practitioner's design targets: roam under 50 ms, RSSI −55 dBm or better, SNR 25+, and designing around robot movement paths instead of coverage maps.</li>
+    <li style="margin:5px 0"><a href="https://www.l-com.com/resources/blog/amr-vs-agv-connectivity" target="_blank" rel="noopener" style="color:#58dcff">AMR vs AGV: Navigation, Wi-Fi and Connectivity Compared</a> — why AMRs lean on the network harder than AGVs do, what each vendor's robots do on disconnect, and the 2.4 / 5 / 6 GHz and private-cellular trade-offs.</li>
+  </ul>
+  <p style="font-size:12.5px;color:#9aa9cc;margin:10px 0 0">Section added by the collection at Steven Powell's direction, 2026-11-29; the workshop above it is the guest build as delivered, apart from the recorded repair.</p>
+</section>
+
+<style>
+  .szbar-fx{position:fixed;left:50%;transform:translateX(-50%);bottom:10px;z-index:10002;display:flex;gap:8px}
+  .szbar-fx button{background:#0d1522;color:#e8ecf4;border:1px solid #2a3a55;border-radius:8px;padding:6px 14px;font:inherit;font-size:.85rem;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+  body.pop header,body.pop footer,body.pop .topbar{display:none}
+</style>
+<script>
+/* full screen & pop-out (fitted 2026-11-29 — display only; the bench's own
+   machinery is untouched). SIZE is deliberately omitted: this bench is an
+   app shell on a grid, and widening one canvas would break its rails —
+   the same call the collection's size rollout made for app-shell exhibits. */
+(function () {
+  function mainCanvas() {
+    var best = null, ba = 0;
+    Array.prototype.forEach.call(document.querySelectorAll('canvas'), function (c) {
+      if (getComputedStyle(c).position === 'fixed') return;
+      var a = (c.width || 0) * (c.height || 0);
+      if (a > ba) { ba = a; best = c; }
+    });
+    return best;
+  }
+  function build() {
+    var bc = mainCanvas(); if (!bc) return;
+    var bar = document.createElement('div'); bar.className = 'szbar-fx';
+    var fb = document.createElement('button'); fb.type = 'button'; fb.textContent = 'FULL SCREEN';
+    fb.addEventListener('click', function () {
+      var t = bc.closest('.canvas-wrap') || bc.parentElement || bc;
+      if (document.fullscreenElement) document.exitFullscreen();
+      else if (t.requestFullscreen) t.requestFullscreen();
+    });
+    bar.appendChild(fb);
+    var pb = document.createElement('button'); pb.type = 'button'; pb.textContent = 'POP OUT';
+    pb.addEventListener('click', function () { window.open(location.pathname + '?pop=1', 'sz-pop', 'width=1240,height=940'); });
+    bar.appendChild(pb);
+    document.body.appendChild(bar);
+  }
+  if (document.readyState === 'complete') build(); else window.addEventListener('load', build);
+  if (new URLSearchParams(location.search).get('pop') === '1') document.body.classList.add('pop');
+})();
+</script>
+</body>
+</html>
