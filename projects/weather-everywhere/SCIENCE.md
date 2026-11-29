@@ -59,3 +59,9 @@ Wind descriptions use the Beaufort scale as standardized by the World Meteorolog
 ## Weather words
 
 The glossary definitions are original plain-language explanations written for this workshop (CC BY 4.0, like the other educational content). They aim for a correct first understanding a child can act on, not a technical definition; SCIENCE.md remains the precise reference for the models. No external dictionary text is used.
+
+## Storm Engine (added 2026-11-29)
+
+A parcel-theory teaching model of storm formation, delivered by Steven Powell and audited by Muse (full audit in `storm-engine-lesson.html` and this room's COLLECTION.md). Method: Magnus saturation vapor pressure (Bolton form), pseudoadiabatic parcel ascent (dry rate 9.8 K/km to an LCL estimated at 125 m per °C of dew-point spread; the standard saturated lapse-rate formula above it), CAPE/CIN by direct buoyancy integration, Bulk Richardson Number for organization. Across the nine preset skies its CAPE, CIN, and cloud base matched an independent Python implementation of the same method exactly.
+
+Limits, stated on the lesson page: the environment is a single constant lapse rate (no real sounding, no inversions), so absolute CAPE values run hot against real soundings — comparisons between presets are the honest use. Surface temperature is a simple model (SST − 1.5 °C plus a solar term); the trigger that overcomes CIN is a heuristic; rainfall, lightning rate, and storm power are shaped estimates derived from the solved quantities, not independent predictions. The lesson page also embeds a live NOAA/NWS Ridge radar loop (KIWX, North Webster) as an external image — it is NOAA's imagery, loaded from radar.weather.gov, and is the only non-bundled element on the page.

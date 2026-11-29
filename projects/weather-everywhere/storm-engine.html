@@ -1,0 +1,1069 @@
+<!DOCTYPE html><html lang="en"><head><meta name="x-poe-datastore-behavior" content="local_only"><meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' 'unsafe-eval' data: blob: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://code.jquery.com https://unpkg.com https://d3js.org https://threejs.org https://cdn.plot.ly https://stackpath.bootstrapcdn.com https://maps.googleapis.com https://cdn.tailwindcss.com https://ajax.googleapis.com https://kit.fontawesome.com https://cdn.datatables.net https://maxcdn.bootstrapcdn.com https://code.highcharts.com https://tako-static-assets-production.s3.amazonaws.com https://www.youtube.com https://fonts.googleapis.com https://fonts.gstatic.com https://pfst.cf2.poecdn.net https://puc.poecdn.net https://i.imgur.com https://wikimedia.org https://*.icons8.com https://*.giphy.com https://picsum.photos https://images.unsplash.com; frame-src 'self' https://www.youtube.com https://trytako.com; child-src 'self'; manifest-src 'self'; worker-src 'self'; upgrade-insecure-requests; block-all-mixed-content;">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Storm Engine — How Latent Heat Powers the Weather</title>
+<style>
+:root{
+  --bg:#0a0f1e;--panel:#111a2f;--panel2:#16213c;--text:#dfe6f5;--muted:#8d9aba;
+  --accent:#ffb347;--blue:#5ab0ff;--line:#243154;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:14px}
+header{display:flex;align-items:center;gap:18px;flex-wrap:wrap;padding:10px 16px;border-bottom:1px solid var(--line)}
+header h1{font-size:19px;margin:0;letter-spacing:.3px}
+header h1 span{color:var(--accent)}
+header p{margin:0;color:var(--muted);font-size:13px;flex:1;min-width:240px}
+.toolbar{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+button{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:7px;
+  padding:6px 10px;cursor:pointer;font-size:13px}
+button:hover{border-color:#3d5188;background:#1c2a4b}
+button.on{background:#2a3d6b;border-color:#5876c4}
+label.tog{display:flex;gap:5px;align-items:center;color:var(--muted);font-size:12.5px;cursor:pointer}
+.layout{display:grid;grid-template-columns:300px 1fr 340px;gap:10px;padding:10px;height:calc(100vh - 56px);min-height:660px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;overflow-y:auto}
+.panel h2{font-size:12px;text-transform:uppercase;letter-spacing:1.2px;color:var(--muted);margin:14px 0 8px}
+.panel h2:first-child{margin-top:0}
+#stage{position:relative;padding:0;overflow:hidden}
+#scene{display:block;width:100%;height:100%}
+#badge{position:absolute;top:10px;right:12px;background:rgba(8,12,24,.72);border:1px solid var(--line);
+  border-radius:8px;padding:6px 10px;font-size:13px;text-align:right;pointer-events:none}
+#badge .t{font-size:15px;font-weight:600}
+#toast{position:absolute;left:50%;bottom:78px;transform:translateX(-50%);max-width:80%;
+  background:rgba(10,16,32,.9);border:1px solid #f0a54a;border-radius:9px;padding:8px 12px;font-size:13px;
+  opacity:0;transition:opacity .4s;pointer-events:none;text-align:center}
+.presets{display:flex;flex-wrap:wrap;gap:5px}
+.presets button{font-size:12px;padding:5px 8px}
+.ctrl{margin-bottom:12px}
+.ctrl-top{display:flex;justify-content:space-between;align-items:baseline}
+.ctrl label{font-weight:600;font-size:13px}
+.ctrl .val{color:var(--accent);font-variant-numeric:tabular-nums;font-size:13px}
+.ctrl input{width:100%;accent-color:#ffb347;margin:4px 0 1px}
+.hint{color:var(--muted);font-size:11.5px;line-height:1.35}
+.legend div{display:flex;gap:8px;align-items:center;font-size:12px;margin:5px 0;color:#c5cfe6}
+.sw{width:22px;height:10px;border-radius:3px;flex:none}
+#typeBanner{border-radius:9px;padding:10px 12px;font-weight:600;font-size:15px;margin-bottom:6px;
+  background:linear-gradient(90deg,#2a3d6b,#1a2645);border:1px solid #3a4f86}
+#typeBanner small{display:block;font-weight:400;color:#c3cdea;font-size:12px;margin-top:3px}
+.g{display:grid;grid-template-columns:1fr auto;gap:2px 8px;padding:5px 0;border-bottom:1px dashed #22305a}
+.g .n{color:#b8c3de;font-size:12.5px}
+.g .v{font-variant-numeric:tabular-nums;font-weight:600;font-size:13px;text-align:right}
+.g .v small{color:var(--muted);font-weight:400}
+.g .bar{grid-column:1/3;height:4px;background:#1d2948;border-radius:3px;overflow:hidden}
+.g .bar i{display:block;height:100%;width:0;transition:width .3s}
+.g .sub{grid-column:1/3;color:var(--muted);font-size:11px}
+#profile{width:100%;height:250px;display:block;background:#0c1428;border-radius:8px;border:1px solid var(--line)}
+.plegend{font-size:11.5px;color:var(--muted);margin-top:5px;line-height:1.5}
+.plegend b{font-weight:600}
+#changes .chg{background:#2a2213;border:1px solid #6b4f22;border-radius:8px;padding:7px 9px;margin-bottom:6px;font-size:12.5px;line-height:1.4}
+#changes .chg.old{opacity:.6}
+#story p{margin:0 0 9px;line-height:1.5;font-size:13px;color:#d3dbef}
+#story b{color:#fff}
+.hl{color:var(--accent)}
+@media (max-width:1150px){
+  .layout{grid-template-columns:1fr;height:auto}
+  #stage{height:72vh;min-height:480px}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>⛈ Storm <span>Engine</span></h1>
+  <p>Evaporation stores the sun’s energy in water vapor as latent heat. Condensation releases it, and that released heat is what powers clouds and storms.</p>
+  <div class="toolbar">
+    <button id="play">⏸ Pause</button>
+    <button data-speed="0.5">½×</button><button data-speed="1" class="on">1×</button>
+    <button data-speed="2">2×</button><button data-speed="4">4×</button>
+    <button id="reset">↺ Restart</button>
+    <label class="tog"><input type="checkbox" id="tLabels" checked="">Labels</label>
+    <label class="tog"><input type="checkbox" id="tEnergy" checked="">Energy particles</label>
+    <label class="tog"><input type="checkbox" id="tArrows" checked="">Air motion</label>
+  </div>
+</header>
+
+<div class="layout">
+  <aside class="panel">
+    <h2>Scenarios</h2>
+    <div class="presets" id="presets"></div>
+    <h2>Change the conditions</h2>
+    <div id="controls"></div>
+    <h2>Legend</h2>
+    <div class="legend">
+      <div><span class="sw" style="background:#ffe066"></span>Sunlight (shortwave energy in)</div>
+      <div><span class="sw" style="background:#6ec3ff"></span>Water vapor carrying hidden latent heat</div>
+      <div><span class="sw" style="background:radial-gradient(#fff3b0,#ff7a1a)"></span>Latent heat released by condensation</div>
+      <div><span class="sw" style="background:#ff6a3d"></span>Updraft (warm, buoyant air)</div>
+      <div><span class="sw" style="background:#7fd3ff"></span>Downdraft / rain-cooled outflow</div>
+      <div><span class="sw" style="background:#ff4d6d"></span>Infrared heat radiated to space</div>
+    </div>
+  </aside>
+
+  <main class="panel" id="stage">
+    <canvas id="scene"></canvas>
+    <div id="badge"></div>
+    <div id="toast"></div>
+  </main>
+
+  <aside class="panel">
+    <div id="typeBanner"></div>
+    <h2>Live readings</h2>
+    <div id="gauges"></div>
+    <h2>Atmosphere profile (skewed)</h2>
+    <canvas id="profile"></canvas>
+    <div class="plegend">
+      <b style="color:#ff5e5e">Red</b>: the surrounding air. <b style="color:#ffcc55">Yellow</b>: a rising parcel of air. <b style="color:#5fd38d">Green</b>: dew point.<br>
+      <b style="color:#ff9f43">Orange area = CAPE</b>, where the parcel is warmer than the air around it and rises on its own. <b style="color:#5ab0ff">Blue area = CIN</b>, the “cap” it has to be pushed through first.
+    </div>
+    <h2>What just changed</h2>
+    <div id="changes"><div class="hint">Move a slider and the effects will show up here.</div></div>
+    <h2>What’s happening</h2>
+    <div id="story"></div>
+  </aside>
+</div>
+
+<script>
+/* =========================================================
+   Helpers & physical constants
+   ========================================================= */
+const $ = s => document.querySelector(s);
+const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+const lerp = (a,b,t) => a + (b-a)*t;
+const rnd = (a=0,b=1) => a + Math.random()*(b-a);
+const Lv=2.5e6, cp=1004, Rd=287, g=9.81, eps=0.622;
+const es = T => 6.112*Math.exp(17.67*T/(T+243.5));           // hPa
+const qs = (T,p=1013.25) => { const e=es(T); return eps*e/(p-e); }; // kg/kg
+const pres = z => 1013.25*Math.exp(-z/8.4);                   // z in km
+const dewpoint = (T,rh) => { const gm=Math.log(rh/100)+17.67*T/(T+243.5); return 243.5*gm/(17.67-gm); };
+
+/* =========================================================
+   Parameters, sliders, presets
+   ========================================================= */
+const P = { solar:950, sst:26, rh:70, upperT:-42, wind:4, shear:5, aerosol:4 };
+
+const SLIDERS = [
+  {key:'solar',  label:'☀️ Sunlight', min:0, max:1100, step:10, unit:' W/m²',
+   hint:'Heats the surface and drives the thermals that lift air. Set it to 0 for night.'},
+  {key:'sst',    label:'🌊 Ocean / surface temperature', min:5, max:32, step:0.5, unit:' °C',
+   hint:'Warmer water evaporates faster, which means more latent-heat fuel for storms.'},
+  {key:'rh',     label:'💧 Surface humidity', min:20, max:100, step:1, unit:' %',
+   hint:'Moist air reaches its dew point sooner, so the cloud base is lower.'},
+  {key:'upperT', label:'🧊 Air temperature at 10 km', min:-65, max:-25, step:1, unit:' °C',
+   hint:'Colder air aloft makes the temperature drop faster with height, so rising air stays buoyant longer (more unstable).'},
+  {key:'wind',   label:'💨 Surface wind', min:0, max:25, step:0.5, unit:' m/s',
+   hint:'Wind carries moist air away from the water surface, which speeds up evaporation.'},
+  {key:'shear',  label:'↗️ Wind shear (0–6 km)', min:0, max:40, step:1, unit:' m/s',
+   hint:'How much the wind changes with height. Some shear tilts and organizes storms; too much tears them apart.'},
+  {key:'aerosol',label:'🏭 Aerosols / dust', min:1, max:10, step:1, unit:'',
+   hint:'Particles that water condenses onto. More of them means smaller droplets and rain that forms later.'}
+];
+const AER_NAMES=['','Very clean','Very clean','Clean','Clean','Moderate','Moderate','Hazy','Dusty','Polluted','Heavy smoke'];
+
+const PRESETS = [
+  {name:'⛈ Afternoon storm', v:{solar:950,sst:26,rh:70,upperT:-42,wind:4,shear:5,aerosol:4}},
+  {name:'⛅ Fair weather',   v:{solar:700,sst:20,rh:60,upperT:-40,wind:4,shear:5,aerosol:3}},
+  {name:'⛈⛈ Multicell',     v:{solar:900,sst:26,rh:72,upperT:-44,wind:6,shear:14,aerosol:4}},
+  {name:'🌪 Supercell',      v:{solar:1000,sst:28,rh:68,upperT:-50,wind:8,shear:26,aerosol:4}},
+  {name:'🌀 Hurricane fuel', v:{solar:800,sst:30,rh:85,upperT:-42,wind:14,shear:4,aerosol:1}},
+  {name:'🧢 Hot & capped',   v:{solar:950,sst:30,rh:30,upperT:-35,wind:3,shear:10,aerosol:5}},
+  {name:'💨 Shredded',       v:{solar:800,sst:25,rh:65,upperT:-40,wind:6,shear:38,aerosol:3}},
+  {name:'🌙 Night storm',    v:{solar:0,sst:28,rh:80,upperT:-48,wind:5,shear:12,aerosol:3}},
+  {name:'❄️ Cold & stable',  v:{solar:300,sst:8,rh:75,upperT:-35,wind:5,shear:8,aerosol:3}}
+];
+
+/* =========================================================
+   Atmospheric model (simplified but physically based)
+   ========================================================= */
+let D = null, sunF = 1;
+
+function diagnose(p){
+  const solarEff = p.solar*(1-0.025*(p.aerosol-1));     // aerosols dim sunlight
+  const T0 = p.sst - 1.5 + solarEff/500;                 // surface air temperature
+  const Td = dewpoint(T0, p.rh);
+  const lcl = Math.max(0.05, 0.125*(T0-Td));             // km (≈125 m per °C of dewpoint spread)
+  const lapse = Math.max(1, (T0-p.upperT)/10);           // environmental lapse rate K/km
+  let trop = clamp(11 + T0/6, 9, 16.5);
+  trop = Math.min(trop, (T0+85)/lapse);
+  const tropT = T0 - lapse*trop;
+  const envT = z => z<=trop ? T0-lapse*z : tropT;
+
+  // Lift a parcel: dry adiabat to LCL, then moist (pseudo)adiabat
+  const prof=[]; let Tp=T0; const dz=0.1;
+  for(let i=0;i<=180;i++){
+    const z=i*dz, Te=envT(z);
+    prof.push({z,Te,Tp});
+    if(z+dz<=lcl) Tp -= 9.8*dz;
+    else{
+      const TK=Tp+273.15, r=qs(Tp,pres(z));
+      const gm = g*(1+Lv*r/(Rd*TK))/(cp+Lv*Lv*r*eps/(Rd*TK*TK)); // K/m
+      Tp -= gm*1000*dz;
+    }
+  }
+  let lfcI=-1, elI=-1, cape=0, cin=0;
+  for(let i=0;i<prof.length;i++){ if(prof[i].z>=lcl && prof[i].Tp>prof[i].Te){ lfcI=i; break; } }
+  if(lfcI>=0){
+    elI=prof.length-1;
+    for(let i=lfcI;i<prof.length;i++){
+      const q=prof[i]; if(q.Tp<=q.Te){ elI=i; break; }
+      cape += g*(q.Tp-q.Te)/(q.Te+273.15)*dz*1000;
+    }
+    for(let i=0;i<lfcI;i++){
+      const q=prof[i], b=g*(q.Tp-q.Te)/(q.Te+273.15)*dz*1000;
+      if(b<0) cin -= b;
+    }
+  } else cin = 999;
+  const lfc = lfcI>=0 ? prof[lfcI].z : null;
+  const el  = lfcI>=0 ? prof[elI].z  : null;
+
+  const bl   = 0.4 + solarEff*0.0016 + p.wind*0.02;      // how high thermals reach (km)
+  const trig = 15 + solarEff*0.12 + p.wind*3;             // lifting energy available (J/kg)
+  const qa   = p.rh/100*qs(T0)*1000;                      // g/kg
+  const qsea = qs(p.sst)*1000;
+  const evap = 1.2*1.3e-3*Math.max(p.wind,0.8)*Math.max(0,(qsea-qa)/1000)*86400
+             + 0.0013*solarEff*clamp((100-p.rh)/50,0.2,1.2);   // mm/day
+  const lh   = evap*28.9;                                  // W/m² (1 mm/day ≈ 28.9 W/m²)
+  const fz   = T0>0 ? Math.min(T0/lapse, trop) : 0;
+
+  const capped = cape>=100 && cin>trig;
+  const deep = lfc!==null && cape>=100 && cin<=trig;
+  const cloudsForm = lcl <= bl+0.3 || p.rh>=96;
+  const mode = deep ? 'deep' : cloudsForm ? 'shallow' : 'clear';
+  const shear = p.shear;
+  const brn = cape/(0.5*shear*shear+0.5);                  // Bulk Richardson Number
+
+  let org='none';
+  if(mode==='deep'){
+    if(shear>=15 && brn<6) org='sheared';
+    else if(shear>=18 && cape>=800) org='supercell';
+    else if(shear>=10) org='multicell';
+    else org='single';
+  }
+  let wmax = deep ? 0.5*Math.sqrt(2*cape) : 1+solarEff/500;
+  let stormTop = deep ? Math.min((el??lcl)+Math.min(2,cape/2500), trop+1.5) : 0;
+  if(org==='sheared'){ const f=clamp(0.35+brn/15,0.35,1); stormTop = lcl+(stormTop-lcl)*f; wmax*=0.6; }
+  const shallowTop = lcl + 0.4 + 1.3*(p.rh/100)*(solarEff/1000) + (capped?0.8:0) + (lfc&&!deep?0.4:0);
+
+  const aerF = 1/(1+0.12*(p.aerosol-1));
+  const eff = clamp(0.85*aerF,0.3,0.9)*(0.5+0.5*p.rh/100)*(org==='sheared'?0.5:1);
+  const rain = deep ? Math.min(150, eff*qa*wmax*0.12)
+             : (mode==='shallow' && p.aerosol<=3 && p.rh>=85 ? 0.6 : 0);
+  const cond = deep ? rain/eff : (mode==='shallow'?0.3:0);  // condensation, mm/h equivalent
+  const powerTW = cond/3600*1e8*Lv/1e12;                     // over a ~100 km² storm
+  let flashes=0;
+  if(deep && stormTop-fz>3 && wmax>8) flashes = Math.min(150, Math.pow(wmax-8,1.5)*0.6*(1+0.08*(p.aerosol-1)));
+  const rainThresh = 0.3+0.05*(p.aerosol-1);
+  const rainEvap = clamp((100-p.rh)/100*(lcl/1.2),0,0.8);
+  const hurricane = p.sst>=26.5 && shear<=12 && p.rh>=70 && cape>=500;
+
+  let type, sub;
+  if(mode==='clear'){ type='☀️ Clear skies'; sub = capped ? 'Fuel is there, but the cap is holding' : 'Thermals can’t reach the condensation level'; }
+  else if(mode==='shallow'){ type = capped ? '🧢 Capped: storms suppressed' : '⛅ Fair-weather cumulus'; sub = capped ? `${Math.round(cape)} J/kg of fuel is trapped under the cap` : 'Shallow clouds with little released heat'; }
+  else if(org==='sheared'){ type='💨 Updrafts torn apart'; sub='Shear is overpowering the buoyancy'; }
+  else if(org==='supercell'){ type='🌪 Supercell'; sub='A rotating, long-lived storm'; }
+  else if(org==='multicell'){ type='⛈ Multicell cluster'; sub='New cells keep forming on the gust front'; }
+  else if(cape<600){ type='🌦 Towering cumulus showers'; sub='Weak instability'; }
+  else { type='⛈ Single-cell thunderstorm'; sub='A pulse storm that grows, rains, then dies'; }
+
+  return {solarEff,T0,Td,lcl,lapse,trop,prof,cape,cin,lfc,el,bl,trig,qa,evap,lh,fz,capped,mode,org,
+          brn,wmax,stormTop,shallowTop,eff,rain,powerTW,flashes,rainThresh,rainEvap,hurricane,type,sub};
+}
+
+/* =========================================================
+   Canvas setup
+   ========================================================= */
+const cv=$('#scene'), ctx=cv.getContext('2d');
+const pcv=$('#profile'), pctx=pcv.getContext('2d');
+let W=0,H=0,DPR=1,groundY=0,scaleX=1;
+const axisW=46, topPad=24, ZMAX=18;
+const yOf = z => groundY - z/ZMAX*(groundY-topPad);
+const pxPerKm = () => (groundY-topPad)/ZMAX;
+const sc = () => clamp(scaleX,0.6,1.5);
+
+function resize(){
+  const r=cv.parentElement.getBoundingClientRect();
+  DPR=Math.min(2,window.devicePixelRatio||1);
+  W=r.width; H=r.height;
+  cv.width=W*DPR; cv.height=H*DPR;
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  groundY=H-62; scaleX=(W-axisW)/900;
+  const pw=pcv.clientWidth, ph=pcv.clientHeight;
+  pcv.width=pw*DPR; pcv.height=ph*DPR; pctx.setTransform(DPR,0,0,DPR,0,0);
+  drawProfile();
+}
+window.addEventListener('resize',resize);
+
+/* =========================================================
+   Simulation state
+   ========================================================= */
+let cells=[], vapor=[], sparks=[], rain=[], cools=[], splashes=[], bolts=[], irs=[];
+let time=0, simMin=0, running=true, speed=1, flash=0, energyJ=0, livePower=0, flashTotal=0;
+let spawnTimer=0, vaporAcc=0;
+let showLabels=true, showEnergy=true, showArrows=true;
+const stars=[...Array(90)].map(()=>({x:Math.random(),y:Math.random()*0.75,s:Math.random()*1.3+0.3,p:Math.random()*6}));
+
+function makeCell(type,x){
+  const n = type==='deep'?72:22, puffs=[], anv=[];
+  for(let i=0;i<n;i++) puffs.push({u:Math.random(), v:rnd(-1,1), r:rnd(0.45,0.95), ph:rnd(0,6.28)});
+  puffs.sort((a,b)=>a.u-b.u);
+  for(let i=0;i<18;i++) anv.push({f:Math.random(), dy:Math.random(), r:rnd(0.6,1.2)});
+  return {type,x,top:D.lcl+0.1,water:0,age:0,phase:'growing',intensity:0.2,alpha:1,anvil:0,
+          matureAt:0,size:Math.random(),life:rnd(12,26),puffs,anv,rainAcc:0,inAcc:0,dead:false};
+}
+const cellX = c => axisW + c.x*(W-axisW);
+const tiltPx = () => P.shear*0.85*sc()*(D.org==='sheared'?1.5:1);
+const cellHW = c => c.type==='deep' ? (38+Math.min(45,D.cape/90))*sc() : (18+c.size*16)*sc();
+const coreX = (c,z) => cellX(c) + tiltPx()*(z-D.lcl);
+const rainCenter = c => cellX(c) + ((D.org==='single'||c.type==='shallow')?0:cellHW(c)*0.7) + tiltPx()*0.5;
+function activity(c){
+  if(c.phase==='growing') return 0.4*c.intensity;
+  if(c.phase==='mature') return 1;
+  return Math.max(0,c.intensity)*0.6;
+}
+
+function resetSim(){
+  cells=[];vapor=[];sparks=[];rain=[];cools=[];splashes=[];bolts=[];irs=[];
+  energyJ=0;flashTotal=0;simMin=0;spawnTimer=0;
+}
+
+/* ---------- storm cell management ---------- */
+function manageCells(dm){
+  spawnTimer -= dm;
+  const deepCells = cells.filter(c=>c.type==='deep');
+  const active = deepCells.filter(c=>c.phase!=='dissipating');
+  if(D.mode!=='deep'){
+    deepCells.forEach(c=>{ if(c.phase!=='dissipating') c.phase='dissipating'; });
+  } else if(D.org==='supercell'){
+    if(active.length===0 && spawnTimer<=0){ cells.push(makeCell('deep',0.38)); spawnTimer=5; }
+  } else if(D.org==='multicell'){
+    const newest = active[active.length-1];
+    if((!newest && spawnTimer<=0) ||
+       (newest && newest.phase==='mature' && newest.age-newest.matureAt>7 && active.length<3 && spawnTimer<=0)){
+      const x = newest ? Math.max(0.1,newest.x-0.14) : 0.3;
+      cells.push(makeCell('deep',x)); spawnTimer=6;
+    }
+  } else {
+    if(active.length===0 && spawnTimer<=0){
+      let x=rnd(0.3,0.6);
+      const dis=deepCells.find(c=>c.phase==='dissipating');
+      if(dis && Math.abs(dis.x-x)<0.2) x = dis.x>0.45 ? dis.x-0.25 : dis.x+0.25;
+      cells.push(makeCell('deep',clamp(x,0.15,0.75))); spawnTimer = D.org==='single'?12:4;
+    }
+  }
+  // shallow cumulus field
+  const shallowLive = cells.filter(c=>c.type==='shallow' && c.phase!=='dissipating');
+  const want = D.mode==='shallow' ? 5 : D.mode==='deep' ? 2 : 0;
+  if(D.mode==='clear') shallowLive.forEach(c=>c.phase='dissipating');
+  if(shallowLive.length<want && Math.random()<dm*0.35){
+    for(let k=0;k<6;k++){
+      const x=rnd(0.04,0.96);
+      if(cells.every(c=>Math.abs(c.x-x)>(c.type==='deep'?0.2:0.08))){ cells.push(makeCell('shallow',x)); break; }
+    }
+  }
+}
+
+function updateCell(c,dm){
+  c.age+=dm;
+  const deep=c.type==='deep';
+  const target = deep ? D.stormTop : D.lcl+(D.shallowTop-D.lcl)*(0.7+0.6*c.size);
+  if(c.phase==='growing'||c.phase==='mature'){
+    const rate = deep ? Math.max(0.2,D.wmax*0.045) : 0.12;   // km per sim-minute
+    if(c.top<target) c.top=Math.min(target,c.top+rate*dm);
+    else c.top += (target-c.top)*Math.min(1,dm*0.2);
+    c.intensity=Math.min(1,c.intensity+dm*0.15);
+    c.water=Math.min(1.2,c.water+dm*(deep?0.035:0.01)*(0.5+D.evap/6));
+  }
+  if(deep && c.top>Math.min(D.trop,Math.max(D.stormTop,1))-1.5 && c.top>6) c.anvil=Math.min(1,c.anvil+dm*0.04);
+  if(c.phase==='growing' && deep && c.water>D.rainThresh && c.top>D.lcl+3){ c.phase='mature'; c.matureAt=c.age; }
+  if(c.phase==='growing' && deep && c.age>25) c.phase='dissipating';
+  if(c.phase==='mature'){
+    const life={single:20,multicell:22,sheared:6,supercell:1e9}[D.org] ?? 15;
+    if(c.age-c.matureAt>life) c.phase='dissipating';
+  }
+  if(!deep && c.phase==='growing' && c.age>c.life) c.phase='dissipating';
+  if(c.phase==='dissipating'){
+    c.intensity-=dm*(deep?0.06:0.1);
+    c.water=Math.max(0,c.water-dm*0.03);
+    if(c.intensity<=0) c.alpha-=dm*(deep?0.08:0.15);
+    if(c.alpha<=0) c.dead=true;
+  }
+  const steer = !deep ? 0.002+P.shear*0.0003
+              : D.org==='multicell' ? 0.0025+P.shear*0.0002
+              : D.org==='supercell' ? 0 : 0.001;
+  c.x+=steer*dm;
+  if(c.x>1.25) c.dead=true;
+}
+
+/* ---------- lightning ---------- */
+function makeBolt(c){
+  const hw=cellHW(c), cg=Math.random()<0.35;
+  const z0=Math.min(c.top-1, D.fz+2+Math.random()*3);
+  let x=coreX(c,z0)+rnd(-0.5,0.5)*hw, y=yOf(z0);
+  const pts=[{x,y}], branches=[];
+  if(cg){
+    while(y<groundY){ y+=rnd(10,26); x+=rnd(-13,13); pts.push({x,y:Math.min(y,groundY)}); }
+    for(let b=0;b<3;b++){
+      const s=pts[Math.floor(rnd(1,pts.length*0.6))]; if(!s) continue;
+      const br=[{...s}]; let bx=s.x,by=s.y;
+      for(let k=0;k<4;k++){ bx+=rnd(-18,18); by+=rnd(8,18); br.push({x:bx,y:by}); }
+      branches.push(br);
+    }
+  } else {
+    const n=10+Math.floor(Math.random()*8);
+    for(let k=0;k<n;k++){ x+=rnd(8,22); y+=rnd(-14,12); pts.push({x,y}); }
+  }
+  bolts.push({pts,branches,life:0.28,max:0.28,cg});
+  flash=Math.max(flash,cg?0.55:0.3);
+}
+
+/* =========================================================
+   Step simulation
+   ========================================================= */
+function condense(v,c){
+  sparks.push({x:v.x,y:v.y,c,life:0,max:c.type==='deep'?rnd(3,6):rnd(1,2),deep:c.type==='deep',dying:false});
+  if(sparks.length>650) sparks.splice(0,sparks.length-650);
+}
+
+function step(d,dm){
+  manageCells(dm);
+  cells.forEach(c=>updateCell(c,dm));
+  cells=cells.filter(c=>!c.dead);
+  const ppk=pxPerKm();
+
+  // vapor from evaporation
+  vaporAcc += D.evap*5*d;
+  while(vaporAcc>=1){ vaporAcc--;
+    vapor.push({x:rnd(axisW,W),y:groundY-2,vx:0,vy:-10,life:rnd(8,14),max:14,inUp:false});
+  }
+  // moisture convergence into storm inflow
+  cells.forEach(c=>{
+    if(c.type!=='deep'||c.phase==='dissipating') return;
+    c.inAcc += c.intensity*(2+D.wmax*0.4)*d;
+    while(c.inAcc>=1){ c.inAcc--;
+      vapor.push({x:cellX(c)-cellHW(c)*rnd(1,3.2),y:groundY-2-rnd(0,20),vx:30,vy:-10,life:rnd(8,12),max:12,inUp:false});
+    }
+  });
+  if(vapor.length>700) vapor.splice(0,vapor.length-700);
+
+  const yl=yOf(D.lcl), capY=yOf(Math.min(D.bl,D.lcl));
+  for(const v of vapor){
+    v.life-=d;
+    let best=null,bd=1e9;
+    for(const c of cells){ if(c.phase==='dissipating') continue;
+      const dd=Math.abs(cellX(c)-v.x); if(dd<bd){bd=dd;best=c;} }
+    let tvx=rnd(-10,10), tvy=-(12+22*sunF);
+    v.inUp=false;
+    if(best && D.mode!=='clear'){
+      const bx=cellX(best), hw=cellHW(best), dx=bx-v.x, deep=best.type==='deep';
+      tvx=clamp(dx*0.5,-70,70)*(deep?1:0.5);
+      if(Math.abs(dx)<hw*1.3){ tvy=-(deep?40+D.wmax*2.2:25); v.inUp=true; }
+      if(v.y<=yl && Math.abs(dx)<hw*1.1){ condense(v,best); v.dead=true; continue; }
+    }
+    v.vx=lerp(v.vx,tvx,Math.min(1,d*2)); v.vy=lerp(v.vy,tvy,Math.min(1,d*2));
+    v.x+=v.vx*d; v.y+=v.vy*d;
+    if(!v.inUp && v.y<capY){ v.y=capY+Math.random()*4; v.vy=0; }
+    if(v.y<yl-2) v.y=yl-2;
+    if(v.life<=0) v.dead=true;
+  }
+  vapor=vapor.filter(v=>!v.dead);
+
+  // released latent heat rides the updraft
+  for(const s of sparks){
+    const c=s.c;
+    const vy = s.deep ? (25+D.wmax*2.6)*(0.4+0.6*Math.max(0,c.intensity)) : 12;
+    s.y-=vy*d; s.x+=tiltPx()*(vy*d/ppk)+rnd(-8,8)*d; s.life+=d;
+    const ty=yOf(c.top);
+    if(s.y<ty){ s.y=ty; if(!s.dying){ s.dying=true; s.life=Math.max(s.life,s.max-0.5);} }
+    if(s.life>=s.max){ s.dead=true; if(s.deep && Math.random()<0.22) irs.push({x:s.x,y:s.y,life:0}); }
+  }
+  sparks=sparks.filter(s=>!s.dead);
+  cells.forEach(c=>{ if(c.type==='deep' && c.phase!=='dissipating' && Math.random()<d*1.2*c.intensity){
+    irs.push({x:coreX(c,Math.min(c.top,D.trop))+rnd(-40,80)*sc(),y:yOf(Math.min(c.top,D.trop))-10,life:0}); }});
+  if(Math.random()<d*0.6*sunF+d*0.25) irs.push({x:rnd(axisW,W),y:groundY-30,life:0,faint:true});
+  for(const r of irs){ r.life+=d; r.y-=60*d; }
+  irs=irs.filter(r=>r.life<2.4 && r.y>0);
+
+  // rain
+  for(const c of cells){
+    let rate=0;
+    if(c.type==='deep' && (c.phase==='mature'||c.phase==='dissipating')) rate=D.rain*1.4*(c.phase==='mature'?1:Math.max(0,c.intensity)*0.8+0.1);
+    if(c.type==='shallow' && D.rain>0 && D.mode==='shallow' && c.water>0.1) rate=D.rain*2;
+    c.rainAcc+=rate*d;
+    while(c.rainAcc>=1){ c.rainAcc--;
+      const hw=cellHW(c), y=yOf(D.lcl)+rnd(0,6);
+      const ev=Math.random()<D.rainEvap;
+      rain.push({x:rainCenter(c)+rnd(-1,1)*hw*0.8,y,vy:rnd(320,420),ev,evY:y+rnd(0.15,1)*(groundY-y)});
+    }
+  }
+  if(rain.length>1100) rain.splice(0,rain.length-1100);
+  for(const r of rain){
+    r.y+=r.vy*d; r.x+=tiltPx()*0.02*d*10;
+    if(r.ev && r.y>r.evY){ r.dead=true; if(cools.length<300) cools.push({x:r.x,y:r.y,vx:0,vy:rnd(90,140),life:0,spread:false}); continue; }
+    if(r.y>=groundY){ r.dead=true; if(splashes.length<200) splashes.push({x:r.x,life:0}); }
+  }
+  rain=rain.filter(r=>!r.dead);
+  for(const c of cools){
+    c.life+=d; c.y+=c.vy*d; c.x+=c.vx*d;
+    if(c.y>=groundY-5 && !c.spread){ c.spread=true; c.y=groundY-5; c.vy=0; c.vx=(Math.random()<0.5?-1:1)*rnd(60,120); }
+  }
+  cools=cools.filter(c=>c.life<2.6);
+  for(const s of splashes) s.life+=d;
+  splashes=splashes.filter(s=>s.life<0.35);
+
+  // lightning
+  for(const c of cells){
+    if(c.type!=='deep'||c.phase!=='mature'||D.flashes<=0) continue;
+    const rv=clamp(D.flashes/25,0,2.5);
+    if(Math.random()<rv*d) makeBolt(c);
+    flashTotal+=D.flashes*dm;
+  }
+  for(const b of bolts) b.life-=d;
+  bolts=bolts.filter(b=>b.life>0);
+  flash=Math.max(0,flash-d*2.2);
+
+  // energy bookkeeping
+  livePower=0;
+  for(const c of cells) livePower += c.type==='deep' ? D.powerTW*activity(c) : 0.0042*activity(c);
+  energyJ += livePower*1e12*dm*60;
+}
+
+/* =========================================================
+   Drawing
+   ========================================================= */
+function rgb(a,b,t){ return `rgb(${lerp(a[0],b[0],t)|0},${lerp(a[1],b[1],t)|0},${lerp(a[2],b[2],t)|0})`; }
+
+function drawSky(){
+  const s=clamp(sunF,0,1);
+  const storminess = Math.min(1, cells.filter(c=>c.type==='deep'&&c.phase!=='growing').length*0.5);
+  const gr=ctx.createLinearGradient(0,topPad,0,groundY);
+  gr.addColorStop(0,rgb([4,7,18],[22,70,135],s*(1-0.35*storminess)));
+  gr.addColorStop(1,rgb([12,20,40],[150,190,228],s*(1-0.4*storminess)));
+  ctx.fillStyle=gr; ctx.fillRect(0,0,W,groundY);
+  if(s<0.3){
+    for(const st of stars){
+      ctx.globalAlpha=(1-s/0.3)*(0.5+0.5*Math.sin(time*2+st.p));
+      ctx.fillStyle='#fff'; ctx.fillRect(axisW+st.x*(W-axisW), topPad+st.y*(groundY-topPad), st.s, st.s);
+    }
+    ctx.globalAlpha=1;
+  }
+  // sun or moon
+  const sx=axisW+70, sy=64;
+  if(s>0.02){
+    const gl=ctx.createRadialGradient(sx,sy,4,sx,sy,90);
+    gl.addColorStop(0,`rgba(255,240,170,${0.9*s})`); gl.addColorStop(1,'rgba(255,200,80,0)');
+    ctx.fillStyle=gl; ctx.beginPath(); ctx.arc(sx,sy,90,0,7); ctx.fill();
+    ctx.fillStyle=`rgba(255,236,150,${0.4+0.6*s})`; ctx.beginPath(); ctx.arc(sx,sy,24,0,7); ctx.fill();
+    // sunlight rays and photons
+    const n=Math.round(s*10);
+    for(let i=0;i<n;i++){
+      const tx=axisW+130+i*(W-axisW-170)/Math.max(1,n-1), ty=groundY;
+      ctx.strokeStyle=`rgba(255,230,120,${0.07*s})`; ctx.lineWidth=1;
+      ctx.beginPath(); ctx.moveTo(sx,sy); ctx.lineTo(tx,ty); ctx.stroke();
+      for(let k=0;k<3;k++){
+        const f=((time*0.35+i*0.137+k/3)%1);
+        const px=lerp(sx,tx,f), py=lerp(sy,ty,f);
+        ctx.fillStyle=`rgba(255,226,102,${0.85*s*Math.sin(f*Math.PI)})`;
+        ctx.beginPath(); ctx.arc(px,py,2.1,0,7); ctx.fill();
+      }
+    }
+  } else {
+    ctx.fillStyle='rgba(220,228,255,0.85)'; ctx.beginPath(); ctx.arc(sx,sy,16,0,7); ctx.fill();
+    ctx.fillStyle=rgb([4,7,18],[4,7,18],0); ctx.beginPath(); ctx.arc(sx+7,sy-4,14,0,7); ctx.fill();
+  }
+}
+
+function drawLevels(){
+  ctx.fillStyle='rgba(5,9,20,0.55)'; ctx.fillRect(0,0,axisW,groundY);
+  ctx.font='11px system-ui'; ctx.fillStyle='#8d9aba'; ctx.textAlign='right';
+  for(let z=0;z<=ZMAX;z+=2){
+    const y=yOf(z); ctx.fillText(z+' km',axisW-6,y+4);
+    ctx.strokeStyle='rgba(255,255,255,0.05)'; ctx.beginPath(); ctx.moveTo(axisW,y); ctx.lineTo(W,y); ctx.stroke();
+  }
+  const line=(z,col,txt,dash)=>{
+    const y=yOf(z); ctx.save(); ctx.setLineDash(dash); ctx.strokeStyle=col; ctx.lineWidth=1.2;
+    ctx.beginPath(); ctx.moveTo(axisW,y); ctx.lineTo(W,y); ctx.stroke(); ctx.restore();
+    if(showLabels){ ctx.fillStyle=col; ctx.textAlign='right'; ctx.font='11.5px system-ui'; ctx.fillText(txt,W-10,y-4); }
+  };
+  line(D.trop,'rgba(200,160,255,0.75)',`Tropopause ${D.trop.toFixed(1)} km (storms stop rising here)`,[8,6]);
+  if(D.fz>0.05) line(D.fz,'rgba(130,220,255,0.75)',`0 °C freezing level ${D.fz.toFixed(1)} km`,[4,5]);
+  line(D.lcl,'rgba(255,255,255,0.7)',`Condensation level / cloud base ${D.lcl.toFixed(2)} km`,[2,4]);
+  if(D.mode==='clear') line(D.bl,'rgba(255,200,120,0.55)',`Highest point thermals reach: ${D.bl.toFixed(1)} km`,[1,5]);
+}
+
+function drawOcean(){
+  const t=clamp((P.sst-5)/27,0,1);
+  const gr=ctx.createLinearGradient(0,groundY,0,H);
+  gr.addColorStop(0,rgb([28,70,130],[18,140,165],t)); gr.addColorStop(1,rgb([8,20,50],[6,45,70],t));
+  ctx.fillStyle=gr; ctx.fillRect(0,groundY,W,H-groundY);
+  ctx.strokeStyle='rgba(255,255,255,0.18)'; ctx.lineWidth=1.2;
+  for(let row=0;row<3;row++){
+    ctx.beginPath();
+    for(let x=0;x<=W;x+=8){ const y=groundY+6+row*14+Math.sin(x*0.03+time*(1+P.wind*0.15)+row)*(1.5+P.wind*0.12); x?ctx.lineTo(x,y):ctx.moveTo(x,y); }
+    ctx.stroke();
+  }
+  if(showLabels){
+    ctx.font='12px system-ui'; ctx.textAlign='left'; ctx.fillStyle='rgba(255,255,255,0.9)';
+    ctx.fillText(`🌊 ${P.sst.toFixed(1)} °C surface. Evaporation draws ${Math.round(D.lh)} W/m² of heat out of the water and stores it in vapor.`, axisW+10, groundY+46);
+  }
+}
+
+function drawCell(c){
+  const deep=c.type==='deep', base=D.lcl, top=Math.max(c.top,base+0.25);
+  const hw=cellHW(c), tp=tiltPx(), inten=Math.max(0,c.intensity);
+  const light=Math.min(1.25,0.28+0.72*Math.min(1,sunF+0.05)+flash*0.8);
+  const cut=c.phase==='dissipating'?(1-inten)*0.75:0;
+  const yb=yOf(base);
+  ctx.save(); ctx.globalAlpha=Math.max(0,c.alpha);
+
+  // rain shaft shading
+  if(deep && (c.phase==='mature'||c.phase==='dissipating') && D.rain>0){
+    const rx=rainCenter(c), a=clamp(D.rain/70,0.08,0.45)*(c.phase==='mature'?1:inten);
+    const gr=ctx.createLinearGradient(0,yb,0,groundY);
+    gr.addColorStop(0,`rgba(120,135,160,${a})`); gr.addColorStop(1,`rgba(120,135,160,${a*0.4})`);
+    ctx.fillStyle=gr; ctx.fillRect(rx-hw*0.85,yb,hw*1.7,groundY-yb);
+  }
+  // anvil
+  if(deep && c.anvil>0.02){
+    const anvTop=Math.min(top,D.trop), ax=cellX(c)+tp*(anvTop-base), ay=yOf(anvTop);
+    const len=(50+P.shear*5+70*c.anvil)*sc()*c.anvil, th=pxPerKm()*(0.6+0.8*c.anvil);
+    for(const a of c.anv){
+      const x=ax-len*0.25+a.f*len*1.3, y=ay+th*0.35+a.dy*th*0.45*(1-Math.abs(a.f-0.3));
+      const gC=Math.min(255,236*light);
+      ctx.fillStyle=`rgba(${gC|0},${gC|0},${Math.min(255,gC+10)|0},0.88)`;
+      ctx.beginPath(); ctx.ellipse(x,y,(18+a.r*26)*sc()*(0.6+0.4*c.anvil),th*0.42*a.r+4,0,0,7); ctx.fill();
+    }
+  }
+  // body
+  const drawPuffs=(hi)=>{
+    for(const pf of c.puffs){
+      if(pf.u<cut) continue;
+      if(hi && pf.u<0.25) continue;
+      const z=base+pf.u*(top-base);
+      const wf=deep?(0.7+0.3*pf.u):(1-0.45*pf.u);
+      const r=pf.r*hw*(deep?0.55:0.75)*(0.65+0.35*(c.phase==='dissipating'?inten:1));
+      let y=Math.min(yOf(z), yb-r*0.45);
+      const x=cellX(c)+tp*(z-base)+pf.v*hw*wf+Math.sin(time*0.6+pf.ph)*2;
+      if(!hi){
+        const dark=Math.min(1,c.water)*(1-pf.u)*(deep?150:55);
+        const gC=Math.min(255,Math.max(35,245-dark)*light);
+        ctx.fillStyle=`rgb(${gC|0},${gC|0},${Math.min(255,gC+10)|0})`;
+        ctx.beginPath(); ctx.arc(x,y,r,0,7); ctx.fill();
+      } else {
+        const gC=Math.min(255,255*light);
+        ctx.fillStyle=`rgba(${gC|0},${gC|0},${gC|0},0.35)`;
+        ctx.beginPath(); ctx.arc(x-r*0.22,y-r*0.28,r*0.55,0,7); ctx.fill();
+      }
+    }
+  };
+  drawPuffs(false); drawPuffs(true);
+
+  // overshooting top
+  if(deep && D.cape>2000 && c.phase!=='dissipating' && c.top>D.trop-0.5){
+    const ox=coreX(c,D.trop), oy=yOf(Math.min(c.top,D.trop+1.5));
+    const gC=Math.min(255,250*light);
+    ctx.fillStyle=`rgb(${gC|0},${gC|0},${gC|0})`;
+    ctx.beginPath(); ctx.ellipse(ox,oy+8,hw*0.45,Math.max(8,yOf(D.trop)-oy+6),0,Math.PI,0); ctx.fill();
+  }
+  // supercell features
+  if(deep && D.org==='supercell' && c.phase==='mature'){
+    const wx=cellX(c)-hw*0.15;
+    ctx.fillStyle=`rgba(${70*light|0},${74*light|0},${84*light|0},0.95)`;
+    ctx.beginPath(); ctx.ellipse(wx,yb+6,hw*0.42,12,0,0,7); ctx.fill();
+    if(showArrows){
+      ctx.save(); ctx.strokeStyle='rgba(255,140,90,0.9)'; ctx.lineWidth=2; ctx.setLineDash([10,8]);
+      ctx.lineDashOffset=-time*40;
+      for(let k=0;k<2;k++){ const z=base+1.5+k*2; ctx.beginPath(); ctx.ellipse(coreX(c,z),yOf(z),hw*0.75,9,0,0,7); ctx.stroke(); }
+      ctx.restore();
+    }
+    if(D.cape>2500 && P.shear>=22 && P.rh>=65){
+      const ph=(Math.sin(time*0.25)+1)/2;
+      if(ph>0.45){
+        const len=(groundY-yb-12)*clamp((ph-0.45)*3,0,1);
+        ctx.fillStyle=`rgba(${80*light|0},${82*light|0},${90*light|0},0.9)`;
+        ctx.beginPath(); ctx.moveTo(wx-14,yb+14);
+        ctx.quadraticCurveTo(wx-4+Math.sin(time*3)*4,yb+14+len*0.6,wx+Math.sin(time*2)*6,yb+14+len);
+        ctx.lineTo(wx+3+Math.sin(time*2)*6,yb+14+len);
+        ctx.quadraticCurveTo(wx+6,yb+14+len*0.5,wx+14,yb+14); ctx.fill();
+        if(showLabels){ ctx.fillStyle='#ffd0a0'; ctx.font='11px system-ui'; ctx.textAlign='left'; ctx.fillText('tornado possible',wx+18,yb+40); }
+      }
+    }
+  }
+  ctx.restore();
+}
+
+function chev(x,y,dir,s,col,a){
+  ctx.globalAlpha=a; ctx.strokeStyle=col; ctx.lineWidth=2.3;
+  ctx.beginPath(); ctx.moveTo(x-s,y+dir*s*0.6); ctx.lineTo(x,y-dir*s*0.6); ctx.lineTo(x+s,y+dir*s*0.6); ctx.stroke();
+}
+function drawMotion(){
+  if(!showArrows) return;
+  ctx.save();
+  for(const c of cells){
+    if(c.type!=='deep') continue;
+    const hw=cellHW(c);
+    if(c.phase!=='dissipating'){
+      const N=7;
+      for(let k=0;k<N;k++){
+        const f=((k/N)+time*0.22*(0.5+D.wmax/40))%1;
+        const z=D.lcl*0.3+f*(c.top-D.lcl*0.3)*0.92;
+        const x=coreX(c,Math.max(z,D.lcl))-(D.org==='single'?0:hw*0.2);
+        chev(x,yOf(z),1,9*sc(),'#ff6a3d',Math.sin(f*Math.PI)*0.85*c.alpha*Math.max(0.3,c.intensity));
+      }
+    }
+    if((c.phase==='mature'||c.phase==='dissipating') && D.rain>0){
+      const rx=rainCenter(c), zTop=Math.min(Math.max(D.fz,D.lcl+1),c.top-1), N=5;
+      const a=c.phase==='mature'?0.8:Math.max(0,c.intensity)*0.8;
+      for(let k=0;k<N;k++){
+        const f=((k/N)+time*0.3)%1, z=zTop*(1-f);
+        chev(rx+hw*0.25,yOf(z),-1,8*sc(),'#7fd3ff',Math.sin(f*Math.PI)*a);
+      }
+      // gust front
+      ctx.globalAlpha=1; ctx.lineWidth=2;
+      for(let k=0;k<3;k++){
+        const r=((time*45+k*60)%180)*sc(), al=(1-r/(180*sc()))*0.6*a;
+        ctx.strokeStyle=`rgba(127,211,255,${al})`;
+        ctx.beginPath(); ctx.ellipse(rx,groundY,r,r*0.18,0,Math.PI,2*Math.PI); ctx.stroke();
+      }
+    }
+  }
+  ctx.restore();
+}
+
+function drawParticles(){
+  if(showEnergy){
+    ctx.fillStyle='rgba(110,195,255,0.75)';
+    for(const v of vapor){
+      ctx.globalAlpha=clamp(v.life/2,0,1)*0.8;
+      ctx.beginPath(); ctx.arc(v.x,v.y,1.8,0,7); ctx.fill();
+    }
+    ctx.globalAlpha=1;
+    ctx.save(); ctx.globalCompositeOperation='lighter';
+    for(const s of sparks){
+      const a=clamp(Math.min(s.life*4,(s.max-s.life)*2),0,1)*0.9;
+      const r=s.deep?5:3.5;
+      const gr=ctx.createRadialGradient(s.x,s.y,0,s.x,s.y,r);
+      gr.addColorStop(0,`rgba(255,245,180,${a})`); gr.addColorStop(0.5,`rgba(255,140,40,${a*0.6})`); gr.addColorStop(1,'rgba(255,90,0,0)');
+      ctx.fillStyle=gr; ctx.beginPath(); ctx.arc(s.x,s.y,r,0,7); ctx.fill();
+    }
+    ctx.restore();
+    // infrared to space
+    ctx.lineWidth=1.6;
+    for(const r of irs){
+      const a=(1-r.life/2.4)*(r.faint?0.25:0.75);
+      ctx.strokeStyle=`rgba(255,77,109,${a})`; ctx.beginPath();
+      for(let k=0;k<=18;k++){ const y=r.y-k; const x=r.x+Math.sin(k*0.7+r.life*8)*2.5; k?ctx.lineTo(x,y):ctx.moveTo(x,y); }
+      ctx.stroke();
+    }
+  }
+  // rain
+  ctx.strokeStyle='rgba(185,215,255,0.65)'; ctx.lineWidth=1.2; ctx.beginPath();
+  for(const r of rain){ ctx.moveTo(r.x,r.y); ctx.lineTo(r.x-0.6,r.y-9); }
+  ctx.stroke();
+  for(const c of cools){
+    ctx.fillStyle=`rgba(127,211,255,${0.35*(1-c.life/2.6)})`;
+    ctx.beginPath(); ctx.arc(c.x,c.y,3+c.life*2.5,0,7); ctx.fill();
+  }
+  ctx.strokeStyle='rgba(200,225,255,0.6)';
+  for(const s of splashes){ ctx.beginPath(); ctx.arc(s.x,groundY,2+s.life*14,Math.PI*1.1,Math.PI*1.9); ctx.stroke(); }
+}
+
+function drawBolts(){
+  if(!bolts.length) return;
+  ctx.save(); ctx.shadowColor='#b8d2ff'; ctx.shadowBlur=14; ctx.lineJoin='round';
+  for(const b of bolts){
+    const a=b.life/b.max;
+    ctx.strokeStyle=`rgba(255,255,255,${a})`;
+    ctx.lineWidth=b.cg?2.6:1.8; ctx.beginPath();
+    b.pts.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y)); ctx.stroke();
+    ctx.lineWidth=1;
+    for(const br of b.branches){ ctx.beginPath(); br.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y)); ctx.stroke(); }
+  }
+  ctx.restore();
+}
+
+function drawAnnotations(){
+  if(!showLabels) return;
+  const main = cells.find(c=>c.type==='deep'&&c.phase!=='dissipating') || cells.find(c=>c.type==='deep');
+  ctx.font='12px system-ui'; ctx.textAlign='left';
+  const tag=(txt,x,y,col)=>{
+    const w=ctx.measureText(txt).width+12;
+    x=clamp(x,axisW+4,W-w-4);
+    ctx.fillStyle='rgba(8,12,24,0.72)'; ctx.fillRect(x,y-14,w,19);
+    ctx.fillStyle=col; ctx.fillText(txt,x+6,y);
+  };
+  if(main){
+    const hw=cellHW(main), yb=yOf(D.lcl);
+    tag('🔥 Condensation releases latent heat, warming the air so it keeps rising', coreX(main,D.lcl)+hw+12, yb+18, '#ffc36b');
+    if(main.anvil>0.3) tag('↑ heat leaves as infrared to space', coreX(main,D.trop)-30, yOf(D.trop)-26, '#ff8fa3');
+    if((main.phase==='mature'||main.phase==='dissipating') && D.rain>0)
+      tag('💧 Rain drags cool air down, and a gust front spreads out', rainCenter(main)+hw*0.9, groundY-22, '#9fdcff');
+  } else if(D.mode==='shallow'){
+    const c=cells.find(c=>c.type==='shallow');
+    if(c) tag(D.capped?'🧢 A warm layer aloft (the cap) stops these clouds from growing':'Clouds stay shallow: the released heat isn’t enough to keep the air buoyant', cellX(c)-40, yOf(D.shallowTop)-14, '#ffe0a0');
+  } else {
+    tag(D.lcl>D.bl ? 'Vapor is there but invisible: thermals can’t lift it to its condensation level' : 'Clear', axisW+150, yOf(D.bl)-12, '#ffe0a0');
+  }
+}
+
+function draw(){
+  drawSky();
+  drawLevels();
+  const order=[...cells].sort((a,b)=>(a.type==='deep')-(b.type==='deep'));
+  for(const c of order) drawCell(c);
+  drawMotion();
+  ctx.globalAlpha=1;
+  drawOcean();
+  drawParticles();
+  drawBolts();
+  drawAnnotations();
+  if(flash>0){ ctx.fillStyle=`rgba(210,225,255,${flash*0.35})`; ctx.fillRect(0,0,W,H); }
+}
+
+/* ---------- profile chart ---------- */
+function drawProfile(){
+  if(!D) return;
+  const w=pcv.clientWidth, h=pcv.clientHeight, L=34,R=8,T=8,B=20, skew=5, Tmin=-35, Tmax=45;
+  const X=(Tc,z)=>L+((Tc+skew*z)-Tmin)/(Tmax-Tmin)*(w-L-R);
+  const Y=z=>h-B-z/18*(h-B-T);
+  pctx.clearRect(0,0,w,h);
+  pctx.save(); pctx.beginPath(); pctx.rect(L,T,w-L-R,h-B-T); pctx.clip();
+  pctx.strokeStyle='rgba(255,255,255,0.07)'; pctx.lineWidth=1;
+  for(let t=-120;t<=50;t+=10){ pctx.beginPath(); pctx.moveTo(X(t,0),Y(0)); pctx.lineTo(X(t,18),Y(18)); pctx.stroke(); }
+  const pr=D.prof;
+  const li = D.lfc!==null ? Math.round(D.lfc/0.1) : -1, ei = D.el!==null ? Math.round(D.el/0.1) : -1;
+  const cinEnd = li>=0 ? li : Math.min(pr.length-1, Math.round((D.lcl+1)/0.1));
+  pctx.fillStyle='rgba(90,176,255,0.3)'; pctx.beginPath();
+  for(let i=0;i<=cinEnd;i++) pctx.lineTo(X(Math.min(pr[i].Tp,pr[i].Te),pr[i].z),Y(pr[i].z));
+  for(let i=cinEnd;i>=0;i--) pctx.lineTo(X(pr[i].Te,pr[i].z),Y(pr[i].z));
+  pctx.fill();
+  if(li>=0){
+    pctx.fillStyle='rgba(255,159,67,0.45)'; pctx.beginPath();
+    for(let i=li;i<=ei;i++) pctx.lineTo(X(pr[i].Tp,pr[i].z),Y(pr[i].z));
+    for(let i=ei;i>=li;i--) pctx.lineTo(X(pr[i].Te,pr[i].z),Y(pr[i].z));
+    pctx.fill();
+  }
+  pctx.lineWidth=2.2; pctx.strokeStyle='#ff5e5e'; pctx.beginPath();
+  pr.forEach((q,i)=>i?pctx.lineTo(X(q.Te,q.z),Y(q.z)):pctx.moveTo(X(q.Te,q.z),Y(q.z))); pctx.stroke();
+  pctx.strokeStyle='#ffcc55'; pctx.setLineDash([5,3]); pctx.beginPath();
+  pr.forEach((q,i)=>i?pctx.lineTo(X(q.Tp,q.z),Y(q.z)):pctx.moveTo(X(q.Tp,q.z),Y(q.z))); pctx.stroke(); pctx.setLineDash([]);
+  const iL=Math.min(pr.length-1,Math.round(D.lcl/0.1));
+  pctx.strokeStyle='#5fd38d'; pctx.beginPath(); pctx.moveTo(X(D.Td,0),Y(0)); pctx.lineTo(X(pr[iL].Tp,D.lcl),Y(D.lcl)); pctx.stroke();
+  pctx.font='10.5px system-ui'; pctx.fillStyle='#dfe6f5'; pctx.textAlign='right';
+  const mark=(z,t)=>{ pctx.strokeStyle='rgba(255,255,255,0.5)'; pctx.beginPath(); pctx.moveTo(w-R-34,Y(z)); pctx.lineTo(w-R,Y(z)); pctx.stroke(); pctx.fillText(t,w-R-2,Y(z)-3); };
+  mark(D.lcl,'LCL'); if(D.lfc!==null && D.lfc-D.lcl>0.4) mark(D.lfc,'LFC'); if(D.el!==null) mark(D.el,'EL');
+  pctx.restore();
+  pctx.fillStyle='#8d9aba'; pctx.font='10px system-ui'; pctx.textAlign='right';
+  for(let z=0;z<=18;z+=3) pctx.fillText(z+'km',L-4,Y(z)+3);
+  pctx.textAlign='center'; pctx.fillText('temperature → (lines slanted so the gaps are easier to see)',L+(w-L-R)/2,h-5);
+}
+
+/* =========================================================
+   UI: sliders, presets, gauges, story, change log
+   ========================================================= */
+const fmtVal=s=>{
+  const v=P[s.key];
+  if(s.key==='aerosol') return `${v} · ${AER_NAMES[v]}`;
+  if(s.key==='solar' && v===0) return '0 · night';
+  return (s.step<1?v.toFixed(1):v)+s.unit;
+};
+let pending=null;
+function beginChange(key,label){ pending={key,label,from:key?P[key]:null,D:D}; }
+function endChange(){
+  if(!pending) return;
+  const s=SLIDERS.find(x=>x.key===pending.key);
+  if(s && P[s.key]!==pending.from){
+    const fromS=fmtVal({...s}).replace(/^.*$/, ()=>{ const t=P[s.key]; P[s.key]=pending.from; const r=fmtVal(s); P[s.key]=t; return r; });
+    logChange(`<b>${s.label}</b> ${fromS} → ${fmtVal(s)}`, pending.D, D);
+  }
+  pending=null;
+}
+function logChange(head,A,B){
+  const parts=[];
+  const pct=(a,b)=>a<0.05?null:Math.round((b-a)/a*100);
+  const pe=pct(A.evap,B.evap); if(pe!==null && Math.abs(pe)>=3) parts.push(`evaporation ${pe>0?'+':''}${pe}%`);
+  if(Math.abs(B.lcl-A.lcl)>=0.05) parts.push(`cloud base ${A.lcl.toFixed(1)} → ${B.lcl.toFixed(1)} km`);
+  if(Math.abs(B.cape-A.cape)>=50) parts.push(`CAPE ${Math.round(A.cape)} → ${Math.round(B.cape)} J/kg`);
+  if(A.mode==='deep'&&B.mode==='deep'&&Math.abs(B.stormTop-A.stormTop)>=0.3) parts.push(`cloud tops ${A.stormTop.toFixed(1)} → ${B.stormTop.toFixed(1)} km`);
+  if(Math.abs(B.rain-A.rain)>=1) parts.push(`rain ${A.rain.toFixed(0)} → ${B.rain.toFixed(0)} mm/h`);
+  if(Math.abs(B.flashes-A.flashes)>=3) parts.push(`lightning ${Math.round(A.flashes)} → ${Math.round(B.flashes)}/min`);
+  if(A.capped!==B.capped) parts.push(B.capped?'a cap now traps the fuel':'the cap broke');
+  let html=head+'<br>';
+  html += parts.length ? parts.join(' · ') : '<span style="color:#aab">Not much effect on its own in these conditions.</span>';
+  if(A.type!==B.type) html += `<br><span class="hl">▶ ${A.type} → ${B.type}</span>`;
+  const box=$('#changes');
+  if(box.querySelector('.hint')) box.innerHTML='';
+  box.querySelectorAll('.chg').forEach(e=>e.classList.add('old'));
+  const div=document.createElement('div'); div.className='chg'; div.innerHTML=html;
+  box.prepend(div);
+  while(box.children.length>4) box.lastChild.remove();
+  const t=$('#toast'); t.innerHTML=html; t.style.opacity=1;
+  clearTimeout(t._h); t._h=setTimeout(()=>t.style.opacity=0,5500);
+}
+
+function buildUI(){
+  const box=$('#controls');
+  SLIDERS.forEach(s=>{
+    const wrap=document.createElement('div'); wrap.className='ctrl';
+    wrap.innerHTML=`<div class="ctrl-top"><label for="s-${s.key}">${s.label}</label><span class="val" id="v-${s.key}"></span></div>
+      <input type="range" id="s-${s.key}" min="${s.min}" max="${s.max}" step="${s.step}" value="${P[s.key]}">
+      <div class="hint">${s.hint}</div>`;
+    box.appendChild(wrap);
+    const inp=wrap.querySelector('input');
+    inp.addEventListener('pointerdown',()=>beginChange(s.key));
+    inp.addEventListener('input',()=>{
+      if(!pending) beginChange(s.key);
+      P[s.key]=parseFloat(inp.value); $('#v-'+s.key).textContent=fmtVal(s); recompute();
+    });
+    inp.addEventListener('change',endChange);
+    $('#v-'+s.key).textContent=fmtVal(s);
+  });
+  const pb=$('#presets');
+  PRESETS.forEach(pr=>{
+    const b=document.createElement('button'); b.textContent=pr.name;
+    b.onclick=()=>{
+      const before=D;
+      Object.assign(P,pr.v);
+      SLIDERS.forEach(s=>{ $('#s-'+s.key).value=P[s.key]; $('#v-'+s.key).textContent=fmtVal(s); });
+      recompute(); resetSim();
+      logChange(`<b>Scenario: ${pr.name}</b>`, before, D);
+    };
+    pb.appendChild(b);
+  });
+  $('#play').onclick=()=>{ running=!running; $('#play').textContent=running?'⏸ Pause':'▶ Play'; };
+  document.querySelectorAll('[data-speed]').forEach(b=>b.onclick=()=>{
+    speed=parseFloat(b.dataset.speed);
+    document.querySelectorAll('[data-speed]').forEach(x=>x.classList.toggle('on',x===b));
+  });
+  $('#reset').onclick=resetSim;
+  $('#tLabels').onchange=e=>showLabels=e.target.checked;
+  $('#tEnergy').onchange=e=>showEnergy=e.target.checked;
+  $('#tArrows').onchange=e=>showArrows=e.target.checked;
+
+  const gb=$('#gauges');
+  GAUGES.forEach(gd=>{
+    const d=document.createElement('div'); d.className='g';
+    d.innerHTML=`<span class="n">${gd.name}</span><span class="v" id="g-${gd.id}"></span>`+
+      (gd.bar?`<div class="bar"><i id="b-${gd.id}"></i></div>`:'')+(gd.sub?`<div class="sub" id="s2-${gd.id}"></div>`:'');
+    gb.appendChild(d);
+  });
+}
+
+const capeColor=()=>D.cape<500?'#7bd389':D.cape<1500?'#ffd166':D.cape<2500?'#ff9f43':'#ff5e5e';
+function fmtEnergy(J){
+  const hiro=J/6.3e13;
+  let s = J>=1e15 ? (J/1e15).toFixed(1)+' PJ' : J>=1e12 ? (J/1e12).toFixed(1)+' TJ' : (J/1e9).toFixed(1)+' GJ';
+  return `${s} <small>(≈ ${hiro>=10?Math.round(hiro):hiro.toFixed(1)} Hiroshima bombs)</small>`;
+}
+const GAUGES=[
+  {id:'t0',name:'Surface air temp / dew point',fmt:()=>`${D.T0.toFixed(1)} / ${D.Td.toFixed(1)} °C`},
+  {id:'ev',name:'Evaporation',fmt:()=>`${D.evap.toFixed(1)} mm/day`,bar:()=>D.evap/10,col:()=>'#5ab0ff'},
+  {id:'lh',name:'Heat drawn from the surface',fmt:()=>`${Math.round(D.lh)} W/m²`,bar:()=>D.lh/300,col:()=>'#ffb347',
+   sub:()=>'Each kg of water evaporated stores 2.5 MJ of latent heat'},
+  {id:'lcl',name:'Cloud base (LCL)',fmt:()=>`${D.lcl.toFixed(2)} km`},
+  {id:'fz',name:'Freezing level',fmt:()=>`${D.fz.toFixed(1)} km`},
+  {id:'cape',name:'CAPE (storm fuel)',fmt:()=>`${Math.round(D.cape)} J/kg`,bar:()=>D.cape/4500,col:capeColor},
+  {id:'cin',name:'CIN, the “cap”',fmt:()=>D.cin>=999?'—':`${Math.round(D.cin)} <small>vs lift ${Math.round(D.trig)}</small>`},
+  {id:'w',name:'Peak updraft',fmt:()=>`${D.mode==='deep'?Math.round(D.wmax):D.wmax.toFixed(1)} m/s`,bar:()=>D.wmax/50,col:()=>'#ff6a3d'},
+  {id:'top',name:'Cloud tops',fmt:()=>D.mode==='deep'?`${D.stormTop.toFixed(1)} km`:D.mode==='shallow'?`${D.shallowTop.toFixed(1)} km`:'—'},
+  {id:'rain',name:'Rain rate',fmt:()=>`${D.rain.toFixed(1)} mm/h`,bar:()=>D.rain/80,col:()=>'#7cc4ff'},
+  {id:'fl',name:'Lightning',fmt:()=>`${Math.round(D.flashes)} /min <small>(${Math.round(flashTotal)} so far)</small>`},
+  {id:'brn',name:'Buoyancy ÷ shear (BRN)',fmt:()=>D.mode==='deep'?(D.brn>999?'>999':D.brn.toFixed(0)):'—',
+   sub:()=>D.mode==='deep'?'below ~6 the storm is torn apart · 6–50 favors supercells · above 50 ordinary cells':''},
+  {id:'pw',name:'Live storm power',fmt:()=>`${livePower.toFixed(2)} TW`,bar:()=>livePower/10,col:()=>'#ff9f43',
+   sub:()=>`≈ ${(livePower/3.3).toFixed(1)}× humanity’s average electricity use`},
+  {id:'en',name:'Latent heat released',fmt:()=>fmtEnergy(energyJ)}
+];
+function updateGauges(){
+  for(const gd of GAUGES){
+    $('#g-'+gd.id).innerHTML=gd.fmt();
+    if(gd.bar){ const b=$('#b-'+gd.id); b.style.width=clamp(gd.bar(),0,1)*100+'%'; b.style.background=gd.col(); }
+    if(gd.sub) $('#s2-'+gd.id).textContent=gd.sub();
+  }
+  const hh=(12+Math.floor(simMin/60))%24, mm=Math.floor(simMin%60);
+  $('#badge').innerHTML=`<div class="t">${D.type}</div><div style="color:#9fb0d6">sim time ${String(hh).padStart(2,'0')}:${String(mm).padStart(2,'0')} · ${speed}×</div>`;
+}
+
+function story(){
+  const p=[];
+  p.push(`<b>1. Energy in.</b> ${D.solarEff>5?`About ${Math.round(D.solarEff)} W/m² of sunlight reaches the surface.`:'It’s night, so no sunlight is coming in, but the warm ocean keeps evaporating.'} The ${P.sst} °C water evaporates about <b>${D.evap.toFixed(1)} mm/day</b>. That pulls <b>${Math.round(D.lh)} W/m²</b> of heat out of the ocean. The heat doesn’t warm the air yet. It’s stored, invisible, in the water vapor as <span class="hl">latent heat</span>.`);
+  p.push(`<b>2. Lifting.</b> Rising air expands and cools by about 9.8 °C per km. At <b>${D.lcl.toFixed(2)} km</b> it cools to its dew point (${D.Td.toFixed(1)} °C) and the vapor condenses into cloud droplets. Condensing <span class="hl">releases the stored heat</span> back into the air.`);
+  if(D.mode==='clear'){
+    p.push(D.lcl>D.bl
+      ? `<b>3. No clouds.</b> The air is dry enough that the condensation level (${D.lcl.toFixed(1)} km) is above the ${D.bl.toFixed(1)} km that thermals can reach. The vapor stays invisible. Try raising the humidity or the sunlight.`
+      : `<b>3. No clouds yet.</b> The conditions are marginal.`);
+  } else if(D.mode==='shallow'){
+    p.push(D.capped
+      ? `<b>3. The cap holds.</b> There’s <b>${Math.round(D.cape)} J/kg</b> of storm fuel aloft, but a stable layer (CIN ${Math.round(D.cin)} J/kg) is stronger than the lift the day provides (~${Math.round(D.trig)} J/kg). Raise the sunlight, wind or humidity and the cap may break, often explosively.`
+      : `<b>3. Shallow clouds.</b> Above the cloud base, the heat released by condensation isn’t enough to keep the rising air warmer than the air around it. The clouds stop near ${D.shallowTop.toFixed(1)} km. Colder air aloft or more moisture would let them grow.`);
+  } else {
+    p.push(`<b>3. Runaway buoyancy.</b> The heat released by condensation keeps the rising air warmer than its surroundings, so it keeps accelerating upward. That’s <b>${Math.round(D.cape)} J/kg of CAPE</b>, enough for updrafts of about <b>${Math.round(D.wmax)} m/s</b> and cloud tops near <b>${D.stormTop.toFixed(1)} km</b>. Water carried above the ${D.fz.toFixed(1)} km freezing level forms ice and graupel. Collisions between those particles separate electric charge, which produces lightning.`);
+    const org={
+      single:`<b>4. Single cell (weak shear).</b> The rain falls straight down through its own updraft. The rain-cooled downdraft spreads out and cuts off the warm, moist inflow, so the storm dies within about 30–60 minutes.`,
+      multicell:`<b>4. Multicell (moderate shear).</b> Shear tilts the storm, so the rain falls next to the updraft instead of into it. The cold outflow (gust front) pushes under the warm air and lifts new cells, so the cluster keeps renewing itself.`,
+      supercell:`<b>4. Supercell (strong shear + strong instability).</b> The updraft is tilted and rotates (a mesocyclone), and it’s kept separate from the downdraft, so the storm can last for hours. Large hail and tornadoes are possible.`,
+      sheared:`<b>4. Torn apart.</b> The shear is too strong for the available buoyancy (BRN ${D.brn.toFixed(1)}). Updrafts get tilted over and diluted before they can mature. Strong upper-level winds suppress hurricanes the same way.`
+    }[D.org];
+    p.push(org);
+  }
+  if(P.aerosol>=7) p.push(`<b>Aerosols:</b> With lots of particles, the water spreads across many tiny droplets that merge slowly. Rain forms later, more water is carried above the freezing level, and lightning tends to increase. The haze also dims the sunlight.`);
+  else if(P.aerosol<=2) p.push(`<b>Clean air:</b> With few particles, droplets grow large quickly, so rain forms early and efficiently (“warm rain”).`);
+  if(D.hurricane) p.push(`🌀 <b>Tropical-cyclone ingredients:</b> warm ocean (≥26.5 °C), moist air and low shear. If thousands of storms like this organize around a low-pressure center, their combined latent heat forms a warm core, and that can grow into a hurricane.`);
+  p.push(`<b>Energy out.</b> The released heat is carried to the cloud tops and radiated to space as infrared. Overall, the weather has moved energy from the ocean surface into the upper atmosphere, and part of it falls back as rain.`);
+  $('#story').innerHTML=p.map(x=>`<p>${x}</p>`).join('');
+  const tb=$('#typeBanner'); tb.innerHTML=`${D.type}<small>${D.sub}</small>`;
+}
+
+function recompute(){
+  D=diagnose(P);
+  sunF=clamp(D.solarEff/1000,0,1.1);
+  drawProfile(); story();
+}
+
+/* =========================================================
+   Main loop
+   ========================================================= */
+let last=performance.now(), gaugeT=0;
+function frame(now){
+  const dt=Math.min(0.05,(now-last)/1000); last=now;
+  if(running){ const d=dt*speed; time+=d; step(d,d*2); }  // 1 real second = 2 sim minutes at 1×
+  draw();
+  gaugeT+=dt; if(gaugeT>0.25){ gaugeT=0; updateGauges(); }
+  requestAnimationFrame(frame);
+}
+
+recompute();
+buildUI();
+resize();
+updateGauges();
+requestAnimationFrame(frame);
+</script>
+
+
+
+<style>
+  .szbar-fx{position:fixed;left:50%;transform:translateX(-50%);bottom:10px;z-index:10002;display:flex;gap:8px}
+  .szbar-fx button{background:#0d1522;color:#e8ecf4;border:1px solid #2a3a55;border-radius:8px;padding:6px 14px;font:inherit;font-size:.85rem;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+  body.pop header{display:none}
+  body.pop .layout{height:100vh}
+</style>
+<script>
+/* full screen & pop-out (fitted 2026-11-29 — display only; the bench's own
+   machinery is untouched). SIZE is deliberately omitted: this bench is an
+   app shell on a grid, and widening one canvas would break its rails —
+   the same call the collection's size rollout made for app-shell exhibits.
+   FULL SCREEN takes the whole three-panel layout, not one canvas. */
+(function () {
+  var bar = document.createElement('div'); bar.className = 'szbar-fx';
+  var fb = document.createElement('button'); fb.type = 'button'; fb.textContent = 'FULL SCREEN';
+  fb.addEventListener('click', function () {
+    var t = document.querySelector('.layout') || document.documentElement;
+    if (document.fullscreenElement) document.exitFullscreen();
+    else if (t.requestFullscreen) t.requestFullscreen();
+  });
+  bar.appendChild(fb);
+  var pb = document.createElement('button'); pb.type = 'button'; pb.textContent = 'POP OUT';
+  pb.addEventListener('click', function () { window.open(location.pathname + '?pop=1', '_blank'); });
+  bar.appendChild(pb);
+  document.body.appendChild(bar);
+  if (new URLSearchParams(location.search).get('pop') === '1') document.body.classList.add('pop');
+})();
+</script>
+</body></html>

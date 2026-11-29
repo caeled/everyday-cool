@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Storm Engine: The Physics and Chemistry of Storm Formation — The Lesson · Weather Everywhere</title>
+<style>
+  :root{
+    --bg:#040711; --panel:rgba(9,13,24,.88); --panel2:#0a1020; --border:rgba(148,179,255,.16);
+    --text:#eef3ff; --dim:#9aa9cc; --amber:#ffbe5c; --cyan:#58dcff;
+    --mint:#4af2b2; --rose:#ff6083; --violet:#a78bfa;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(1000px 520px at 70% -10%,#101a3a 0%,var(--bg) 55%);color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,sans-serif;line-height:1.6}
+  .wrap{max-width:860px;margin:0 auto;padding:22px 18px 44px}
+  .eyebrow{color:var(--amber);font-size:11.5px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;margin:0 0 6px}
+  h1{font-size:27px;margin:0 0 8px;font-weight:700;letter-spacing:-.3px}
+  h1 span{color:var(--cyan)}
+  h2{font-size:20px;margin:30px 0 8px;font-weight:700;border-top:1px solid var(--border);padding-top:20px}
+  h2:first-of-type{border-top:none;padding-top:0}
+  h3{font-size:15.5px;margin:18px 0 5px}
+  p{color:#c9d4f2;font-size:14.5px;margin:8px 0}
+  .lead{font-size:15.5px;color:var(--text)}
+  a{color:var(--cyan)}
+  .play{display:inline-block;background:#0a2e3d;border:1px solid rgba(88,220,255,.5);color:var(--cyan);text-decoration:none;
+    border-radius:9px;padding:8px 15px;font-size:14px;font-weight:600;margin:10px 0 2px}
+  .formula{background:var(--panel);border:1px solid var(--border);border-left:3px solid var(--amber);
+    border-radius:10px;padding:11px 16px;margin:12px 0;font-size:15.5px;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;overflow-x:auto;white-space:nowrap}
+  .formula small{display:block;color:var(--dim);font-family:inherit;font-size:12.5px;margin-top:4px;white-space:normal}
+  .honest{background:var(--panel2);border:1px dashed var(--border);border-radius:10px;padding:10px 15px;margin:12px 0}
+  .honest p{margin:2px 0;font-size:13.5px}
+  .honest b{color:var(--amber)}
+  .false{background:#1c0d16;border:1px solid rgba(255,96,131,.55);border-left:3px solid var(--rose);border-radius:10px;padding:10px 15px;margin:12px 0}
+  .false p{margin:2px 0;font-size:13.5px}
+  .false b{color:var(--rose)}
+  table{border-collapse:collapse;margin:12px 0;width:100%;font-size:13.8px}
+  th,td{border:1px solid var(--border);padding:7px 11px;text-align:left}
+  th{background:var(--panel2);color:var(--dim)}
+  td{color:#c9d4f2;font-variant-numeric:tabular-nums;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px}
+  td:first-child{font-family:inherit;font-size:13.8px}
+  ol,ul{color:#c9d4f2;font-size:14.5px;padding-left:22px}
+  li{margin:5px 0}
+  code{background:var(--panel2);border:1px solid var(--border);border-radius:5px;padding:0 5px;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;color:var(--amber)}
+  .receipt{color:var(--mint);font-weight:600}
+  .keepgoing{display:grid;gap:9px;margin:14px 0}
+  .keepgoing a{display:block;background:var(--panel);border:1px solid var(--border);border-radius:11px;
+    padding:11px 15px;text-decoration:none;color:var(--text)}
+  .keepgoing a:hover{border-color:var(--cyan)}
+  .keepgoing b{display:block;font-size:14.5px}
+  .keepgoing span{color:var(--dim);font-size:13px}
+  .radar{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:14px 16px;margin:16px 0}
+  .radar img{width:100%;height:auto;border-radius:8px;display:block;background:#0a1020}
+  .radar p{font-size:13px;color:var(--dim);margin:9px 0 0}
+  footer{color:var(--dim);font-size:12.5px;margin-top:34px;border-top:1px solid var(--border);padding-top:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="eyebrow">The Earth Science Wave · Weather Everywhere</p>
+  <h1>Storm Engine: <span>The Physics and Chemistry of Storm Formation</span></h1>
+  <p class="lead">The bench beside this lesson is a working model of how a storm gets built: sunlight
+  evaporates water, the vapor carries the sun's energy uphill invisibly as latent heat, and a rising parcel
+  of air cashes that energy in as buoyancy, cloud, rain, and lightning. Seven sliders (sunlight, surface
+  temperature, humidity, the cold aloft, wind, wind shear, aerosols) and nine preset skies drive a real
+  parcel-theory engine: it lifts a parcel level by level through a model atmosphere, integrates its
+  buoyancy into CAPE and CIN, and classifies what kind of storm, if any, those ingredients can organize.
+  It was built at Steven Powell's direction while a storm was building outside, out of curiosity — which
+  is the correct reason to build a storm.</p>
+  <p>It was audited the collection's way: the shipped code driven headlessly, and its physics re-derived
+  independently in Python from the same textbook method. <span class="receipt">Across all nine presets,
+  CAPE, CIN, and cloud base matched the independent twin exactly — worst difference 0.0%.</span> What the
+  model simplifies, and where its numbers run hot, is printed in the open at the end of this lesson.</p>
+  <a class="play" href="storm-engine.html">▶ Open the Storm Engine</a>
+
+  <div class="radar">
+    <p style="margin:0 0 9px;color:var(--text);font-size:14.5px"><b>The sky right now</b> — live NOAA/NWS
+    radar, North Webster, Indiana (KIWX), the radar that watches Defiance. The model is below; this is the
+    real atmosphere, doing whatever it is doing.</p>
+    <img id="radarImg" src="https://radar.weather.gov/ridge/standard/KIWX_loop.gif"
+      alt="Live animated radar loop from the NWS North Webster (KIWX) radar" loading="lazy" />
+    <p>Animated loop of the last several scans, updated by NOAA every few minutes; this panel refreshes
+    the image every five minutes while the page is open. Needs an internet connection — offline, the panel
+    simply stays empty. Also live:
+    <a href="https://radar.weather.gov/ridge/standard/KDTX_loop.gif">Detroit/Pontiac (KDTX)</a>, the radar
+    covering from the northeast, and the
+    <a href="https://radar.weather.gov/">interactive national radar at radar.weather.gov</a>.</p>
+  </div>
+  <script>
+    setInterval(function () {
+      var img = document.getElementById('radarImg');
+      if (img) img.src = 'https://radar.weather.gov/ridge/standard/KIWX_loop.gif?t=' + Date.now();
+    }, 300000);
+  </script>
+
+  <h2>The fuel: evaporation is stored sunlight</h2>
+  <p>A storm's energy does not come from the wind, or from the rain falling. It comes from a phase change
+  that happened hours earlier and miles away, when liquid water at the surface turned to vapor. Evaporation
+  is chemistry before it is weather: a water molecule at the surface is held by hydrogen bonds to its
+  neighbors, and escaping means breaking those bonds, which costs energy — about
+  <b>2.5 million joules per kilogram</b> of water. That energy does not vanish. It rides inside the vapor,
+  invisible and unmeasurable by a thermometer, as <i>latent</i> heat. The atmosphere's job, in a storm, is
+  to give it back.</p>
+  <div class="formula">L<sub>v</sub> ≈ 2.5 × 10⁶ J/kg
+    <small>The latent heat of vaporization. Evaporate a kilogram of water and you have banked 2.5 MJ;
+    condense it again, anywhere, and 2.5 MJ of heat appears there. The bench draws this energy from the
+    surface at a rate it prints live: 1 mm of evaporation per day over a square metre ≈ 28.9 W/m² of
+    latent heat flux.</small></div>
+  <p>How much vapor the surface can load into the air is set by temperature, steeply. The saturation vapor
+  pressure follows the Clausius–Clapeyron relation — in the bench, the Magnus form
+  <code>e<sub>s</sub> = 6.112 · exp(17.67T / (T + 243.5))</code> hPa — which works out to roughly
+  <b>7% more water-holding capacity per degree Celsius</b>. This is why the ocean-temperature slider is
+  the storm's throttle: at 30 °C the surface air can carry about twice the vapor it can at 20 °C, and every
+  extra gram is extra fuel. Wind helps too, by sweeping the saturated skin of air off the water and
+  exposing fresh surface — the bulk evaporation formula the bench uses is the same one oceanographers
+  use, driven by the gap between the sea's saturation humidity and the air's actual humidity.</p>
+
+  <h2>The lift: lapse rates and the parcel idea</h2>
+  <p>Fuel is not a storm. The vapor has to be carried up into cold air, and whether it keeps rising is a
+  contest between two cooling rates. Air that rises expands (pressure falls with height), and expansion
+  cools it. A dry parcel cools at the <b>dry adiabatic lapse rate</b>, 9.8 °C per kilometre, a number that
+  falls straight out of gravity and the heat capacity of air, g/c<sub>p</sub>. The surrounding atmosphere
+  cools at its own rate, the <b>environmental lapse rate</b>, set here by the surface temperature and the
+  temperature at 10 km. If the environment cools faster than the parcel does, the parcel keeps finding
+  itself warmer, and therefore lighter, than the air around it: it accelerates upward on its own. That is
+  instability, and it is the whole game.</p>
+  <p>Once the rising parcel cools to its dew point, the game changes. Vapor begins to condense, latent
+  heat pours back out into the parcel, and its cooling slows to the <b>moist adiabatic rate</b> — not a
+  constant, but a formula the bench evaluates at every level:</p>
+  <div class="formula">Γ<sub>m</sub> = g · (1 + L<sub>v</sub>r / R<sub>d</sub>T) / (c<sub>p</sub> + L<sub>v</sub>²rε / R<sub>d</sub>T²)
+    <small>The saturated (pseudoadiabatic) lapse rate, typically 4–7 °C/km in the warm lower troposphere.
+    This is the moment the stored sunlight is spent: condensation heating is what lets a storm parcel
+    out-climb its surroundings for ten kilometres.</small></div>
+  <p>The height where condensation starts is the <b>lifting condensation level</b>, the cloud base. The
+  bench uses the forecaster's rule of thumb, 125 metres per degree of dew-point spread: humid air
+  (small spread) condenses low, desert air has to be lifted kilometres. On the bench's profile panel you
+  can watch the parcel's temperature trace bend at exactly this level, dry rate below, moist rate above.</p>
+
+  <h2>The levels and the energy: CAPE and CIN</h2>
+  <p>Above the LCL the parcel may still be colder than its surroundings — a lid of warm air can sit on the
+  atmosphere like a cap. The height where the parcel finally becomes warmer than the environment is the
+  <b>level of free convection</b>; the height where it becomes colder again, near the tropopause, is the
+  <b>equilibrium level</b>, roughly the storm's ceiling. Integrating the parcel's buoyancy between those
+  levels gives the storm's total available energy:</p>
+  <div class="formula">CAPE = ∫ g · (T<sub>parcel</sub> − T<sub>env</sub>) / T<sub>env</sub> dz &nbsp;&nbsp;·&nbsp;&nbsp; CIN = the same integral, where the parcel is colder, below the LFC
+    <small>Joules per kilogram. CAPE is the orange area on the bench's profile; CIN, the blue area, is the
+    toll that must be paid — by surface heating, a front, or a gust boundary — before the fuel can be
+    spent. The strongest updraft a parcel can reach is w<sub>max</sub> ≈ √(2·CAPE); the bench honestly
+    derates that to half, because real storms entrain dry air and spend energy dragging water weight
+    uphill.</small></div>
+  <p>The audit re-derived every preset's numbers independently. The engine and the twin agree to the
+  digit, because both are doing the same honest integral:</p>
+  <table>
+    <tr><th>Preset sky</th><th>CAPE (J/kg)</th><th>CIN (J/kg)</th><th>Cloud base (km)</th><th>Engine's verdict</th></tr>
+    <tr><td>Afternoon storm</td><td>2,604</td><td>52</td><td>0.74</td><td>Single-cell thunderstorm</td></tr>
+    <tr><td>Fair weather</td><td>0</td><td>no LFC</td><td>1.00</td><td>Fair-weather cumulus</td></tr>
+    <tr><td>Multicell</td><td>3,942</td><td>33</td><td>0.68</td><td>Multicell cluster</td></tr>
+    <tr><td>Supercell</td><td>8,417</td><td>32</td><td>0.81</td><td>Supercell, updraft 64.9 m/s</td></tr>
+    <tr><td>Hurricane fuel</td><td>12,663</td><td>7</td><td>0.35</td><td>Deep convection, hurricane-fuel flag on</td></tr>
+    <tr><td>Hot &amp; capped</td><td>0</td><td>no LFC</td><td>2.43</td><td>Clear — thermals die below the cloud base</td></tr>
+    <tr><td>Shredded</td><td>859</td><td>92</td><td>0.88</td><td>Updrafts torn apart by shear</td></tr>
+    <tr><td>Night storm</td><td>8,361</td><td>11</td><td>0.47</td><td>Multicell cluster, no sun required</td></tr>
+    <tr><td>Cold &amp; stable</td><td>0</td><td>no LFC</td><td>0.52</td><td>Fair-weather cumulus</td></tr>
+  </table>
+  <p>Read the night row carefully: with the sunlight slider at zero the engine still builds a storm,
+  because the sea at 28 °C and the cold pool aloft keep the lapse rate steep. Storms are powered by the
+  <i>contrast</i>, not by the sunshine of the moment — the sun did its work earlier, into the water.</p>
+
+  <h2>The chemistry of condensation: no nucleus, no cloud</h2>
+  <p>Pure water vapor, alone in clean air, almost refuses to condense. A newborn droplet is so curved
+  that its surface tension raises the vapor pressure above it (the Kelvin effect), and it evaporates again
+  unless the air is several hundred percent supersaturated — which never happens. Real clouds form because
+  the air is dirty: every droplet is born on a particle, a <b>cloud condensation nucleus</b> — sea salt,
+  sulfate, dust, smoke — whose dissolved chemistry pulls the required supersaturation down to a fraction of
+  a percent (the solute effect; together, Köhler theory). This is the bench's aerosol slider, and it is a
+  real lever on storm character:</p>
+  <ul>
+  <li><b>Clean air</b> (oceanic, aerosol 1–3): few nuclei, so the vapor is shared among few droplets. They
+  grow large fast, collide, and rain out early and efficiently.</li>
+  <li><b>Dirty air</b> (aerosol 8–10): thousands of nuclei per cubic centimetre compete for the same water.
+  Droplets stay small, rain is delayed, and more liquid water is carried higher, above the freezing
+  level — which matters for lightning, below.</li>
+  </ul>
+  <p>Above the freezing level the chemistry gets stranger. Cloud water routinely <b>supercools</b> —
+  liquid droplets at −20 °C are normal — because freezing, like condensing, needs a nucleus, and good ice
+  nuclei are rare. Once ice does appear, it grows explosively at the liquid's expense: vapor pressure over
+  ice is lower than over water, so ice crystals feast on the vapor while droplets evaporate around them
+  (the Bergeron process). Most rain that reaches the ground at Defiance's latitude began as snow. And the
+  soft hail that grows in the mixed-phase zone, called graupel, is about to become the storm's battery.</p>
+
+  <h2>The chemistry of lightning: the storm as a factory</h2>
+  <p>A thunderstorm is an electrostatic generator, and the working parts are ice. In the mixed-phase
+  region, graupel pellets fall through a cloud of rising ice crystals; at each of millions of collisions,
+  a tiny charge is transferred — the graupel ends up negative, the crystals positive. Gravity and the
+  updraft sort them by weight: crystals ride to the cloud top, graupel sinks to mid-levels, and the cloud
+  becomes a dipole with fields strong enough to tear air apart. A lightning channel heats to roughly
+  30,000 K for microseconds, and at that temperature the air itself reacts:</p>
+  <div class="formula">N₂ + O₂ → 2 NO &nbsp;·&nbsp; then NO → NO₂ → HNO₃ (rains out)
+    <small>Nitrogen and oxygen, inert partners in 99% of the atmosphere's life, combine in the channel.
+    The nitric oxide oxidizes, becomes nitric acid, and rains out as nitrate — plant food. Lightning fixes
+    a few teragrams of nitrogen a year worldwide, a real slice of the natural nitrogen budget: every storm
+    is also a fertilizer factory. The same chemistry makes a little ozone near the channel.</small></div>
+  <p>The bench's lightning rate is an estimate shaped from updraft speed and storm depth (and it knows
+  the aerosol link: more, smaller droplets carried higher means more ice collisions to charge). Treat its
+  flashes-per-minute as a sketch of the relationship, not a solved discharge model — see the honest box.</p>
+
+  <h2>Organization: shear decides what kind of storm</h2>
+  <p>CAPE says how much fuel; <b>wind shear</b> — how much the wind changes between the surface and
+  6 km — says what the storm can make of it. With little shear, an updraft rains into itself and chokes:
+  a single-cell pulse storm, born and dead in forty minutes. Moderate shear tilts the updraft away from
+  its own downdraft, so new cells keep firing on the gust front: a multicell cluster. Strong shear
+  (the bench's threshold: at least 18 m/s with CAPE above 800) separates updraft and downdraft entirely
+  and sets the updraft rotating: a supercell, the rare, long-lived storm that makes most violent
+  tornadoes. The bench sorts this with the <b>Bulk Richardson Number</b>, buoyancy divided by shear
+  energy — and it also knows the failure mode: push shear to 38 m/s on modest CAPE and the updraft is
+  shredded before it can organize (the Shredded preset, verdict: torn apart). Hurricanes are the opposite
+  corner: they need shear <i>low</i>, the ocean at or above about 26.5 °C, and saturated air, which is why
+  the bench's hurricane-fuel flag is a set of gates, not a dial.</p>
+
+  <div class="honest">
+    <p><b>What the bench bends — read before quoting it.</b></p>
+    <p><b>Its sky is one straight line.</b> The environment is a single constant lapse rate from the
+    surface to a computed tropopause, with no inversions except what the parcel math implies, no dry layer
+    aloft, no real sounding. A straight, steep lapse rate over 10 km is more unstable than almost any real
+    sky, so <b>its CAPE runs hot</b>: 8,417 J/kg for the Supercell preset and 12,663 for Hurricane fuel,
+    where extreme real-world soundings reach 3,000–5,000. The comparisons between presets are honest; the
+    absolute values are the model's, not the atmosphere's.</p>
+    <p><b>Surface temperature is a model, not a measurement</b> (SST − 1.5 °C, plus a solar heating term),
+    and the "trigger energy" that decides whether CIN breaks is a heuristic built from sunlight and wind,
+    not a resolved lifting mechanism. The Hot &amp; capped preset shows the seams: its parcel never finds a
+    level of free convection at all, so the engine reads the sky as clear — the cap there is total, which
+    the bench's own story panel explains in words.</p>
+    <p><b>Rain, lightning, and storm power are shaped estimates</b> — plausible functions of the solved
+    quantities (rain from moisture and updraft, flashes from updraft and depth, power from condensation
+    over an assumed ~100 km²), presented to show how the pieces scale. The parcel physics underneath them
+    — LCL, lapse rates, CAPE, CIN — is the real calculation, and it is the part the audit verified.</p>
+    <p><b>The Night storm trips the hurricane-fuel flag</b> (SST 28 °C, shear 12, RH 80%, enormous CAPE).
+    The flag is a fuel check, a statement about ingredients over warm water; it is not claiming a cyclone
+    spins up over land at midnight.</p>
+  </div>
+
+  <h2>Keep going</h2>
+  <div class="keepgoing">
+    <a href="storm-engine.html"><b>← Back to the Storm Engine</b>
+      <span>Run the presets against the table above: Supercell for the CAPE, Hot &amp; capped for the
+      missing LFC, Night storm for a storm with the sun switched off. Then drag the ocean slider from
+      20 °C to 30 °C and watch the fuel gauge — that is Clausius–Clapeyron, felt in the hand.</span></a>
+    <a href="atmosphere-coriolis-lesson.html"><b>Atmosphere &amp; Coriolis — the other sky lesson</b>
+      <span>What this bench leaves out: the spin. Once storms organize at scale, the Coriolis force takes
+      over the story — hurricanes are its largest handwriting.</span></a>
+    <a href="index.html"><b>Weather Everywhere — the room index</b>
+      <span>The rest of the earth-science wave and the live weather rooms: same rule everywhere, every
+      number computed, every bend named.</span></a>
+  </div>
+
+  <h2>References</h2>
+  <ul>
+    <li><a href="https://en.wikipedia.org/wiki/Convective_available_potential_energy">Convective available potential energy (CAPE) — Wikipedia</a></li>
+    <li><a href="https://en.wikipedia.org/wiki/Lifted_condensation_level">Lifted condensation level — Wikipedia</a></li>
+    <li><a href="https://en.wikipedia.org/wiki/Lapse_rate">Lapse rate, including the moist adiabatic formula — Wikipedia</a></li>
+    <li><a href="https://en.wikipedia.org/wiki/Clausius%E2%80%93Clapeyron_relation">Clausius–Clapeyron relation — Wikipedia</a></li>
+    <li><a href="https://en.wikipedia.org/wiki/Cloud_condensation_nuclei">Cloud condensation nuclei — Wikipedia</a></li>
+    <li><a href="https://en.wikipedia.org/wiki/Bergeron_process">Bergeron process — Wikipedia</a></li>
+    <li><a href="https://en.wikipedia.org/wiki/Lightning">Lightning, including its nitrogen chemistry — Wikipedia</a></li>
+    <li><a href="https://en.wikipedia.org/wiki/Bulk_Richardson_number">Bulk Richardson number — Wikipedia</a></li>
+    <li><a href="https://en.wikipedia.org/wiki/Supercell">Supercell — Wikipedia</a></li>
+    <li><a href="https://www.noaa.gov/jetstream/clouds/how-clouds-form">How clouds form — NOAA JetStream</a></li>
+    <li><a href="https://www.noaa.gov/jetstream/upperair/skew-t-log-p-diagrams">Skew-T diagrams — NOAA JetStream</a></li>
+  </ul>
+
+  <footer>Storm Engine bench delivered by Steven Powell, built at his direction on 2026-11-29 while a storm was building outside; fitted display bar, lesson, live-radar panel, and audit by Muse. Radar imagery: NOAA / National Weather Service, Ridge standard products.</footer>
+</div>
+</body>
+</html>
