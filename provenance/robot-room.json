@@ -1,7 +1,7 @@
 {
   "commit": null,
   "files": {
-    "COLLECTION.md": "94c04e3e1229985ae37adc198eb731f2ae418444889684d6cacaf47fb1b034fd",
+    "COLLECTION.md": "0d2bbfe8f0ab31bcb0561fc4b58e0dcd2197a8cf71566f88699e2a1243ba99f1",
     "LICENSE": "b905e4d256fe4344267c33fee7695435013df8755dcb3055f9485ffbe7d4e97e",
     "LICENSE-CONTENT.md": "200ae3bc34587bdb4c43b7d5d968168b759015980968356501097769ba0cb092",
     "README.md": "45a9c99171f3e7b92538cbd4fac892578dae23ab381b78a1eb96ff1998d4c6e9",
@@ -12,7 +12,7 @@
     "everyday-kinematics-lesson.html": "b23d94d74149f656db2c863beb4147b198bd81f1f1743f5081ab14baea99dcdd",
     "everyday-kinematics.html": "28bc664c45b56375506c407724869bb1648e5394ebcc9a5911147afbd94e3c68",
     "everyday-motors-lesson.html": "d643593956827c464814f4681ceb24d0ac878e73cebfc93275e71b1a521039ea",
-    "everyday-motors.html": "6c26fce6d73b74dcff9a1727200e1f662c459ebbb243a019bb5c7d301d80a95f",
+    "everyday-motors.html": "a490cefb46a88720607d0f8222bd18dcb3b496d2cb1634170cd716df05c53e72",
     "everyday-python-robotics-lesson.html": "7e4099f8dabfc55b7974b02d6c3c5b354443ae6f94e936a10bab251d090ba20c",
     "everyday-python-robotics.html": "3b32c04e1279c0a84bcfdc017483e4baa71277f6eb383540d6585cd72fecacd1",
     "everyday-ros2-lesson.html": "eb71e8a811987fd559aa7f2b799ae63855b15b5d08257e566a41daa80b84c8ea",
@@ -23,10 +23,11 @@
     "everyday-simulation.html": "6cd70a45e87d78eee0ad68711297590eafc6b620054299044d5f9450bb839a4b",
     "everyday-vision-lesson.html": "b33ba5c32d25396539f60d6ac349898a172f2961b4dcdd1b1c723a11677a3c34",
     "everyday-vision.html": "a96084ca8e8c304e3a09f82e4769a8a3f759ed82d2c641b3efbac50ee4991060",
-    "index.html": "e53010861979e279e7a122b649e07469087ad9c6fb5847ca9ec9583bff91df04",
+    "index.html": "72d4893dea748e6c516fec9322176034ab771ec42b93be91a0ddadd5734c5004",
     "robot-room-banner.png": "1104e1984453350d259d313c9f7f6b858df068fb598c7ce95a1345eabe6a3a6a",
     "electric-motor-workbench.html": "e47fdd187e982477b9d6102e2ae111f4434e9440d044af57c79eecdad7c1ea08",
-    "ice-engine-workbench.html": "d23bd36d7f13ca5be80fecabccb81b86dd9840a8608cc1fcc49ac16063a180fc"
+    "ice-engine-workbench.html": "d23bd36d7f13ca5be80fecabccb81b86dd9840a8608cc1fcc49ac16063a180fc",
+    "regen-braking-workbench.html": "f50b377bd436744046073a5a14de94baae6c8ae9355c07db2deaba0793ebfcdf"
   },
   "format": "sha256",
   "imported": "2026-11-24",

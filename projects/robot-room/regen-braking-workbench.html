@@ -1,0 +1,2037 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>RegenLab — Regenerative Braking, Lenz's Law &amp; Kinetic Energy Recovery Workbench</title>
+<style>
+  :root {
+    --bg-deep: #040812;
+    --bg-elev: #081022;
+    --panel-bg: rgba(9, 16, 32, 0.9);
+    --panel-border: rgba(120, 195, 255, 0.17);
+    --panel-border-hi: rgba(70, 240, 176, 0.52);
+    --text-main: #edf5ff;
+    --text-dim: #9ab2d6;
+    --text-muted: #647b9e;
+    --mint: #46f0b0;
+    --cyan: #54dcff;
+    --amber: #ffb857;
+    --orange: #ff6e3a;
+    --rose: #ff5b82;
+    --violet: #b08cff;
+    --radius-lg: 14px;
+    --radius-md: 10px;
+    --radius-sm: 7px;
+    --mono: ui-monospace, "Cascadia Mono", "SFMono-Regular", Menlo, Consolas, monospace;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    height: 100%;
+    background:
+      radial-gradient(circle at 12% 0%, rgba(70, 240, 176, 0.11), transparent 44%),
+      radial-gradient(circle at 86% 6%, rgba(84, 220, 255, 0.09), transparent 42%),
+      radial-gradient(circle at 50% 100%, rgba(255, 110, 58, 0.07), transparent 46%),
+      var(--bg-deep);
+    color: var(--text-main);
+    font-family: var(--sans);
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: rgba(4, 8, 18, 0.6); }
+  ::-webkit-scrollbar-thumb { background: rgba(120, 195, 255, 0.24); border-radius: 999px; }
+  ::-webkit-scrollbar-thumb:hover { background: rgba(70, 240, 176, 0.5); }
+
+  /* Top Bar */
+  .topbar {
+    position: sticky; top: 0; z-index: 60;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 9px 16px;
+    background: rgba(5, 10, 22, 0.94);
+    border-bottom: 1px solid var(--panel-border);
+    backdrop-filter: blur(16px);
+    flex-wrap: wrap;
+  }
+  .brand-group { display: flex; align-items: center; gap: 10px; }
+  .nav-pill {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 5px 11px; border-radius: 999px;
+    background: rgba(255, 255, 255, 0.04); border: 1px solid var(--panel-border);
+    color: var(--text-dim); text-decoration: none; font-size: 11.5px; font-weight: 650;
+    transition: all 0.15s ease; cursor: pointer;
+  }
+  .nav-pill:hover { color: #fff; border-color: var(--mint); background: rgba(70, 240, 176, 0.12); }
+  .nav-pill.ev-link { border-color: rgba(84, 220, 255, 0.36); color: var(--cyan); background: rgba(84, 220, 255, 0.08); }
+  .nav-pill.ice-link { border-color: rgba(255, 184, 87, 0.36); color: var(--amber); background: rgba(255, 184, 87, 0.08); }
+
+  .brand-title {
+    font-size: 15.5px; font-weight: 850; letter-spacing: 0.09em; text-transform: uppercase;
+    background: linear-gradient(120deg, #dcfff2 0%, #46f0b0 42%, #54dcff 78%, #ffb857 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .brand-sub { font-size: 11px; color: var(--text-muted); font-weight: 500; }
+
+  .preset-bar {
+    display: flex; align-items: center; gap: 4px; flex-wrap: wrap;
+    background: rgba(255, 255, 255, 0.03); padding: 3px;
+    border-radius: 999px; border: 1px solid var(--panel-border);
+  }
+  .preset-btn {
+    border: 1px solid transparent; background: transparent; color: var(--text-dim);
+    font-size: 11.5px; font-weight: 700; padding: 5px 12px; border-radius: 999px;
+    cursor: pointer; transition: all 0.15s ease; white-space: nowrap;
+  }
+  .preset-btn:hover { color: #fff; background: rgba(255, 255, 255, 0.06); }
+  .preset-btn.active {
+    color: #fff;
+    background: linear-gradient(135deg, rgba(70, 240, 176, 0.26), rgba(84, 220, 255, 0.22));
+    border-color: rgba(70, 240, 176, 0.55);
+    box-shadow: 0 0 14px rgba(70, 240, 176, 0.18);
+  }
+
+  .top-actions { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+  .sound-btn {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 5px 11px; border-radius: 999px;
+    background: rgba(255, 255, 255, 0.04); border: 1px solid var(--panel-border);
+    color: var(--text-dim); font-size: 11.5px; font-weight: 700; cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .sound-btn.on { color: var(--mint); border-color: rgba(70, 240, 176, 0.5); background: rgba(70, 240, 176, 0.14); }
+
+  /* Main Shell */
+  .app-shell {
+    display: grid;
+    grid-template-columns: 270px minmax(480px, 1fr) 360px;
+    gap: 12px;
+    padding: 12px 14px 16px;
+    min-height: calc(100vh - 54px);
+    align-items: start;
+  }
+  @media (max-width: 1280px) {
+    .app-shell { grid-template-columns: 240px 1fr; }
+    .right-dock { grid-column: 1 / -1; }
+  }
+  @media (max-width: 860px) { .app-shell { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--panel-bg);
+    border: 1px solid var(--panel-border);
+    border-radius: var(--radius-lg);
+    backdrop-filter: blur(12px);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.44), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  }
+
+  /* Left Dock */
+  .left-dock {
+    display: flex; flex-direction: column; gap: 10px;
+    position: sticky; top: 64px;
+    max-height: calc(100vh - 78px); overflow-y: auto;
+  }
+  .section-head {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 13px 8px;
+    border-bottom: 1px solid rgba(120, 195, 255, 0.1);
+  }
+  .section-title {
+    font-size: 11px; font-weight: 800; letter-spacing: 0.09em; text-transform: uppercase;
+    color: var(--mint);
+  }
+  .section-badge {
+    font-size: 10px; font-family: var(--mono); color: var(--text-muted);
+    background: rgba(255,255,255,0.04); padding: 2px 7px; border-radius: 999px;
+  }
+
+  .parts-list { display: flex; flex-direction: column; gap: 4px; padding: 8px; }
+  .part-item {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 8px 10px; border-radius: var(--radius-sm);
+    background: rgba(255, 255, 255, 0.025);
+    border: 1px solid transparent;
+    cursor: pointer; transition: all 0.14s ease; text-align: left; color: var(--text-main);
+  }
+  .part-item:hover { background: rgba(70, 240, 176, 0.08); border-color: rgba(70, 240, 176, 0.28); }
+  .part-item.selected {
+    background: linear-gradient(135deg, rgba(70, 240, 176, 0.16), rgba(84, 220, 255, 0.1));
+    border-color: rgba(70, 240, 176, 0.52);
+  }
+  .part-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .part-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .part-name { font-size: 12px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .part-sub { font-size: 10.5px; color: var(--text-muted); }
+  .pullout-chip {
+    font-size: 10px; font-weight: 750; padding: 3px 7px; border-radius: 6px;
+    background: rgba(84, 220, 255, 0.12); color: var(--cyan);
+    border: 1px solid rgba(84, 220, 255, 0.3); flex-shrink: 0;
+  }
+  .part-item.selected .pullout-chip { background: rgba(70, 240, 176, 0.22); color: #fff; border-color: var(--mint); }
+
+  /* Energy Ledger Card in Left Dock */
+  .ledger-body { padding: 10px 12px; display: flex; flex-direction: column; gap: 7px; }
+  .ledger-row { display: flex; justify-content: space-between; align-items: center; font-size: 11.5px; }
+  .ledger-row .l-lbl { color: var(--text-dim); }
+  .ledger-row .l-val { font-family: var(--mono); font-weight: 800; color: #fff; }
+  .ledger-row .l-val.mint { color: var(--mint); }
+  .ledger-row .l-val.orange { color: var(--orange); }
+  .ledger-row .l-val.cyan { color: var(--cyan); }
+  .ledger-bar {
+    height: 10px; border-radius: 999px; overflow: hidden; display: flex;
+    background: rgba(255,255,255,0.06); border: 1px solid rgba(120,195,255,0.16);
+  }
+  .ledger-seg { height: 100%; transition: width 0.2s ease; }
+
+  /* Center Stage */
+  .center-stage { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+
+  .stage-header {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 9px 13px; flex-wrap: wrap;
+    border-bottom: 1px solid rgba(120, 195, 255, 0.1);
+  }
+  .view-mode-group { display: flex; gap: 5px; flex-wrap: wrap; }
+  .mode-btn {
+    padding: 5px 11px; border-radius: 8px; font-size: 11.5px; font-weight: 700;
+    background: rgba(255,255,255,0.035); border: 1px solid var(--panel-border);
+    color: var(--text-dim); cursor: pointer; transition: all 0.14s ease;
+  }
+  .mode-btn:hover { color: #fff; }
+  .mode-btn.active {
+    color: #fff; background: rgba(70, 240, 176, 0.17);
+    border-color: rgba(70, 240, 176, 0.52);
+  }
+
+  .state-badges { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .state-pill {
+    font-family: var(--mono); font-size: 11px; font-weight: 800;
+    padding: 4px 10px; border-radius: 999px; letter-spacing: 0.04em;
+    border: 1px solid transparent;
+  }
+  .state-pill.regen { background: rgba(70, 240, 176, 0.18); color: #78f8c8; border-color: rgba(70, 240, 176, 0.52); }
+  .state-pill.accel { background: rgba(84, 220, 255, 0.16); color: #84e8ff; border-color: rgba(84, 220, 255, 0.45); }
+  .state-pill.blended { background: rgba(255, 110, 58, 0.2); color: #ff9c75; border-color: rgba(255, 110, 58, 0.55); }
+  .state-pill.coast { background: rgba(176, 140, 255, 0.16); color: #d0bcff; border-color: rgba(176, 140, 255, 0.45); }
+
+  .canvas-wrap {
+    position: relative; width: 100%; height: 560px;
+    background: radial-gradient(circle at 50% 42%, rgba(16, 42, 68, 0.34), rgba(4, 8, 18, 0.96) 76%);
+    overflow: hidden;
+  }
+  #regen-canvas { width: 100%; height: 100%; display: block; cursor: pointer; }
+
+  .canvas-hint {
+    position: absolute; bottom: 8px; right: 12px;
+    font-size: 10.8px; color: var(--text-muted);
+    background: rgba(5, 10, 22, 0.8); border: 1px solid rgba(120, 195, 255, 0.15);
+    padding: 4px 10px; border-radius: 999px; pointer-events: none;
+  }
+
+  .part-callout-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 10px 14px;
+    border-top: 1px solid rgba(120, 195, 255, 0.12);
+    background: rgba(7, 13, 27, 0.78);
+    flex-wrap: wrap;
+  }
+  .callout-text h4 { font-size: 13px; font-weight: 800; color: var(--mint); margin-bottom: 2px; }
+  .callout-text p { font-size: 11.8px; color: var(--text-dim); max-width: 630px; line-height: 1.44; }
+  .callout-actions { display: flex; gap: 6px; }
+  .btn-accent {
+    padding: 6px 12px; border-radius: 8px; font-size: 11.5px; font-weight: 750;
+    background: linear-gradient(135deg, rgba(70, 240, 176, 0.25), rgba(84, 220, 255, 0.22));
+    border: 1px solid rgba(70, 240, 176, 0.55); color: #fff; cursor: pointer;
+    transition: all 0.14s ease;
+  }
+  .btn-accent:hover { filter: brightness(1.15); }
+  .btn-ghost {
+    padding: 6px 11px; border-radius: 8px; font-size: 11.5px; font-weight: 700;
+    background: rgba(255,255,255,0.04); border: 1px solid var(--panel-border);
+    color: var(--text-dim); cursor: pointer;
+  }
+  .btn-ghost:hover { color: #fff; border-color: var(--mint); }
+
+  /* Interactive Driver Controls Strip */
+  .driver-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 10px 14px; flex-wrap: wrap;
+    border-top: 1px solid rgba(120, 195, 255, 0.1);
+  }
+  .drive-btns { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .action-btn {
+    padding: 7px 13px; border-radius: 9px; font-size: 12px; font-weight: 800;
+    border: 1px solid var(--panel-border); background: rgba(255,255,255,0.045);
+    color: var(--text-main); cursor: pointer; transition: all 0.12s ease; user-select: none;
+  }
+  .action-btn.accel { border-color: rgba(84, 220, 255, 0.45); color: var(--cyan); }
+  .action-btn.accel:hover, .action-btn.accel.held { background: rgba(84, 220, 255, 0.22); color: #fff; box-shadow: 0 0 14px rgba(84,220,255,0.25); }
+  .action-btn.brake { border-color: rgba(70, 240, 176, 0.5); color: var(--mint); }
+  .action-btn.brake:hover, .action-btn.brake.held { background: rgba(70, 240, 176, 0.24); color: #fff; box-shadow: 0 0 14px rgba(70,240,176,0.25); }
+  .action-btn.auto.active { background: rgba(176, 140, 255, 0.22); border-color: var(--violet); color: #fff; }
+  .action-btn.pause.active { background: rgba(255, 184, 87, 0.2); border-color: var(--amber); color: var(--amber); }
+
+  /* KPI Strip */
+  .kpi-strip {
+    display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px;
+  }
+  @media (max-width: 900px) { .kpi-strip { grid-template-columns: repeat(2, 1fr); } }
+  .kpi-card {
+    padding: 9px 11px; border-radius: var(--radius-md);
+    background: var(--panel-bg); border: 1px solid var(--panel-border);
+  }
+  .kpi-lbl { font-size: 10px; font-weight: 750; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); }
+  .kpi-val { font-family: var(--mono); font-size: 17px; font-weight: 850; color: #fff; margin-top: 2px; }
+  .kpi-sub { font-family: var(--mono); font-size: 10.5px; color: var(--mint); margin-top: 1px; }
+  .kpi-sub.warn { color: var(--orange); }
+  .kpi-sub.neu { color: var(--text-muted); }
+
+  /* Right Dock */
+  .right-dock {
+    display: flex; flex-direction: column; gap: 10px;
+    position: sticky; top: 64px;
+    max-height: calc(100vh - 78px); overflow-y: auto;
+  }
+  .dock-tabs {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 6px;
+    border-bottom: 1px solid rgba(120, 195, 255, 0.1);
+  }
+  .dock-tab {
+    padding: 7px 10px; border-radius: 8px; border: 1px solid transparent;
+    background: transparent; color: var(--text-dim); font-size: 11.5px; font-weight: 750;
+    cursor: pointer; transition: all 0.14s ease;
+  }
+  .dock-tab.active { color: #fff; background: rgba(70, 240, 176, 0.16); border-color: rgba(70, 240, 176, 0.45); }
+
+  .workbench-body { padding: 11px 13px; display: flex; flex-direction: column; gap: 10px; }
+  .ctrl-group { display: flex; flex-direction: column; gap: 4px; }
+  .ctrl-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .ctrl-label { font-size: 11.5px; font-weight: 650; color: var(--text-dim); }
+  .ctrl-val { font-family: var(--mono); font-size: 11.5px; font-weight: 750; color: var(--mint); }
+  .ctrl-val.warn { color: var(--orange); }
+  .ctrl-val.cyan { color: var(--cyan); }
+
+  input[type="range"] {
+    -webkit-appearance: none; appearance: none; width: 100%; height: 5px;
+    border-radius: 999px; background: rgba(120, 195, 255, 0.2); outline: none;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none; width: 14px; height: 14px;
+    border-radius: 50%; background: var(--mint); border: 2px solid #050c1b;
+    box-shadow: 0 0 10px rgba(70, 240, 176, 0.55); cursor: pointer;
+  }
+  input[type="range"].cyan-range::-webkit-slider-thumb { background: var(--cyan); box-shadow: 0 0 10px rgba(84, 220, 255, 0.55); }
+  input[type="range"].amber-range::-webkit-slider-thumb { background: var(--amber); box-shadow: 0 0 10px rgba(255, 184, 87, 0.55); }
+
+  .seg-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+  .seg-row.two { grid-template-columns: repeat(2, 1fr); }
+  .seg-btn {
+    padding: 5px 5px; border-radius: 7px; font-size: 10.5px; font-weight: 700;
+    background: rgba(255,255,255,0.035); border: 1px solid var(--panel-border);
+    color: var(--text-dim); cursor: pointer; transition: all 0.12s ease;
+  }
+  .seg-btn.active { background: rgba(70, 240, 176, 0.18); color: #fff; border-color: rgba(70, 240, 176, 0.55); }
+  .divider { height: 1px; background: rgba(120, 195, 255, 0.1); margin: 2px 0; }
+
+  .graph-stack { padding: 11px 12px; display: flex; flex-direction: column; gap: 10px; }
+  .graph-box {
+    background: rgba(4, 8, 18, 0.76); border: 1px solid rgba(120, 195, 255, 0.15);
+    border-radius: var(--radius-md); padding: 8px 10px;
+  }
+  .graph-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px; }
+  .graph-title { font-size: 11px; font-weight: 750; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.05em; }
+  .graph-legend { font-size: 10px; font-family: var(--mono); color: var(--text-muted); }
+  .graph-canvas { width: 100%; height: 128px; display: block; }
+
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand-group">
+    <a class="nav-pill" href="index.html">← Portal</a>
+    <div>
+      <div class="brand-title">RegenLab</div>
+      <div class="brand-sub">Regenerative Braking, Lenz's Law ("Electric Friction") &amp; Energy Recovery</div>
+    </div>
+  </div>
+
+  <div class="preset-bar" id="preset-bar">
+    <button class="preset-btn active" data-preset="city_onepedal">1. City One-Pedal Stop</button>
+    <button class="preset-btn" data-preset="highway_blend">2. Highway Blended Panic Stop</button>
+    <button class="preset-btn" data-preset="mountain_descent">3. Mountain Downhill (-8%)</button>
+    <button class="preset-btn" data-preset="cold_full">4. Cold / Full Battery Limit</button>
+  </div>
+
+  <div class="top-actions">
+    <button class="sound-btn" id="sound-toggle">🔇 Audio Off</button>
+    <a class="nav-pill ev-link" href="electric-motor-workbench.html">⚡ EV Motor Lab</a>
+    <a class="nav-pill ice-link" href="ice-engine-workbench.html">🔥 ICE Engine Lab</a>
+  </div>
+</header>
+
+<main class="app-shell">
+  <!-- LEFT DOCK: Subsystems & Live Trip Energy Ledger -->
+  <aside class="left-dock">
+    <div class="card">
+      <div class="section-head">
+        <span class="section-title">Regen Subsystems</span>
+        <span class="section-badge">Click to Isolate</span>
+      </div>
+      <div class="parts-list" id="parts-list"></div>
+    </div>
+
+    <div class="card">
+      <div class="section-head">
+        <span class="section-title">Trip Energy Ledger</span>
+        <button class="btn-ghost" id="btn-reset-ledger" style="padding:2px 7px;font-size:10px;">Reset</button>
+      </div>
+      <div class="ledger-body">
+        <div class="ledger-row"><span class="l-lbl">Current Kinetic (½mv²)</span><span class="l-val cyan" id="led-ke">0 kJ</span></div>
+        <div class="ledger-row"><span class="l-lbl">Battery Spent Driving</span><span class="l-val" id="led-spent">0 kJ</span></div>
+        <div class="ledger-row"><span class="l-lbl">Recovered by Regen</span><span class="l-val mint" id="led-rec">+0 kJ</span></div>
+        <div class="ledger-row"><span class="l-lbl">Wasted on Brake Pads</span><span class="l-val orange" id="led-pad">0 kJ</span></div>
+        <div class="ledger-row"><span class="l-lbl">Aero / Roll / Elec Loss</span><span class="l-val" style="color:var(--violet)" id="led-loss">0 kJ</span></div>
+        <div class="ledger-bar">
+          <div class="ledger-seg" id="lbar-rec" style="background:var(--mint);width:60%"></div>
+          <div class="ledger-seg" id="lbar-pad" style="background:var(--orange);width:15%"></div>
+          <div class="ledger-seg" id="lbar-loss" style="background:var(--violet);width:25%"></div>
+        </div>
+        <div style="font-size:11px; color:var(--text-dim); display:flex; justify-content:space-between;">
+          <span>Braking Energy Saved:</span>
+          <strong style="font-family:var(--mono); color:var(--mint);" id="led-pct">—</strong>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="padding:10px 12px;">
+      <div style="font-size:11px; font-weight:800; color:var(--cyan); text-transform:uppercase; letter-spacing:0.07em; margin-bottom:5px;">Why It Feels Like Friction</div>
+      <div id="scenario-note" style="font-size:11.5px; color:var(--text-dim); line-height:1.48;"></div>
+    </div>
+  </aside>
+
+  <!-- CENTER STAGE -->
+  <section class="center-stage">
+    <div class="card" style="overflow:hidden;">
+      <div class="stage-header">
+        <div class="view-mode-group" id="view-modes">
+          <button class="mode-btn active" data-view="full">Complete Regen Physics Lab</button>
+          <button class="mode-btn" data-view="lenz">Lenz's Law ("Electric Friction") Microscope</button>
+          <button class="mode-btn" data-view="pullout">Pull-Out Subsystem Stage</button>
+        </div>
+        <div class="state-badges">
+          <span class="state-pill regen" id="state-badge">♻ REGENERATIVE BRAKING</span>
+        </div>
+      </div>
+
+      <div class="canvas-wrap">
+        <canvas id="regen-canvas"></canvas>
+        <div class="canvas-hint" id="canvas-hint">Click any subsystem below to inspect · Double-click to pull out in isolation</div>
+      </div>
+
+      <div class="part-callout-bar">
+        <div class="callout-text">
+          <h4 id="callout-title">Electromagnetic Drag Core (Lenz's Law)</h4>
+          <p id="callout-desc">Spinning rotor magnets induce Back-EMF voltage across the stator copper windings. When the inverter draws current to charge the battery, Lenz's Law creates an opposing magnetic field that pulls backward on the rotor—pure contactless "electric friction"!</p>
+        </div>
+        <div class="callout-actions">
+          <button class="btn-accent" id="btn-pullout">Pull Out Subsystem</button>
+          <button class="btn-ghost" id="btn-back-full" style="display:none;">← Full Regen Lab</button>
+        </div>
+      </div>
+
+      <!-- Interactive Driver Pedal Bar -->
+      <div class="driver-bar">
+        <div class="drive-btns">
+          <button class="action-btn auto active" id="btn-auto">🔄 Auto Drive Cycle</button>
+          <button class="action-btn accel" id="btn-hold-accel">⚡ Hold to Accelerate</button>
+          <button class="action-btn brake" id="btn-hold-brake">♻ Hold to Brake</button>
+          <button class="action-btn pause" id="btn-pause">⏸ Pause</button>
+        </div>
+        <div style="display:flex; align-items:center; gap:10px; flex:1; min-width:210px; max-width:340px;">
+          <span style="font-size:11px; color:var(--mint); font-weight:750; white-space:nowrap;">Brake</span>
+          <input type="range" id="pedal-slider" min="-100" max="100" step="1" value="-55" />
+          <span style="font-size:11px; color:var(--cyan); font-weight:750; white-space:nowrap;">Accel</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Live KPI Strip -->
+    <div class="kpi-strip">
+      <div class="kpi-card">
+        <div class="kpi-lbl">Vehicle Speed</div>
+        <div class="kpi-val" id="kpi-speed">72 <span style="font-size:11px;color:var(--text-muted)">km/h</span></div>
+        <div class="kpi-sub neu" id="kpi-decel">-0.28 g decel</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-lbl">Electric Regen</div>
+        <div class="kpi-val" style="color:var(--mint)" id="kpi-regen">+112 <span style="font-size:11px;color:var(--text-muted)">kW</span></div>
+        <div class="kpi-sub" id="kpi-regen-f">4,850 N magnetic drag</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-lbl">Friction Brakes</div>
+        <div class="kpi-val" style="color:var(--orange)" id="kpi-pad">0 <span style="font-size:11px;color:var(--text-muted)">kW</span></div>
+        <div class="kpi-sub neu" id="kpi-pad-temp">Rotor 42 °C (Cool)</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-lbl">Motor Back-EMF</div>
+        <div class="kpi-val" style="color:var(--cyan)" id="kpi-emf">385 <span style="font-size:11px;color:var(--text-muted)">V</span></div>
+        <div class="kpi-sub neu" id="kpi-boost">Boost → 800V Bus</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-lbl">Battery SOC</div>
+        <div class="kpi-val" id="kpi-soc">68.2<span style="font-size:12px;color:var(--text-muted)">%</span></div>
+        <div class="kpi-sub" id="kpi-bms-cap">Max Accept: 220 kW</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- RIGHT DOCK -->
+  <aside class="right-dock card">
+    <div class="dock-tabs">
+      <button class="dock-tab active" data-dock="workbench">🔧 Regen Workbench</button>
+      <button class="dock-tab" data-dock="graphs">📈 Force &amp; Energy Lab</button>
+    </div>
+
+    <!-- WORKBENCH PANEL -->
+    <div class="workbench-body" id="dock-workbench">
+      <div class="ctrl-group">
+        <div class="ctrl-row"><span class="ctrl-label">Regen Strength (Electric Friction)</span><span class="ctrl-val" id="val-regen-lvl">100% One-Pedal</span></div>
+        <div class="seg-row" id="seg-regen">
+          <button class="seg-btn" data-val="0">0% Off</button>
+          <button class="seg-btn" data-val="35">35% Low</button>
+          <button class="seg-btn" data-val="70">70% Med</button>
+          <button class="seg-btn active" data-val="100">100% Max</button>
+        </div>
+      </div>
+
+      <div class="ctrl-group">
+        <div class="ctrl-row"><span class="ctrl-label">Road Grade (Downhill ↔ Uphill)</span><span class="ctrl-val cyan" id="val-grade">0.0% Flat</span></div>
+        <input type="range" id="ctrl-grade" class="cyan-range" min="-12" max="8" step="0.5" value="0" />
+      </div>
+
+      <div class="ctrl-group">
+        <div class="ctrl-row"><span class="ctrl-label">Max Motor Regen Capacity</span><span class="ctrl-val" id="val-maxkw">220 kW (Dual AWD)</span></div>
+        <input type="range" id="ctrl-maxkw" min="50" max="320" step="10" value="220" />
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="ctrl-group">
+        <div class="ctrl-row"><span class="ctrl-label">Battery State of Charge (SOC)</span><span class="ctrl-val" id="val-soc">68%</span></div>
+        <input type="range" id="ctrl-soc" min="15" max="100" step="1" value="68" />
+      </div>
+
+      <div class="ctrl-group">
+        <div class="ctrl-row"><span class="ctrl-label">Battery Pack Temperature</span><span class="ctrl-val cyan" id="val-btemp">24 °C (Optimal)</span></div>
+        <input type="range" id="ctrl-btemp" class="cyan-range" min="-15" max="40" step="1" value="24" />
+      </div>
+
+      <div class="ctrl-group">
+        <div class="ctrl-row"><span class="ctrl-label">Vehicle Mass (Inertia ½mv²)</span><span class="ctrl-val amber" id="val-mass">2,000 kg</span></div>
+        <input type="range" id="ctrl-mass" class="amber-range" min="1300" max="3000" step="50" value="2000" />
+      </div>
+
+      <div class="ctrl-group">
+        <div class="ctrl-row"><span class="ctrl-label">DC Bus Architecture</span><span class="ctrl-val cyan" id="val-bus">800V SiC Boost</span></div>
+        <div class="seg-row two" id="seg-bus">
+          <button class="seg-btn" data-val="400">400V Bus</button>
+          <button class="seg-btn active" data-val="800">800V SiC Bus</button>
+        </div>
+      </div>
+
+      <div class="ctrl-group">
+        <div class="ctrl-row"><span class="ctrl-label">Low-Speed Cutoff Behavior</span><span class="ctrl-val" id="val-cutoff">True One-Pedal (0 km/h)</span></div>
+        <div class="seg-row two" id="seg-cutoff">
+          <button class="seg-btn active" data-val="0">One-Pedal Hold (0 km/h)</button>
+          <button class="seg-btn" data-val="10">Creep Blend (&lt;10 km/h)</button>
+        </div>
+      </div>
+
+      <button class="btn-ghost" id="btn-launch-test" style="width:100%; border-color:rgba(84,220,255,0.45); color:var(--cyan);">🚀 Launch 100 → 0 km/h Recovery Test</button>
+      <button class="btn-ghost" id="btn-reset-preset" style="width:100%;">↺ Reset Scenario to Defaults</button>
+    </div>
+
+    <!-- GRAPHS PANEL -->
+    <div class="graph-stack hidden" id="dock-graphs">
+      <div class="graph-box">
+        <div class="graph-head">
+          <span class="graph-title">Braking Force Split vs Speed</span>
+          <span class="graph-legend">Mint=Regen · Org=Pads</span>
+        </div>
+        <canvas class="graph-canvas" id="split-canvas"></canvas>
+      </div>
+
+      <div class="graph-box">
+        <div class="graph-head">
+          <span class="graph-title">Live Kinetic vs Recovered Energy</span>
+          <span class="graph-legend">Cyan=KE · Mint=Saved</span>
+        </div>
+        <canvas class="graph-canvas" id="energy-canvas"></canvas>
+      </div>
+
+      <div class="graph-box">
+        <div class="graph-head">
+          <span class="graph-title">Boost Inverter Voltage Lifting</span>
+          <span class="graph-legend">Back-EMF → DC Bus</span>
+        </div>
+        <canvas class="graph-canvas" id="boost-canvas"></canvas>
+      </div>
+    </div>
+  </aside>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  /* =========================================================================
+     DRIVING SCENARIOS / PRESETS
+     ========================================================================= */
+  const PRESETS = {
+    city_onepedal: {
+      name: 'City Stop-and-Go (One-Pedal)',
+      note: 'In city driving, lifting off the accelerator commands strong electromagnetic drag. Notice how the brake pads stay stone-cold (0 kW wasted) while ~72% of kinetic energy flows straight back into the battery!',
+      regenLevel: 100,
+      gradePct: 0,
+      maxRegenKw: 220,
+      soc: 68,
+      battTempC: 24,
+      massKg: 2000,
+      busVoltage: 800,
+      cutoffKmh: 0,
+      autoMode: true,
+      initSpeedKmh: 68,
+      autoPhase: 'brake',
+      autoTargetHigh: 72,
+      autoBrakeCmd: -32
+    },
+    highway_blend: {
+      name: 'Highway Hard Blended Stop',
+      note: 'At 135 km/h under hard braking, total deceleration power exceeds the 220 kW electric regen ceiling. Watch the Blended Brake Controller hold electric regen at max while smoothly clamping the hydraulic friction pads to absorb the excess!',
+      regenLevel: 100,
+      gradePct: 0,
+      maxRegenKw: 180,
+      soc: 62,
+      battTempC: 25,
+      massKg: 2200,
+      busVoltage: 800,
+      cutoffKmh: 8,
+      autoMode: true,
+      initSpeedKmh: 135,
+      autoPhase: 'brake',
+      autoTargetHigh: 135,
+      autoBrakeCmd: -96
+    },
+    mountain_descent: {
+      name: 'Steep Mountain Descent (-8%)',
+      note: 'Gravity pulls the 2,100 kg EV downhill, continuously converting gravitational potential energy (mgh) into kinetic energy. Instead of overheating friction rotors on a mountain pass, Lenz’s Law holds a steady ~70 km/h while charging the battery!',
+      regenLevel: 100,
+      gradePct: -8.0,
+      maxRegenKw: 220,
+      soc: 54,
+      battTempC: 22,
+      massKg: 2100,
+      busVoltage: 800,
+      cutoffKmh: 0,
+      autoMode: false,
+      initSpeedKmh: 72,
+      autoPhase: 'hold',
+      autoTargetHigh: 80,
+      autoBrakeCmd: -22
+    },
+    cold_full: {
+      name: 'Cold / Full Battery Limit',
+      note: 'When a lithium-ion pack is nearly full (96% SOC) or freezing (-8 °C), the BMS sharply limits charging current to prevent lithium plating. Watch how regen power is capped and the physical brake pads automatically take over!',
+      regenLevel: 100,
+      gradePct: -2.0,
+      maxRegenKw: 220,
+      soc: 96,
+      battTempC: -8,
+      massKg: 2000,
+      busVoltage: 400,
+      cutoffKmh: 10,
+      autoMode: true,
+      initSpeedKmh: 92,
+      autoPhase: 'brake',
+      autoTargetHigh: 92,
+      autoBrakeCmd: -70
+    }
+  };
+
+  const PARTS = [
+    {
+      id: 'motor_drag',
+      name: 'Electromagnetic Drag Core',
+      sub: "Lenz's Law contactless braking",
+      color: '#46f0b0',
+      desc: "Spinning rotor magnets sweep past stator copper windings, inducing Back-EMF voltage. The moment the inverter draws current to charge the battery, Lenz's Law generates an opposing magnetic field that pulls backward on the rotor—pure contactless electric friction!"
+    },
+    {
+      id: 'boost_inv',
+      name: 'Active Boost SiC Inverter',
+      sub: 'Lifts low Back-EMF → 800V bus',
+      color: '#54dcff',
+      desc: "At low vehicle speed, motor Back-EMF (e.g. 180V) is lower than the 800V battery! The SiC inverter uses the stator coils' own inductance (L) as a step-up boost converter: shorting briefly to build magnetic energy ½LI², then opening so V = E + L·di/dt shoots uphill into the battery."
+    },
+    {
+      id: 'blended_disc',
+      name: 'Blended Friction Brake Disc',
+      sub: 'Hydraulic handoff & heat',
+      color: '#ff6e3a',
+      desc: "Modern EVs blend electric regen with physical calipers via brake-by-wire. Hydraulic pads stay retracted during normal deceleration, clamping only when braking demand exceeds motor/battery limits or speed nears 0 km/h where Back-EMF vanishes."
+    },
+    {
+      id: 'battery_bms',
+      name: 'Battery Pack & BMS Gate',
+      sub: 'SOC & temperature charge cap',
+      color: '#b08cff',
+      desc: "Recovered electrical energy drives lithium ions back into the graphite anode (recharging chemical potential). If the pack is near 100% SOC or sub-zero °C, the Battery Management System throttles regen kW to protect cell longevity."
+    },
+    {
+      id: 'ke_flow',
+      name: 'Kinetic Energy Reservoir (½mv²)',
+      sub: 'Round-trip recovery accounting',
+      color: '#ffb857',
+      desc: "Kinetic energy grows with the square of velocity (½mv²). Unlike mechanical brakes that irreversibly turn 100% of braking energy into waste heat, regenerative braking recovers 65–78% of kinetic energy back into usable range."
+    }
+  ];
+
+  /* =========================================================================
+     SIMULATION STATE
+     ========================================================================= */
+  let currentPresetKey = 'city_onepedal';
+  const cfg = { ...PRESETS[currentPresetKey] };
+
+  const sim = {
+    view: 'full', // 'full' | 'lenz' | 'pullout'
+    selectedPart: 'motor_drag',
+    hoveredPart: null,
+    playing: true,
+    autoMode: true,
+    autoPhase: 'brake', // 'accel' | 'brake'
+    holdAccel: false,
+    holdBrake: false,
+    pedalCmd: -55, // -100..+100
+    speedMs: 68 / 3.6, // m/s
+    roadOffset: 0,
+    wheelAngle: 0,
+    elecAngle: 0,
+    pulsePhase: 0,
+    padTempC: 42,
+    dockTab: 'workbench',
+    audioOn: false,
+    lenzLoadMode: 'max', // 'open' | 'light' | 'max'
+    hitBoxes: [],
+    // Trip Energy Ledger (kJ)
+    spentKj: 420,
+    recoveredKj: 0,
+    padHeatKj: 0,
+    otherLossKj: 0,
+    // Time-series history for graph
+    history: []
+  };
+
+  /* =========================================================================
+     PHYSICS ENGINE: VEHICLE DYNAMICS, LENZ DRAG, BMS & BOOST INVERTER
+     ========================================================================= */
+  function computeBmsMaxAcceptKw(c) {
+    // SOC taper above 85%
+    let socMult = 1.0;
+    if (c.soc > 85) socMult = Math.max(0.04, 1 - ((c.soc - 85) / 15) * 0.96);
+    // Cold temperature taper below 10°C
+    let tempMult = 1.0;
+    if (c.battTempC < 12) tempMult = Math.max(0.12, 1 - ((12 - c.battTempC) / 27) * 0.88);
+    return Math.round(c.maxRegenKw * socMult * tempMult);
+  }
+
+  function stepPhysics(dt) {
+    const g = 9.81;
+    const speedKmh = sim.speedMs * 3.6;
+
+    // Determine driver pedal command
+    if (sim.holdAccel) {
+      sim.pedalCmd = 88;
+    } else if (sim.holdBrake) {
+      sim.pedalCmd = -85;
+    } else if (sim.autoMode) {
+      if (sim.autoPhase === 'accel') {
+        sim.pedalCmd = 82;
+        if (speedKmh >= cfg.autoTargetHigh) sim.autoPhase = 'brake';
+      } else {
+        sim.pedalCmd = cfg.autoBrakeCmd;
+        if (speedKmh <= 2.5) {
+          sim.autoPhase = 'accel';
+        }
+      }
+    }
+
+    // Forces (Newtons)
+    const gradeSin = Math.sin(Math.atan(cfg.gradePct / 100));
+    const fGravity = -cfg.massKg * g * gradeSin; // positive downhill accelerates forward!
+    const fAero = 0.5 * 1.225 * 0.23 * 2.35 * sim.speedMs * sim.speedMs; // CdA ~ 0.54
+    const fRoll = sim.speedMs > 0.05 ? cfg.massKg * g * 0.0085 : 0;
+
+    // Motor Back-EMF (proportional to speed; reaches ~85% of bus voltage at 140 km/h)
+    const backEmfV = Math.min(cfg.busVoltage * 0.96, (speedKmh / 145) * cfg.busVoltage * 0.92);
+    const bmsMaxKw = computeBmsMaxAcceptKw(cfg);
+    const maxMotorDriveKw = cfg.maxRegenKw * 1.15;
+
+    let fDrive = 0;
+    let fRegen = 0;
+    let fFriction = 0;
+    let regenElecKw = 0;
+    let regenMechKw = 0;
+    let padHeatKw = 0;
+    let driveElecKw = 0;
+    let elecLossKw = 0;
+    let mode = 'coast';
+
+    if (sim.pedalCmd > 2) {
+      // ACCELERATING (Motor Mode)
+      mode = 'accel';
+      const frac = sim.pedalCmd / 100;
+      const maxTractiveN = 9800 * (cfg.maxRegenKw / 220);
+      const powerLimitedN = sim.speedMs > 1 ? (maxMotorDriveKw * 1000) / sim.speedMs : maxTractiveN;
+      fDrive = Math.min(maxTractiveN, powerLimitedN) * frac;
+      const mechKw = (fDrive * sim.speedMs) / 1000;
+      const eff = 0.935;
+      driveElecKw = mechKw / eff + 0.6;
+      elecLossKw = driveElecKw - mechKw;
+    } else if (sim.pedalCmd < -2 && sim.speedMs > 0.08) {
+      // BRAKING (Regenerative + Blended Hydraulic Friction)
+      const brakeFrac = -sim.pedalCmd / 100;
+      // Total desired braking deceleration force (up to ~0.85g at 100% pedal)
+      const desiredBrakeN = cfg.massKg * g * 0.82 * brakeFrac;
+
+      // Available electric regen force limited by:
+      // 1) User regen setting (0..100%)
+      // 2) BMS & Motor max kW ceiling
+      // 3) Motor peak torque ceiling (~5800 N)
+      // 4) Low-speed Back-EMF taper below cutoffKmh
+      const regenSettingFrac = cfg.regenLevel / 100;
+      let lowSpeedFactor = 1.0;
+      if (cfg.cutoffKmh > 0 && speedKmh < cfg.cutoffKmh) {
+        lowSpeedFactor = Math.max(0, speedKmh / cfg.cutoffKmh);
+      } else if (speedKmh < 4) {
+        // Active zero-speed hold uses inverter injection near 0, tapers actual energy recovery
+        lowSpeedFactor = Math.max(0.25, speedKmh / 4);
+      }
+
+      const maxRegenTorqueN = 6200 * (cfg.maxRegenKw / 220) * regenSettingFrac * lowSpeedFactor;
+      const maxRegenPowerN = sim.speedMs > 0.5 ? (bmsMaxKw * 1000 * regenSettingFrac) / (sim.speedMs * 0.88) : maxRegenTorqueN;
+      const availRegenN = Math.min(maxRegenTorqueN, maxRegenPowerN);
+
+      fRegen = Math.min(desiredBrakeN, availRegenN);
+      fFriction = Math.max(0, desiredBrakeN - fRegen);
+
+      regenMechKw = (fRegen * sim.speedMs) / 1000;
+      // Conversion efficiency (Motor + Boost Inverter + Battery internal resistance)
+      const boostRatio = cfg.busVoltage / Math.max(35, backEmfV);
+      const invBoostEff = Math.max(0.72, (cfg.busVoltage === 800 ? 0.945 : 0.915) - Math.min(0.14, (boostRatio - 1) * 0.014));
+      regenElecKw = regenMechKw * invBoostEff;
+      elecLossKw = regenMechKw - regenElecKw;
+      padHeatKw = (fFriction * sim.speedMs) / 1000;
+
+      mode = fFriction > 150 ? 'blended' : (fRegen > 50 ? 'regen' : 'coast');
+    }
+
+    // Net longitudinal acceleration
+    const netF = fDrive + fGravity - fAero - fRoll - fRegen - fFriction;
+    const accelMs2 = netF / cfg.massKg;
+
+    if (sim.playing) {
+      sim.speedMs = Math.max(0, Math.min(48, sim.speedMs + accelMs2 * dt));
+      if (sim.speedMs < 0.05 && sim.pedalCmd <= 0 && cfg.gradePct >= 0) sim.speedMs = 0;
+
+      // Road & wheel animations
+      const wheelR = 0.34; // meters
+      sim.roadOffset += sim.speedMs * dt * 28;
+      sim.wheelAngle += (sim.speedMs / wheelR) * dt * 0.55;
+      sim.elecAngle += (sim.speedMs / wheelR) * dt * 2.2;
+      sim.pulsePhase += dt * (1.2 + (regenElecKw + driveElecKw) / 120);
+
+      // Update brake rotor temperature
+      const coolRate = (sim.padTempC - 28) * (0.08 + sim.speedMs * 0.01);
+      sim.padTempC = Math.max(28, Math.min(620, sim.padTempC + (padHeatKw * 0.32 - coolRate) * dt));
+
+      // Update Trip Energy Ledger (kJ = kW * s)
+      const dragKw = ((fAero + fRoll) * sim.speedMs) / 1000;
+      sim.spentKj += driveElecKw * dt;
+      sim.recoveredKj += regenElecKw * dt;
+      sim.padHeatKj += padHeatKw * dt;
+      sim.otherLossKj += (dragKw + elecLossKw) * dt;
+
+      // Gently update Battery SOC (scaled 60 kWh pack = 216,000 kJ; visually amplified ×18 so user sees SOC tick up on downhill!)
+      const dSoc = ((regenElecKw - driveElecKw) * dt / 216000) * 100 * 18;
+      cfg.soc = Math.max(15, Math.min(100, cfg.soc + dSoc));
+
+      // Record graph history
+      const keKj = (0.5 * cfg.massKg * sim.speedMs * sim.speedMs) / 1000;
+      sim.history.push({ ke: keKj, rec: sim.recoveredKj, pad: sim.padHeatKj, regenKw: regenElecKw, padKw: padHeatKw });
+      if (sim.history.length > 150) sim.history.shift();
+    }
+
+    const keKj = (0.5 * cfg.massKg * sim.speedMs * sim.speedMs) / 1000;
+    const boostDuty = Math.max(0, Math.min(0.92, 1 - backEmfV / cfg.busVoltage));
+
+    return {
+      mode, speedKmh: sim.speedMs * 3.6, accelG: accelMs2 / g,
+      fDrive, fRegen, fFriction, fAero, fRoll, fGravity,
+      regenElecKw, regenMechKw, padHeatKw, driveElecKw, elecLossKw,
+      backEmfV, bmsMaxKw, keKj, boostDuty
+    };
+  }
+
+  /* =========================================================================
+     WEB AUDIO (Regen Pitch-Down Whine + Brake Pad Friction Hiss)
+     ========================================================================= */
+  let audioCtx = null, masterGain = null, regenOsc = null, regenGain = null, padNoiseGain = null;
+
+  function initAudio() {
+    if (audioCtx) return;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    audioCtx = new AC();
+    masterGain = audioCtx.createGain();
+    masterGain.gain.value = 0;
+    masterGain.connect(audioCtx.destination);
+
+    regenOsc = audioCtx.createOscillator();
+    regenOsc.type = 'sine';
+    regenOsc.frequency.value = 500;
+    regenGain = audioCtx.createGain(); regenGain.gain.value = 0.25;
+    regenOsc.connect(regenGain); regenGain.connect(masterGain);
+    regenOsc.start();
+
+    const buf = audioCtx.createBuffer(1, audioCtx.sampleRate, audioCtx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    const ns = audioCtx.createBufferSource(); ns.buffer = buf; ns.loop = true;
+    const bp = audioCtx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2600; bp.Q.value = 2.0;
+    padNoiseGain = audioCtx.createGain(); padNoiseGain.gain.value = 0;
+    ns.connect(bp); bp.connect(padNoiseGain); padNoiseGain.connect(masterGain);
+    ns.start();
+  }
+
+  function updateAudio(p) {
+    if (!audioCtx || !sim.audioOn || !sim.playing) {
+      if (masterGain && audioCtx) masterGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.06);
+      return;
+    }
+    const t = audioCtx.currentTime;
+    regenOsc.frequency.setTargetAtTime(140 + p.speedKmh * 9.5, t, 0.05);
+    const motorPower = Math.max(p.regenElecKw, p.driveElecKw);
+    regenGain.gain.setTargetAtTime(Math.min(0.26, 0.02 + (motorPower / 220) * 0.22), t, 0.06);
+    padNoiseGain.gain.setTargetAtTime(Math.min(0.18, (p.padHeatKw / 260) * 0.16), t, 0.06);
+    masterGain.gain.setTargetAtTime(0.22, t, 0.06);
+  }
+
+  /* =========================================================================
+     UI BINDING
+     ========================================================================= */
+  const partsListEl = document.getElementById('parts-list');
+  PARTS.forEach(pt => {
+    const btn = document.createElement('button');
+    btn.className = 'part-item' + (pt.id === sim.selectedPart ? ' selected' : '');
+    btn.dataset.part = pt.id;
+    btn.innerHTML = `
+      <div class="part-left">
+        <span class="part-dot" style="background:${pt.color};box-shadow:0 0 8px ${pt.color}"></span>
+        <div style="min-width:0">
+          <div class="part-name">${pt.name}</div>
+          <div class="part-sub">${pt.sub}</div>
+        </div>
+      </div>
+      <span class="pullout-chip">Focus</span>
+    `;
+    btn.addEventListener('click', () => selectPart(pt.id));
+    partsListEl.appendChild(btn);
+  });
+
+  function selectPart(id) {
+    sim.selectedPart = id;
+    document.querySelectorAll('.part-item').forEach(el => el.classList.toggle('selected', el.dataset.part === id));
+    const p = PARTS.find(x => x.id === id) || PARTS[0];
+    document.getElementById('callout-title').textContent = p.name;
+    document.getElementById('callout-desc').textContent = p.desc;
+  }
+
+  function setView(v) {
+    sim.view = v;
+    document.querySelectorAll('#view-modes .mode-btn').forEach(b => b.classList.toggle('active', b.dataset.view === v));
+    document.getElementById('btn-pullout').style.display = v === 'pullout' ? 'none' : 'inline-block';
+    document.getElementById('btn-back-full').style.display = v === 'pullout' ? 'inline-block' : 'none';
+    document.getElementById('canvas-hint').textContent =
+      v === 'lenz'
+        ? "Lenz's Law Microscope: Watch induced coil polarity actively push back against the moving magnet!"
+        : (v === 'pullout'
+            ? 'Isolated Subsystem Action Stage · Click another subsystem on the left to swap'
+            : 'Click any subsystem below to inspect · Double-click to pull out in isolation');
+  }
+
+  document.querySelectorAll('#view-modes .mode-btn').forEach(b => b.addEventListener('click', () => setView(b.dataset.view)));
+  document.getElementById('btn-pullout').addEventListener('click', () => setView('pullout'));
+  document.getElementById('btn-back-full').addEventListener('click', () => setView('full'));
+
+  document.querySelectorAll('.dock-tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      sim.dockTab = tab.dataset.dock;
+      document.querySelectorAll('.dock-tab').forEach(t => t.classList.toggle('active', t.dataset.dock === sim.dockTab));
+      document.getElementById('dock-workbench').classList.toggle('hidden', sim.dockTab !== 'workbench');
+      document.getElementById('dock-graphs').classList.toggle('hidden', sim.dockTab !== 'graphs');
+    });
+  });
+
+  function resetLedger() {
+    sim.spentKj = 0;
+    sim.recoveredKj = 0;
+    sim.padHeatKj = 0;
+    sim.otherLossKj = 0;
+    sim.history = [];
+  }
+  document.getElementById('btn-reset-ledger').addEventListener('click', resetLedger);
+
+  function loadPreset(key) {
+    currentPresetKey = key;
+    const p = PRESETS[key];
+    Object.assign(cfg, p);
+    sim.autoMode = p.autoMode;
+    sim.autoPhase = p.autoPhase;
+    sim.speedMs = p.initSpeedKmh / 3.6;
+    sim.pedalCmd = p.autoBrakeCmd;
+    sim.padTempC = 42;
+    resetLedger();
+    sim.spentKj = Math.round((0.5 * cfg.massKg * sim.speedMs * sim.speedMs) / 1000 / 0.9);
+
+    document.querySelectorAll('#preset-bar .preset-btn').forEach(b => b.classList.toggle('active', b.dataset.preset === key));
+    document.getElementById('scenario-note').textContent = p.note;
+    document.getElementById('btn-auto').classList.toggle('active', sim.autoMode);
+    syncControls();
+  }
+  document.querySelectorAll('#preset-bar .preset-btn').forEach(b => b.addEventListener('click', () => loadPreset(b.dataset.preset)));
+  document.getElementById('btn-reset-preset').addEventListener('click', () => loadPreset(currentPresetKey));
+
+  function syncControls() {
+    const rLabels = { 0: '0% Off (Friction Only)', 35: '35% Light', 70: '70% Standard', 100: '100% One-Pedal' };
+    document.getElementById('val-regen-lvl').textContent = rLabels[cfg.regenLevel] || `${cfg.regenLevel}%`;
+    document.querySelectorAll('#seg-regen .seg-btn').forEach(b => b.classList.toggle('active', +b.dataset.val === cfg.regenLevel));
+
+    document.getElementById('ctrl-grade').value = cfg.gradePct;
+    document.getElementById('val-grade').textContent = cfg.gradePct === 0 ? '0.0% Flat' : (cfg.gradePct < 0 ? `${cfg.gradePct.toFixed(1)}% Downhill` : `+${cfg.gradePct.toFixed(1)}% Uphill`);
+
+    document.getElementById('ctrl-maxkw').value = cfg.maxRegenKw;
+    document.getElementById('val-maxkw').textContent = `${cfg.maxRegenKw} kW`;
+
+    document.getElementById('ctrl-soc').value = Math.round(cfg.soc);
+    const socEl = document.getElementById('val-soc');
+    socEl.textContent = `${Math.round(cfg.soc)}%${cfg.soc > 90 ? ' (Throttled!)' : ''}`;
+    socEl.className = 'ctrl-val' + (cfg.soc > 90 ? ' warn' : '');
+
+    document.getElementById('ctrl-btemp').value = cfg.battTempC;
+    const btEl = document.getElementById('val-btemp');
+    btEl.textContent = `${cfg.battTempC} °C ${cfg.battTempC < 5 ? '(Cold Limit!)' : '(Optimal)'}`;
+    btEl.className = 'ctrl-val ' + (cfg.battTempC < 5 ? 'warn' : 'cyan');
+
+    document.getElementById('ctrl-mass').value = cfg.massKg;
+    document.getElementById('val-mass').textContent = `${cfg.massKg.toLocaleString()} kg`;
+
+    document.getElementById('val-bus').textContent = cfg.busVoltage === 800 ? '800V SiC Boost' : '400V Bus';
+    document.querySelectorAll('#seg-bus .seg-btn').forEach(b => b.classList.toggle('active', +b.dataset.val === cfg.busVoltage));
+
+    document.getElementById('val-cutoff').textContent = cfg.cutoffKmh === 0 ? 'True One-Pedal (0 km/h)' : 'Creep Blend (<10 km/h)';
+    document.querySelectorAll('#seg-cutoff .seg-btn').forEach(b => b.classList.toggle('active', +b.dataset.val === cfg.cutoffKmh));
+  }
+
+  document.querySelectorAll('#seg-regen .seg-btn').forEach(b => b.addEventListener('click', () => { cfg.regenLevel = +b.dataset.val; syncControls(); }));
+  document.getElementById('ctrl-grade').addEventListener('input', e => { cfg.gradePct = +e.target.value; syncControls(); });
+  document.getElementById('ctrl-maxkw').addEventListener('input', e => { cfg.maxRegenKw = +e.target.value; syncControls(); });
+  document.getElementById('ctrl-soc').addEventListener('input', e => { cfg.soc = +e.target.value; syncControls(); });
+  document.getElementById('ctrl-btemp').addEventListener('input', e => { cfg.battTempC = +e.target.value; syncControls(); });
+  document.getElementById('ctrl-mass').addEventListener('input', e => { cfg.massKg = +e.target.value; syncControls(); });
+  document.querySelectorAll('#seg-bus .seg-btn').forEach(b => b.addEventListener('click', () => { cfg.busVoltage = +b.dataset.val; syncControls(); }));
+  document.querySelectorAll('#seg-cutoff .seg-btn').forEach(b => b.addEventListener('click', () => { cfg.cutoffKmh = +b.dataset.val; syncControls(); }));
+
+  // Interactive Driving Buttons
+  const btnAuto = document.getElementById('btn-auto');
+  btnAuto.addEventListener('click', () => {
+    sim.autoMode = !sim.autoMode;
+    btnAuto.classList.toggle('active', sim.autoMode);
+  });
+
+  const btnAccel = document.getElementById('btn-hold-accel');
+  const btnBrake = document.getElementById('btn-hold-brake');
+  ['mousedown', 'touchstart'].forEach(ev => {
+    btnAccel.addEventListener(ev, () => { sim.autoMode = false; btnAuto.classList.remove('active'); sim.holdAccel = true; btnAccel.classList.add('held'); });
+    btnBrake.addEventListener(ev, () => { sim.autoMode = false; btnAuto.classList.remove('active'); sim.holdBrake = true; btnBrake.classList.add('held'); });
+  });
+  ['mouseup', 'mouseleave', 'touchend'].forEach(ev => {
+    btnAccel.addEventListener(ev, () => { sim.holdAccel = false; btnAccel.classList.remove('held'); });
+    btnBrake.addEventListener(ev, () => { sim.holdBrake = false; btnBrake.classList.remove('held'); });
+  });
+
+  const pedalSlider = document.getElementById('pedal-slider');
+  pedalSlider.addEventListener('input', e => {
+    sim.autoMode = false; btnAuto.classList.remove('active');
+    sim.pedalCmd = +e.target.value;
+  });
+
+  const btnPause = document.getElementById('btn-pause');
+  btnPause.addEventListener('click', () => {
+    sim.playing = !sim.playing;
+    btnPause.textContent = sim.playing ? '⏸ Pause' : '▶ Play';
+    btnPause.classList.toggle('active', !sim.playing);
+  });
+
+  document.getElementById('btn-launch-test').addEventListener('click', () => {
+    sim.autoMode = false; btnAuto.classList.remove('active');
+    sim.speedMs = 100 / 3.6;
+    sim.pedalCmd = -65;
+    sim.padTempC = 38;
+    resetLedger();
+    sim.spentKj = Math.round((0.5 * cfg.massKg * sim.speedMs * sim.speedMs) / 1000 / 0.92);
+  });
+
+  document.getElementById('sound-toggle').addEventListener('click', () => {
+    sim.audioOn = !sim.audioOn;
+    if (sim.audioOn) { initAudio(); if (audioCtx.state === 'suspended') audioCtx.resume(); }
+    const sb = document.getElementById('sound-toggle');
+    sb.classList.toggle('on', sim.audioOn);
+    sb.textContent = sim.audioOn ? '🔊 Regen Audio On' : '🔇 Audio Off';
+  });
+
+  /* =========================================================================
+     CANVAS & HIT TESTING
+     ========================================================================= */
+  const canvas = document.getElementById('regen-canvas');
+  const ctx = canvas.getContext('2d');
+
+  function resizeCanvas(c) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = c.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    if (c.width !== Math.round(rect.width * dpr) || c.height !== Math.round(rect.height * dpr)) {
+      c.width = Math.round(rect.width * dpr);
+      c.height = Math.round(rect.height * dpr);
+    }
+    c.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  function registerHit(id, x, y, w, h) { sim.hitBoxes.push({ id, x, y, w, h }); }
+
+  canvas.addEventListener('mousemove', e => {
+    const r = canvas.getBoundingClientRect();
+    const mx = e.clientX - r.left, my = e.clientY - r.top;
+    let found = null;
+    for (let i = sim.hitBoxes.length - 1; i >= 0; i--) {
+      const b = sim.hitBoxes[i];
+      if (mx >= b.x && mx <= b.x + b.w && my >= b.y && my <= b.y + b.h) { found = b.id; break; }
+    }
+    sim.hoveredPart = found;
+    canvas.style.cursor = found ? 'pointer' : 'default';
+  });
+  canvas.addEventListener('click', () => { if (sim.hoveredPart) selectPart(sim.hoveredPart); });
+  canvas.addEventListener('dblclick', () => { if (sim.hoveredPart) { selectPart(sim.hoveredPart); setView('pullout'); } });
+
+  function drawRoundRect(g, x, y, w, h, r) { g.beginPath(); g.roundRect(x, y, w, h, r); }
+
+  function drawArrow(g, x1, y1, x2, y2, color, lw = 2.6) {
+    const dx = x2 - x1, dy = y2 - y1;
+    const len = Math.hypot(dx, dy);
+    if (len < 4) return;
+    const ang = Math.atan2(dy, dx);
+    g.save();
+    g.strokeStyle = color; g.fillStyle = color; g.lineWidth = lw; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke();
+    const ah = Math.min(9, len * 0.42);
+    g.beginPath();
+    g.moveTo(x2, y2);
+    g.lineTo(x2 - ah * Math.cos(ang - 0.42), y2 - ah * Math.sin(ang - 0.42));
+    g.lineTo(x2 - ah * Math.cos(ang + 0.42), y2 - ah * Math.sin(ang + 0.42));
+    g.closePath(); g.fill();
+    g.restore();
+  }
+
+  /* =========================================================================
+     VIEW 1: COMPLETE INTEGRATED REGEN PHYSICS LAB
+     (Top: EV on Sloped Road + Brake Glow | Bottom: Motor Drag + Boost Inv + Battery)
+     ========================================================================= */
+  function renderFullLab(W, H, p) {
+    sim.hitBoxes = [];
+    const hl = id => (sim.selectedPart === id || sim.hoveredPart === id);
+    const isRegen = p.fRegen > 40;
+    const isDrive = p.fDrive > 40;
+    const isPad = p.fFriction > 60;
+
+    // ---------------------------------------------------------
+    // TOP BAND: EV ON SLOPED ROAD WITH KINETIC & BRAKE VISUALS
+    // ---------------------------------------------------------
+    const roadH = H * 0.36;
+    ctx.save();
+    ctx.beginPath(); ctx.rect(0, 0, W, roadH); ctx.clip();
+
+    // Subtle horizon glow
+    const skyG = ctx.createLinearGradient(0, 0, 0, roadH);
+    skyG.addColorStop(0, 'rgba(10, 22, 46, 0.5)');
+    skyG.addColorStop(1, 'rgba(5, 10, 22, 0.92)');
+    ctx.fillStyle = skyG; ctx.fillRect(0, 0, W, roadH);
+
+    // Tilted road matching road grade %!
+    const slopeRad = -Math.atan(cfg.gradePct / 100) * 1.45; // visually clear slope
+    const carCx = W * 0.48, carCy = roadH * 0.64;
+
+    ctx.save();
+    ctx.translate(carCx, carCy);
+    ctx.rotate(slopeRad);
+
+    // Asphalt strip + moving dashed lane markings
+    ctx.fillStyle = '#141d31';
+    ctx.fillRect(-W, 24, W * 2, 55);
+    ctx.strokeStyle = 'rgba(130, 185, 255, 0.32)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(-W, 24); ctx.lineTo(W, 24); ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(255, 210, 110, 0.42)'; ctx.lineWidth = 3;
+    ctx.setLineDash([28, 28]);
+    ctx.lineDashOffset = sim.roadOffset % 56;
+    ctx.beginPath(); ctx.moveTo(-W, 42); ctx.lineTo(W, 42); ctx.stroke();
+    ctx.setLineDash([]);
+
+    // EV Car Silhouette with subtle braking nose-dive!
+    const pitch = Math.max(-0.045, Math.min(0.045, -p.accelG * 0.055));
+    ctx.save();
+    ctx.rotate(pitch);
+
+    // Underbody Battery Pack glowing inside floorpan
+    ctx.fillStyle = isRegen ? 'rgba(70, 240, 176, 0.5)' : (isDrive ? 'rgba(84, 220, 255, 0.4)' : 'rgba(120,160,220,0.2)');
+    drawRoundRect(ctx, -64, 4, 128, 10, 4); ctx.fill();
+
+    // Sleek EV body shell
+    const bodyG = ctx.createLinearGradient(-105, -36, 105, 14);
+    bodyG.addColorStop(0, '#1e2c4a'); bodyG.addColorStop(0.5, '#2b3e66'); bodyG.addColorStop(1, '#1a2640');
+    ctx.fillStyle = bodyG;
+    ctx.strokeStyle = isRegen ? '#46f0b0' : (isDrive ? '#54dcff' : 'rgba(165, 200, 255, 0.45)');
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-102, 12);
+    ctx.lineTo(-96, -10);
+    ctx.quadraticCurveTo(-60, -34, -18, -36);
+    ctx.lineTo(34, -36);
+    ctx.quadraticCurveTo(72, -32, 98, -10);
+    ctx.lineTo(106, 12);
+    ctx.closePath();
+    ctx.fill(); ctx.stroke();
+
+    // Windshield glass
+    ctx.fillStyle = 'rgba(84, 220, 255, 0.16)';
+    ctx.beginPath();
+    ctx.moveTo(-54, -12); ctx.quadraticCurveTo(-24, -31, 28, -31); ctx.lineTo(66, -12); ctx.closePath(); ctx.fill();
+
+    // Brake tail lights illuminate on regen or brake!
+    if (sim.pedalCmd < -5) {
+      ctx.fillStyle = '#ff3b6b'; ctx.shadowColor = '#ff3b6b'; ctx.shadowBlur = 14;
+      ctx.fillRect(-102, -8, 6, 10);
+      ctx.shadowBlur = 0;
+    }
+
+    // Two Wheels with Spinning Spokes + Regen Halo + Hot Friction Brake Caliper!
+    const padGlow = Math.min(1, (sim.padTempC - 45) / 280);
+    for (const wx of [-62, 62]) {
+      ctx.save();
+      ctx.translate(wx, 12);
+      // Tire
+      ctx.fillStyle = '#0c111e'; ctx.strokeStyle = '#5d739c'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(0, 0, 22, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+      // Glowing Electric Regen Halo on drive axle!
+      if (isRegen) {
+        ctx.strokeStyle = `rgba(70, 240, 176, ${0.35 + Math.min(0.65, p.regenElecKw / 160)})`;
+        ctx.lineWidth = 4; ctx.shadowColor = '#46f0b0'; ctx.shadowBlur = 12;
+        ctx.beginPath(); ctx.arc(0, 0, 16, 0, Math.PI * 2); ctx.stroke();
+        ctx.shadowBlur = 0;
+      }
+
+      // Brake Disc (glows orange-red when hydraulic friction pads clamp!)
+      ctx.fillStyle = `rgb(${Math.round(70 + padGlow * 185)}, ${Math.round(80 + padGlow * 45)}, ${Math.round(105 - padGlow * 65)})`;
+      ctx.beginPath(); ctx.arc(0, 0, 12.5, 0, Math.PI * 2); ctx.fill();
+
+      // Spinning wheel spokes
+      ctx.save(); ctx.rotate(sim.wheelAngle);
+      ctx.strokeStyle = '#bcd0f5'; ctx.lineWidth = 2;
+      for (let s = 0; s < 5; s++) {
+        const a = (s / 5) * Math.PI * 2;
+        ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(a) * 14, Math.sin(a) * 14); ctx.stroke();
+      }
+      ctx.restore();
+
+      // Hydraulic Brake Caliper clamp
+      ctx.fillStyle = isPad ? '#ff6e3a' : '#3a4b6e';
+      drawRoundRect(ctx, -15, -6, 7, 12, 2); ctx.fill();
+      ctx.restore();
+    }
+
+    // Force Arrows on Car (Green = Electric Regen Drag, Orange = Pad Friction, Cyan = Drive Thrust)
+    if (isDrive) {
+      drawArrow(ctx, 112, -4, 112 + Math.min(72, p.fDrive / 110), -4, '#54dcff', 3.4);
+    }
+    if (isRegen) {
+      drawArrow(ctx, -112, -12, -112 - Math.min(76, p.fRegen / 95), -12, '#46f0b0', 3.6);
+    }
+    if (isPad) {
+      drawArrow(ctx, -112, 4, -112 - Math.min(76, p.fFriction / 95), 4, '#ff6e3a', 3.4);
+    }
+
+    ctx.restore(); // pitch
+    ctx.restore(); // slope
+
+    // Top-left kinetic energy reservoir gauge
+    ctx.fillStyle = 'rgba(6, 11, 24, 0.84)';
+    ctx.strokeStyle = hl('ke_flow') ? '#ffb857' : 'rgba(120, 195, 255, 0.25)';
+    drawRoundRect(ctx, 14, 12, 215, 58, 10); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#9ab2d6'; ctx.font = '700 10px monospace';
+    ctx.fillText('KINETIC ENERGY  KE = ½ m v²', 24, 28);
+    ctx.fillStyle = '#54dcff'; ctx.font = '800 13px monospace';
+    ctx.fillText(`${Math.round(p.keKj)} kJ  (${Math.round(p.speedKmh)} km/h)`, 24, 46);
+    const keFrac = Math.min(1, p.keKj / 1400);
+    ctx.fillStyle = 'rgba(255,255,255,0.08)'; drawRoundRect(ctx, 24, 53, 194, 8, 999); ctx.fill();
+    ctx.fillStyle = '#54dcff'; drawRoundRect(ctx, 24, 53, 194 * keFrac, 8, 999); ctx.fill();
+    registerHit('ke_flow', 14, 12, 215, 58);
+
+    // Top-right Blended Brake Meter
+    ctx.fillStyle = 'rgba(6, 11, 24, 0.84)';
+    ctx.strokeStyle = hl('blended_disc') ? '#ff6e3a' : 'rgba(120, 195, 255, 0.25)';
+    drawRoundRect(ctx, W - 230, 12, 216, 58, 10); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#9ab2d6'; ctx.font = '700 10px monospace';
+    ctx.fillText('BRAKE SPLIT: REGEN vs PADS', W - 220, 28);
+    const totB = Math.max(1, p.fRegen + p.fFriction);
+    const rPct = (p.fRegen + p.fFriction) > 20 ? Math.round((p.fRegen / totB) * 100) : 0;
+    const fPct = (p.fRegen + p.fFriction) > 20 ? 100 - rPct : 0;
+    ctx.fillStyle = '#46f0b0'; ctx.font = '800 11.5px monospace';
+    ctx.fillText(`Elec ${rPct}%`, W - 220, 45);
+    ctx.fillStyle = '#ff6e3a';
+    ctx.fillText(`Pads ${fPct}% (${Math.round(sim.padTempC)}°C)`, W - 135, 45);
+    ctx.fillStyle = 'rgba(255,255,255,0.08)'; drawRoundRect(ctx, W - 220, 53, 196, 8, 999); ctx.fill();
+    ctx.fillStyle = '#46f0b0'; drawRoundRect(ctx, W - 220, 53, 196 * (rPct / 100), 8, 999); ctx.fill();
+    ctx.fillStyle = '#ff6e3a'; drawRoundRect(ctx, W - 220 + 196 * (rPct / 100), 53, 196 * (fPct / 100), 8, 999); ctx.fill();
+    registerHit('blended_disc', W - 230, 12, 216, 58);
+
+    ctx.restore(); // road clip
+
+    // Divider line
+    ctx.strokeStyle = 'rgba(120, 195, 255, 0.16)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(0, roadH); ctx.lineTo(W, roadH); ctx.stroke();
+
+    // ---------------------------------------------------------
+    // BOTTOM BAND: 3 CONNECTED LIVE ELECTROMAGNETIC STAGES
+    // Left: Motor Lenz Drag | Center: Active Boost SiC Inverter | Right: Battery BMS
+    // ---------------------------------------------------------
+    const botTop = roadH + 14;
+    const botH = H - botTop - 32;
+    const midY = botTop + botH * 0.52;
+
+    const cMotorX = W * 0.21;
+    const cInvX   = W * 0.53;
+    const cBattX  = W * 0.83;
+
+    // Animated bidirectional power conduits between Motor <-> Boost Inverter <-> Battery
+    const flowDir = isRegen ? 1 : (isDrive ? -1 : 0); // +1 flows left->right (Motor -> Battery!)
+    const flowCol = isRegen ? '#46f0b0' : (isDrive ? '#54dcff' : 'rgba(120,165,220,0.2)');
+
+    // 3-Phase AC cables (Motor <-> Inverter)
+    [-18, 0, 18].forEach((dy, idx) => {
+      ctx.strokeStyle = ['#54dcff', '#ffb857', '#b08cff'][idx];
+      ctx.globalAlpha = flowDir !== 0 ? 0.65 : 0.2;
+      ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(cMotorX + 82, midY + dy); ctx.lineTo(cInvX - 78, midY + dy); ctx.stroke();
+      if (flowDir !== 0) {
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.setLineDash([7, 13]);
+        ctx.lineDashOffset = -sim.pulsePhase * 55 * flowDir;
+        ctx.beginPath(); ctx.moveTo(cMotorX + 82, midY + dy); ctx.lineTo(cInvX - 78, midY + dy); ctx.stroke();
+        ctx.setLineDash([]);
+      }
+    });
+    ctx.globalAlpha = 1;
+
+    // High-Voltage DC cables (Inverter <-> Battery)
+    [-14, 14].forEach(dy => {
+      ctx.strokeStyle = flowCol; ctx.lineWidth = 6; ctx.globalAlpha = 0.35;
+      ctx.beginPath(); ctx.moveTo(cInvX + 78, midY + dy); ctx.lineTo(cBattX - 64, midY + dy); ctx.stroke();
+      ctx.globalAlpha = 1;
+      if (flowDir !== 0) {
+        ctx.strokeStyle = flowCol; ctx.lineWidth = 3; ctx.setLineDash([10, 10]);
+        ctx.lineDashOffset = -sim.pulsePhase * 65 * flowDir;
+        ctx.beginPath(); ctx.moveTo(cInvX + 78, midY + dy); ctx.lineTo(cBattX - 64, midY + dy); ctx.stroke();
+        ctx.setLineDash([]);
+      }
+    });
+
+    // --- STAGE A (LEFT): MOTOR ELECTROMAGNETIC DRAG ("ELECTRIC FRICTION") ---
+    const mR = Math.min(82, botH * 0.36);
+    ctx.save();
+    ctx.fillStyle = '#152038';
+    ctx.strokeStyle = hl('motor_drag') ? '#46f0b0' : (isRegen ? 'rgba(70, 240, 176, 0.65)' : 'rgba(120, 195, 255, 0.3)');
+    ctx.lineWidth = hl('motor_drag') ? 2.6 : 1.8;
+    ctx.beginPath(); ctx.arc(cMotorX, midY, mR, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+    // 12 Stator Copper Coils glowing with induced current
+    const phCols = ['#54dcff', '#ffb857', '#b08cff'];
+    const loadGlow = isRegen ? Math.min(1, p.regenElecKw / 140) : (isDrive ? Math.min(1, p.driveElecKw / 150) : 0.08);
+    for (let s = 0; s < 12; s++) {
+      const a = (s / 12) * Math.PI * 2;
+      const sx = cMotorX + Math.cos(a) * (mR * 0.78);
+      const sy = midY + Math.sin(a) * (mR * 0.78);
+      const cur = Math.sin(sim.elecAngle - (s % 3) * (2 * Math.PI / 3)) * loadGlow;
+      ctx.fillStyle = phCols[s % 3];
+      ctx.globalAlpha = 0.25 + Math.abs(cur) * 0.75;
+      ctx.beginPath(); ctx.arc(sx, sy, 7.5, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = 1;
+      if (Math.abs(cur) > 0.18) {
+        ctx.fillStyle = '#fff'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.4;
+        if (cur > 0) { ctx.beginPath(); ctx.arc(sx, sy, 2.2, 0, Math.PI * 2); ctx.fill(); }
+        else { ctx.beginPath(); ctx.moveTo(sx - 2.6, sy - 2.6); ctx.lineTo(sx + 2.6, sy + 2.6); ctx.moveTo(sx + 2.6, sy - 2.6); ctx.lineTo(sx - 2.6, sy + 2.6); ctx.stroke(); }
+      }
+    }
+
+    // Air-gap dark cavity + Backward-pulling Lenz Flux Lines!
+    const rR = mR * 0.56;
+    ctx.fillStyle = '#060c19';
+    ctx.beginPath(); ctx.arc(cMotorX, midY, rR + 6, 0, Math.PI * 2); ctx.fill();
+
+    if (isRegen || isDrive) {
+      const bend = isRegen ? -0.35 : 0.35; // Physically bends backward during regen!
+      ctx.strokeStyle = isRegen ? 'rgba(70, 240, 176, 0.72)' : 'rgba(84, 220, 255, 0.72)';
+      ctx.lineWidth = 1.8;
+      for (let k = 0; k < 6; k++) {
+        const a = sim.wheelAngle + (k / 6) * Math.PI * 2;
+        ctx.beginPath();
+        ctx.moveTo(cMotorX + Math.cos(a) * rR, midY + Math.sin(a) * rR);
+        ctx.quadraticCurveTo(
+          cMotorX + Math.cos(a + bend) * (rR + 10),
+          midY + Math.sin(a + bend) * (rR + 10),
+          cMotorX + Math.cos(a + bend * 0.6) * (mR * 0.7),
+          midY + Math.sin(a + bend * 0.6) * (mR * 0.7)
+        );
+        ctx.stroke();
+      }
+    }
+
+    // Spinning Permanent-Magnet Rotor
+    ctx.save(); ctx.translate(cMotorX, midY); ctx.rotate(sim.wheelAngle);
+    ctx.fillStyle = '#253554'; ctx.strokeStyle = '#9bb5e3'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(0, 0, rR, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    for (let k = 0; k < 6; k++) {
+      const a = (k / 6) * Math.PI * 2;
+      ctx.save(); ctx.rotate(a);
+      ctx.fillStyle = k % 2 === 0 ? '#ff5b82' : '#54dcff';
+      drawRoundRect(ctx, rR * 0.45, -6, rR * 0.42, 12, 2); ctx.fill();
+      ctx.restore();
+    }
+    ctx.fillStyle = '#dce9ff'; ctx.beginPath(); ctx.arc(0, 0, 10, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+
+    // Opposing Tangential Lorentz Braking Arrows around Rotor!
+    if (isRegen || isDrive) {
+      const tDir = isRegen ? -1 : 1; // Wheel spins CW (+1); regen pulls CCW (-1)!
+      const tCol = isRegen ? '#46f0b0' : '#54dcff';
+      const tLen = Math.min(34, 14 + (isRegen ? p.fRegen : p.fDrive) / 220);
+      for (let i = 0; i < 3; i++) {
+        const a = sim.wheelAngle + i * ((Math.PI * 2) / 3);
+        const rx = cMotorX + Math.cos(a) * (rR + 4);
+        const ry = midY + Math.sin(a) * (rR + 4);
+        drawArrow(ctx, rx, ry, rx - Math.sin(a) * tDir * tLen, ry + Math.cos(a) * tDir * tLen, tCol, 2.8);
+      }
+    }
+
+    ctx.fillStyle = '#fff'; ctx.font = '800 11.5px monospace'; ctx.textAlign = 'center';
+    ctx.fillText(isRegen ? '1. GENERATOR (LENZ DRAG)' : '1. TRACTION MOTOR', cMotorX, botTop + 14);
+    ctx.fillStyle = isRegen ? '#46f0b0' : '#54dcff'; ctx.font = '700 10.5px monospace';
+    ctx.fillText(isRegen ? `Back-EMF ${Math.round(p.backEmfV)}V · -${Math.round(p.fRegen)} N` : `Drive +${Math.round(p.fDrive)} N`, cMotorX, midY + mR + 22);
+    ctx.restore();
+    registerHit('motor_drag', cMotorX - mR - 8, botTop, (mR + 8) * 2, botH);
+
+    // --- STAGE B (CENTER): ACTIVE BOOST SiC INVERTER ---
+    const invW = 152, invH = 148;
+    ctx.save();
+    ctx.fillStyle = '#121b33';
+    ctx.strokeStyle = hl('boost_inv') ? '#54dcff' : 'rgba(84, 220, 255, 0.42)';
+    ctx.lineWidth = hl('boost_inv') ? 2.6 : 1.8;
+    drawRoundRect(ctx, cInvX - invW * 0.5, midY - invH * 0.5, invW, invH, 12); ctx.fill(); ctx.stroke();
+
+    // Animated Coil Inductance (L) + Boost Switch + Diode visual inside inverter box!
+    const ix = cInvX - 54, iy = midY - 12;
+    // Inductor coil loops
+    ctx.strokeStyle = '#ffb857'; ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.moveTo(ix, iy);
+    for (let c = 0; c < 4; c++) {
+      ctx.arc(ix + 10 + c * 11, iy, 5.5, Math.PI, 0);
+    }
+    ctx.stroke();
+    ctx.fillStyle = '#ffb857'; ctx.font = '700 9.5px monospace'; ctx.textAlign = 'center';
+    ctx.fillText('Stator L', ix + 24, iy - 13);
+
+    // High-frequency switching SiC MOSFET gate blinking
+    const swOn = (Math.floor(sim.pulsePhase * 10) % 2 === 0) && isRegen;
+    ctx.fillStyle = swOn ? '#46f0b0' : '#263452';
+    ctx.strokeStyle = '#54dcff'; ctx.lineWidth = 1.6;
+    drawRoundRect(ctx, cInvX - 10, midY + 14, 34, 26, 5); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = swOn ? '#050b18' : '#9ab2d6'; ctx.font = '800 9px monospace';
+    ctx.fillText(isRegen ? (swOn ? 'CHRG L' : 'BOOST!') : 'PWM', cInvX + 7, midY + 30);
+
+    // Voltage step-up pill
+    ctx.fillStyle = 'rgba(84, 220, 255, 0.14)';
+    drawRoundRect(ctx, cInvX - 62, midY - 62, 124, 24, 6); ctx.fill();
+    ctx.fillStyle = '#7ee8ff'; ctx.font = '800 10.5px monospace';
+    ctx.fillText(`${Math.round(p.backEmfV)}V → ${cfg.busVoltage}V`, cInvX, midY - 46);
+
+    ctx.fillStyle = '#fff'; ctx.font = '800 11.5px monospace';
+    ctx.fillText('2. SiC BOOST INVERTER', cInvX, botTop + 14);
+    ctx.fillStyle = '#9ab2d6'; ctx.font = '700 10px monospace';
+    ctx.fillText(isRegen ? `Boost Duty ${(p.boostDuty * 100).toFixed(0)}% (Uphill!)` : 'DC → 3-Ph Drive PWM', cInvX, midY + invH * 0.5 + 20);
+    ctx.restore();
+    registerHit('boost_inv', cInvX - invW * 0.5, botTop, invW, botH);
+
+    // --- STAGE C (RIGHT): BATTERY PACK & BMS ACCEPTANCE GATE ---
+    const bW = 124, bH = 148;
+    ctx.save();
+    ctx.fillStyle = '#131d35';
+    ctx.strokeStyle = hl('battery_bms') ? '#b08cff' : (isRegen ? '#46f0b0' : 'rgba(120, 195, 255, 0.35)');
+    ctx.lineWidth = hl('battery_bms') ? 2.6 : 1.8;
+    drawRoundRect(ctx, cBattX - bW * 0.5, midY - bH * 0.5, bW, bH, 12); ctx.fill(); ctx.stroke();
+
+    // Battery fill level based on live SOC
+    const fillH = (bH - 28) * (cfg.soc / 100);
+    const bGrad = ctx.createLinearGradient(0, midY + bH * 0.5 - 14 - fillH, 0, midY + bH * 0.5 - 14);
+    bGrad.addColorStop(0, isRegen ? '#46f0b0' : '#54dcff');
+    bGrad.addColorStop(1, isRegen ? 'rgba(70, 240, 176, 0.22)' : 'rgba(84, 220, 255, 0.2)');
+    ctx.fillStyle = bGrad;
+    drawRoundRect(ctx, cBattX - bW * 0.5 + 12, midY + bH * 0.5 - 14 - fillH, bW - 24, fillH, 6); ctx.fill();
+
+    // SOC & Live kW text inside battery
+    ctx.fillStyle = '#fff'; ctx.font = '800 17px monospace'; ctx.textAlign = 'center';
+    ctx.fillText(`${cfg.soc.toFixed(1)}%`, cBattX, midY - 4);
+    ctx.fillStyle = isRegen ? '#dcfff2' : '#ffd8a6'; ctx.font = '800 11.5px monospace';
+    ctx.fillText(isRegen ? `+${Math.round(p.regenElecKw)} kW IN` : (isDrive ? `-${Math.round(p.driveElecKw)} kW OUT` : '0 kW IDLE'), cBattX, midY + 18);
+
+    // BMS Throttle Warning Tag if Cold or Full
+    if (p.bmsMaxKw < cfg.maxRegenKw * 0.75) {
+      ctx.fillStyle = 'rgba(255, 110, 58, 0.25)'; ctx.strokeStyle = '#ff6e3a';
+      drawRoundRect(ctx, cBattX - 52, midY + 32, 104, 20, 5); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#ff9d78'; ctx.font = '800 9.5px monospace';
+      ctx.fillText(`BMS CAP ${p.bmsMaxKw} kW`, cBattX, midY + 45);
+    }
+
+    ctx.fillStyle = '#fff'; ctx.font = '800 11.5px monospace';
+    ctx.fillText('3. BATTERY PACK (BMS)', cBattX, botTop + 14);
+    ctx.fillStyle = '#b08cff'; ctx.font = '700 10px monospace';
+    ctx.fillText(`${cfg.battTempC}°C · Cap ${p.bmsMaxKw} kW`, cBattX, midY + bH * 0.5 + 20);
+    ctx.restore();
+    ctx.textAlign = 'left';
+    registerHit('battery_bms', cBattX - bW * 0.5, botTop, bW, botH);
+  }
+
+  /* =========================================================================
+     VIEW 2: LENZ'S LAW ("ELECTRIC FRICTION") MICROSCOPE
+     Shows a moving permanent magnet passing a copper stator coil:
+     - Open Circuit (Regen=0%): Zero induced current -> Zero opposing pole -> Zero drag!
+     - Loaded Regen (>0%): Induced current creates an opposing N/S coil pole that physically pushes back!
+     ========================================================================= */
+  function renderLenzMicroscope(W, H, p) {
+    sim.hitBoxes = [];
+    // Blueprint grid
+    ctx.save();
+    ctx.strokeStyle = 'rgba(70, 240, 176, 0.06)'; ctx.lineWidth = 1;
+    for (let x = 0; x < W; x += 32) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+    for (let y = 0; y < H; y += 32) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+    ctx.restore();
+
+    const cx = W * 0.5, midY = H * 0.48;
+    const isRegenLoad = cfg.regenLevel > 0 && p.speedKmh > 1;
+    const dragStrength = (cfg.regenLevel / 100) * Math.min(1, p.speedKmh / 60);
+
+    // Top banner explaining Lenz's Law directly
+    ctx.fillStyle = 'rgba(6, 12, 26, 0.88)'; ctx.strokeStyle = 'rgba(70, 240, 176, 0.45)';
+    drawRoundRect(ctx, W * 0.5 - 285, 18, 570, 42, 10); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#46f0b0'; ctx.font = '800 12px monospace'; ctx.textAlign = 'center';
+    ctx.fillText("LENZ'S LAW:  INDUCED CURRENT ALWAYS CREATES A MAGNETIC FIELD THAT OPPOSES MOTION", cx, 36);
+    ctx.fillStyle = '#9ab2d6'; ctx.font = '600 10.5px system-ui, sans-serif';
+    ctx.fillText(
+      cfg.regenLevel === 0
+        ? 'Regen = 0% (OPEN CIRCUIT): Voltage is induced, but ZERO current flows → ZERO opposing pole → ZERO electric friction!'
+        : `Regen = ${cfg.regenLevel}% (CLOSED LOAD): Approaching N-pole induces a repelling N-pole ahead & attracting S-pole behind!`,
+      cx, 53
+    );
+
+    // Moving Rotor Track (Bottom half) carrying alternating N / S magnets left -> right
+    const trackY = midY + 95;
+    ctx.fillStyle = '#192540'; ctx.fillRect(36, trackY, W - 72, 72);
+    ctx.strokeStyle = 'rgba(130, 185, 255, 0.32)'; ctx.lineWidth = 2;
+    ctx.strokeRect(36, trackY, W - 72, 72);
+
+    const period = 240;
+    const shift = ((sim.roadOffset * 1.45) % period + period) % period;
+
+    // Stationary Copper Stator Coil in the Center (Top half)
+    const coilX = cx, coilY = midY - 45;
+    // Iron core of stator tooth
+    ctx.fillStyle = '#2d3e61'; ctx.strokeStyle = '#9ab4e3'; ctx.lineWidth = 2;
+    drawRoundRect(ctx, coilX - 38, coilY - 58, 76, 112, 8); ctx.fill(); ctx.stroke();
+
+    // Determine instantaneous magnetic flux rate dPhi/dt through center coil!
+    const phase = ((shift / period) * Math.PI * 2);
+    const inducedEmf = Math.cos(phase); // proportional to dPhi/dt
+    const inducedI = isRegenLoad ? inducedEmf * dragStrength : 0;
+
+    // Copper coil turns wrapped around tooth
+    for (let t = 0; t < 5; t++) {
+      const ty = coilY - 42 + t * 18;
+      ctx.fillStyle = isRegenLoad ? `rgba(255, 184, 87, ${0.4 + Math.abs(inducedI) * 0.6})` : '#8a6b43';
+      ctx.shadowColor = '#ffb857'; ctx.shadowBlur = Math.abs(inducedI) * 14;
+      drawRoundRect(ctx, coilX - 52, ty, 104, 12, 5); ctx.fill();
+    }
+    ctx.shadowBlur = 0;
+
+    // Induced Electromagnet Pole at bottom face of stator tooth (ONLY when Regen > 0!)
+    if (Math.abs(inducedI) > 0.08) {
+      const coilNorth = inducedI > 0;
+      ctx.fillStyle = coilNorth ? 'rgba(255, 91, 130, 0.88)' : 'rgba(84, 220, 255, 0.88)';
+      drawRoundRect(ctx, coilX - 34, coilY + 26, 68, 24, 5); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.font = '800 12px monospace';
+      ctx.fillText(coilNorth ? 'INDUCED N' : 'INDUCED S', coilX, coilY + 42);
+    } else {
+      ctx.fillStyle = 'rgba(255,255,255,0.08)';
+      drawRoundRect(ctx, coilX - 34, coilY + 26, 68, 24, 5); ctx.fill();
+      ctx.fillStyle = '#7b8fb5'; ctx.font = '700 10px monospace';
+      ctx.fillText(cfg.regenLevel === 0 ? 'NO CURRENT' : 'ZERO CROSS', coilX, coilY + 42);
+    }
+
+    // Circuit loop from coil up to Battery Charging Load on right
+    ctx.strokeStyle = isRegenLoad ? '#46f0b0' : '#536587';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(coilX + 52, coilY - 36); ctx.lineTo(W - 125, coilY - 36);
+    ctx.moveTo(coilX + 52, coilY + 18); ctx.lineTo(W - 125, coilY + 18);
+    ctx.stroke();
+
+    // Animated electrons / current dots flowing into Battery Load when Regen > 0
+    if (isRegenLoad && Math.abs(inducedI) > 0.1) {
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.4; ctx.setLineDash([7, 13]);
+      ctx.lineDashOffset = -sim.pulsePhase * 65 * Math.sign(inducedI);
+      ctx.beginPath();
+      ctx.moveTo(coilX + 52, coilY - 36); ctx.lineTo(W - 125, coilY - 36);
+      ctx.stroke(); ctx.setLineDash([]);
+    }
+
+    // Load / Switch box on right
+    ctx.fillStyle = '#131e36'; ctx.strokeStyle = isRegenLoad ? '#46f0b0' : '#ff6e3a'; ctx.lineWidth = 2;
+    drawRoundRect(ctx, W - 125, coilY - 52, 102, 86, 10); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.font = '800 10.5px monospace';
+    ctx.fillText(isRegenLoad ? 'BATTERY LOAD' : 'OPEN SWITCH', W - 74, coilY - 24);
+    ctx.fillStyle = isRegenLoad ? '#46f0b0' : '#ff6e3a'; ctx.font = '800 12px monospace';
+    ctx.fillText(isRegenLoad ? `+${Math.round(p.regenElecKw)} kW` : '0 A (FREE)', W - 74, coilY + 2);
+    ctx.fillStyle = '#9ab2d6'; ctx.font = '600 9.5px monospace';
+    ctx.fillText(isRegenLoad ? 'Drag = HIGH' : 'Drag = ZERO', W - 74, coilY + 22);
+
+    // Draw Moving Rotor Magnets on bottom track + Repulsion/Attraction "Electric Friction" Forces!
+    ctx.save();
+    ctx.beginPath(); ctx.rect(38, trackY - 70, W - 76, 150); ctx.clip();
+    for (let x = -period; x < W + period; x += period) {
+      const mx = x + shift;
+      // North magnet
+      ctx.fillStyle = '#ff5b82'; drawRoundRect(ctx, mx, trackY + 12, 82, 46, 6); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.font = '800 16px monospace'; ctx.fillText('N', mx + 41, trackY + 41);
+      // South magnet
+      ctx.fillStyle = '#54dcff'; drawRoundRect(ctx, mx + 120, trackY + 12, 82, 46, 6); ctx.fill();
+      ctx.fillStyle = '#050b18'; ctx.fillText('S', mx + 161, trackY + 41);
+
+      // Show forward velocity arrow on rotor
+      drawArrow(ctx, mx + 41, trackY + 64, mx + 86, trackY + 64, '#54dcff', 2.4);
+
+      // Show opposing backward Lenz "Electric Friction" arrow whenever magnet passes coil!
+      if (isRegenLoad) {
+        const distN = (mx + 41) - coilX;
+        if (Math.abs(distN) < 110) {
+          const forcePx = 30 + dragStrength * 55;
+          drawArrow(ctx, mx + 41, trackY - 8, mx + 41 - forcePx, trackY - 8, '#46f0b0', 4);
+          ctx.fillStyle = '#46f0b0'; ctx.font = '800 10.5px monospace';
+          ctx.fillText('◀ ELECTRIC FRICTION (F_Lenz)', mx + 41 - forcePx * 0.4, trackY - 22);
+        }
+      }
+    }
+    ctx.restore();
+
+    // Bottom comparison tip
+    ctx.fillStyle = '#ffb857'; ctx.font = '700 11px monospace';
+    ctx.fillText('TRY IT: Click "0% Off" vs "100% Max" in the Regen Workbench to toggle electric friction ON and OFF!', cx, H - 46);
+    ctx.textAlign = 'left';
+  }
+
+  /* =========================================================================
+     VIEW 3: PULL-OUT SUBSYSTEM ACTION STAGE
+     ========================================================================= */
+  function renderPullout(W, H, p) {
+    sim.hitBoxes = [];
+    const pid = sim.selectedPart;
+    if (pid === 'motor_drag') {
+      renderLenzMicroscope(W, H, p);
+      return;
+    }
+
+    // Blueprint grid
+    ctx.save();
+    ctx.strokeStyle = 'rgba(84, 220, 255, 0.06)'; ctx.lineWidth = 1;
+    for (let x = 0; x < W; x += 32) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+    for (let y = 0; y < H; y += 32) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+    ctx.restore();
+
+    const cx = W * 0.5, cy = H * 0.52;
+
+    if (pid === 'boost_inv') {
+      // Magnified Step-Up Boost Rectifier Schematic (How 180V Back-EMF charges an 800V Battery!)
+      const leftX = W * 0.16, midX = W * 0.48, rightX = W * 0.80;
+      const topY = H * 0.34, botY = H * 0.72;
+      const swOn = (Math.floor(sim.pulsePhase * 6) % 2 === 0);
+      const isRegen = p.fRegen > 40;
+
+      ctx.fillStyle = '#fff'; ctx.font = '800 12.5px monospace'; ctx.textAlign = 'center';
+      ctx.fillText('HOW LOW MOTOR BACK-EMF CHARGES AN 800V BATTERY (ACTIVE INDUCTIVE BOOST)', cx, 42);
+      ctx.fillStyle = '#9ab2d6'; ctx.font = '600 11px system-ui, sans-serif';
+      ctx.fillText(
+        swOn
+          ? 'STEP 1 (LOW-SIDE SiC ON): Motor Back-EMF drives current through Stator Inductance L, storing magnetic energy ½LI²!'
+          : 'STEP 2 (LOW-SIDE SiC OFF): Collapsing flux kicks V = E + L·di/dt ABOVE 800V, forcing current uphill into Battery!',
+        cx, 64
+      );
+
+      // Bottom ground return rail
+      ctx.strokeStyle = 'rgba(130, 185, 255, 0.45)'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(leftX, botY); ctx.lineTo(rightX, botY); ctx.stroke();
+
+      // Motor Back-EMF Source (Left)
+      ctx.fillStyle = '#142038'; ctx.strokeStyle = '#46f0b0'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(leftX, (topY + botY) * 0.5, 46, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#46f0b0'; ctx.font = '800 13px monospace';
+      ctx.fillText(`${Math.round(p.backEmfV)} V`, leftX, (topY + botY) * 0.5 + 4);
+      ctx.fillStyle = '#fff'; ctx.font = '700 10.5px monospace';
+      ctx.fillText('BACK-EMF', leftX, (topY + botY) * 0.5 - 16);
+
+      // Wire up to Stator Inductor L
+      ctx.strokeStyle = '#54dcff'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(leftX, (topY + botY) * 0.5 - 46); ctx.lineTo(leftX, topY); ctx.lineTo(midX - 95, topY); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(leftX, (topY + botY) * 0.5 + 46); ctx.lineTo(leftX, botY); ctx.stroke();
+
+      // Large Stator Inductor Coil L
+      ctx.strokeStyle = swOn ? '#ffb857' : '#ff5b82'; ctx.lineWidth = 4.2;
+      ctx.shadowColor = swOn ? '#ffb857' : '#ff5b82'; ctx.shadowBlur = isRegen ? 14 : 0;
+      ctx.beginPath();
+      for (let i = 0; i < 5; i++) {
+        ctx.arc(midX - 80 + i * 24, topY, 12, Math.PI, 0);
+      }
+      ctx.stroke(); ctx.shadowBlur = 0;
+      ctx.fillStyle = '#ffb857'; ctx.font = '800 11px monospace';
+      ctx.fillText(swOn ? 'STORING ½ L I²' : 'INDUCTIVE KICK +L·di/dt!', midX - 32, topY - 24);
+
+      // Node after inductor
+      const nodeX = midX + 46;
+      ctx.strokeStyle = '#54dcff'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(midX + 28, topY); ctx.lineTo(nodeX, topY); ctx.stroke();
+
+      // Low-Side SiC MOSFET Switch to Ground
+      ctx.strokeStyle = swOn ? '#46f0b0' : 'rgba(130, 185, 255, 0.3)'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(nodeX, topY); ctx.lineTo(nodeX, botY); ctx.stroke();
+      ctx.fillStyle = swOn ? '#46f0b0' : '#1b2742'; ctx.strokeStyle = '#54dcff'; ctx.lineWidth = 2;
+      drawRoundRect(ctx, nodeX - 34, (topY + botY) * 0.5 - 24, 68, 48, 8); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = swOn ? '#050b18' : '#9ab2d6'; ctx.font = '800 11px monospace';
+      ctx.fillText(swOn ? 'SiC ON' : 'SiC OFF', nodeX, (topY + botY) * 0.5 + 4);
+
+      // High-Side Diode / Synchronous MOSFET to Battery
+      ctx.strokeStyle = !swOn ? '#46f0b0' : 'rgba(130, 185, 255, 0.3)'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(nodeX, topY); ctx.lineTo(rightX, topY); ctx.stroke();
+      // Diode triangle
+      ctx.fillStyle = !swOn ? '#46f0b0' : '#2a3959';
+      ctx.beginPath();
+      ctx.moveTo(nodeX + 68, topY - 14); ctx.lineTo(nodeX + 94, topY); ctx.lineTo(nodeX + 68, topY + 14); ctx.closePath(); ctx.fill();
+
+      // High-Voltage Battery Pack (Right)
+      ctx.fillStyle = '#142038'; ctx.strokeStyle = '#b08cff'; ctx.lineWidth = 2.5;
+      drawRoundRect(ctx, rightX - 46, topY + 24, 92, botY - topY - 48, 10); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = '#b08cff'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(rightX, topY); ctx.lineTo(rightX, topY + 24); ctx.moveTo(rightX, botY - 24); ctx.lineTo(rightX, botY); ctx.stroke();
+      ctx.fillStyle = '#fff'; ctx.font = '800 14px monospace';
+      ctx.fillText(`${cfg.busVoltage} V`, rightX, (topY + botY) * 0.5 - 4);
+      ctx.fillStyle = '#46f0b0'; ctx.font = '800 11px monospace';
+      ctx.fillText(`+${Math.round(p.regenElecKw)} kW`, rightX, (topY + botY) * 0.5 + 16);
+      ctx.textAlign = 'left';
+    }
+    else if (pid === 'blended_disc') {
+      // Magnified Brake Rotor & Hydraulic Caliper vs Magnetic Hub
+      const rDisc = 135;
+      const heatFrac = Math.min(1, (sim.padTempC - 35) / 340);
+      const isPad = p.fFriction > 60;
+
+      // Ventilated steel brake disc
+      ctx.save(); ctx.translate(cx, cy); ctx.rotate(sim.wheelAngle);
+      const dGrad = ctx.createRadialGradient(0, 0, 50, 0, 0, rDisc);
+      dGrad.addColorStop(0, '#2a3650');
+      dGrad.addColorStop(0.55, `rgb(${Math.round(85 + heatFrac * 170)}, ${Math.round(92 + heatFrac * 35)}, ${Math.round(115 - heatFrac * 80)})`);
+      dGrad.addColorStop(1, `rgb(${Math.round(110 + heatFrac * 145)}, ${Math.round(105 + heatFrac * 18)}, ${Math.round(125 - heatFrac * 95)})`);
+      ctx.fillStyle = dGrad; ctx.strokeStyle = isPad ? '#ff6e3a' : '#8da3cc'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(0, 0, rDisc, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+      // Cross-drilled rotor cooling slots
+      ctx.fillStyle = '#070d1c';
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * Math.PI * 2;
+        for (const rr of [76, 98, 118]) {
+          ctx.beginPath(); ctx.arc(Math.cos(a + rr * 0.004) * rr, Math.sin(a + rr * 0.004) * rr, 3.6, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+      ctx.restore();
+
+      // Inner Axle Magnetic Regen Glow Ring
+      if (p.fRegen > 40) {
+        ctx.strokeStyle = '#46f0b0'; ctx.lineWidth = 8; ctx.shadowColor = '#46f0b0'; ctx.shadowBlur = 18;
+        ctx.beginPath(); ctx.arc(cx, cy, 48, 0, Math.PI * 2); ctx.stroke(); ctx.shadowBlur = 0;
+      }
+
+      // Hydraulic Brake Caliper clamping right edge!
+      ctx.fillStyle = isPad ? '#ff5432' : '#2d3d5e';
+      ctx.strokeStyle = '#ffb857'; ctx.lineWidth = 2.5;
+      drawRoundRect(ctx, cx + rDisc - 44, cy - 62, 68, 124, 14); ctx.fill(); ctx.stroke();
+
+      ctx.fillStyle = '#fff'; ctx.font = '800 12px monospace'; ctx.textAlign = 'center';
+      ctx.fillText('BLENDED BRAKE ROTOR & AXLE REGEN HUB', cx, 42);
+      ctx.fillStyle = '#46f0b0'; ctx.fillText(`Magnetic Axle Regen: ${Math.round(p.regenElecKw)} kW (${Math.round(p.fRegen)} N · Zero Wear)`, cx, H - 50);
+      ctx.fillStyle = '#ff6e3a'; ctx.fillText(`Hydraulic Friction Pads: ${Math.round(p.padHeatKw)} kW wasted as heat · Rotor Temp ${Math.round(sim.padTempC)} °C`, cx, H - 28);
+      ctx.textAlign = 'left';
+    }
+    else {
+      // Fallback to Full Regen Lab
+      renderFullLab(W, H, p);
+    }
+  }
+
+  /* =========================================================================
+     LIVE PHYSICS GRAPHS (Braking Split vs Speed, Energy History, Boost Curve)
+     ========================================================================= */
+  function renderGraphs(p) {
+    if (sim.dockTab !== 'graphs') return;
+    const pad = { l: 34, r: 10, t: 10, b: 20 };
+
+    // 1. Braking Force Split vs Speed (0..150 km/h at 85% hard brake)
+    const sc = document.getElementById('split-canvas');
+    resizeCanvas(sc);
+    const sg = sc.getContext('2d');
+    const sw = sc.clientWidth, sh = sc.clientHeight;
+    sg.clearRect(0, 0, sw, sh);
+    const gw = sw - pad.l - pad.r, gh = sh - pad.t - pad.b;
+
+    const maxF = cfg.massKg * 9.81 * 0.85;
+    const bmsKw = computeBmsMaxAcceptKw(cfg);
+    const rFrac = cfg.regenLevel / 100;
+
+    // Fill area under Regen Force (Mint) and Friction Force above it (Orange)
+    sg.beginPath();
+    sg.moveTo(pad.l, pad.t + gh);
+    for (let v = 0; v <= 150; v += 3) {
+      const vMs = v / 3.6;
+      const lowF = cfg.cutoffKmh > 0 && v < cfg.cutoffKmh ? v / cfg.cutoffKmh : 1;
+      const fR = Math.min(maxF, 6200 * (cfg.maxRegenKw / 220) * rFrac * lowF, vMs > 0.5 ? (bmsKw * 1000 * rFrac) / (vMs * 0.88) : 6200);
+      const x = pad.l + (v / 150) * gw;
+      const y = pad.t + gh - (fR / maxF) * gh;
+      sg.lineTo(x, y);
+    }
+    sg.lineTo(pad.l + gw, pad.t + gh);
+    sg.closePath();
+    sg.fillStyle = 'rgba(70, 240, 176, 0.25)'; sg.fill();
+
+    // Total demand ceiling (Orange friction fills gap)
+    sg.fillStyle = 'rgba(255, 110, 58, 0.14)';
+    sg.fillRect(pad.l, pad.t, gw, gh);
+    sg.fillStyle = 'rgba(70, 240, 176, 0.34)'; sg.fill();
+
+    // Current speed vertical marker
+    const vx = pad.l + Math.min(1, p.speedKmh / 150) * gw;
+    sg.strokeStyle = '#fff'; sg.lineWidth = 1.6;
+    sg.beginPath(); sg.moveTo(vx, pad.t); sg.lineTo(vx, pad.t + gh); sg.stroke();
+
+    sg.fillStyle = '#7e93b8'; sg.font = '600 9.5px monospace';
+    sg.fillText('0 km/h', pad.l, sh - 4);
+    sg.fillText('150 km/h', sw - 52, sh - 4);
+
+    // 2. Live Kinetic Energy vs Recovered Energy History
+    const ec = document.getElementById('energy-canvas');
+    resizeCanvas(ec);
+    const eg = ec.getContext('2d');
+    const ew = ec.clientWidth, eh = ec.clientHeight;
+    eg.clearRect(0, 0, ew, eh);
+    const egw = ew - pad.l - pad.r, egh = eh - pad.t - pad.b;
+
+    if (sim.history.length > 2) {
+      let maxE = 300;
+      sim.history.forEach(h => { maxE = Math.max(maxE, h.ke, h.rec, h.pad); });
+      const drawLine = (key, col) => {
+        eg.strokeStyle = col; eg.lineWidth = 2; eg.beginPath();
+        sim.history.forEach((h, i) => {
+          const x = pad.l + (i / Math.max(1, sim.history.length - 1)) * egw;
+          const y = pad.t + egh - (h[key] / maxE) * egh;
+          if (i === 0) eg.moveTo(x, y); else eg.lineTo(x, y);
+        });
+        eg.stroke();
+      };
+      drawLine('ke', '#54dcff');
+      drawLine('rec', '#46f0b0');
+      drawLine('pad', '#ff6e3a');
+      eg.fillStyle = '#7e93b8'; eg.font = '600 9.5px monospace';
+      eg.fillText(`${Math.round(maxE)}kJ`, 2, pad.t + 10);
+    }
+
+    // 3. Boost Inverter Voltage Lifting (Back-EMF vs Bus Voltage)
+    const bc = document.getElementById('boost-canvas');
+    resizeCanvas(bc);
+    const bg = bc.getContext('2d');
+    const bw = bc.clientWidth, bh = bc.clientHeight;
+    bg.clearRect(0, 0, bw, bh);
+    const bgw = bw - pad.l - pad.r, bgh = bh - pad.t - pad.b;
+
+    // Flat DC Bus Voltage line
+    const busY = pad.t + bgh * 0.14;
+    bg.strokeStyle = '#b08cff'; bg.lineWidth = 2; bg.setLineDash([5, 4]);
+    bg.beginPath(); bg.moveTo(pad.l, busY); bg.lineTo(bw - pad.r, busY); bg.stroke(); bg.setLineDash([]);
+
+    // Rising Back-EMF line with speed
+    bg.strokeStyle = '#54dcff'; bg.lineWidth = 2.2;
+    bg.beginPath(); bg.moveTo(pad.l, pad.t + bgh); bg.lineTo(bw - pad.r, pad.t + bgh * 0.2); bg.stroke();
+
+    // Vertical boost lift arrow at current speed!
+    const bx = pad.l + Math.min(1, p.speedKmh / 150) * bgw;
+    const emfY = pad.t + bgh - (p.backEmfV / cfg.busVoltage) * (bgh * 0.86);
+    drawArrow(bg, bx, emfY, bx, busY + 2, '#46f0b0', 2.6);
+
+    bg.fillStyle = '#b08cff'; bg.font = '700 9.5px monospace';
+    bg.fillText(`${cfg.busVoltage}V Battery`, pad.l + 4, busY - 2);
+    bg.fillStyle = '#46f0b0';
+    bg.fillText(`Boost +${Math.round(cfg.busVoltage - p.backEmfV)}V`, Math.min(bw - 88, bx + 6), (emfY + busY) * 0.5);
+  }
+
+  /* =========================================================================
+     HUD & LEDGER UPDATES
+     ========================================================================= */
+  function updateUI(p) {
+    pedalSlider.value = Math.round(sim.pedalCmd);
+
+    const sb = document.getElementById('state-badge');
+    if (p.mode === 'blended') { sb.className = 'state-pill blended'; sb.textContent = '♻🔥 BLENDED: REGEN + FRICTION PADS'; }
+    else if (p.mode === 'regen') { sb.className = 'state-pill regen'; sb.textContent = '♻ PURE REGENERATIVE BRAKING'; }
+    else if (p.mode === 'accel') { sb.className = 'state-pill accel'; sb.textContent = '⚡ ACCELERATING (BUILDING ½mv²)'; }
+    else { sb.className = 'state-pill coast'; sb.textContent = 'COASTING / STOPPED'; }
+
+    document.getElementById('kpi-speed').innerHTML = `${Math.round(p.speedKmh)} <span style="font-size:11px;color:var(--text-muted)">km/h</span>`;
+    document.getElementById('kpi-decel').textContent = `${p.accelG >= 0 ? '+' : ''}${p.accelG.toFixed(2)} g ${p.accelG < -0.02 ? 'decel' : (p.accelG > 0.02 ? 'accel' : 'steady')}`;
+
+    document.getElementById('kpi-regen').innerHTML = `+${Math.round(p.regenElecKw)} <span style="font-size:11px;color:var(--text-muted)">kW</span>`;
+    document.getElementById('kpi-regen-f').textContent = `${Math.round(p.fRegen).toLocaleString()} N electric drag`;
+
+    document.getElementById('kpi-pad').innerHTML = `${Math.round(p.padHeatKw)} <span style="font-size:11px;color:var(--text-muted)">kW</span>`;
+    const pt = document.getElementById('kpi-pad-temp');
+    pt.textContent = `Rotor ${Math.round(sim.padTempC)} °C ${sim.padTempC > 140 ? '(HOT!)' : '(Cool)'}`;
+    pt.className = 'kpi-sub ' + (sim.padTempC > 140 ? 'warn' : 'neu');
+
+    document.getElementById('kpi-emf').innerHTML = `${Math.round(p.backEmfV)} <span style="font-size:11px;color:var(--text-muted)">V</span>`;
+    document.getElementById('kpi-boost').textContent = p.fRegen > 40 ? `Boost → ${cfg.busVoltage}V Bus` : `Bus: ${cfg.busVoltage}V`;
+
+    document.getElementById('kpi-soc').innerHTML = `${cfg.soc.toFixed(1)}<span style="font-size:12px;color:var(--text-muted)">%</span>`;
+    const bmsEl = document.getElementById('kpi-bms-cap');
+    bmsEl.textContent = `BMS Accept: ${p.bmsMaxKw} kW`;
+    bmsEl.className = 'kpi-sub ' + (p.bmsMaxKw < cfg.maxRegenKw * 0.7 ? 'warn' : '');
+
+    // Trip Ledger
+    document.getElementById('led-ke').textContent = `${Math.round(p.keKj)} kJ`;
+    document.getElementById('led-spent').textContent = `${Math.round(sim.spentKj)} kJ`;
+    document.getElementById('led-rec').textContent = `+${Math.round(sim.recoveredKj)} kJ`;
+    document.getElementById('led-pad').textContent = `${Math.round(sim.padHeatKj)} kJ`;
+    document.getElementById('led-loss').textContent = `${Math.round(sim.otherLossKj)} kJ`;
+
+    const totDisp = Math.max(1, sim.recoveredKj + sim.padHeatKj + sim.otherLossKj);
+    document.getElementById('lbar-rec').style.width = `${(sim.recoveredKj / totDisp) * 100}%`;
+    document.getElementById('lbar-pad').style.width = `${(sim.padHeatKj / totDisp) * 100}%`;
+    document.getElementById('lbar-loss').style.width = `${(sim.otherLossKj / totDisp) * 100}%`;
+
+    const totBrakeE = sim.recoveredKj + sim.padHeatKj;
+    document.getElementById('led-pct').textContent = totBrakeE > 5 ? `${Math.round((sim.recoveredKj / totBrakeE) * 100)}% electric` : '—';
+    document.getElementById('ctrl-soc').value = Math.round(cfg.soc);
+  }
+
+  /* =========================================================================
+     MAIN LOOP
+     ========================================================================= */
+  let lastTs = performance.now();
+  function tick(ts) {
+    const dt = Math.min(0.04, (ts - lastTs) / 1000);
+    lastTs = ts;
+
+    const phys = stepPhysics(dt);
+
+    resizeCanvas(canvas);
+    const W = canvas.clientWidth, H = canvas.clientHeight;
+    ctx.clearRect(0, 0, W, H);
+
+    if (sim.view === 'full') renderFullLab(W, H, phys);
+    else if (sim.view === 'lenz') renderLenzMicroscope(W, H, phys);
+    else renderPullout(W, H, phys);
+
+    updateUI(phys);
+    renderGraphs(phys);
+    updateAudio(phys);
+
+    requestAnimationFrame(tick);
+  }
+
+  loadPreset('city_onepedal');
+  selectPart('motor_drag');
+  requestAnimationFrame(tick);
+})();
+</script>
+
+<style>
+  .szbar-fx{position:fixed;left:50%;transform:translateX(-50%);bottom:10px;z-index:10002;display:flex;gap:8px}
+  .szbar-fx button{background:#0d1522;color:#e8ecf4;border:1px solid #2a3a55;border-radius:8px;padding:6px 14px;font:inherit;font-size:.85rem;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+  body.pop header,body.pop footer,body.pop .topbar{display:none}
+</style>
+<script>
+/* full screen & pop-out (fitted 2026-11-29 — display only; the bench's own
+   machinery is untouched). SIZE is deliberately omitted: this bench is an
+   app shell on a grid, and widening one canvas would break its rails —
+   the same call the collection's size rollout made for app-shell exhibits. */
+(function () {
+  function mainCanvas() {
+    var best = null, ba = 0;
+    Array.prototype.forEach.call(document.querySelectorAll('canvas'), function (c) {
+      if (getComputedStyle(c).position === 'fixed') return;
+      var a = (c.width || 0) * (c.height || 0);
+      if (a > ba) { ba = a; best = c; }
+    });
+    return best;
+  }
+  function build() {
+    var bc = mainCanvas(); if (!bc) return;
+    var bar = document.createElement('div'); bar.className = 'szbar-fx';
+    var fb = document.createElement('button'); fb.type = 'button'; fb.textContent = 'FULL SCREEN';
+    fb.addEventListener('click', function () {
+      var t = bc.closest('.canvas-wrap') || bc.parentElement || bc;
+      if (document.fullscreenElement) document.exitFullscreen();
+      else if (t.requestFullscreen) t.requestFullscreen();
+    });
+    bar.appendChild(fb);
+    var pb = document.createElement('button'); pb.type = 'button'; pb.textContent = 'POP OUT';
+    pb.addEventListener('click', function () { window.open(location.pathname + '?pop=1', 'sz-pop', 'width=1240,height=940'); });
+    bar.appendChild(pb);
+    document.body.appendChild(bar);
+  }
+  if (document.readyState === 'complete') build(); else window.addEventListener('load', build);
+  if (new URLSearchParams(location.search).get('pop') === '1') document.body.classList.add('pop');
+})();
+</script>
+</body>
+</html>
