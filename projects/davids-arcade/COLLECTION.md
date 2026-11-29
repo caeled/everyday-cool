@@ -61,3 +61,6 @@ Flynn's QA asked his arcade for an autoclicker mode; David seconded it for this 
 ## Save Agent pointer (2026-11-28)
 
 The front page's Help (`index.html`) gained a "Saving levels" line pointing at the Save Agent lesson in Nerd Heaven — the little home server that keeps Dash Builder levels (the headliner card's studio) as plain files with play links for the house. No game files changed. Service worker cache `davids-arcade-v3` in `sw.js`.
+
+## Touch controls re-copied (2026-11-29)
+`games/bughunt.html` and `games/shardstorm.html` received the identical touch work as their Nerd Heaven originals the same pass (tap-to-fire on pointerdown for Bug Hunt; multi-touch hold-buttons into `liveKeys` for Shardstorm; both canvases pinned with `touch-action: none`) — the pair diff against the originals remains only the arcade's own back-link pills. `sw.js` cache bumped `davids-arcade-v3` → `davids-arcade-v4` so phones pick up the new copies (both games are precached here). Audit record lives in the Nerd Heaven COLLECTION.md.

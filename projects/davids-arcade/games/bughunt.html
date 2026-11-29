@@ -48,6 +48,7 @@
   .stage:fullscreen{background:var(--panel);padding:10px;display:flex;flex-direction:column;align-items:center;justify-content:center}
   .stage:fullscreen canvas{width:min(98vw,calc((100vh - 64px)*1.4118));margin:0 auto}
 </style>
+<style>#game{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}</style>
 </head>
 <body>
 <div class="wrap">
@@ -771,6 +772,18 @@ function canvasPos(e) {
 }
 canvas.addEventListener('mousemove', function (e) { cursor = canvasPos(e); });
 canvas.addEventListener('click', function (e) {
+  cursor = canvasPos(e);
+  if (!started || state === 'over') { newGame(); return; }
+  tmClickQueue.push({ x: Math.round(cursor.x * 10) / 10, y: Math.round(cursor.y * 10) / 10 });
+});
+/* touch fire (2026-11-29): a tap fires on the way DOWN, through the same
+   recorder queue the click uses — identical entries, so the flight
+   recorder and determinism never notice the difference. Mouse keeps the
+   click path. preventDefault on pointerdown suppresses the compatibility
+   click that would otherwise fire a second shot. */
+canvas.addEventListener('pointerdown', function (e) {
+  if (e.pointerType === 'mouse') return;
+  e.preventDefault();
   cursor = canvasPos(e);
   if (!started || state === 'over') { newGame(); return; }
   tmClickQueue.push({ x: Math.round(cursor.x * 10) / 10, y: Math.round(cursor.y * 10) / 10 });

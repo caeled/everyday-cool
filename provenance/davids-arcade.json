@@ -1,7 +1,7 @@
 {
   "commit": null,
   "files": {
-    "COLLECTION.md": "9096e0fd4023dec46a06d41908f7629c2b73c7b2fff68580e987d764ad452020",
+    "COLLECTION.md": "9bd918253a624853bce5624eb469619be3256ba9f1176a440003b2930e1f91b0",
     "LICENSE": "4baa5805f9c4379ffc6fe512c44a99822954436dba2f03fd44032aa0c83e5c48",
     "LICENSE-CONTENT.md": "1ed4cdcbc7c3aab805ffe3fa2cf705cb3b91571eeb61bd9ef16cfee3142b3901",
     "README.md": "e3cd9458cae95581ef1b08554ec9ec2117f4eaabdd3135979658218e1a6b9838",
@@ -18,7 +18,7 @@
     "games/assets/western.webp": "658bbe78c0b6e5b208c130628bd0072d78d4a54ba2e7ad99472979014673b891",
     "games/asteroids.html": "a5870d5d1b08df59a20678a6ab794a116ad1277e86edb0621428f2d51c720e44",
     "games/breakout.html": "108625f42aaeb12daaf006a84b15da7d6f105b1c678841a75207057cc3726a94",
-    "games/bughunt.html": "e76d0dbe2811fdee2cafabf8ccdd12dddf4c608cf4cc5da415fd7142af2e6aaf",
+    "games/bughunt.html": "6efe810f8ac61fda39eeb56fd0a66f53ed87c380f89d2f71d6599dda7451730c",
     "games/bulletin-board.html": "11e2d507251c2e901630fa0ecf795774b06408fc11d13a0ba6d900805935273b",
     "games/crossroads.html": "41cb59fe26efcc71fe8fbcc6a698c06cf7c35b38e990ad3f794782d33b8ccc04",
     "games/defender.html": "cfbd53fc753e630089a33e8d5314cb9a6b61d7eb53cb791e7e863c815f08bc68",
@@ -31,14 +31,14 @@
     "games/pinball.html": "0df42d47946b709f9c057d60f3e7ed927c7dd452c1e78affe817d7fc6a91397c",
     "games/primordial-soup.html": "041941c1209faa31f7bc5d9a65ba7ad016fdc3b7ba0f270a730ceb2aa3fc8bc7",
     "games/robot-daemon-scroller.html": "f6982a29828511a7db5c6745105a76a25cd779891ec9a47831903cb4e27b3f74",
-    "games/shardstorm.html": "4eb68733c34241755343ace36a216be22e25c4a8d7a76ddaa6e8c4c7597b0ebe",
+    "games/shardstorm.html": "9017daa4645c47fa9bad5dceba60ba7937321ece4b0df59f9b0ec4ea7454103d",
     "games/solitaire.html": "58ef16970c22b149ca35a4a50188fd2d990baff0e61d31bb3dff90e43ca64ba7",
     "games/tarot.html": "d5a92ac2695fe35c8f395bce0727c4982e4330fbe53760d2623ea2d80aefe372",
     "games/tempest.html": "150be50997a62b65ddca1fcdd803e5ee8fd4a4a06b1ff8e7ed3edbf84cdd06c0",
     "games/tron.html": "a5febce795e80bf584c15d82f4cb5b80d2c3ac9fd38705bf929a10371a3770ab",
     "games/wandering-hub.html": "143bf0ba8122207eb23780a88937ed209fe6c89e20babb2af0069452717f2930",
     "index.html": "ad3ce52995cbb4ffadeb4bcc3f330be21ed63eb0a015d3180d88e7f41dbdfcea",
-    "sw.js": "fbdd7375e8e6153eb23107a2ce3c7dd0545d5e2a934eafc649e1f89d7de4e59b"
+    "sw.js": "6bb6e8ec349f73045db0bac808d1537c2516beeb963fcd7d7b09252c2f674150"
   },
   "format": "sha256",
   "imported": "2026-11-28"

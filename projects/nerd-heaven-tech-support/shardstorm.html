@@ -1103,5 +1103,43 @@ window.__shard = {
   if (on) start();
 })();
 </script>
+
+<style>
+  #game{touch-action:none}
+  .tbtn{position:fixed;z-index:10003;width:66px;height:66px;border-radius:50%;background:rgba(13,21,34,.55);border:1px solid #2a3a55;color:#e8ecf4;font-size:25px;display:none;align-items:center;justify-content:center;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+  .tbtn.on{background:rgba(56,225,255,.38)}
+  body.touch .tbtn{display:flex}
+  #tbL{left:16px;bottom:20px}
+  #tbR{left:98px;bottom:20px}
+  #tbU{right:98px;bottom:20px}
+  #tbF{right:16px;bottom:64px;width:76px;height:76px}
+</style>
+<button class="tbtn" id="tbL" aria-label="Rotate left">&#9664;</button>
+<button class="tbtn" id="tbR" aria-label="Rotate right">&#9654;</button>
+<button class="tbtn" id="tbU" aria-label="Thrust">&#9650;</button>
+<button class="tbtn" id="tbF" aria-label="Fire">&#9679;</button>
+<script>
+/* touch controls (2026-11-29): hold-buttons writing the same liveKeys the
+   keyboard writes, so the engine, the recorder, and determinism see no
+   difference. Each button tracks its own pointers — hold thrust and fire
+   while turning. Buttons appear on touch devices (coarse pointer, or the
+   first non-mouse press anywhere). */
+(function () {
+  function arm() { document.body.classList.add('touch'); }
+  if (window.matchMedia && matchMedia('(pointer: coarse)').matches) arm();
+  window.addEventListener('pointerdown', function (e) { if (e.pointerType !== 'mouse') arm(); });
+  var map = { tbL: 'left', tbR: 'right', tbU: 'up', tbF: 'fire' };
+  Object.keys(map).forEach(function (id) {
+    var el = document.getElementById(id); if (!el) return;
+    var key = map[id], held = {};
+    function on(e) { e.preventDefault(); held[e.pointerId] = 1; liveKeys[key] = true; el.classList.add('on'); try { el.setPointerCapture(e.pointerId); } catch (_) {} }
+    function off(e) { delete held[e.pointerId]; if (!Object.keys(held).length) { liveKeys[key] = false; el.classList.remove('on'); } }
+    el.addEventListener('pointerdown', on);
+    el.addEventListener('pointerup', off);
+    el.addEventListener('pointercancel', off);
+    el.addEventListener('lostpointercapture', off);
+  });
+})();
+</script>
 </body>
 </html>
