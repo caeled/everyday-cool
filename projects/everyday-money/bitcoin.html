@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="description" content="Bitcoin and blockchain explained through what money actually is: tokenized energy kept in a ledger. How Bitcoin works, how mining works, how wallets work, the consolidators who re-centralized it, what governments can and cannot do to it, and the recent scams." />
+<title>Money Is Tokenized Energy — Bitcoin &amp; Blockchain · Everyday Money</title>
+<style>
+  body{margin:0;background:#f8f6ef;color:#202b38;font-family:Segoe UI,Arial,sans-serif;line-height:1.6}
+  .wrap{max-width:860px;margin:0 auto;padding:24px 18px 48px}
+  .eyebrow{font-size:11px;letter-spacing:1.7px;font-weight:750;text-transform:uppercase;color:#596466}
+  h1{font-family:Georgia,serif;font-weight:400;font-size:34px;letter-spacing:-.5px;margin:8px 0 12px}
+  h2{font-family:Georgia,serif;font-weight:400;font-size:24px;margin:30px 0 6px}
+  p,li{font-size:15px;color:#33424e;max-width:74ch}
+  a{color:#1d6f4e}
+  .verdict{border:1px solid #c9d0ca;border-radius:8px;background:#fffdf8;padding:14px 18px;margin:14px 0}
+  .verdict p{margin:4px 0}
+  .verdict b{color:#8a5a00}
+  footer{color:#596466;font-size:12.5px;margin-top:34px;border-top:1px solid #c9d0ca;padding-top:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<p class="eyebrow">Everyday Money · The Write-Up</p>
+<h1>Money Is Tokenized Energy</h1>
+<p><a href="index.html">← Back to Everyday Money</a></p>
+
+<p>Someone asked about Bitcoin, and the honest answer has to start one level down, because most of the
+confusion about Bitcoin is really confusion about money. People talk about money as if it were a
+substance — something mystical that governments conjure and control, that dollars have and Bitcoin
+lacks. It isn't, they don't, and once you see what money actually is, Bitcoin stops looking exotic.
+It starts looking almost obvious.</p>
+
+<h2>What money actually is</h2>
+<p>Money is <b>tokenized energy</b>. Strip any currency down and you find the same thing: tokens that
+stand for human energy — work done, effort spent, value produced — made portable, so the energy you
+spent fixing a roof in March can be spent again in October on food somebody else grew. A token is a
+claim on work. And the whole system rests on a <b>ledger</b>: a shared record of who holds which claims,
+so a claim can't be spent twice.</p>
+<p>Which means <b>all money is fiat</b>. <i>Fiat</i> is Latin for "let it be made" — value by declaration
+and agreement. People use the word as an insult aimed at paper dollars, as if gold were different.
+Gold's price is not its usefulness; a metal you can make some wire and fillings from carries a price far
+above that because everyone agrees it is money, and has agreed for thousands of years. Shells, tally
+sticks, paper notes, bank digits, bitcoin — every one of them is valuable because a community accepts
+the token and trusts the ledger. When the agreement dies, the money dies with it, decree or no decree:
+no government in history has saved a currency its people stopped believing in, and no government issued
+the agreement that makes gold money.</p>
+<p>So the mystical picture is backwards. Governments do not control "money" the way a valve controls
+water. A government issues <i>one</i> token, runs <i>one</i> ledger (through its central bank and the
+banking system), enforces it with taxes and courts — and rides an agreement it has to keep earning. The
+real questions about any money are never "is it real?" They are: <b>whose ledger is it, what are the
+issuance rules, who can change them, and who can alter the record?</b> Keep those four questions and
+you can evaluate any currency ever offered to you, including this one.</p>
+
+<h2>Blockchain, in general</h2>
+<p>A blockchain is a ledger with no single keeper. Instead of one bank holding the one true record,
+thousands of computers each hold a full copy. New entries are gathered into <b>blocks</b>, and each
+block contains a cryptographic fingerprint (a hash) of the block before it, chaining them: alter an old
+entry and every fingerprint after it breaks, in public, on every copy. The copies stay in agreement by
+following shared rules for what may be appended — that rule-set is called the <b>consensus</b>
+mechanism. That's all a blockchain is: bookkeeping with many witnesses and tamper-evident binding. It
+can record land titles, shipping manifests, or votes. Its first and still largest use is money, and
+that use has a name.</p>
+
+<h2>How Bitcoin works</h2>
+<p>Bitcoin is a ledger of claims, kept by roughly tens of thousands of publicly reachable computers
+(nodes) plus many more behind them, running open-source software anyone may inspect. There are no coins
+inside it, the way there are no dollars inside a bank's database — there are only entries. When you
+"send bitcoin," your wallet signs a message with your <b>private key</b> saying: move this much from my
+entry to that address. Nodes check the signature and that you actually hold the entry you're spending
+(the ledger tracks spendable chunks called UTXOs — think of them as individual bills in every wallet at
+once, publicly accounted). Valid transactions wait in a pool until a miner includes them in the next
+block, about every ten minutes. Six blocks later the entry is, for all practical purposes, carved in
+stone.</p>
+<p>The issuance rule is the famous one: new bitcoin enter only as the block reward to miners, the reward
+halves every 210,000 blocks (about four years), and the total can never exceed <b>21 million</b>. Nobody
+votes on this and no office can amend it — not because a law forbids it, but because the copies would
+reject blocks that break the rule. Change the rule and you have made a different ledger that the
+existing holders' software will not accept. (People have tried; the copies stayed. That is what
+"distributed" means when it's working.)</p>
+
+<h2>How mining works — the metaphor stops being a metaphor</h2>
+<p>Mining is how the ledger gets written without a referee. To append a block, a miner must find a
+number that makes the block's hash fall below a target — pure trial and error, trillions of guesses,
+done by specialized machines (ASICs). This is <b>proof of work</b>, and its point is exactly the thesis
+of this page: writing history costs real energy, so rewriting history costs more energy than anyone
+gains by cheating. The network retunes the difficulty every 2,016 blocks so blocks keep arriving every
+ten minutes no matter how many miners join or leave. The winning miner collects the block reward plus
+the block's transaction fees — currently 3.125 new bitcoin per block since the April 2024 halving.</p>
+<p>The honest argument about the energy is this. Critics: the network uses electricity on the scale of
+a mid-sized country to run a ledger, and much bookkeeping needs no such furnace. Defenders: that furnace
+is precisely what the tokens are — energy made storable and transferable, costliness you cannot fake,
+securing a ledger nobody has to trust a keeper for; and a growing share of mining chases energy that
+would otherwise be wasted or stranded. Both are describing the same fact from different ends. If money
+is tokenized energy everywhere else by metaphor, Bitcoin is the first money that tokenizes it literally,
+by physics.</p>
+
+<h2>How wallets work</h2>
+<p>A wallet holds no coins. It holds <b>keys</b> — and the master key to everything is usually a
+<b>seed phrase</b>: 12 or 24 words from which all your keys and addresses are derived. Whoever has the
+phrase has the money, from anywhere on Earth, with no appeal and no reset button. Lose it and the
+ledger entries sit there forever, visible and unreachable — an estimated millions of bitcoin are
+stranded exactly this way.</p>
+<ul>
+<li><b>Hot wallets</b> are apps on a phone or computer — convenient, connected, and only as safe as the device.</li>
+<li><b>Hardware (cold) wallets</b> keep the keys on a dedicated device that signs without exposing them.</li>
+<li><b>Custodial wallets</b> are accounts at an exchange: the exchange holds the keys and you hold an IOU
+— an entry in <i>their</i> private ledger, spendable at their pleasure and seizable at their peril.
+Hence the field's oldest saying, which is just this page's thesis applied: <i>not your keys, not your
+coins.</i></li>
+</ul>
+
+<h2>The consolidators — where the distribution leaks away</h2>
+<p>The protocol is distributed. The usage mostly isn't, and the gap between those two sentences is where
+most of the modern risk lives. Convenience, scale, and regulation push everyone toward a few big desks:</p>
+<ul>
+<li><b>Mining pools.</b> Solo miners pool their work to smooth income and split rewards. Two pools —
+Foundry USA and AntPool — have frequently accounted for over half of all blocks between them. Pool
+members can switch, so this is softer than it looks, but the template of what gets mined is chosen by
+very few hands.</li>
+<li><b>Exchanges and custodians.</b> Most people meet Bitcoin through an exchange, and most leave it
+there. One company, Coinbase, is custodian for most of the big U.S. bitcoin ETFs — meaning the
+"distributed" asset behind millions of retirement accounts sits in one firm's vaults.</li>
+<li><b>The ETFs and the treasuries.</b> Since January 2024, funds like BlackRock's IBIT let anyone buy
+bitcoin exposure in a brokerage account — a triumph of access that re-wraps the bearer asset into the
+old system's paper. Corporate treasuries, led by Strategy (formerly MicroStrategy), hold hundreds of
+thousands of bitcoin on single balance sheets.</li>
+<li><b>The hardware.</b> The ASICs come overwhelmingly from one manufacturer, Bitmain.</li>
+</ul>
+<p>Why this short-circuits the design: the point of the distributed ledger was that no keeper could be
+robbed, coerced, or careless with your claim. Every consolidator reintroduces a keeper. The canonical
+proof is <b>FTX</b> (2022): the ledger was fine; the keeper spent the customers' claims, and about
+$8&nbsp;billion was missing. Nothing about that failure was a blockchain failure. It was the oldest
+failure in finance — trusting the man holding the tokens — wearing new clothes. The branches don't
+break Bitcoin. They quietly rebuild, on top of it, the thing it was built to route around.</p>
+
+<h2>How governments influence what is done</h2>
+<p>A government cannot print bitcoin, rewrite its ledger, or seize coins whose keys it doesn't hold —
+the copies abroad would simply not accept the edit. What governments command, completely, is the
+<b>border</b> between Bitcoin and everything else:</p>
+<ul>
+<li><b>The ramps.</b> Exchanges operate under license, with identity checks (KYC) and bank access the
+state can grant or revoke. Most people enter and exit through those gates, so the gates are governed.</li>
+<li><b>The rules of the wrapper.</b> The U.S. SEC's approval of spot bitcoin ETFs in January 2024 moved
+billions — a regulatory signature did that, not the protocol. Tax treatment, reporting rules, and
+accounting rules shape who bothers to hold it and how.</li>
+<li><b>Mining policy.</b> China banned mining in 2021; roughly half the network's power went dark — and
+reappeared within months in Texas, Kazakhstan, and elsewhere. The ledger noticed a bad season, not a
+death. Influence: real. Control: not the same thing.</li>
+<li><b>Adoption and retreat.</b> El Salvador made bitcoin legal tender in 2021 — and in 2025, under an
+IMF loan agreement, rolled the mandate back. A state's embrace turned out to be as revocable as a
+state's ban is unenforceable. Both directions teach the same lesson.</li>
+<li><b>Enforcement and reserves.</b> Courts seize keys, not ledgers: in October 2025 the U.S. Department
+of Justice moved to forfeit about 127,271 bitcoin (then roughly $15 billion) tied to a vast
+pig-butchering network — the largest forfeiture in its history. The U.S. also now holds seized bitcoin
+in a declared strategic reserve (2025). Governments have become some of the largest holders of the
+asset they do not control, which tells you most of what you need to know about where the power actually
+sits.</li>
+</ul>
+
+<h2>Recent scams — the ledger never broke; people did</h2>
+<p>The FBI's Internet Crime Complaint Center logged <b>181,565 cryptocurrency complaints in the
+U.S. in 2025, with about $11.4 billion in reported losses</b> — floors, not totals, since most victims
+never report. Investment fraud was about $7.2 billion of it. The current shapes:</p>
+<ul>
+<li><b>Pig butchering.</b> The patient "friend" or romantic interest who grooms a victim for weeks, then
+introduces a "crypto opportunity" on a flawless fake platform showing fake gains. The victim's money is
+gone from the first deposit; the app is a stage set. (See Internet Detective's field notes — the same
+operation now runs on AI personas and deepfake video calls. The Prince Group forfeiture above was this
+scam, at industrial scale.)</li>
+<li><b>The breach that became a phone call.</b> In May 2025, criminals bribed Coinbase's overseas
+support contractors and stole customer data — names, addresses, IDs, partial Social Security numbers;
+no keys, no passwords. Then they <i>became</i> Coinbase: calling victims with real details in hand,
+talking them into "moving their funds to safety." Coinbase refused a $20 million ransom and estimated
+$180–400 million in costs. The lesson generalizes: your data at a consolidator is a weapon aimed back
+at you.</li>
+<li><b>The exchange heist.</b> In February 2025, North Korean state hackers (the Lazarus Group, per the
+FBI) stole about <b>$1.5 billion</b> from the exchange Bybit — the largest crypto theft on record —
+not by breaking cryptography but by compromising a wallet developer's machine so a routine transfer
+signed something other than what the humans saw. State thieves took at least $2 billion in 2025
+(Chainalysis). Again: keepers and seams, not the ledger.</li>
+<li><b>The AI giveaway.</b> Deepfake celebrity livestreams promising to double any bitcoin sent — a scam
+so old it has whiskers, now with a face and voice generated to order. No real giveaway works this way;
+sending crypto is irreversible, which is why scammers prefer it.</li>
+<li><b>Recovery scams.</b> After the loss, the "recovery agent" arrives, asking a fee to retrieve the
+unretrievable. It is the same crew, harvesting twice.</li>
+</ul>
+<div class="verdict">
+<p><b>The pattern to keep.</b> In every case above, Bitcoin's ledger kept its rules perfectly. The
+losses happened at exactly the places this page warned about: custodians holding other people's keys,
+humans trusting a voice, a screen, or a story. Irreversibility cuts both ways — it is why no one can
+un-send your savings, and why no one can un-send a thief's. The defense is the boring one, and it works:
+hold your own keys if the sum matters, verify through a route you open yourself, and treat urgency and
+secrecy as the tells they always are.</p>
+</div>
+
+<h2>Honest limits</h2>
+<p>This page teaches machinery; it is not financial advice, and nothing here is a recommendation to buy,
+sell, or hold anything. Bitcoin's price is violently volatile; its transactions are effectively
+irreversible; there is no deposit insurance and no lender of last resort — by design, which is either
+the point or the problem depending on your four questions from the top of this page. Figures for losses
+and thefts are reported numbers from the FBI IC3, Chainalysis, and company filings as published; scam
+statistics are always undercounts.</p>
+
+<h2>References</h2>
+<ul>
+<li><a href="https://en.wikipedia.org/wiki/Bitcoin">Bitcoin — Wikipedia</a></li>
+<li><a href="https://en.wikipedia.org/wiki/Blockchain">Blockchain — Wikipedia</a></li>
+<li><a href="https://en.wikipedia.org/wiki/Fiat_money">Fiat money — Wikipedia</a></li>
+<li><a href="https://en.wikipedia.org/wiki/Cryptocurrency_wallet">Cryptocurrency wallet — Wikipedia</a></li>
+<li><a href="../internet-detective/index.html">Internet Detective — the scam field notes, in this collection</a></li>
+</ul>
+
+<footer>Written at Steven Powell's direction for Everyday Money, 2026-11-29: someone asked him about Bitcoin, and the answer needed the whole frame — money first, then the machine, then the people around the machine.</footer>
+</div>
+</body>
+</html>

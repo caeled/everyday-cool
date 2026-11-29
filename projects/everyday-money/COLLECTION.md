@@ -8,3 +8,28 @@ Files: `index.html`, `everyday-money-lesson.html`, `README.md`, `COLLECTION.md`,
 
 
 Forum link (26 November 2026): `index.html` gained the collection's Join our Forum line (Steven's Google Group — anyone may ask to join, members post), the feedback door he asked to have everywhere.
+
+## 2026-11-29 — `bitcoin.html`: "Money Is Tokenized Energy"
+
+A write-up added at Steven Powell's direction ("someone asked me about it"), framed
+by his stated position, given the same day: all money is fiat, money is not a
+mystical substance governments control, and money is tokenized energy. Sections:
+what money actually is (tokens for energy, kept in a ledger; the four real
+questions — whose ledger, what issuance rules, who can change them, who can alter
+the record); blockchain in general; how Bitcoin works (keys, UTXOs in plain
+words, the 21M rule); how mining works (proof of work as literal tokenized
+energy, difficulty, the 3.125 BTC reward since the April 2024 halving, the energy
+argument stated from both ends); how wallets work (keys not coins, seed phrase,
+hot/cold/custodial, "not your keys, not your coins"); the consolidators (mining
+pools Foundry USA/AntPool, exchange custody incl. Coinbase's ETF custody, the
+ETFs and Strategy's treasury, Bitmain) and why they short-circuit the distributed
+design, with FTX as the proof; governments at the border (ramps/KYC, the SEC's
+January 2024 ETF approvals, China's 2021 mining ban and the hashrate migration,
+El Salvador's 2021 adoption and 2025 IMF rollback, the DOJ's October 2025
+~127,271 BTC Prince Group forfeiture, the 2025 U.S. strategic reserve); recent
+scams (FBI IC3 2025: 181,565 U.S. crypto complaints, ~$11.4B reported, ~$7.2B
+investment fraud; pig butchering; the May 2025 Coinbase insider-data breach
+turned social-engineering wave, $20M ransom refused, $180–400M estimated costs;
+the February 2025 Bybit $1.5B Lazarus theft; AI giveaway deepfakes; recovery
+scams). Honest-limits box: teaching not advice, volatility, irreversibility,
+reported figures are floors. Linked from the room's front door as "The write-up."

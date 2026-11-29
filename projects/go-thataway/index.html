@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Go Thataway — The Art and Science of Troubleshooting · Everyday Cool</title>
+<style>
+  :root{
+    --bg:#040711; --panel:rgba(9,13,24,.88); --panel2:#0a1020; --border:rgba(148,179,255,.16);
+    --text:#eef3ff; --dim:#9aa9cc; --amber:#ffbe5c; --cyan:#58dcff; --mint:#4af2b2;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(1000px 520px at 70% -10%,#101a3a 0%,var(--bg) 55%);color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,sans-serif;line-height:1.6}
+  .wrap{max-width:920px;margin:0 auto;padding:22px 18px 44px}
+  .crumb{color:var(--dim);font-size:13px;margin:0 0 14px}
+  .crumb a{color:var(--cyan);text-decoration:none}
+  figure.banner{margin:0 0 8px}
+  figure.banner img{width:100%;height:auto;border-radius:14px;display:block}
+  figure.banner figcaption{color:var(--dim);font-size:12px;margin-top:6px}
+  .eyebrow{color:var(--amber);font-size:11.5px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;margin:14px 0 6px}
+  h1{font-size:31px;margin:0 0 8px;font-weight:700;letter-spacing:-.3px}
+  h1 span{color:var(--cyan)}
+  h2{font-size:20px;margin:32px 0 8px;font-weight:700;border-top:1px solid var(--border);padding-top:20px}
+  p{color:#c9d4f2;font-size:14.5px;margin:8px 0}
+  .lead{font-size:16px;color:var(--text)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:13px;margin:16px 0}
+  .card{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:15px 17px}
+  .card h3{margin:0 0 6px;font-size:15.5px;color:var(--text)}
+  .card p{margin:0;font-size:13.8px}
+  .doors{display:grid;gap:9px;margin:14px 0}
+  .doors a{display:block;background:var(--panel);border:1px solid var(--border);border-radius:11px;
+    padding:11px 15px;text-decoration:none;color:var(--text)}
+  .doors a:hover{border-color:var(--cyan)}
+  .doors b{display:block;font-size:14.5px}
+  .doors span{color:var(--dim);font-size:13px}
+  .big{display:inline-block;background:#0a2e3d;border:1px solid rgba(88,220,255,.5);color:var(--cyan);text-decoration:none;
+    border-radius:9px;padding:9px 16px;font-size:14.5px;font-weight:600;margin:10px 0 2px}
+  footer{color:var(--dim);font-size:12.5px;margin-top:34px;border-top:1px solid var(--border);padding-top:14px}
+  footer a{color:var(--cyan)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="crumb"><a href="../../index.html">← Everyday Cool</a></p>
+  <figure class="banner">
+    <img src="go-thataway-banner.jpg" alt="A dirt path winding from a workbench and a signpost, past a radio tower and a stone house, toward a horizon where storm clouds part into dawn light" />
+    <figcaption>Image Created with Muse.</figcaption>
+  </figure>
+  <p class="eyebrow">Everyday Cool · The Method Room</p>
+  <h1>Go <span>Thataway</span></h1>
+  <p class="lead">Every other room in this collection is about a subject: motors, storms, packets, radios,
+  scams. This room is about the thing all of them quietly run on — <b>the art and science of
+  troubleshooting itself</b>. How you think when something is broken, the diagram is lying, and the fault
+  will not sit still. Not just how. Where, when, and in what situation: a fault has an address and a
+  schedule, and both are evidence.</p>
+  <p>The room is named for its philosophy, in its curator's words: don't try to get it all done at once.
+  Head the general direction of the problem, see what looks right and what doesn't, what applies here that
+  might apply there. Constant self-correction, and you get there by halves instead of full moves.</p>
+  <a class="big" href="charter.html">📖 Read the Charter — the method, written down</a>
+
+  <h2>The pillars</h2>
+  <div class="grid">
+    <div class="card"><h3>Breakage is information</h3>
+      <p>The diagram, the runbook, and the self-report all lie politely. Break the thing and watch what it
+      does: breakage is the only honest audit.</p></div>
+    <div class="card"><h3>Where and when</h3>
+      <p>A fault has an address and a schedule. The plant's Wi-Fi died only when certain machines ran —
+      the fault had a production schedule. A symptom without its situation is half a symptom.</p></div>
+    <div class="card"><h3>The instrument can be the fault</h3>
+      <p>A test that shares the bug's assumption will pass the bug forever. One audit in this collection
+      passed 1,021 checks while every real shot was a ghost.</p></div>
+    <div class="card"><h3>An assumption is a map as well</h3>
+      <p>Sit inside an assumption long enough and it hands you solutions that look scientific and are
+      wrong. Step back, look just over the horizon, and correct the map.</p></div>
+    <div class="card"><h3>Trust as a ledger</h3>
+      <p>Did it do what was asked? Did it report what it actually did, not what it meant to do? Did it own
+      the miss plainly? One pencil grades tools, systems, and people.</p></div>
+    <div class="card"><h3>By halves</h3>
+      <p>Cut the problem in half, test the half, keep the half that fails. Fast when fast is right, slow
+      when it isn't — and sweeping the porch counts as thinking, because it is.</p></div>
+  </div>
+
+  <h2>Case files — the collection proving it</h2>
+  <p>Every exhibit below is a worked case of one pillar, audited and in print somewhere else on this site.
+  This room is their index.</p>
+  <div class="doors">
+    <a href="../nerd-heaven-tech-support/wifi-propagation-workshop.html"><b>WaveFloor RF — the fault with a schedule</b>
+      <span>Plant Wi-Fi that failed only when certain machines ran, including the microwave paint dryer
+      and the chicken-wire Faraday cage that fixed it. Where-and-when, as a bench.</span></a>
+    <a href="../nerd-heaven-tech-support/bughunt-lesson.html"><b>Bug Hunt — the instrument that lied</b>
+      <span>A recorder that passed every check while the game could not fire, and the law it produced:
+      two correct parts, aimed perfectly, defeated by the seam between them.</span></a>
+    <a href="../weather-everywhere/storm-engine-lesson.html"><b>Storm Engine — diagnosis from ingredients</b>
+      <span>Seven dials in, a verdict out: the same move as reading a sky, a network, or a symptom list
+      and naming what the ingredients can and cannot build.</span></a>
+    <a href="../internet-detective/index.html"><b>Internet Detective — diagnosing a liar</b>
+      <span>Troubleshooting aimed at people: the symptom is a story, the fault is intent, and the method
+      still works — pause, examine, verify by a route you open yourself.</span></a>
+    <a href="../robot-room/everyday-rf-vision.html"><b>Everyday RF Vision — the mirror trap</b>
+      <span>A receiver that can be sure and be looking at a reflection: two places in a room bending a
+      signal the same way. Confidence is not a reading.</span></a>
+    <a href="../nerd-heaven-tech-support/pc-wifi-lens.html"><b>PC Wi-Fi Lens — build the instrument you need</b>
+      <span>Written in one evening because the free tools were simple, not very good, and quiet about what
+      they could not tell you. When the instrument doesn't exist, the method says make it.</span></a>
+  </div>
+
+  <footer>
+    <p>Go Thataway opened 2026-11-29, at Steven Powell's direction: the collection had rooms for every
+    subject and none for the method. Questions or feedback?
+    <a href="https://groups.google.com/g/everydaycool" target="_blank" rel="noopener">Join our Forum</a> —
+    anyone may ask to join; members post.</p>
+  </footer>
+</div>
+</body>
+</html>

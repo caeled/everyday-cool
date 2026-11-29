@@ -1,0 +1,14 @@
+{
+  "commit": null,
+  "files": {
+    "COLLECTION.md": "3d6b9c4bdce1ce747fe15b96f949362d74f9ebc0385ed9271d238f86881a65d0",
+    "LICENSE": "b905e4d256fe4344267c33fee7695435013df8755dcb3055f9485ffbe7d4e97e",
+    "LICENSE-CONTENT.md": "200ae3bc34587bdb4c43b7d5d968168b759015980968356501097769ba0cb092",
+    "README.md": "18d92ac01dceeae3325a536578dae76db1b52ca3f649356d06a442c6ef7c3ba3",
+    "charter.html": "e73d0906622433318de0b4e75060b3a82bf82dd84acd74716a7d119528493e40",
+    "go-thataway-banner.jpg": "c358d4bca2c21c52da9075bca6b256177953dc343c2713b5367287b031536711",
+    "index.html": "2967dc0b3e3fab3ce0ef8d2b6c118595a23678d1003ca9e42ded12525bb5039b"
+  },
+  "format": "sha256",
+  "imported": "2026-11-29"
+}

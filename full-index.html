@@ -292,7 +292,7 @@
     <button class="filter-btn" data-cat="rigid">Rigid-Body &amp; Destruction</button>
     <button class="filter-btn" data-cat="sports">Sports &amp; Arcade</button>
     <button class="filter-btn" data-cat="docs">Notes &amp; Research</button>
-    <span class="count-pill" id="countPill">463 Items</span>
+    <span class="count-pill" id="countPill">466 Items</span>
   </nav>
 
   <section class="grid" id="gameGrid"></section>
@@ -320,12 +320,20 @@
     sports:  { label: 'Sports & Arcade',           bg: 'rgba(56,189,248,0.14)', border: 'rgba(56,189,248,0.42)', color: '#7dd3fc' },
     rooms:   { label: 'Workshops & Rooms',       bg: 'rgba(244,114,182,0.14)', border: 'rgba(244,114,182,0.42)', color: '#f9a8d4' },
     comp:    { label: 'Computing & Code',        bg: 'rgba(45,212,191,0.14)',  border: 'rgba(45,212,191,0.42)',  color: '#5eead4' },
-    docs:    { label: 'Notes & Research',          bg: 'rgba(148,163,184,0.14)', border: 'rgba(148,163,184,0.38)', color: '#cbd5e1' }
+    docs:    { label: 'Notes & Research',          bg: 'rgba(148,163,184,0.14)', border: 'rgba(148,163,184,0.38)', color: '#cbd5e1' },
+    science: { label: 'Science',                   bg: 'rgba(96,165,250,0.14)',  border: 'rgba(96,165,250,0.42)',  color: '#93c5fd' },
+    'Robot Room': { label: 'Robot Room',           bg: 'rgba(249,115,22,0.14)',  border: 'rgba(249,115,22,0.42)',  color: '#fdba74' },
+    'Nerd Heaven': { label: 'Nerd Heaven',         bg: 'rgba(45,212,191,0.14)',  border: 'rgba(45,212,191,0.42)',  color: '#5eead4' },
+    'Packet Playground': { label: 'Packet Playground', bg: 'rgba(168,85,247,0.14)', border: 'rgba(168,85,247,0.42)', color: '#d8b4fe' },
+    'Networks': { label: 'Networks',               bg: 'rgba(168,85,247,0.14)',  border: 'rgba(168,85,247,0.42)',  color: '#d8b4fe' },
+    'Everyday Body': { label: 'Everyday Body',     bg: 'rgba(16,185,129,0.16)',  border: 'rgba(52,211,153,0.46)',  color: '#6ee7b7' }
   };
 
   const GAMES = [
+  {"title":"Route the Package","file":"projects/packet-playground/route-the-package.html","icon":"🚚","cat":"Packet Playground","desc":"Route It's physical twin: a parcel from the Defiance depot to a Fort Wayne address, one next hop at a time — hubs, a snowed-in hub, a flagged mis-sort lane, and the last-mile van, scored against the network's own best.","concepts":"Hub and Spoke · Routing · Logistics","cta":"Ship it"},
+  {"title":"Tai Chi Forms — The Same Move","file":"projects/everyday-body/tai-chi-forms.html","icon":"☯","cat":"Everyday Body","desc":"The four gates of Grasp the Bird's Tail — Ward Off, Roll Back, Press, Push — and the one move they share with a pool bank, a banked shot, a timed push, and a signal taking the long way around: redirection. Two benches: turn a ball on a curve at full speed, and grow a swing by timing.","concepts":"Tai Chi · Reflection · Resonance · Redirection","cta":"Meet the move"},
   {
-    {{"title":"Route the Package","file":"projects/packet-playground/route-the-package.html","icon":"🚚","cat":"Packet Playground","desc":"Route It's physical twin: a parcel from the Defiance depot to a Fort Wayne address, one next hop at a time — hubs, a snowed-in hub, a flagged mis-sort lane, and the last-mile van, scored against the network's own best.","concepts":"Hub and Spoke · Routing · Logistics","cta":"Ship it"},"title":"Tai Chi Forms — The Same Move","file":"projects/everyday-body/tai-chi-forms.html","icon":"☯","cat":"Everyday Body","desc":"The four gates of Grasp the Bird's Tail — Ward Off, Roll Back, Press, Push — and the one move they share with a pool bank, a banked shot, a timed push, and a signal taking the long way around: redirection. Two benches: turn a ball on a curve at full speed, and grow a swing by timing.","concepts":"Tai Chi · Reflection · Resonance · Redirection","cta":"Meet the move"},"title": "Nerd Heaven",
+    "title": "Nerd Heaven",
     "file": "projects/nerd-heaven-tech-support/index.html",
     "icon": "💻",
     "cat": "rooms",
@@ -591,7 +599,7 @@
       "The ground under your feet has a story in every layer."
     ],
     "cta": "Open Workshop"
-  },,
+  },
   {
     "title": "The Science of Earthquakes — Deep Dive",
     "file": "projects/everyday-earth/earthquake-science-deep-dive.html",
@@ -627,7 +635,7 @@
       "Deep dive"
     ],
     "cta": "Read the Deep Dive"
-  }
+  },
   {
     "title": "Everyday Computing",
     "file": "projects/everyday-computing/index.html",
@@ -6188,8 +6196,52 @@
       "Rocket Equation"
     ],
     "cta": "Read the Lesson"
+  },
+  {
+    "title": "Go Thataway",
+    "file": "projects/go-thataway/index.html",
+    "icon": "\ud83e\udded",
+    "cat": "rooms",
+    "desc": "The method room: the art and science of troubleshooting itself \u2014 six pillars and a case-file index to the exhibits that prove them.",
+    "concepts": [
+      "Troubleshooting",
+      "Fault Isolation",
+      "Go Thataway"
+    ],
+    "cta": "Enter the Room"
+  },
+  {
+    "title": "The Charter \u2014 Go Thataway",
+    "file": "projects/go-thataway/charter.html",
+    "icon": "\ud83d\udcd6",
+    "cat": "docs",
+    "desc": "The method written down in ten sections: breakage is the only honest audit, a fault has an address and a schedule, the instrument is part of the system, trust as a ledger, and getting there by halves.",
+    "concepts": [
+      "Troubleshooting Method",
+      "Caeled's Law",
+      "Trust as a Ledger"
+    ],
+    "cta": "Read the Charter"
+  },
+  {
+    "title": "Money Is Tokenized Energy \u2014 Bitcoin & Blockchain",
+    "file": "projects/everyday-money/bitcoin.html",
+    "icon": "\u20bf",
+    "cat": "docs",
+    "desc": "What money actually is \u2014 tokenized energy kept in a ledger \u2014 then how Bitcoin, mining, and wallets work, the consolidators, governments at the border, and the recent scams.",
+    "concepts": [
+      "Bitcoin",
+      "Blockchain",
+      "Fiat Money",
+      "Mining",
+      "Wallets"
+    ],
+    "cta": "Read the Write-Up"
   }
 ];
+
+  // Some older entries store concepts as one string; normalize to an array.
+  GAMES.forEach(g => { if (typeof g.concepts === 'string') g.concepts = g.concepts.split(/·|,/).map(s => s.trim()).filter(Boolean); });
 
   let activeCat = 'all';
   let query = '';
