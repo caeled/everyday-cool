@@ -81,6 +81,10 @@
     to see. <b>Sick leave:</b> a flipper stops working for a few seconds, no cover, no warning.
     <b>Network issue:</b> the table lags and the ball ghosts for a couple of seconds. Through every
     fault, the ball's physics stays honest — faults hit the machine, never the ball. Play through.</p>
+    <p><strong>Clippy works the outlane.</strong> Every once in a while — never more than twice
+    a game, and never when a real kickback was earned — the left outlane gets a visitor. Clippy pops
+    up, announces that it looks like you're draining, and deflects the ball back into play. He is
+    not reliable. He is not supposed to be. He's Clippy.</p>
     <p><strong>The budget meeting.</strong> The conference table at the center is furniture —
     balls bounce off it. But when it comes into session (watch for the red ring), it draws every
     ball in range toward the table, holds it for a moment, and adjourns it at speed in a random
@@ -157,9 +161,10 @@ const S = {
   kickback: false,
   intern: { active: false, x: 0, y: 0, t: 0, next: 9 },
   meeting: { on: false, t: 0, next: 15, id: 0 },
+  clippy: { saves: 0, max: 2, t: 0, lastT: -99, forceNext: false },
   nextSick: 16, nextLag: 26, lagT: 0, lagAcc: 0,
   charge: 0, charging: false,
-  hits: { bumper: 0, pm: 0, roll: 0, intern: 0, sling: 0, meeting: 0 },
+  hits: { bumper: 0, pm: 0, roll: 0, intern: 0, sling: 0, meeting: 0, clippy: 0 },
   auto: localStorage.getItem("autofire-pingball") === "1",
   time: 0
 };
@@ -333,6 +338,16 @@ function ballStep(b, dt) {
     b.vy = -880; b.vx = 190; S.kickback = false;
     setMsg("KICKBACK — THE SAVE WORKED", 2.2); sfx(300, 0.12, "sawtooth", 0.06);
   }
+  // Clippy works the outlane: rarely, capped, and never when a real save was earned
+  else if (S.mode === "play" && b.x < 58 && b.y > 560 && b.vy > 0 && b.capT <= 0 &&
+           S.clippy.saves < S.clippy.max && S.time - S.clippy.lastT > 20 &&
+           (S.clippy.forceNext || Math.random() < 0.3)) {
+    S.clippy.forceNext = false; S.clippy.saves++; S.clippy.lastT = S.time; S.clippy.t = 0.95;
+    S.hits.clippy++;
+    b.vy = -920; b.vx = 265;
+    setMsg("CLIPPY: “IT LOOKS LIKE YOU'RE DRAINING.”", 2.6);
+    sfx(990, 0.09, "sine", 0.06); setTimeout(() => sfx(1320, 0.1, "sine", 0.05), 70);
+  }
   for (const f of FLIPPERS) flipperHit(b, f);
   // anti-stall: a ball resting in a pocket gets a table nudge, like a player would
   if (S.mode === "play" && !b.inLane) {
@@ -386,7 +401,8 @@ function internHit(b) {
 function startGame() {
   S.score = 0; S.ballNum = 1; S.ballsLeft = 3; S.extraUsed = false;
   S.creepMul = 1; S.creepT = 0; S.kickback = false;
-  S.hits = { bumper: 0, pm: 0, roll: 0, intern: 0, sling: 0, meeting: 0 };
+  S.hits = { bumper: 0, pm: 0, roll: 0, intern: 0, sling: 0, meeting: 0, clippy: 0 };
+  S.clippy.saves = 0; S.clippy.t = 0; S.clippy.lastT = -99; S.clippy.forceNext = false;
   PMS.forEach(p => p.lit = false); ROLLS.forEach(r => r.lit = false);
   BUMPERS.forEach(bp => bp.dead = 0);
   FL.sick = FR.sick = 0; S.lagT = 0;
@@ -415,6 +431,7 @@ function step(dt) {
   for (const f of FLIPPERS) { flipperStep(f, dt); if (f.sick > 0) f.sick -= dt; }
   for (const bp of BUMPERS) { if (bp.flash > 0) bp.flash -= dt; if (bp.dead > 0) bp.dead -= dt; }
   if (S.creepT > 0) { S.creepT -= dt; if (S.creepT <= 0) S.creepMul = 1; }
+  if (S.clippy.t > 0) S.clippy.t -= dt;
   if (S.mode !== "play" && S.mode !== "serve") return;
   // fault scheduler
   S.nextSick -= dt;
@@ -640,6 +657,31 @@ function draw() {
     ctx.fillText("INTERN", S.intern.x, S.intern.y + 3);
     ctx.restore();
   }
+  // Clippy, mid-rescue (his eyes follow the ball, like his cousin's in Bug Hunt)
+  if (S.clippy.t > 0) {
+    ctx.save();
+    const pop = 1 - Math.max(0, S.clippy.t - 0.8) / 0.15; // rises in over the first .15s
+    ctx.translate(40, 622); ctx.scale(pop, pop); ctx.translate(-40, -622);
+    ctx.beginPath(); ctx.arc(40, 606, 21, 0, 7);
+    ctx.fillStyle = "rgba(255,214,90,0.16)"; ctx.fill();
+    ctx.strokeStyle = "#d7e1f5"; ctx.lineWidth = 3.4; ctx.lineCap = "round";
+    ctx.shadowColor = "rgba(255,214,90,0.8)"; ctx.shadowBlur = 8;
+    ctx.beginPath(); // outer wire
+    ctx.moveTo(29, 624); ctx.lineTo(29, 598); ctx.arc(40, 598, 11, Math.PI, 0); ctx.lineTo(51, 614);
+    ctx.stroke();
+    ctx.beginPath(); // inner wire
+    ctx.moveTo(35.5, 624); ctx.lineTo(35.5, 602); ctx.arc(40.5, 602, 5, Math.PI, 0); ctx.lineTo(45.5, 612);
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+    const nb = S.balls[0];
+    const lx = nb ? Math.max(-1.3, Math.min(1.3, (nb.x - 40) / 60)) : 0;
+    const ly = nb ? Math.max(-1, Math.min(1.3, (nb.y - 594) / 60)) : 0;
+    for (const ex of [34.5, 45.5]) {
+      ctx.beginPath(); ctx.arc(ex, 594, 3.4, 0, 7); ctx.fillStyle = "#fff"; ctx.fill();
+      ctx.beginPath(); ctx.arc(ex + lx, 594 + ly, 1.6, 0, 7); ctx.fillStyle = "#16203a"; ctx.fill();
+    }
+    ctx.restore();
+  }
   // kickback indicator
   if (S.kickback) {
     ctx.save();
@@ -785,7 +827,8 @@ window.__ping = {
   forceSick: (side) => { const f = side === "L" ? FL : FR; f.sick = 4; return f.sick; },
   forceLag: () => { S.lagT = 2.5; return true; },
   spawnIntern: () => { const s = INTERN_SPOTS[0]; S.intern.active = true; S.intern.x = s[0]; S.intern.y = s[1]; S.intern.t = 6; return true; },
-  startMeeting: () => { S.meeting.on = true; S.meeting.t = 9; S.meeting.id++; return true; }
+  startMeeting: () => { S.meeting.on = true; S.meeting.t = 9; S.meeting.id++; return true; },
+  clippyTest: () => { S.clippy.forceNext = true; return true; }
 };
 </script>
 </body>

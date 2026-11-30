@@ -555,3 +555,19 @@ per ball per session plus escape immunity until the ball is 145px clear, and
 re-audited clean (captures 1/session, ball ranging the whole field, zero
 exceptions). Lesson and index section updated in the same pass; David's copy
 re-copied under the standing rule, its SW to v6; this room's SW to v92.
+
+Pingball addition 2 (2026-11-29, later still): Clippy works the outlane.
+Steven's field report on the shipped table: "too easy to die... that intern
+needs to pop up occasionally or clippy needs to pop up deflecting the ball
+back into play on the sides... shouldn't happen a lot, but every once in a
+while." Implemented as Clippy (the intern keeps his existing helps): when a
+ball enters the left outlane with no kickback lit, a 30% chance — capped at
+2 saves per game, minimum 20s apart — that Clippy pops up at the outlane
+mouth, DMD "CLIPPY: 'IT LOOKS LIKE YOU'RE DRAINING.'", and deflects the ball
+back up into play. Drawn as a wire paperclip whose eyes track the ball (the
+Bug Hunt callback). Audit note: unplayed balls drain dead-center and never
+visit the outlane, so the save was verified under the table's own AUTO
+player — fired 19s into a played game, screenshot caught him mid-rescue,
+zero exceptions. An audit seam (`__ping.clippyTest()`) can arm a guaranteed
+save, same standing as the fault-forcing seams. Lesson, section, and Full
+Index updated; David's re-copied (SW v7); this room's SW v93.

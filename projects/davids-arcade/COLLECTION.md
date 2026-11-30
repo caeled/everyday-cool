@@ -76,3 +76,7 @@ Pingball update (2026-11-29): `games/pingball.html` re-copied from Nerd Heaven
 in the same pass as the budget-meeting addition (center table: bounces balls
 off, draws them in when in session, adjourns them at random). Cache bumped to
 davids-arcade-v6.
+
+Pingball update 2 (2026-11-29): `games/pingball.html` re-copied with the
+Clippy outlane save (rare, capped at two a game). Cache bumped to
+davids-arcade-v7.
