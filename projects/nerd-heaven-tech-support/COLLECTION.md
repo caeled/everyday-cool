@@ -623,3 +623,25 @@ the flipper zone; no target in the path. A permanent disclosed audit seam
 gate: 12 entries (x 27/36/45 x drift -60/+80 x speed 320/700), 12 saves
 fired, 12 balls alive 4.5s later, zero exceptions. Lesson honest box
 rewritten to match. David's re-copied, SW v10.
+
+Pingball: the Shift (2026-11-30). Steven's third report: "still to easy
+to die... a game you can't win is not worth playing muse. Its not the
+game or the idea its the lack of reward." He tapped go on "just make it
+better." Built: (1) A WIN STATE — the shift: light all 3 PMs + complete
+P-I-N-G + catch the intern once in one game; the third completion pays
+5,000 x shift number + the banked bonus on the spot, and the next shift
+pays x1.25 more on everything (faults also slightly more frequent).
+Objectives ride a new line under the DMD. Flags set inside the real
+event paths (scopeCreep / ROLLS completion / internHit); checkShift()
+closes it. (2) DENSER PAY — banked paperwork pays in FULL (was half);
+synergy every 3rd chained hit (was 5th); skill shot and all award()
+values scale with payMul. (3) SICK LEAVE TELEGRAPHED — the side is
+pre-picked at schedule time; ~1.2s before it fires the flipper pulses
+amber and the DMD warns "CALLING IN SICK..."; duration 3.5-5s -> 2.5-3.5s;
+base interval 24-46s -> 30-55s (tightened per shift). Audit seams:
+__ping.shiftState() and __ping.winShift() (runs the real checkShift).
+Verified: win path exact (5,000 then 10,000; payMul 1 -> 1.25 -> 1.5;
+flags clear; objectives line renders/updates); AUTO economy run banked
+~8,200 points of play value in 55s (scope-creep multiball + jackpots +
+full banking) vs ~2-5k per full game before; sick event observed;
+drop regression 4/4; zero exceptions. David's SW v11; NH SW v95.

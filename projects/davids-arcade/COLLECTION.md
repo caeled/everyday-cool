@@ -97,3 +97,9 @@ mouth-exit Clippy/kickback save (the ball is thrown into the flipper zone
 instead of up the outlane channel, whose exit PM made the old save a coin
 flip). Gate: 12/12 drop-test entries saved. Cache bumped to
 davids-arcade-v10.
+
+Pingball update 6 (2026-11-30): `games/pingball.html` re-copied with the
+Shift update — a winnable shift (PMs + P-I-N-G + intern objectives,
+SLA-met payout, richer next shifts), full-value banked bonuses, synergy
+every third hit, and telegraphed sick leave. Cache bumped to
+davids-arcade-v11.
