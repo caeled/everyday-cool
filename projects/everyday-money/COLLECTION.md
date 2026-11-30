@@ -33,3 +33,11 @@ turned social-engineering wave, $20M ransom refused, $180–400M estimated costs
 the February 2025 Bybit $1.5B Lazarus theft; AI giveaway deepfakes; recovery
 scams). Honest-limits box: teaching not advice, volatility, irreversibility,
 reported figures are floors. Linked from the room's front door as "The write-up."
+
+Banner (2026-11-29, evening): `bitcoin-banner.jpg` — Steven asked for an image
+for the write-up and picked between two generated candidates: the ledger
+landscape (an open ledger whose pages become fields, a stream crossed by a gold
+coin, a paper note, a cowrie shell, and a glowing digital token) over the forge
+(lightning poured into a coin mold). The forge candidate stays in Muse's files,
+unused, if a mining piece ever wants it. Page caption follows the standing rule:
+"Image Created with Muse." and nothing more.
