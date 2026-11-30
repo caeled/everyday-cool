@@ -645,3 +645,42 @@ flags clear; objectives line renders/updates); AUTO economy run banked
 ~8,200 points of play value in 55s (scope-creep multiball + jackpots +
 full banking) vs ~2-5k per full game before; sick event observed;
 drop regression 4/4; zero exceptions. David's SW v11; NH SW v95.
+
+Pingball: the launch itself (2026-11-30, evening). Steven's screenshot +
+report: "every once in a while it still does this. Falls back in or
+regenerates a new ball and you simply cannot fire, no click anywhere
+changes that. Flippers work, but you cannot launch." Diagnosis by
+trajectory trace, and it was worse than the wedge: the Nov 29 tuning
+pass (9f53550) added rolling drag AND the 1200 px/s speed cap on top of
+GRAV 1300, cutting a full launch's rise from ~918px (pre-tuning) to
+~474px — the lane needs ~580px to reach the arc. NO single clean plunge
+has been able to leave the lane since that commit. Play since then ran
+on accidental double launches: AUTO's plunge timer kept accumulating
+during the ball's flight (mode stays "serve" until the ball leaves the
+lane) and re-fired launchBall mid-flight — a second launch from partway
+up clears easily — and a fast human re-plunge does the same. When a ball
+settled clean, or fell back into the lane during play (where every
+launch input required mode "serve", and the anti-stall excluded inLane
+balls and demanded 2.5s of continuous stillness), there was no way out:
+Steven's wedge, exactly. Fixes: (1) the speed cap now applies only when
+!b.inLane — the playfield keeps its limit; the shooter lane is the
+spring's runway and is exempt; launch formula unchanged, authority
+restored to the pre-tuning rise. (2) laneBall() by position
+(x>432 && y>400); inLane set by position in ballStep. (3) Plunge input
+(Space/ArrowDown, PLUNGE button, charge accumulation, charge bar, DMD
+hint) works on a lane ball in ANY mode via releasePlunge(), which feeds
+a mid-game lane ball back to the plunger rest (444,660) before firing.
+(4) Anti-stall: lane-zone balls relaunch after 1.2s of slow (<60 px/s,
+decay-not-reset stillness, suspended while the player is charging),
+reset to the plunger at full power; pocket nudge unchanged otherwise.
+(5) AUTO plunges like a player now: only a parked lane ball
+(y>600, speed<60), one launch — the bench can no longer double-fire its
+way past a broken launch. Help gained a "The lane is always live"
+paragraph; the lesson's honest box carries the correction on the
+record, including that the tuning measurements were taken under the
+double-firing AUTO. Gate (real inputs, file://): clean serve enters
+play; weak plunge parks and its re-plunge enters play; the seam-parked
+wedge ball was returned into play by the table itself; a full AUTO game
+completed in 64s (7,480; 9 bumpers, 3 PMs, 23 slings) on parked-only
+plunges; Clippy drop regression 4/4; zero exceptions. David's SW v12;
+NH SW v96.

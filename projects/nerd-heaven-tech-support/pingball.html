@@ -74,6 +74,10 @@
     <p><strong>Controls.</strong> Left flipper: <b>Z</b> or <b>←</b>. Right flipper: <b>/</b> or <b>→</b>.
     Plunger: hold <b>Space</b> or <b>↓</b> and release. <b>Enter</b> starts. On touch screens, use the
     FLIP and PLUNGE buttons. Three balls a game. 12,000 points earns a rollback (extra ball).</p>
+    <p><strong>The lane is always live.</strong> If a ball falls back into the plunger lane
+    mid-game — a weak plunge, a multiball serve that didn't clear — it is not stuck: hold
+    Space (or PLUNGE) and release to fire it, whatever else is happening on the table.
+    Leave it alone and the table feeds it back to the plunger and relaunches it itself.</p>
     <p><strong>Getting paid.</strong> Effort banks. Every hit files paperwork worth its full
     value, and the bank pays out as a bonus when the ball drains — a short ball that worked
     still pays. Hits chained within three seconds build the combo: every third chained hit
@@ -207,6 +211,17 @@ function checkShift() {
 }
 function newBall() { return { x: 444, y: 660, vx: 0, vy: 0, trail: [], inLane: true, still: 0, capT: 0, capA: 0, meetFree: false, metSess: -1, clipRolled: false }; }
 function serve() { S.balls = [newBall()]; S.mode = "serve"; S.charge = 0; S.skillRoll = ROLLS[Math.floor(Math.random() * ROLLS.length)]; }
+function laneBall() { return S.balls.find(b => b.x > 432 && b.y > 400) || null; }
+function releasePlunge() {
+  if (!S.charging) return;
+  S.charging = false;
+  const lb = laneBall();
+  if (lb) {
+    if (S.mode !== "serve") { lb.x = 444; lb.y = 660; lb.vx = 0; lb.vy = 0; }
+    launchBall(lb);
+    S.charge = 0;
+  }
+}
 function addScore(n) {
   S.score += n;
   if (!S.extraUsed && S.score >= 12000) {
@@ -400,22 +415,25 @@ function ballStep(b, dt) {
   }
   if (!(b.x < 58 && b.y > 560)) b.clipRolled = false;
   for (const f of FLIPPERS) flipperHit(b, f);
-  // anti-stall: a ball resting in a pocket gets a table nudge, like a player would
-  if (S.mode === "play" && !b.inLane) {
-    if (Math.hypot(b.vx, b.vy) < 14) {
-      b.still += dt;
-      if (b.still > 2.5) {
-        b.still = 0;
-        if (b.x > 432) { launchBall(b, 0.95); setMsg("BALL RETURN — RELAUNCHED", 1.6); }
-        else { b.vy -= 300; b.vx += (b.x < W / 2 ? 130 : -130); setMsg("TABLE NUDGED — THE BALL WAS STUCK", 1.6); }
-      }
-    } else b.still = 0;
+  // anti-stall: a ball parked in the lane is fed back to the plunger and relaunched;
+  // a ball resting in a pocket gets a table nudge, like a player would
+  if (S.mode === "play") {
+    const inLaneZone = b.x > 432 && b.y > 400, spd = Math.hypot(b.vx, b.vy);
+    if (inLaneZone ? spd < 60 : spd < 14) b.still += dt; else b.still = Math.max(0, b.still - dt * 2);
+    if (inLaneZone && b.still > 1.2 && !S.charging) {
+      b.still = 0; b.x = 444; b.y = 660; b.vx = 0; b.vy = 0;
+      launchBall(b, 1); setMsg("BALL RETURN — RELAUNCHED", 1.6);
+    } else if (!inLaneZone && !b.inLane && b.still > 2.5) {
+      b.still = 0;
+      b.vy -= 300; b.vx += (b.x < W / 2 ? 130 : -130); setMsg("TABLE NUDGED — THE BALL WAS STUCK", 1.6);
+    }
   }
-  const sp2 = Math.hypot(b.vx, b.vy);      // nothing on a real table moves faster than this
-  if (sp2 > 1200) { b.vx *= 1200 / sp2; b.vy *= 1200 / sp2; }
+  const sp2 = Math.hypot(b.vx, b.vy);      // nothing on the playfield moves faster than this.
+  if (sp2 > 1200 && !b.inLane) { b.vx *= 1200 / sp2; b.vy *= 1200 / sp2; }   // the lane is exempt: it is the spring's runway, and a launch has to be able to clear it
   // trail for lag ghosts / motion feel
   b.trail.push({ x: b.x, y: b.y });
   if (b.trail.length > 7) b.trail.shift();
+  if (b.x > 432 && b.y > 400) b.inLane = true;
   if (b.x < 424 - BALL_R) b.inLane = false;
 }
 
@@ -536,11 +554,13 @@ function step(dt) {
     S.meeting.t -= dt;
     if (S.meeting.t <= 0) S.meeting.on = false;
   }
-  // AUTO also works the plunger: charge for a beat, then launch
-  if (S.auto && S.mode === "serve" && S.balls.length) {
+  // AUTO also works the plunger: charge for a beat, then launch — a lane ball in any mode
+  const alb = S.auto ? laneBall() : null;
+  const albParked = !!alb && alb.y > 600 && Math.hypot(alb.vx, alb.vy) < 60;
+  if (S.auto && albParked) {
     S.autoPlungeT = (S.autoPlungeT || 0) + dt;
     S.charge = Math.min(1, S.autoPlungeT / 0.9);
-    if (S.autoPlungeT >= 0.9) { S.autoPlungeT = 0; launchBall(S.balls[0]); S.charge = 0; }
+    if (S.autoPlungeT >= 0.9) { S.autoPlungeT = 0; const lb2 = laneBall(); if (lb2) { if (S.mode !== "serve") { lb2.x = 444; lb2.y = 660; lb2.vx = 0; lb2.vy = 0; } launchBall(lb2); } S.charge = 0; }
   } else S.autoPlungeT = 0;
   // AUTO: flip when a ball is close above a flipper
   if (S.auto) {
@@ -765,7 +785,7 @@ function draw() {
   // flippers
   drawFlipper(FL); drawFlipper(FR);
   // plunger charge
-  if (S.mode === "serve") {
+  if (S.mode === "serve" || S.charging) {
     ctx.save();
     ctx.fillStyle = "rgba(255,96,131,0.25)"; ctx.fillRect(430, 690, 28, 8);
     ctx.fillStyle = "#ff6083"; ctx.fillRect(430, 690, 28 * S.charge, 8);
@@ -810,7 +830,7 @@ function draw() {
   dmdHi.textContent = "HI " + String(Math.max(S.hi, S.score)).padStart(6, "0");
   dmdBall.textContent = S.mode === "over" ? "GAME OVER" : "BALL " + Math.max(1, S.ballNum) + " · " + S.ballsLeft + " LEFT" + (S.combo.n >= 3 ? " · COMBO ×" + S.combo.n : "");
   dmdObj.textContent = "SHIFT " + S.shift.n + " — PM " + (S.shift.pm ? "✓" : "○") + " · PING " + (S.shift.ping ? "✓" : "○") + " · INTERN " + (S.shift.intern ? "✓" : "○") + (S.payMul > 1 ? " · PAY ×" + S.payMul.toFixed(2) : "");
-  dmdMsg.textContent = S.msgT > 0 ? S.msg : (S.mode === "serve" ? "HOLD SPACE — RELEASE TO LAUNCH" : S.mode === "play" ? "KEEP THE PING ALIVE" : S.msg || "PINGBALL READY");
+  dmdMsg.textContent = S.msgT > 0 ? S.msg : (S.mode === "serve" ? "HOLD SPACE — RELEASE TO LAUNCH" : S.mode === "play" ? (laneBall() ? "BALL IN THE LANE — HOLD SPACE, RELEASE TO PLUNGE" : "KEEP THE PING ALIVE") : S.msg || "PINGBALL READY");
 }
 
 /* ---------- input ---------- */
@@ -822,7 +842,7 @@ addEventListener("keydown", (e) => {
   if (e.code === "KeyZ" || e.code === "ArrowLeft") { setFlip(FL, true); e.preventDefault(); }
   if (e.code === "Slash" || e.code === "ArrowRight") { setFlip(FR, true); e.preventDefault(); }
   if (e.code === "Space" || e.code === "ArrowDown") {
-    if (S.mode === "serve") S.charging = true;
+    if (S.mode === "serve" || laneBall()) S.charging = true;
     e.preventDefault();
   }
   if (e.code === "Enter") {
@@ -834,10 +854,7 @@ addEventListener("keyup", (e) => {
   if (e.code === "KeyZ" || e.code === "ArrowLeft") setFlip(FL, false);
   if (e.code === "Slash" || e.code === "ArrowRight") setFlip(FR, false);
   if (e.code === "Space" || e.code === "ArrowDown") {
-    if (S.mode === "serve" && S.charging) {
-      S.charging = false;
-      if (S.balls.length) { launchBall(S.balls[0]); }
-    }
+    releasePlunge();
     e.preventDefault();
   }
 });
@@ -849,8 +866,8 @@ function bindHold(id, on, off) {
 }
 bindHold("tLeft", () => setFlip(FL, true), () => setFlip(FL, false));
 bindHold("tRight", () => setFlip(FR, true), () => setFlip(FR, false));
-bindHold("tPlunge", () => { if (S.mode === "serve") S.charging = true; if (S.mode === "attract" || S.mode === "over") startGame(); },
-  () => { if (S.mode === "serve" && S.charging) { S.charging = false; if (S.balls.length) launchBall(S.balls[0]); } });
+bindHold("tPlunge", () => { if (S.mode === "serve" || laneBall()) S.charging = true; if (S.mode === "attract" || S.mode === "over") startGame(); },
+  () => releasePlunge());
 if (matchMedia("(pointer: coarse)").matches) document.body.classList.add("touch");
 // AUTO pill
 const pill = document.getElementById("autopill");
@@ -884,7 +901,7 @@ function frame(now) {
   let dt = (now - last) / 1000; last = now;
   if (paused) return;
   dt = Math.min(dt, 0.05);
-  if (S.charging && S.mode === "serve") S.charge = Math.min(1, S.charge + dt * 1.4);
+  if (S.charging && (S.mode === "serve" || laneBall())) S.charge = Math.min(1, S.charge + dt * 1.4);
   step(dt);
   draw();
 }

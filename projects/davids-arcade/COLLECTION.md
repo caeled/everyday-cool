@@ -103,3 +103,9 @@ Shift update — a winnable shift (PMs + P-I-N-G + intern objectives,
 SLA-met payout, richer next shifts), full-value banked bonuses, synergy
 every third hit, and telegraphed sick leave. Cache bumped to
 davids-arcade-v11.
+
+Pingball update 7 (2026-11-30): `games/pingball.html` re-copied with the
+launch repair — the playfield speed cap no longer eats the plunge (the
+lane is exempt), the plunger works on a lane ball in any mode, a parked
+lane ball is fed back and relaunched at full power, and AUTO plunges
+parked balls only. Cache bumped to davids-arcade-v12.

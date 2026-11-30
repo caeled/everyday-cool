@@ -2,7 +2,7 @@
   "commit": "c19bbb3db16b80366369c994862b280806a7e5d6",
   "files": {
     ".gitignore": "79df2019fa8ee9c859c45ab50cbae7cd52e40bff",
-    "COLLECTION.md": "dd2fed8da8f560fd23a8c8279a1b4c7c7ec1d4f9",
+    "COLLECTION.md": "d26049ad6746afd68cf306866661158d77c41b85",
     "Download-Media.bat": "5a047f455d05a20214f08031f29402064399cbd4",
     "Download-Media.ps1": "a52715eac9912004f25af674c1b95e3f8119dba9",
     "LICENSE": "3fc2091353b62711e7999e650939200ccb0a1d38",
@@ -597,7 +597,7 @@
     "sorting-trees-race-lesson.html": "c842b5986f5214f3d3c079b93e23040b888803a8",
     "sorting-trees-race.html": "1e69f3db90ee9296efede288fb54e2a9c54cac25",
     "style.css": "a8e4fa5a11d43a478cee231352b2a808a4cba19f",
-    "sw.js": "27b72a90a6d7dc198940f71975a7871b8f0a659f",
+    "sw.js": "9113d80006b527e968ec4c9d5881897d558e0555",
     "the-2600-console-lesson.html": "aa9bed7476a479b83d9eae1bf9fd3178569f9e50",
     "the-2600-console.html": "703d54236bf314d5233a37bb6d1803fab1bbea45",
     "the-5200-console-lesson.html": "f4197d5ae06011b96aac9cc3d8a02e2703d429a9",
@@ -648,8 +648,8 @@
     "PC-WiFi-Lens.zip": "7506148934e52d0c555bbf55c326efeb67b6b523",
     "pc-wifi-lens.html": "d26fd602835651e6265f9238f615064d1a9941b6",
     "wifi-propagation-workshop.html": "391e5f894d1e63aa228c6b49977a314eb5ff2694",
-    "pingball-lesson.html": "0c3b69990d8eb34e669749bfbd01019af4a4f7bb",
-    "pingball.html": "b6c531d38d4a4872e7cf5d163bdaf428a0d5a57d"
+    "pingball-lesson.html": "84e550b454a6024e852b5b7130779515d35991f4",
+    "pingball.html": "285f73c711f17fd68c64d886c89cbb6acfd4a869"
   },
   "imported": "2026-10-06",
   "source": "https://github.com/caeled/nerd-heaven-tech-support"
