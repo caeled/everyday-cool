@@ -71,3 +71,8 @@ home room gets re-copied here). Differs from the home copy only in its links:
 back pill to this room's index, lesson links to the Nerd Heaven lesson. New
 star card beside Bug Hunt on the index; `sw.js` precache added the game and
 the cache bumped to davids-arcade-v5.
+
+Pingball update (2026-11-29): `games/pingball.html` re-copied from Nerd Heaven
+in the same pass as the budget-meeting addition (center table: bounces balls
+off, draws them in when in session, adjourns them at random). Cache bumped to
+davids-arcade-v6.

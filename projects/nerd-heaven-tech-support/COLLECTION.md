@@ -541,3 +541,17 @@ honest launches, and attention discipline against the table's misdirection.
 Shelved on the index as a featured section after Bug Hunt and as lesson #178 on
 the shelf; service worker `sw.js` bumped to nerd-heaven-v91. David's Arcade
 holds a copy under the standing re-copy rule.
+
+Pingball addition (2026-11-29, later): the budget meeting — Steven played the
+shipped table and called for a centerpiece ("some center foil... maybe a budget
+meeting that draws things in then bounces off"). `pingball.html` gained the
+conference table at center field: a permanent round obstacle balls bounce off,
+which comes into session on its own schedule (7s every ~34–54s) as a magnet —
+draw radius 132px drawn on the field as a dashed ring; capture orbits the ball
+in for 0.9s, then adjourns it at 660 px/s in a random direction, +150, "MEETING
+ADJOURNED — NOTHING DECIDED". First audited version looped (the still-on magnet
+recaptured its own escapee ~6×/session, farming points); fixed with one capture
+per ball per session plus escape immunity until the ball is 145px clear, and
+re-audited clean (captures 1/session, ball ranging the whole field, zero
+exceptions). Lesson and index section updated in the same pass; David's copy
+re-copied under the standing rule, its SW to v6; this room's SW to v92.

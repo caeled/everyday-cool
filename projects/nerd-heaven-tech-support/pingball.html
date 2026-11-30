@@ -81,6 +81,10 @@
     to see. <b>Sick leave:</b> a flipper stops working for a few seconds, no cover, no warning.
     <b>Network issue:</b> the table lags and the ball ghosts for a couple of seconds. Through every
     fault, the ball's physics stays honest — faults hit the machine, never the ball. Play through.</p>
+    <p><strong>The budget meeting.</strong> The conference table at the center is furniture —
+    balls bounce off it. But when it comes into session (watch for the red ring), it draws every
+    ball in range toward the table, holds it for a moment, and adjourns it at speed in a random
+    direction. Nothing is decided. +150 for attending.</p>
     <p><strong>The letters.</strong> Roll through P-I-N-G at the top for 2,500 points and a lit
     kickback. The full physics — tilt, contacts, and why the table is trying to move your eyes —
     is in <a href="pingball-lesson.html">the lesson</a>.</p>
@@ -131,6 +135,7 @@ const ROLLS = [
   { x: 318, y: 128, r: 14, ch: "G", lit: false }
 ];
 const INTERN_SPOTS = [[240, 336], [128, 436], [330, 436]];
+const MEET = { x: 220, y: 452, r: 21 };   // the budget meeting: center furniture, sometimes a magnet
 
 /* ---------- flippers ---------- */
 function makeFlipper(px, py, side) {
@@ -151,14 +156,15 @@ const S = {
   creepMul: 1, creepT: 0,
   kickback: false,
   intern: { active: false, x: 0, y: 0, t: 0, next: 9 },
+  meeting: { on: false, t: 0, next: 15, id: 0 },
   nextSick: 16, nextLag: 26, lagT: 0, lagAcc: 0,
   charge: 0, charging: false,
-  hits: { bumper: 0, pm: 0, roll: 0, intern: 0, sling: 0 },
+  hits: { bumper: 0, pm: 0, roll: 0, intern: 0, sling: 0, meeting: 0 },
   auto: localStorage.getItem("autofire-pingball") === "1",
   time: 0
 };
 function setMsg(t, secs) { S.msg = t; S.msgT = secs || 3.2; }
-function newBall() { return { x: 444, y: 660, vx: 0, vy: 0, trail: [], inLane: true, still: 0 }; }
+function newBall() { return { x: 444, y: 660, vx: 0, vy: 0, trail: [], inLane: true, still: 0, capT: 0, capA: 0, meetFree: false, metSess: -1 }; }
 function serve() { S.balls = [newBall()]; S.mode = "serve"; S.charge = 0; }
 function addScore(n) {
   S.score += n;
@@ -233,6 +239,23 @@ function flipperHit(b, f) {
   }
 }
 function ballStep(b, dt) {
+  if (b.capT > 0) {
+    // captured by the budget meeting: orbit in, then get adjourned at speed
+    b.capT -= dt; b.capA += 5.2 * dt;
+    const rr = 13 + 15 * Math.max(0, b.capT / 0.9);
+    b.x = MEET.x + Math.cos(b.capA) * rr; b.y = MEET.y + Math.sin(b.capA) * rr;
+    b.vx = 0; b.vy = 0;
+    if (b.capT <= 0) {
+      const a = Math.random() * Math.PI * 2;
+      b.vx = Math.cos(a) * 660; b.vy = Math.sin(a) * 660;
+      b.meetFree = true; // adjourned means adjourned: no pull until well clear
+      if (S.mode === "play") { addScore(150); S.hits.meeting++; setMsg("MEETING ADJOURNED — NOTHING DECIDED (+150)", 2.4); }
+      sfx(420, 0.14, "triangle", 0.06);
+    }
+    b.trail.push({ x: b.x, y: b.y });
+    if (b.trail.length > 7) b.trail.shift();
+    return;
+  }
   b.vy += GRAV * dt;
   b.x += b.vx * dt; b.y += b.vy * dt;
   for (const s of SEGS) {
@@ -271,6 +294,22 @@ function ballStep(b, dt) {
         setMsg("PRODUCT MANAGER LOGGED A REQUIREMENT", 1.8); sfx(520, 0.07, "square", 0.05);
         if (PMS.every(p => p.lit)) scopeCreep();
       }
+    }
+  }
+  // the budget meeting: furniture that bounces, a magnet when in session
+  {
+    const dx = MEET.x - b.x, dy = MEET.y - b.y, d = Math.hypot(dx, dy);
+    if (b.meetFree && d > 145) b.meetFree = false;
+    if (S.meeting.on && !b.meetFree && d < 132 && d > 1) {
+      const pull = 500 + 3000 * (1 - d / 132);
+      b.vx += dx / d * pull * dt; b.vy += dy / d * pull * dt;
+      if (d < 35 && b.metSess !== S.meeting.id) { b.capT = 0.9; b.capA = Math.atan2(-dy, -dx); b.metSess = S.meeting.id; }
+    }
+    if (b.capT <= 0 && d < BALL_R + MEET.r && d > 0) {
+      const nx = -dx / d, ny = -dy / d;
+      b.x = MEET.x + nx * (BALL_R + MEET.r); b.y = MEET.y + ny * (BALL_R + MEET.r);
+      const vn = b.vx * nx + b.vy * ny;
+      if (vn < 0) { b.vx -= 1.55 * vn * nx; b.vy -= 1.55 * vn * ny; }
     }
   }
   for (const r of ROLLS) {
@@ -347,7 +386,7 @@ function internHit(b) {
 function startGame() {
   S.score = 0; S.ballNum = 1; S.ballsLeft = 3; S.extraUsed = false;
   S.creepMul = 1; S.creepT = 0; S.kickback = false;
-  S.hits = { bumper: 0, pm: 0, roll: 0, intern: 0, sling: 0 };
+  S.hits = { bumper: 0, pm: 0, roll: 0, intern: 0, sling: 0, meeting: 0 };
   PMS.forEach(p => p.lit = false); ROLLS.forEach(r => r.lit = false);
   BUMPERS.forEach(bp => bp.dead = 0);
   FL.sick = FR.sick = 0; S.lagT = 0;
@@ -402,6 +441,17 @@ function step(dt) {
   } else {
     S.intern.t -= dt;
     if (S.intern.t <= 0) { S.intern.active = false; S.intern.next = 16 + Math.random() * 16; }
+  }
+  // the budget meeting comes into session on its own schedule
+  if (!S.meeting.on) {
+    S.meeting.next -= dt;
+    if (S.meeting.next <= 0 && S.mode === "play") {
+      S.meeting.on = true; S.meeting.t = 7; S.meeting.id++; S.meeting.next = 34 + Math.random() * 20;
+      setMsg("BUDGET MEETING — IN SESSION", 2.6); sfx(196, 0.18, "triangle", 0.06);
+    }
+  } else {
+    S.meeting.t -= dt;
+    if (S.meeting.t <= 0) S.meeting.on = false;
   }
   // AUTO also works the plunger: charge for a beat, then launch
   if (S.auto && S.mode === "serve" && S.balls.length) {
@@ -461,11 +511,27 @@ const art = document.createElement("canvas"); art.width = W; art.height = H;
   a.beginPath(); a.moveTo(64, 470); a.lineTo(64, 560); a.stroke();
   // center logo insert
   a.save();
-  a.translate(220, 452); a.rotate(-0.06);
-  a.font = "700 44px 'Courier New',monospace"; a.textAlign = "center";
+  a.translate(220, 402); a.rotate(-0.06);
+  a.font = "700 32px 'Courier New',monospace"; a.textAlign = "center";
   a.fillStyle = "rgba(88,220,255,0.13)"; a.fillText("PINGBALL", 0, 0);
-  a.font = "700 12.5px 'Courier New',monospace";
-  a.fillStyle = "rgba(255,190,92,0.4)"; a.fillText("· EST. UPTIME 99.9% ·", 0, 22);
+  a.font = "700 11px 'Courier New',monospace";
+  a.fillStyle = "rgba(255,190,92,0.4)"; a.fillText("· EST. UPTIME 99.9% ·", 0, 19);
+  a.restore();
+  // the budget meeting: a conference table at the center of the field
+  a.save();
+  for (let i = 0; i < 6; i++) {
+    const ca = i / 6 * Math.PI * 2 + 0.26;
+    a.beginPath(); a.arc(MEET.x + Math.cos(ca) * 31, MEET.y + Math.sin(ca) * 31, 5.5, 0, 7);
+    a.fillStyle = "rgba(154,169,204,0.5)"; a.fill();
+  }
+  a.beginPath(); a.arc(MEET.x, MEET.y, MEET.r, 0, 7);
+  a.fillStyle = "#241a10"; a.fill();
+  a.strokeStyle = "rgba(255,190,92,0.65)"; a.lineWidth = 2; a.stroke();
+  a.beginPath(); a.arc(MEET.x, MEET.y, MEET.r - 6, 0, 7);
+  a.strokeStyle = "rgba(255,190,92,0.25)"; a.lineWidth = 1; a.stroke();
+  a.fillStyle = "rgba(255,190,92,0.55)"; a.font = "700 8.5px sans-serif"; a.textAlign = "center";
+  a.fillText("BUDGET", MEET.x, MEET.y - 1.5);
+  a.fillText("MEETING", MEET.x, MEET.y + 8);
   a.restore();
   // labels
   a.font = "700 10.5px sans-serif"; a.textAlign = "center"; a.fillStyle = "rgba(238,243,255,0.5)";
@@ -546,6 +612,19 @@ function draw() {
     ctx.font = "700 12px sans-serif"; ctx.textAlign = "center";
     ctx.fillText(dead ? "✕" : "?", bp.x, bp.y + 4);
     if (dead) { ctx.fillStyle = "#ff6083"; ctx.font = "700 9.5px sans-serif"; ctx.fillText("UNPLUGGED", bp.x, bp.y + bp.r + 13); }
+    ctx.restore();
+  }
+  // the budget meeting, in session: draw radius + a lit table
+  if (S.meeting.on) {
+    ctx.save();
+    ctx.setLineDash([7, 9]);
+    ctx.beginPath(); ctx.arc(MEET.x, MEET.y, 132, 0, 7);
+    ctx.strokeStyle = "rgba(255,96,131," + (0.25 + 0.15 * Math.sin(S.time * 6)) + ")";
+    ctx.lineWidth = 1.6; ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.beginPath(); ctx.arc(MEET.x, MEET.y, MEET.r + 4, 0, 7);
+    ctx.strokeStyle = "rgba(255,96,131,0.9)"; ctx.lineWidth = 2.4;
+    ctx.shadowColor = "rgba(255,96,131,0.8)"; ctx.shadowBlur = 14; ctx.stroke();
     ctx.restore();
   }
   // the intern
@@ -701,11 +780,12 @@ window.__ping = {
   state: () => ({ mode: S.mode, score: S.score, ballNum: S.ballNum, ballsLeft: S.ballsLeft,
     balls: S.balls.map(b => ({ x: Math.round(b.x), y: Math.round(b.y), vx: Math.round(b.vx), vy: Math.round(b.vy), inLane: b.inLane })),
     fl: { ang: FL.ang, sick: FL.sick, pressed: FL.pressed }, fr: { ang: FR.ang, sick: FR.sick, pressed: FR.pressed },
-    hits: { ...S.hits }, intern: S.intern.active, lag: S.lagT > 0, creepMul: S.creepMul, kickback: S.kickback }),
+    hits: { ...S.hits }, intern: S.intern.active, lag: S.lagT > 0, creepMul: S.creepMul, kickback: S.kickback, meeting: S.meeting.on }),
   start: () => startGame(),
   forceSick: (side) => { const f = side === "L" ? FL : FR; f.sick = 4; return f.sick; },
   forceLag: () => { S.lagT = 2.5; return true; },
-  spawnIntern: () => { const s = INTERN_SPOTS[0]; S.intern.active = true; S.intern.x = s[0]; S.intern.y = s[1]; S.intern.t = 6; return true; }
+  spawnIntern: () => { const s = INTERN_SPOTS[0]; S.intern.active = true; S.intern.x = s[0]; S.intern.y = s[1]; S.intern.t = 6; return true; },
+  startMeeting: () => { S.meeting.on = true; S.meeting.t = 9; S.meeting.id++; return true; }
 };
 </script>
 </body>
