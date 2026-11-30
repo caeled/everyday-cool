@@ -182,7 +182,7 @@ function award(base) {
   if (S.combo.n % 5 === 0) { addScore(250); setMsg("SYNERGY ×" + S.combo.n + " — TEAMWORK BONUS +250", 1.7); }
   return base;
 }
-function newBall() { return { x: 444, y: 660, vx: 0, vy: 0, trail: [], inLane: true, still: 0, capT: 0, capA: 0, meetFree: false, metSess: -1 }; }
+function newBall() { return { x: 444, y: 660, vx: 0, vy: 0, trail: [], inLane: true, still: 0, capT: 0, capA: 0, meetFree: false, metSess: -1, clipRolled: false }; }
 function serve() { S.balls = [newBall()]; S.mode = "serve"; S.charge = 0; S.skillRoll = ROLLS[Math.floor(Math.random() * ROLLS.length)]; }
 function addScore(n) {
   S.score += n;
@@ -355,19 +355,24 @@ function ballStep(b, dt) {
   }
   // kickback: left outlane (x < 64 zone, below the divider) while lit
   if (S.kickback && b.x < 58 && b.y > 566 && b.vy > 0) {
-    b.vy = -880; b.vx = 190; S.kickback = false;
+    b.vy = -980; b.vx = 70; S.kickback = false;
     setMsg("KICKBACK — THE SAVE WORKED", 2.2); sfx(300, 0.12, "sawtooth", 0.06);
   }
-  // Clippy works the outlane: rarely, capped, and never when a real save was earned
-  else if (S.mode === "play" && b.x < 58 && b.y > 560 && b.vy > 0 && b.capT <= 0 &&
-           S.clippy.saves < S.clippy.max && S.time - S.clippy.lastT > 20 &&
-           (S.clippy.forceNext || Math.random() < 0.3)) {
-    S.clippy.forceNext = false; S.clippy.saves++; S.clippy.lastT = S.time; S.clippy.t = 0.95;
-    S.hits.clippy++;
-    b.vy = -920; b.vx = 265;
-    setMsg("CLIPPY: “IT LOOKS LIKE YOU'RE DRAINING.”", 2.6);
-    sfx(990, 0.09, "sine", 0.06); setTimeout(() => sfx(1320, 0.1, "sine", 0.05), 70);
+  // Clippy works the outlane: one roll per visit, capped, never when a real save was earned.
+  // The shot rides UP the channel the ball drained down — across it just rattles off the
+  // divider and the sling's underside and falls back in the same hole.
+  else if (S.mode === "play" && b.x < 58 && b.y > 560 && b.vy > 0 && b.capT <= 0 && !b.clipRolled &&
+           S.clippy.saves < S.clippy.max && S.time - S.clippy.lastT > 20) {
+    b.clipRolled = true;
+    if (S.clippy.forceNext || Math.random() < 0.3) {
+      S.clippy.forceNext = false; S.clippy.saves++; S.clippy.lastT = S.time; S.clippy.t = 0.95;
+      S.hits.clippy++;
+      b.vy = -1000; b.vx = 60;
+      setMsg("CLIPPY: “IT LOOKS LIKE YOU'RE DRAINING.”", 2.6);
+      sfx(990, 0.09, "sine", 0.06); setTimeout(() => sfx(1320, 0.1, "sine", 0.05), 70);
+    }
   }
+  if (!(b.x < 58 && b.y > 560)) b.clipRolled = false;
   for (const f of FLIPPERS) flipperHit(b, f);
   // anti-stall: a ball resting in a pocket gets a table nudge, like a player would
   if (S.mode === "play" && !b.inLane) {

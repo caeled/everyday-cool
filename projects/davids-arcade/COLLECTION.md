@@ -86,3 +86,8 @@ physics tuning (rolling drag, slower gravity, stronger flippers, tamer
 slings, narrower outlane) and the reward economy (banked drain bonus,
 combos, skill shot, multiball jackpots, rollback at 12,000). Cache bumped
 to davids-arcade-v8.
+
+Pingball update 4 (2026-11-30): `games/pingball.html` re-copied with the
+rebuilt Clippy save (one roll per outlane visit; deflection rides up the
+channel into play instead of rattling back down it) and the matching
+kickback aim fix. Cache bumped to davids-arcade-v9.

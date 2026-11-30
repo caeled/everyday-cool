@@ -589,3 +589,19 @@ PM targets pay 1,000 jackpots during multiball; PING completion 2,500 ->
 from ~25-50s to 60-90s+, scores roughly doubled (4,885 in the economy run,
 Clippy fired twice = cap respected), zero exceptions. Steven's hands remain
 the receipt for feel.
+
+Pingball correction (2026-11-30): Clippy's save, rebuilt after Steven's
+field report ("All Clippy does is bounce you into PM and right back down
+the whole. It hasn't actually saved me once"). Two defects, both mine:
+(1) the 30% chance was rolled EVERY PHYSICS STEP (~240/s), so inside an
+outlane visit it was effectively 100% until the cap; now one roll per
+visit via a per-ball latch that resets outside the zone. (2) The
+deflection aimed ACROSS the channel (vx 265) — the ball rattled off the
+divider and the sling's underside and re-drained; now it rides UP the
+channel (vy -1000, vx 60), clips the wall PM, and deflects into open
+field. The earned kickback had the same sideways aim and got the same
+correction (vy -980, vx 70). Verified in played games: forced save —
+ball reached y 336 (channel top is 470) and was still in play 3.5s
+later; natural unforced game — 1 Clippy save in 150s of AUTO play, zero
+exceptions. Lesson honest box carries the correction. David's re-copied,
+SW v9.
