@@ -80,3 +80,9 @@ davids-arcade-v6.
 Pingball update 2 (2026-11-29): `games/pingball.html` re-copied with the
 Clippy outlane save (rare, capped at two a game). Cache bumped to
 davids-arcade-v7.
+
+Pingball update 3 (2026-11-29): `games/pingball.html` re-copied with the
+physics tuning (rolling drag, slower gravity, stronger flippers, tamer
+slings, narrower outlane) and the reward economy (banked drain bonus,
+combos, skill shot, multiball jackpots, rollback at 12,000). Cache bumped
+to davids-arcade-v8.

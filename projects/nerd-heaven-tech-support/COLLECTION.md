@@ -571,3 +571,21 @@ player — fired 19s into a played game, screenshot caught him mid-rescue,
 zero exceptions. An audit seam (`__ping.clippyTest()`) can arm a guaranteed
 save, same standing as the fault-forcing seams. Lesson, section, and Full
 Index updated; David's re-copied (SW v7); this room's SW v93.
+
+Pingball additions 3-4 (2026-11-29, later still): the tuning and the pay
+structure. Steven's second field report: still dying 1-2-3, and "there has
+to be some reward for effort but the game is just not giving it enough. It
+more makes you want to give up. An encouraging office manager won't do it
+either ya know." Physics: the ball had NO rolling friction — gravity pumped
+energy in, nothing bled it. Added rolling drag (0.45/s) + 1200 px/s speed
+cap, gravity 1500 -> 1300, flippers 54 -> 56px with pivots in 2px and
+surface transfer 0.35 -> 0.5, sling kick 190 -> 130 biased upward, outlane
+divider 64 -> 56. Economy (mechanical, no cheerleader): every hit banks
+half its value as end-of-ball bonus ("PAPERWORK PAID"); combo chains (3s
+window) pay +250 synergy every fifth hit and ride the DMD from x3; a
+gold-glowing skill-shot rollover at each serve pays +1,000 off the plunge;
+PM targets pay 1,000 jackpots during multiball; PING completion 2,500 ->
+4,000; extra ball 25,000 -> 12,000. Measured under AUTO: games stretched
+from ~25-50s to 60-90s+, scores roughly doubled (4,885 in the economy run,
+Clippy fired twice = cap respected), zero exceptions. Steven's hands remain
+the receipt for feel.
