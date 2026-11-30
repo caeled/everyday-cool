@@ -10,12 +10,12 @@
             margin: 0;
             padding: 0;
             box-sizing: border-box;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            font-family: Georgia, Palatino, 'Palatino Linotype', serif;
         }
         
         body {
-            background: linear-gradient(135deg, #2c3e50 0%, #4a6580 100%);
-            color: #fff;
+            background: #0c1218;
+            color: #e7eef4;
             line-height: 1.6;
             padding: 20px;
         }
@@ -29,7 +29,7 @@
             text-align: center;
             margin-bottom: 40px;
             padding: 30px;
-            background: linear-gradient(135deg, #8e44ad 0%, #6c3483 100%);
+            background: #141c24; border: 1px solid #243140;
             border-radius: 15px;
             box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
         }
@@ -56,26 +56,26 @@
         #search {
             width: 100%;
             padding: 15px 20px;
-            background: rgba(255, 255, 255, 0.1);
-            border: 2px solid rgba(255, 255, 255, 0.2);
+            background: #141c24;
+            border: 2px solid #243140;
             border-radius: 50px;
             box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
             font-size: 1.1rem;
-            color: #fff;
+            color: #e7eef4;
             backdrop-filter: blur(10px);
         }
         
         #search:focus {
             outline: none;
-            border-color: #8e44ad;
-            background: rgba(255, 255, 255, 0.15);
+            border-color: #7ec8ff;
+            background: #1b2634;
         }
         
         .search-icon {
             position: absolute;
             right: 20px;
             top: 15px;
-            color: rgba(255, 255, 255, 0.7);
+            color: #93a4b5;
         }
         
         .categories {
@@ -87,21 +87,21 @@
         }
         
         .category-btn {
-            background: rgba(255, 255, 255, 0.1);
-            border: 2px solid rgba(255, 255, 255, 0.2);
+            background: #141c24;
+            border: 2px solid #243140;
             padding: 10px 20px;
             border-radius: 30px;
             cursor: pointer;
             box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
             transition: all 0.3s;
             font-weight: 500;
-            color: #fff;
+            color: #e7eef4;
             backdrop-filter: blur(5px);
         }
         
         .category-btn:hover, .category-btn.active {
-            background: #8e44ad;
-            border-color: #8e44ad;
+            background: #7ec8ff;
+            border-color: #7ec8ff;
             transform: translateY(-2px);
         }
         
@@ -113,7 +113,7 @@
         }
         
         .book-card {
-            background: rgba(30, 30, 30, 0.7);
+            background: #141c24;
             border-radius: 12px;
             overflow: hidden;
             box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
@@ -125,15 +125,15 @@
         .book-card:hover {
             transform: translateY(-5px);
             box-shadow: 0 12px 20px rgba(0, 0, 0, 0.3);
-            background: rgba(40, 40, 40, 0.8);
+            background: #141c24;
         }
         
         .book-number {
             position: absolute;
             top: 15px;
             left: 15px;
-            background: #8e44ad;
-            color: white;
+            background: #7ec8ff;
+            color: #0c1218;
             width: 30px;
             height: 30px;
             border-radius: 50%;
@@ -148,7 +148,7 @@
             height: 180px;
             overflow: hidden;
             position: relative;
-            background: #1a1a1a;
+            background: #0c1218;
             display: flex;
             align-items: center;
             justify-content: center;
@@ -156,7 +156,7 @@
         
         .book-image i {
             font-size: 4rem;
-            color: #8e44ad;
+            color: #7ec8ff;
             opacity: 0.7;
         }
         
@@ -167,11 +167,11 @@
         .book-info h3 {
             font-size: 1.3rem;
             margin-bottom: 8px;
-            color: #fff;
+            color: #e7eef4;
         }
         
         .book-info p {
-            color: rgba(255, 255, 255, 0.7);
+            color: #93a4b5;
             margin-bottom: 15px;
             font-size: 1rem;
         }
@@ -187,8 +187,8 @@
             display: flex;
             align-items: center;
             gap: 8px;
-            background: #8e44ad;
-            color: white;
+            background: #7ec8ff;
+            color: #0c1218;
             text-decoration: none;
             padding: 8px 12px;
             border-radius: 30px;
@@ -198,7 +198,7 @@
         
         .book-link:hover {
             background: #fff;
-            color: #8e44ad;
+            color: #7ec8ff;
             transform: translateY(-2px);
             box-shadow: 0 5px 15px rgba(142, 68, 173, 0.4);
         }
@@ -207,12 +207,12 @@
             text-align: center;
             margin-top: 50px;
             padding: 30px;
-            color: rgba(255, 255, 255, 0.7);
+            color: #93a4b5;
             font-size: 0.9rem;
         }
         
         .discussion {
-            background: rgba(30, 30, 30, 0.7);
+            background: #141c24;
             padding: 30px;
             border-radius: 12px;
             margin: 40px 0;
@@ -222,7 +222,7 @@
         }
         
         .discussion h2 {
-            color: #fff;
+            color: #e7eef4;
             margin-bottom: 20px;
             text-align: center;
             font-size: 1.8rem;
@@ -250,7 +250,7 @@
         }
         
         .reason-tag {
-            background: rgba(142, 68, 173, 0.3);
+            background: rgba(126, 200, 255, 0.25);
             padding: 5px 10px;
             border-radius: 20px;
             font-size: 0.9rem;
@@ -264,7 +264,7 @@
         }
         
         .topic-card {
-            background: rgba(30, 30, 30, 0.7);
+            background: #141c24;
             border-radius: 12px;
             padding: 20px;
             box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
@@ -274,11 +274,11 @@
         
         .topic-card:hover {
             transform: translateY(-5px);
-            background: rgba(40, 40, 40, 0.8);
+            background: #141c24;
         }
         
         .topic-card h3 {
-            color: #fff;
+            color: #e7eef4;
             margin-bottom: 15px;
             font-size: 1.3rem;
         }
@@ -293,13 +293,13 @@
             display: flex;
             align-items: center;
             gap: 8px;
-            color: #8e44ad;
+            color: #7ec8ff;
             text-decoration: none;
             transition: all 0.3s;
         }
         
         .topic-link:hover {
-            color: #fff;
+            color: #e7eef4;
             transform: translateX(5px);
         }
         
@@ -339,7 +339,7 @@
     </style>
 </head>
 <body>
-<p style="text-align:center;margin:15px 0;"><a href="a-library.html" style="color:#fff;">← A Library</a> &nbsp;·&nbsp; <a href="../../index.html" style="color:#fff;">Everyday Cool collection</a></p>
+<p style="text-align:center;margin:15px 0;"><a href="a-library.html" style="color:#7ec8ff;">← A Library</a> &nbsp;·&nbsp; <a href="../../index.html" style="color:#7ec8ff;">Everyday Cool collection</a></p>
     <div class="container">
         <header>
             <img src="banned-books-banner.jpg" alt="An AI robot inside a red no-circle, projecting a banned book onto a screen" style="width:100%;max-width:1100px;border-radius:15px;margin:0 auto 10px;display:block;">
@@ -363,15 +363,15 @@
             </div>
         </header>
 
-        <div style="background:rgba(255,255,255,0.08);border-left:5px solid #c0392b;border-radius:10px;padding:25px 30px;margin-bottom:30px;">
+        <div style="background:#141c24;border-left:5px solid #7ec8ff;border-radius:10px;padding:25px 30px;margin-bottom:30px;">
             <p style="font-size:1.25rem;font-style:italic;line-height:1.6;">Throughout your education you will be given lists of material that you should, must and should not read or discount. Here is part of that list availabile for your review.</p>
             <p style="font-size:1.1rem;line-height:1.6;margin-top:15px;">The lesson being, yesterdays banned is sometimes in today's required reading. Banned is subjective no matter which authority gives you which list. <strong>Always examine the list.</strong></p>
         </div>
 
 
-        <div style="background:linear-gradient(135deg,#c0392b 0%,#8e44ad 100%);border-radius:15px;padding:30px;text-align:center;margin-bottom:35px;box-shadow:0 10px 30px rgba(0,0,0,0.4);">
+        <div style="background:#141c24;border:1px solid #243140;border-radius:15px;padding:30px;text-align:center;margin-bottom:35px;box-shadow:0 10px 30px rgba(0,0,0,0.4);">
             <h2 style="font-size:2rem;margin-bottom:10px;">(47 banned books) — Download here:</h2>
-            <p style="font-size:1.2rem;margin-bottom:15px;"><a href="BannedBooks-Gutenberg-47-2026-11-30.zip" style="color:#fff;font-weight:bold;text-decoration:underline;">BannedBooks-Gutenberg-47-2026-11-30.zip</a></p>
+            <p style="font-size:1.2rem;margin-bottom:15px;"><a href="BannedBooks-Gutenberg-47-2026-11-30.zip" style="color:#7ec8ff;font-weight:bold;text-decoration:underline;">BannedBooks-Gutenberg-47-2026-11-30.zip</a></p>
             <p style="max-width:900px;margin:0 auto;">Every book from this page that Project Gutenberg carries in a U.S. public-domain edition, downloaded from Project Gutenberg and zipped (plain text, Nov. 30, 2026). <strong>12 are in the Top 100 below, and 35 more banned books ride along in the zip's "Other Banned" folder</strong> — <em>Ulysses</em>, <em>The Great Gatsby</em>, <em>Adventures of Huckleberry Finn</em>, the <em>King James Bible</em>, <em>The Adventures of Tom Sawyer</em>, <em>The Call of the Wild</em>, <em>The Awakening</em>, <em>The Jungle</em>, <em>Sons and Lovers</em>, <em>Women in Love</em>, <em>Little Black Sambo</em>, and <em>Lady Chatterley's Lover</em> (Gutenberg #73144, public domain in the USA, added 2024). The other 88 of the Top 100 are still under copyright — no free text file exists for them. The rest of the Top 100 are still under copyright — their cards link to Amazon, and to Project Gutenberg Canada where a book is public domain in Canada (<em>1984</em>, <em>Animal Farm</em>).</p>
         </div>
 
@@ -879,7 +879,7 @@
                 </div>
             </div>
             </div>
-            <p style="margin-top:20px;text-align:center;">Sources: <a href="https://www.ala.org/advocacy/bbooks/frequentlychallengedbooks/top10" target="_blank" rel="noopener" style="color:#fff;">ALA — Most Challenged Books</a> · <a href="https://www.ala.org/news/2025/04/american-library-association-kicks-national-library-week-top-10-most-challenged-books" target="_blank" rel="noopener" style="color:#fff;">ALA — Top 10 of 2024</a> · <a href="https://pen.org/banned-books-list-2026/" target="_blank" rel="noopener" style="color:#fff;">PEN America — Banned Books List 2026 (2025-26)</a> · <a href="https://pen.org/banned-books-list-2025/" target="_blank" rel="noopener" style="color:#fff;">PEN America — Banned Books List 2025 (2024-25)</a></p>
+            <p style="margin-top:20px;text-align:center;">Sources: <a href="https://www.ala.org/advocacy/bbooks/frequentlychallengedbooks/top10" target="_blank" rel="noopener" style="color:#7ec8ff;">ALA — Most Challenged Books</a> · <a href="https://www.ala.org/news/2025/04/american-library-association-kicks-national-library-week-top-10-most-challenged-books" target="_blank" rel="noopener" style="color:#7ec8ff;">ALA — Top 10 of 2024</a> · <a href="https://pen.org/banned-books-list-2026/" target="_blank" rel="noopener" style="color:#7ec8ff;">PEN America — Banned Books List 2026 (2025-26)</a> · <a href="https://pen.org/banned-books-list-2025/" target="_blank" rel="noopener" style="color:#7ec8ff;">PEN America — Banned Books List 2025 (2024-25)</a></p>
         </section>
 
         
@@ -1019,7 +1019,7 @@
         <section style="margin-top:50px;">
             <h2 style="text-align:center;font-size:2.4rem;margin-bottom:10px;">The Top 100</h2>
             <p style="text-align:center;max-width:950px;margin:0 auto 10px;">This is the list this page always claimed to be — now complete, all 100, and re-ranked, because <strong>the top has changed</strong>. The original page opened with <em>1984</em> at #1 and listed only 20 titles. Ranked by actual bans today, the top belongs to the school-ban era: <strong>#1 is <em>Looking for Alaska</em></strong> — 147 bans in U.S. schools from 2021-2025, PEN America's cumulative count — followed by <em>Nineteen Minutes</em> (142) and <em>Sold</em> (136; also ALA's #1 most challenged book of 2025).</p>
-            <p style="text-align:center;max-width:950px;margin:0 auto;">How this Top 100 is built, in order: <strong>1-52</strong> = PEN America's 52 most banned books of 2021-2025, in PEN's order, with their ban counts. <strong>53-68</strong> = the surviving classics from this page's original list that PEN's count doesn't cover. <strong>69-100</strong> = the next titles from ALA's Top 100 Most Frequently Challenged Books of 2010-2019, in ALA's order, plus the banned classics Project Gutenberg itself shelves under ALA's banned-books list, closing at #100 with the King James Bible (ALA #52). Sources: <a href="https://pen.org/top-52-banned-books-since-2021/" target="_blank" rel="noopener" style="color:#fff;">PEN America — Top 52 Banned Books Since 2021</a> · <a href="https://www.ala.org/bbooks/frequentlychallengedbooks/decade2019" target="_blank" rel="noopener" style="color:#fff;">ALA — Top 100, 2010-2019</a></p>
+            <p style="text-align:center;max-width:950px;margin:0 auto;">How this Top 100 is built, in order: <strong>1-52</strong> = PEN America's 52 most banned books of 2021-2025, in PEN's order, with their ban counts. <strong>53-68</strong> = the surviving classics from this page's original list that PEN's count doesn't cover. <strong>69-100</strong> = the next titles from ALA's Top 100 Most Frequently Challenged Books of 2010-2019, in ALA's order, plus the banned classics Project Gutenberg itself shelves under ALA's banned-books list, closing at #100 with the King James Bible (ALA #52). Sources: <a href="https://pen.org/top-52-banned-books-since-2021/" target="_blank" rel="noopener" style="color:#7ec8ff;">PEN America — Top 52 Banned Books Since 2021</a> · <a href="https://www.ala.org/bbooks/frequentlychallengedbooks/decade2019" target="_blank" rel="noopener" style="color:#7ec8ff;">ALA — Top 100, 2010-2019</a></p>
             <div class="books-grid">
             <!-- Top100 #1 -->
             <div class="book-card">
@@ -2428,7 +2428,7 @@
         
         <footer>
             <p>This collection represents frequently challenged books based on data from the American Library Association and other sources.</p>
-            <p>Updated November 30, 2026 — Recent Books and Articles &amp; Journals moved to the top; the Top 100 below is complete (100 of 100) and re-ranked from PEN America 2021-2025 and ALA data; 12 public-domain banned books are zipped at the top. © 2023 Banned Books Library | Created with <i class="fas fa-heart" style="color: #8e44ad;"></i></p>
+            <p>Updated November 30, 2026 — Recent Books and Articles &amp; Journals moved to the top; the Top 100 below is complete (100 of 100) and re-ranked from PEN America 2021-2025 and ALA data; 12 public-domain banned books are zipped at the top. © 2023 Banned Books Library | Created with <i class="fas fa-heart" style="color: #7ec8ff;"></i></p>
         </footer>
     </div>
 
