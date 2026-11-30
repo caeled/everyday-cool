@@ -520,3 +520,24 @@ Steven, from his phone: both games were unplayable by touch — he kept wanting 
 - `bughunt.html`: canvas pinned (`touch-action: none` + a `pointerdown` handler for non-mouse pointers that fires on the way DOWN, pushing the identical `{x, y}` entry into the same recorder queue the click uses — the flight recorder and determinism cannot tell the sources apart; `preventDefault` on the pointerdown suppresses the compatibility click). Mouse keeps the exact click path.
 - `shardstorm.html`: four hold-buttons (rotate left/right bottom-left, thrust + fire bottom-right, fire raised clear of the AUTO pill) writing the same `liveKeys` the keyboard writes; each button tracks its own pointers, so thrust + fire + turn hold together. Buttons appear only on touch devices (coarse pointer, or the first non-mouse press). Canvas pinned the same way.
 Audit (headless Chrome, file://, real CDP touch events, zero exceptions on both pages): Bug Hunt — one touch tap started the game; in play, one tap produced exactly ONE shot episode and one mouse click exactly one (no double-fire). Shardstorm — buttons armed on first touch; thrust held 1.1 s took the ship 0 → 303 px/s; FIRE held showed 3 bullets in flight; thrust+fire multi-touch held both keys and both cleared on release; rotate-left held 0.7 s swept `ship.ang` −1.571 → −4.091 rad. The bench proves the input path; Steven's phone is the play receipt.
+
+Pingball (2026-11-29, evening): `pingball.html` + `pingball-lesson.html` — a Steven
+Powell original, designed by Steven as Bug Hunt's companion and built the same
+night. The ball is a ping; the bumpers are end users, the stand-up targets are
+product managers (all three lit = scope creep, values change, plus all-hands
+multiball), the intern pops up and helps randomly in both directions, and the
+table faults on an unseen schedule — sick-leave flipper, network lag — while the
+ball's physics stays honest. Fixed-step physics (240 steps/s), AUTO player that
+also works the plunger, disclosed anti-stall nudge, fitted SIZE/FULL/POP bar.
+Play-audited through real inputs (keyboard plunger/flippers, AUTO) plus a
+screenshot graphics check: the audit caught and the build fixed four faults — a
+launch strangled by the lane arc's first point, a ball wedged in the pocket
+beside a wall target, a slingshot sealing the outlane shut, and sling kicks
+silently dead because the segment builder never returned what it built. Re-audit
+ran full games (score 1,850–2,850, scope-creep multiball, intern hit verified,
+sick flipper verified blocking input, drains, game over) with zero exceptions.
+The lesson teaches the physics Steven specified: tilt potential, clean contacts,
+honest launches, and attention discipline against the table's misdirection.
+Shelved on the index as a featured section after Bug Hunt and as lesson #178 on
+the shelf; service worker `sw.js` bumped to nerd-heaven-v91. David's Arcade
+holds a copy under the standing re-copy rule.

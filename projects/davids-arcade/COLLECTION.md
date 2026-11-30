@@ -64,3 +64,10 @@ The front page's Help (`index.html`) gained a "Saving levels" line pointing at t
 
 ## Touch controls re-copied (2026-11-29)
 `games/bughunt.html` and `games/shardstorm.html` received the identical touch work as their Nerd Heaven originals the same pass (tap-to-fire on pointerdown for Bug Hunt; multi-touch hold-buttons into `liveKeys` for Shardstorm; both canvases pinned with `touch-action: none`) — the pair diff against the originals remains only the arcade's own back-link pills. `sw.js` cache bumped `davids-arcade-v3` → `davids-arcade-v4` so phones pick up the new copies (both games are precached here). Audit record lives in the Nerd Heaven COLLECTION.md.
+
+Pingball (2026-11-29): `games/pingball.html` — David's copy of the Nerd Heaven
+original, copied in the same pass under the standing rule (a fix in a cabinet's
+home room gets re-copied here). Differs from the home copy only in its links:
+back pill to this room's index, lesson links to the Nerd Heaven lesson. New
+star card beside Bug Hunt on the index; `sw.js` precache added the game and
+the cache bumped to davids-arcade-v5.

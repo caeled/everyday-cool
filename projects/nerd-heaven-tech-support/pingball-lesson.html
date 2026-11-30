@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Pingball: The Physics, and Where Your Eyes Go — Nerd Heaven Tech Support</title>
+<style>
+  :root{ --bg:#040711; --panel:#0a1020; --border:rgba(148,179,255,.18); --text:#eef3ff; --dim:#9aa9cc;
+    --amber:#ffbe5c; --cyan:#58dcff; --mint:#4af2b2; --rose:#ff6083; }
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(900px 500px at 50% -10%,#131c3f 0%,var(--bg) 60%);color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,sans-serif;line-height:1.65}
+  .wrap{max-width:720px;margin:0 auto;padding:18px 16px 44px}
+  .back{display:inline-block;color:var(--cyan);text-decoration:none;font-size:13.5px;margin-bottom:8px}
+  h1{font-size:26px;margin:2px 0 4px;line-height:1.25}
+  h2{font-size:19px;margin:30px 0 8px;color:var(--cyan)}
+  .sub{color:var(--dim);font-size:14.5px;margin:0 0 14px}
+  p, li{color:#d6def5;font-size:15px}
+  ul{padding-left:20px}
+  .play{display:inline-block;background:#0a2e3d;color:var(--cyan);border:1px solid var(--cyan);
+    border-radius:9px;padding:9px 18px;text-decoration:none;font-weight:700;margin:8px 0 4px}
+  .honest{background:var(--panel);border:1px solid rgba(255,190,92,.4);border-radius:11px;padding:13px 17px;margin-top:26px}
+  .honest h2{color:var(--amber);margin-top:2px}
+  footer{color:var(--dim);font-size:12.5px;margin-top:24px}
+  footer a, p a, li a{color:var(--cyan)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="index.html">← Nerd Heaven Tech Support</a>
+  <h1>Pingball: the physics, and where your eyes go</h1>
+  <p class="sub">The lesson beside <a href="pingball.html">Pingball</a>, Bug Hunt's companion. A pinball table is a physics engine wearing a light show — and the light show is not decoration. It is the opponent.</p>
+  <a class="play" href="pingball.html">▶ Play Pingball</a>
+
+  <h2>Everything on the table is a force, a contact, or a sensor</h2>
+  <p>Strip the artwork off a pinball machine and what is left is a tilted plane, a steel ball, and a set of
+  machines for putting energy into the ball and taking it out. Gravity is the house: the playfield leans
+  about six and a half degrees, so the ball is always falling toward you and every second of play is borrowed
+  against that fall. Rubber, steel, and wood each hand energy back at their own rate — a bounce off a rubber
+  ring returns most of what it took, a bounce off a bare post returns less and takes the difference as heat and
+  sound. Spin is the quiet variable: where the ball meets the flipper bat decides the shot, because the bat's
+  surface is moving fastest at its tip. A ball struck by the tip leaves like it means it. A ball that rolls
+  too far up the bat gets a push and a prayer.</p>
+  <p>The flipper itself is a motor with exactly one move. A coil pulls a plunger, a crank turns that pull into
+  a swing — the same electromagnetic stroke the Robot Room's benches turn into rotation, spent here in a
+  single violent arc, dozens of times a minute. Bumpers and slingshots are the table's own stored energy
+  handed back with interest: a switch feels the ball arrive, a coil fires, and the ball leaves faster than
+  physics alone would have sent it. The table is not a passive board. It plays back.</p>
+
+  <h2>The tilt potential</h2>
+  <p>Inside the cabinet hangs the oldest sensor in the game: a plumb bob, a weighted pendulum, swinging free
+  inside a metal ring. Nudge the machine and the bob swings. Nudge it harder and the swing grows. When the
+  bob touches the ring, the circuit closes — tilt, ball over, and on a strict machine, game over.</p>
+  <p>The word that matters is <em>potential</em>. The tilt is not a switch that reads your last move; it is a
+  store that keeps every move. Each shove adds energy to the bob's swing, and the swing only spends that
+  energy slowly, against air and the pivot's friction. A player who has been rough all ball is carrying a bob
+  that is already most of the way to the ring — the next small nudge, an innocent one, is the one that tilts,
+  and it feels unjust, and it isn't. The machine remembered. The gap between bob and ring is a budget, the
+  operator sets it with the bob's height and the ring's size, and every good player learns to play against
+  the budget instead of against the last warning. It is the same lesson a good troubleshooter learns about
+  any system with memory: the fault that fires is rarely the fault that loaded it.</p>
+
+  <h2>Clean contacts, honest launches</h2>
+  <p>Between your decision and the flipper's swing there is a switch — two metal leaves your button presses
+  together. On a new machine the contact is clean: the circuit closes once, fully, and the coil gets its full
+  current the instant you decide. On a worn machine the contacts are pitted and filmed with the carbon of ten
+  thousand tiny arcs. The closure bounces, stutters, delivers a ragged pulse — and the flipper fires a few
+  milliseconds late, or a fraction weak, or chatters. Nothing about your timing changed. The machine's report
+  of your timing did. A few milliseconds is the whole game: it is the difference between the bat meeting the
+  ball at the tip and meeting it at the heel, between a shot and a drain.</p>
+  <p>The same is true at the very start. The plunger's release is the ball's first fact — how cleanly the
+  spring's energy transfers decides the first velocity, and the first velocity decides which lane, which
+  rollover, which first collision the ball will ever have. A ragged release writes itself into everything
+  downstream. This is why players develop rituals at the plunger and why technicians clean contacts before
+  they adjust anything: in a chain of causes, the earliest dirty link taxes every link after it.</p>
+
+  <h2>The key: your eyes</h2>
+  <p>All of that physics is the easy half. Here is the hard half, and it is the reason this lesson exists:
+  <strong>the table is constantly trying to redirect your eyes.</strong></p>
+  <p>Every light on a pinball machine is placed by someone who knows where the ball is not. The bumper that
+  just fired celebrates at the top of the field while your ball is already falling toward the drain. The
+  display animates during multiball, the one moment you cannot afford to read it. The sounds reward you for
+  hits that are already history. None of it is lying — the points are real, the bumper did fire — but all of
+  it is lobbying for your gaze, and your gaze is the only controller the ball actually answers to. The table
+  is honest about physics and dishonest about importance.</p>
+  <p>The skill that separates players is not reflexes. Reflexes are cheap and the ball is faster than yours
+  anyway. The skill is attention discipline: eyes living at the flippers and in the ball's next two seconds,
+  treating everything above the slingshots as weather — real, sometimes useful, never the story. You do not
+  watch the celebration. You watch the trajectory. The moment a flash at the far end of the table pulls your
+  eyes off a draining ball, the machine has beaten you with light, and it will do it again on the next ball
+  because it worked.</p>
+  <p>If that discipline sounds familiar, it should. It is the troubleshooter's discipline — the loudest alarm
+  is rarely the fault, and the dashboard that screams is often just the bumper celebrating while the real
+  failure drains quietly at the bottom of the system. It is the scam-spotter's discipline too: the
+  <a href="../internet-detective/">Internet Detective</a> cases all run on misdirection, on getting your eyes
+  onto the polished thing so they leave the important thing. Pinball is the honest version of the same game.
+  It tells you it is doing it. It does it with lights and sounds, in the open, for a quarter. Keep your eyes
+  where the ball is going. That is the whole lesson, and it transfers to everything.</p>
+
+  <h2>How this build holds to it</h2>
+  <ul>
+    <li><strong>The ball never lies.</strong> Pingball's faults — a flipper out on sick leave, a lagging
+    table — strike the machine, never the physics. The ball's bounces stay honest through every fault, so a
+    save during a fault feels earned and a drain feels owned. The moment a game cheats the ball, the player
+    stops trusting it, and trust is the whole product.</li>
+    <li><strong>Fixed-step physics.</strong> The simulation runs at 240 steps a second whether the screen is
+    keeping up or not, so the ball's behavior does not depend on the frame rate of the machine it happens to
+    be played on — the contact is clean by construction.</li>
+    <li><strong>The nudge is disclosed.</strong> Real tables let a player shove a stuck ball loose and charge
+    it against the tilt budget. This build has no tilt bob, so when a ball wedges in a pocket, the table
+    nudges it free after a couple of seconds — and says so on the display, in the open, rather than quietly
+    teleporting it. An instrument that acts should say that it acted.</li>
+    <li><strong>The cast is the job.</strong> End users kick the ball where they want it to go. Product
+    managers change the values mid-ball. The intern helps, randomly, in both directions. None of them are
+    villains; all of them are weather. Your eyes stay on the ball.</li>
+  </ul>
+
+  <div class="honest">
+    <h2>The honest box — what the audit found</h2>
+    <p>This game was play-audited through its real inputs — keyboard plunger and flippers, and its own AUTO
+    player — before it shipped, and the audit caught four faults of exactly the kinds this lesson describes.
+    The first launch geometry strangled the ball at the top of the plunger lane: a dirty first contact, and
+    every downstream fact was wrong. A product-manager target sat far enough off the wall to form a pocket
+    the ball wedged into and slept. A slingshot sealed the outlane shut, so balls that should have drained
+    rested on its roof instead. And a helper function that built every wall on the table forgot to hand back
+    what it built, which silently disabled the slingshot kicks — the instrument reporting success while part
+    of the system was never connected. All four were found by playing, not by reading, and fixed; the
+    re-audit then ran full games end to end — launches, scope-creep multiball, an intern hit, drains, game
+    over — with no exceptions and no parked balls. The remaining receipt is the one that matters: Steven's
+    own hands on the flippers.</p>
+  </div>
+
+  <p style="margin-top:22px"><a class="play" href="pingball.html">▶ Play Pingball</a></p>
+  <footer>Pingball and this lesson are Steven Powell originals for Nerd Heaven · companion to <a href="bughunt.html">Bug Hunt</a> · the method behind both lives at <a href="../go-thataway/">Go Thataway</a></footer>
+</div>
+</body>
+</html>
