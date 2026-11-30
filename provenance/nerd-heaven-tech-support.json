@@ -2,7 +2,7 @@
   "commit": "c19bbb3db16b80366369c994862b280806a7e5d6",
   "files": {
     ".gitignore": "79df2019fa8ee9c859c45ab50cbae7cd52e40bff",
-    "COLLECTION.md": "5a1e3a679bc100f6630a309a433e505c02ad4332",
+    "COLLECTION.md": "b668e8fa4d230bdcdae2e4bef13df4c9f2c6de4c",
     "Download-Media.bat": "5a047f455d05a20214f08031f29402064399cbd4",
     "Download-Media.ps1": "a52715eac9912004f25af674c1b95e3f8119dba9",
     "LICENSE": "3fc2091353b62711e7999e650939200ccb0a1d38",
@@ -648,8 +648,8 @@
     "PC-WiFi-Lens.zip": "7506148934e52d0c555bbf55c326efeb67b6b523",
     "pc-wifi-lens.html": "d26fd602835651e6265f9238f615064d1a9941b6",
     "wifi-propagation-workshop.html": "391e5f894d1e63aa228c6b49977a314eb5ff2694",
-    "pingball-lesson.html": "76c63d44579c0f657538428a38d2b767d2907374",
-    "pingball.html": "8cead25b430391774649e41821dabceb0e12880e"
+    "pingball-lesson.html": "2ebe5d387775cab3240800c7a80f4bf87e03cd79",
+    "pingball.html": "c8e931c5999494983adc817f25e38573c6d40bba"
   },
   "imported": "2026-10-06",
   "source": "https://github.com/caeled/nerd-heaven-tech-support"

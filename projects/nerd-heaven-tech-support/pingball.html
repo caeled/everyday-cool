@@ -355,19 +355,21 @@ function ballStep(b, dt) {
   }
   // kickback: left outlane (x < 64 zone, below the divider) while lit
   if (S.kickback && b.x < 58 && b.y > 566 && b.vy > 0) {
-    b.vy = -980; b.vx = 70; S.kickback = false;
+    b.y = Math.max(b.y, 612); b.vy = -170; b.vx = 430; S.kickback = false;
     setMsg("KICKBACK — THE SAVE WORKED", 2.2); sfx(300, 0.12, "sawtooth", 0.06);
   }
   // Clippy works the outlane: one roll per visit, capped, never when a real save was earned.
-  // The shot rides UP the channel the ball drained down — across it just rattles off the
-  // divider and the sling's underside and falls back in the same hole.
+  // He catches the ball deep and throws it OUT of the outlane mouth, rightward into the
+  // flipper zone. (Two earlier builds shot the ball up the channel; the PM at (30,402)
+  // hangs over that exit, and whether its bounce saved or re-drained the ball was a
+  // coin flip on a few pixels of contact offset. Steven's flips came up tails 3-for-3.)
   else if (S.mode === "play" && b.x < 58 && b.y > 560 && b.vy > 0 && b.capT <= 0 && !b.clipRolled &&
            S.clippy.saves < S.clippy.max && S.time - S.clippy.lastT > 20) {
     b.clipRolled = true;
     if (S.clippy.forceNext || Math.random() < 0.3) {
       S.clippy.forceNext = false; S.clippy.saves++; S.clippy.lastT = S.time; S.clippy.t = 0.95;
       S.hits.clippy++;
-      b.vy = -1000; b.vx = 60;
+      b.y = Math.max(b.y, 612); b.vy = -170; b.vx = 430;
       setMsg("CLIPPY: “IT LOOKS LIKE YOU'RE DRAINING.”", 2.6);
       sfx(990, 0.09, "sine", 0.06); setTimeout(() => sfx(1320, 0.1, "sine", 0.05), 70);
     }
@@ -863,7 +865,8 @@ window.__ping = {
   forceLag: () => { S.lagT = 2.5; return true; },
   spawnIntern: () => { const s = INTERN_SPOTS[0]; S.intern.active = true; S.intern.x = s[0]; S.intern.y = s[1]; S.intern.t = 6; return true; },
   startMeeting: () => { S.meeting.on = true; S.meeting.t = 9; S.meeting.id++; return true; },
-  clippyTest: () => { S.clippy.forceNext = true; return true; }
+  clippyTest: () => { S.clippy.forceNext = true; return true; },
+  dropOutlane: (x, vx, vy) => { const b = newBall(); b.inLane = false; b.x = (typeof x === "number") ? x : 36; b.y = 430; b.vx = vx || 0; b.vy = vy || 320; S.balls = [b]; S.mode = "play"; return true; }
 };
 </script>
 </body>

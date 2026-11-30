@@ -91,3 +91,9 @@ Pingball update 4 (2026-11-30): `games/pingball.html` re-copied with the
 rebuilt Clippy save (one roll per outlane visit; deflection rides up the
 channel into play instead of rattling back down it) and the matching
 kickback aim fix. Cache bumped to davids-arcade-v9.
+
+Pingball update 5 (2026-11-30): `games/pingball.html` re-copied with the
+mouth-exit Clippy/kickback save (the ball is thrown into the flipper zone
+instead of up the outlane channel, whose exit PM made the old save a coin
+flip). Gate: 12/12 drop-test entries saved. Cache bumped to
+davids-arcade-v10.

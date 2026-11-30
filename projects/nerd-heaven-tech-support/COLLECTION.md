@@ -605,3 +605,21 @@ ball reached y 336 (channel top is 470) and was still in play 3.5s
 later; natural unforced game — 1 Clippy save in 150s of AUTO play, zero
 exceptions. Lesson honest box carries the correction. David's re-copied,
 SW v9.
+
+Pingball correction 2 (2026-11-30): the channel rise is gone. Steven,
+playing the shipped build in a clean browser: the save failed 3 times in
+a row — up the channel, clip the PM, straight back down the hole. The
+bench work that settled it: AUTO almost never feeds the outlane (0 zone
+entries in 110s of traced play on both builds), so every earlier "save
+verified" rested on ~1 lucky event. A traced drop at the wall (x=27)
+showed the rise clipping the PM at (30,402) — a target hung over the
+channel exit — and ejecting into the field by a few pixels of contact
+offset; Steven's entries landed on the other side of that offset and
+reflected straight down. A save decided by contact luck is not a save.
+Redesign: Clippy (and the kickback, same trap) now catch the ball deep
+(y>=612) and throw it OUT of the outlane mouth — vx 430, vy -170 — into
+the flipper zone; no target in the path. A permanent disclosed audit seam
+`__ping.dropOutlane(x, vx, vy)` delivers entries the way real play does;
+gate: 12 entries (x 27/36/45 x drift -60/+80 x speed 320/700), 12 saves
+fired, 12 balls alive 4.5s later, zero exceptions. Lesson honest box
+rewritten to match. David's re-copied, SW v10.
