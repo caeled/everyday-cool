@@ -102,6 +102,13 @@
     they change the requirements mid-ball (scope creep: values change) and call an all-hands incident
     (multiball). <b>The intern</b> pops up unannounced: hit him and he helps, randomly — a ball-save
     kickback, or he unplugs a bumper for ten seconds.</p>
+    <p><strong>The exec.</strong> Every so often the brass does a walkthrough. He enters from one
+    side of the field, ambles across it — pausing once, to observe — and wanders off the other
+    side. He is not a target and he pays nothing. He is a man crossing a machine that is running,
+    and the ball bounces off him like one: his stride goes into the ricochet, plus a swat in a
+    wayward direction. Meet him with the ball climbing and he may knock it into a product manager.
+    Meet it falling and he may swat it at the outlane. He never enters the plunger lane, and he
+    cannot be aimed, bribed, or scheduled. Help or harm is decided by where the ball met him.</p>
     <p><strong>The faults.</strong> This table faults like a real system, on a schedule you don't get
     to see. <b>Sick leave:</b> a flipper stops working for a few seconds, no cover, no warning.
     <b>Network issue:</b> the table lags and the ball ghosts for a couple of seconds. Through every
@@ -188,12 +195,13 @@ const S = {
   kickback: false,
   intern: { active: false, x: 0, y: 0, t: 0, next: 9 },
   meeting: { on: false, t: 0, next: 15, id: 0 },
+  exec: { active: false, x: 0, y: 0, vx: 0, vy: 0, baseY: 380, seed: 0, t: 0, pauseAt: 4, pauseT: 0, next: 24 },
   clippy: { saves: 0, max: 2, t: 0, lastT: -99, forceNext: false },
   combo: { n: 0, t: 0 }, ballBonus: 0, skillRoll: null,
   shift: { n: 1, pm: false, ping: false, intern: false }, payMul: 1, sickWarned: false, sickSide: null,
   nextSick: 16, nextLag: 26, lagT: 0, lagAcc: 0,
   charge: 0, charging: false,
-  hits: { bumper: 0, pm: 0, roll: 0, intern: 0, sling: 0, meeting: 0, clippy: 0 },
+  hits: { bumper: 0, pm: 0, roll: 0, intern: 0, sling: 0, meeting: 0, clippy: 0, exec: 0 },
   auto: localStorage.getItem("autofire-pingball") === "1",
   expert: localStorage.getItem("expert-pingball") === "1",
   time: 0
@@ -216,7 +224,7 @@ function checkShift() {
   setMsg("SHIFT " + (sh.n - 1) + " COMPLETE — SLA MET · +" + (pay + banked) + " · SHIFT " + sh.n + " PAYS ×" + S.payMul.toFixed(2), 5);
   sfx(784, 0.14, "sine", 0.06); setTimeout(() => sfx(1046, 0.18, "sine", 0.06), 120);
 }
-function newBall() { return { x: 444, y: 660, vx: 0, vy: 0, trail: [], inLane: true, still: 0, capT: 0, capA: 0, meetFree: false, metSess: -1, clipRolled: false }; }
+function newBall() { return { x: 444, y: 660, vx: 0, vy: 0, trail: [], inLane: true, still: 0, capT: 0, capA: 0, meetFree: false, metSess: -1, clipRolled: false, execFree: 0 }; }
 function serve() { S.balls = [newBall()]; S.mode = "serve"; S.charge = 0; S.skillRoll = ROLLS[Math.floor(Math.random() * ROLLS.length)]; }
 function laneBall() { return S.balls.find(b => b.x > 432 && b.y > 400) || null; }
 function releasePlunge() {
@@ -302,6 +310,7 @@ function flipperHit(b, f) {
   }
 }
 function ballStep(b, dt) {
+  if (b.execFree > 0) b.execFree -= dt;
   if (b.capT > 0) {
     // captured by the budget meeting: orbit in, then get adjourned at speed
     b.capT -= dt; b.capA += 5.2 * dt;
@@ -399,6 +408,27 @@ function ballStep(b, dt) {
     const d = Math.hypot(b.x - S.intern.x, b.y - S.intern.y);
     if (d < BALL_R + 15) { internHit(b); }
   }
+  // the exec: a walking man is a moving wall with opinions. The bounce is honest;
+  // his stride goes into it; and then the swat — a wayward shove across the line of
+  // the bounce. Whether it helps or harms is decided by where the ball met him,
+  // never by the table. No score: he is not a target, he is weather with a title.
+  // Field side only — he never enters the plunger lane.
+  if (S.exec.active && b.capT <= 0 && b.execFree <= 0 && !b.inLane && b.x < 424) {
+    const dx = b.x - S.exec.x, dy = b.y - S.exec.y, d = Math.hypot(dx, dy);
+    if (d < BALL_R + 14 && d > 0) {
+      const nx = dx / d, ny = dy / d;
+      b.x = S.exec.x + nx * (BALL_R + 14); b.y = S.exec.y + ny * (BALL_R + 14);
+      const vn = b.vx * nx + b.vy * ny;
+      if (vn < 0) {
+        b.vx -= 1.5 * vn * nx; b.vy -= 1.5 * vn * ny;
+        b.vx += S.exec.vx * 0.9; b.vy += S.exec.vy * 0.9;
+        const sw = (Math.random() - 0.5) * 340;
+        b.vx += -ny * sw; b.vy += nx * sw;
+        b.execFree = 0.4;
+        if (S.mode === "play") { S.hits.exec++; sfx(140, 0.07, "square", 0.05); }
+      }
+    }
+  }
   // kickback: left outlane (x < 64 zone, below the divider) while lit
   if (S.kickback && b.x < 58 && b.y > 566 && b.vy > 0) {
     b.y = Math.max(b.y, 612); b.vy = -170; b.vx = 430; S.kickback = false;
@@ -461,6 +491,37 @@ function launchBall(b, power) {
   b.vx = 0;
   sfx(140, 0.1, "sawtooth", 0.05);
 }
+const EXEC_R = 14;
+function spawnExec() {
+  const e = S.exec, fromLeft = Math.random() < 0.5;
+  e.active = true; e.t = 0; e.pauseT = 0;
+  e.dir = fromLeft ? 1 : -1;
+  e.x = fromLeft ? -26 : 450;
+  e.baseY = 320 + Math.random() * 120;
+  e.seed = Math.random() * 6.28;
+  e.speed = 58 + Math.random() * 18;
+  e.pauseAt = 3 + Math.random() * 3;
+  e.y = e.baseY; e.vx = e.dir * e.speed; e.vy = 0;
+  setMsg("EXECUTIVE WALKTHROUGH — MIND THE BRASS", 2.4);
+  sfx(392, 0.1, "triangle", 0.045);
+}
+function execStep(dt) {
+  const e = S.exec;
+  if (!e.active) {
+    if (S.mode === "play") { e.next -= dt; if (e.next <= 0) spawnExec(); }
+    return;
+  }
+  e.t += dt;
+  if (e.pauseT > 0) { e.pauseT -= dt; e.vx = 0; e.vy = 0; }
+  else {
+    if (e.t >= e.pauseAt && e.pauseAt > 0) { e.pauseAt = -1; e.pauseT = 1.1; }
+    const prevY = e.y;
+    e.x += e.dir * e.speed * dt;
+    e.y = Math.max(286, Math.min(478, e.baseY + Math.sin(e.t * 0.8 + e.seed) * 38));
+    e.vx = e.dir * e.speed; e.vy = dt > 0 ? (e.y - prevY) / dt : 0;
+  }
+  if (e.x < -30 || e.x > 454) { e.active = false; e.next = 40 + Math.random() * 30; }
+}
 function internHit(b) {
   S.intern.active = false; S.intern.next = 16 + Math.random() * 16;
   S.hits.intern++; addScore(award(500));
@@ -481,7 +542,7 @@ function internHit(b) {
 function startGame() {
   S.score = 0; S.ballNum = 1; S.ballsLeft = 3; S.extraUsed = false;
   S.creepMul = 1; S.creepT = 0; S.kickback = false; S.ballBonus = 0; S.combo.n = 0; S.combo.t = 0;
-  S.hits = { bumper: 0, pm: 0, roll: 0, intern: 0, sling: 0, meeting: 0, clippy: 0 };
+  S.hits = { bumper: 0, pm: 0, roll: 0, intern: 0, sling: 0, meeting: 0, clippy: 0, exec: 0 };
   S.clippy.saves = 0; S.clippy.t = 0; S.clippy.lastT = -99; S.clippy.forceNext = false;
   S.shift = { n: 1, pm: false, ping: false, intern: false }; S.payMul = 1; S.sickWarned = false; S.sickSide = Math.random() < 0.5 ? FL : FR;
   PMS.forEach(p => p.lit = false); ROLLS.forEach(r => r.lit = false);
@@ -489,6 +550,7 @@ function startGame() {
   FL.sick = FR.sick = 0; S.lagT = 0;
   S.nextSick = 16 + Math.random() * 10; S.nextLag = 26 + Math.random() * 14;
   S.intern.active = false; S.intern.next = 9;
+  S.exec.active = false; S.exec.next = 20 + Math.random() * 15;
   serve();
   setMsg("BALL 1 — HOLD SPACE, RELEASE TO LAUNCH", 4);
 }
@@ -561,6 +623,7 @@ function step(dt) {
     S.meeting.t -= dt;
     if (S.meeting.t <= 0) S.meeting.on = false;
   }
+  execStep(dt);
   // AUTO also works the plunger: charge for a beat, then launch — a lane ball in any mode
   const alb = S.auto ? laneBall() : null;
   const albParked = !!alb && alb.y > 600 && Math.hypot(alb.vx, alb.vy) < 60;
@@ -675,6 +738,39 @@ function drawFlipper(f) {
   }
   ctx.restore();
 }
+function drawExec() {
+  const e = S.exec;
+  ctx.save();
+  ctx.translate(e.x, e.y);
+  const walking = Math.abs(e.vx) > 1, ph = e.t * 10;
+  ctx.beginPath(); ctx.ellipse(0, 15, 11, 3.4, 0, 0, 7);
+  ctx.fillStyle = "rgba(0,0,0,0.35)"; ctx.fill();
+  ctx.strokeStyle = "#131c38"; ctx.lineWidth = 3.6; ctx.lineCap = "round";
+  const l1 = walking ? Math.sin(ph) * 4.4 : 0, l2 = walking ? -Math.sin(ph) * 4.4 : 0;
+  ctx.beginPath(); ctx.moveTo(-1.5, 5); ctx.lineTo(-1.5 + l1, 14.5); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(1.5, 5); ctx.lineTo(1.5 + l2, 14.5); ctx.stroke();
+  ctx.beginPath(); // briefcase, swung by the walk
+  const bx = 9.5 + (walking ? Math.sin(ph) * 1.6 : 0);
+  ctx.fillStyle = "#7a4d1e"; ctx.fillRect(bx - 5, 3.5, 10.5, 8);
+  ctx.strokeStyle = "#c9973f"; ctx.lineWidth = 1.1; ctx.strokeRect(bx - 5, 3.5, 10.5, 8);
+  ctx.beginPath(); ctx.moveTo(bx - 2, 3.5); ctx.lineTo(bx - 2, 1.4); ctx.lineTo(bx + 2.4, 1.4); ctx.lineTo(bx + 2.4, 3.5); ctx.stroke();
+  ctx.beginPath(); // the suit
+  ctx.moveTo(-6.5, 6.5); ctx.lineTo(-5.2, -4.5); ctx.lineTo(5.2, -4.5); ctx.lineTo(6.5, 6.5); ctx.closePath();
+  ctx.fillStyle = "#232f52"; ctx.fill();
+  ctx.strokeStyle = "rgba(148,179,255,0.5)"; ctx.lineWidth = 1; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-2.4, -4.5); ctx.lineTo(0, 1.6); ctx.lineTo(2.4, -4.5); ctx.closePath();
+  ctx.fillStyle = "#eef3ff"; ctx.fill();
+  ctx.beginPath(); ctx.moveTo(0, -3.6); ctx.lineTo(1.15, 0.6); ctx.lineTo(0, 4.6); ctx.lineTo(-1.15, 0.6); ctx.closePath();
+  ctx.fillStyle = "#ff6083"; ctx.fill();
+  ctx.beginPath(); ctx.arc(0, -8.6, 4.6, 0, 7); // head
+  ctx.fillStyle = "#e8c39a"; ctx.fill();
+  ctx.beginPath(); ctx.arc(0, -10.1, 4.6, Math.PI, 0); // hair
+  ctx.fillStyle = "#3a2c1c"; ctx.fill();
+  ctx.fillStyle = "#ffbe5c"; ctx.font = "700 8px sans-serif"; ctx.textAlign = "center";
+  ctx.fillText("EXEC", 0, -17.5);
+  if (e.pauseT > 0) { ctx.fillStyle = "rgba(238,243,255,0.75)"; ctx.font = "700 10px sans-serif"; ctx.fillText("…", 0, -24); }
+  ctx.restore();
+}
 function draw() {
   ctx.clearRect(0, 0, W, H);
   ctx.drawImage(art, 0, 0);
@@ -757,6 +853,8 @@ function draw() {
     ctx.fillText("INTERN", S.intern.x, S.intern.y + 3);
     ctx.restore();
   }
+  // the exec, on his walkthrough
+  if (S.exec.active) drawExec();
   // Clippy, mid-rescue (his eyes follow the ball, like his cousin's in Bug Hunt)
   if (S.clippy.t > 0) {
     ctx.save();
@@ -932,12 +1030,13 @@ window.__ping = {
     balls: S.balls.map(b => ({ x: Math.round(b.x), y: Math.round(b.y), vx: Math.round(b.vx), vy: Math.round(b.vy), inLane: b.inLane })),
     fl: { ang: FL.ang, sick: FL.sick, pressed: FL.pressed, px: FL.px }, fr: { ang: FR.ang, sick: FR.sick, pressed: FR.pressed, px: FR.px },
     expert: S.expert,
-    hits: { ...S.hits }, intern: S.intern.active, lag: S.lagT > 0, creepMul: S.creepMul, kickback: S.kickback, meeting: S.meeting.on }),
+    hits: { ...S.hits }, intern: S.intern.active, exec: S.exec.active ? { x: Math.round(S.exec.x), y: Math.round(S.exec.y) } : null, lag: S.lagT > 0, creepMul: S.creepMul, kickback: S.kickback, meeting: S.meeting.on }),
   start: () => startGame(),
   forceSick: (side) => { const f = side === "L" ? FL : FR; f.sick = 4; return f.sick; },
   shiftState: () => ({ n: S.shift.n, pm: S.shift.pm, ping: S.shift.ping, intern: S.shift.intern, payMul: S.payMul, score: S.score }),
   winShift: () => { S.shift.pm = true; S.shift.ping = true; S.shift.intern = true; checkShift(); return S.shift.n; },
   forceLag: () => { S.lagT = 2.5; return true; },
+  forceExec: () => { spawnExec(); return true; },
   spawnIntern: () => { const s = INTERN_SPOTS[0]; S.intern.active = true; S.intern.x = s[0]; S.intern.y = s[1]; S.intern.t = 6; return true; },
   startMeeting: () => { S.meeting.on = true; S.meeting.t = 9; S.meeting.id++; return true; },
   clippyTest: () => { S.clippy.forceNext = true; return true; },

@@ -703,3 +703,32 @@ geometry; toggle off restores 158; AUTO played 45s of expert for 5,040
 with field hits flowing; zero exceptions. Help gained the Expert mode
 paragraph; the lesson gained the build-list entry quoting his spec.
 David's SW v13; NH SW v97.
+
+Pingball: the Exec (2026-12-01). Steven's spec, from his game-over
+screenshot at 06:38: "It plays fine now. But I just had a thought. We
+have Clippy being helpful, but it almost needs an exec that
+occasionally wanders through the field deflecting the ball in weird
+ways that can be helpful or not depending on where the ball in the air
+happens to be. Then wanders off table." He noted afterward the idea
+came from the Paul Walsh post — the walkthrough who wanders into a
+room deflecting things, most often not helpfully, even real concerns.
+Built to spec: on an unseen schedule (first visit 20–35s into a game,
+then every 40–70s of play) the Exec enters from either field edge,
+ambles across the mid-field on a wandering line with one 1.1s pause to
+observe, and walks off the far edge (~10s a visit). Collision is an
+honest bounce plus his stride (his velocity goes into the ricochet)
+plus a swat across the bounce line (±170 px/s, uniform) — help or
+harm is decided purely by where the ball met him. No score, no
+paperwork, no combo: he is not a target. Field side only — he never
+enters the plunger lane; a per-ball 0.4s latch keeps one meeting to
+one deflection. Drawn as a suited figure with a briefcase and an EXEC
+tag; DMD announces "EXECUTIVE WALKTHROUGH — MIND THE BRASS". Seam:
+__ping.forceExec(), state() exposes exec {x,y} and hits.exec.
+Verified through real inputs (file://, Enter start, pill clicks):
+spawn at the edge and a 147px crossing in 2s; a ball dropped onto his
+line deflected (hits.exec 1); he left the table on his own; expert
+geometry (148/292) undisturbed with him on the field; a 55s AUTO soak
+banked 5,640 with the field hits flowing; a screenshot shows him
+mid-field by the right PM, briefcase and all; zero exceptions. Help
+gained "The exec" paragraph; the lesson's build list gained his
+entry. David's SW v14; NH SW v98.

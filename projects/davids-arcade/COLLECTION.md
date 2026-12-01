@@ -114,3 +114,9 @@ Pingball update 8 (2026-11-30): `games/pingball.html` re-copied with
 expert mode — an EXPERT pill spreading the flippers ten pixels a side
 for a wider drain, guides and playfield art moving with the pivots,
 choice remembered between visits. Cache bumped to davids-arcade-v13.
+
+Pingball update 9 (2026-12-01): `games/pingball.html` re-copied with
+the Exec — a suited walkthrough who crosses the field on his own
+schedule and deflects the ball with his stride plus a wayward swat,
+help or harm decided by where the ball met him; no score for touching
+him. Cache bumped to davids-arcade-v14.
