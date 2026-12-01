@@ -802,6 +802,63 @@ function drawFigure(x, y, def, opts) {
   ctx.fillStyle = def.color; ctx.font = 'bold 10px system-ui'; ctx.textAlign = 'center';
   ctx.fillText(opts.label || def.short, x, y - 38 + bob);
 }
+/* ---------- the standing world (David's note: make it 3D) ----------
+   Racks, consoles, the desk, bodies and crew all draw in ONE pass,
+   sorted by the y of their feet: lower on screen draws later, so a
+   walker passes BEHIND a rack and IN FRONT of the one behind them.
+   Presentation only — no game rule reads anything drawn here. */
+function rackSpots(z) {
+  return [
+    { x: z.x + 24, base: z.y + 122 },
+    { x: z.x + 24, base: z.y + 202 },
+    { x: z.x + z.w - 62, base: z.y + 122 },
+  ];
+}
+function drawRack(x, base, seed) {
+  ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(x + 21, base + 3, 26, 6, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = '#33477a'; ctx.beginPath(); ctx.moveTo(x, base - 74); ctx.lineTo(x + 7, base - 81); ctx.lineTo(x + 45, base - 81); ctx.lineTo(x + 38, base - 74); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#1b2742'; ctx.beginPath(); ctx.moveTo(x + 38, base - 74); ctx.lineTo(x + 45, base - 81); ctx.lineTo(x + 45, base - 7); ctx.lineTo(x + 38, base); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#232f4d'; ctx.fillRect(x, base - 74, 38, 74);
+  ctx.strokeStyle = '#3a4f7d'; ctx.lineWidth = 1.5; ctx.strokeRect(x + .5, base - 73.5, 38, 74);
+  const cols = ['#6b5836', '#4d5f43', '#5a4a63', '#71543a'];
+  for (let sIdx = 0; sIdx < 3; sIdx++) {
+    const ry = base - 68 + sIdx * 23;
+    const n = 1 + ((seed + sIdx) % 2);
+    for (let bIdx = 0; bIdx < n; bIdx++) { ctx.fillStyle = cols[(seed + sIdx * 2 + bIdx) % 4]; ctx.fillRect(x + 4 + bIdx * 16 + (sIdx % 2) * 3, ry, 12, 12); }
+    ctx.fillStyle = '#31436e'; ctx.fillRect(x + 2, ry + 13, 34, 3);
+  }
+}
+function drawConsole(zi) {
+  const z = ZONES[zi], st = z.station;
+  const down = S.sabotage && S.sabotage.zone === zi;
+  const ready = S.phase === 'roam' && jobReady(zi);
+  ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(st.x, st.y + 15, 30, 7, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = '#232c44'; ctx.beginPath(); ctx.roundRect(st.x - 26, st.y - 22, 52, 36, 5); ctx.fill();
+  ctx.strokeStyle = '#3a4f7d'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.roundRect(st.x - 26, st.y - 22, 52, 36, 5); ctx.stroke();
+  ctx.fillStyle = '#10182b'; ctx.beginPath(); ctx.roundRect(st.x - 20, st.y - 19, 40, 13, 3); ctx.fill();
+  ctx.fillStyle = down ? '#ff5a4d' : (ready ? '#7de08a' : '#ffb454');
+  ctx.beginPath(); ctx.arc(st.x - 14, st.y + 5, 3.4, 0, 7); ctx.fill();
+  ctx.fillStyle = '#8fd0ff'; ctx.beginPath(); ctx.arc(st.x, st.y + 5, 3.4, 0, 7); ctx.fill();
+  ctx.fillStyle = '#c39bff'; ctx.beginPath(); ctx.arc(st.x + 14, st.y + 5, 3.4, 0, 7); ctx.fill();
+  if (ready) { ctx.strokeStyle = 'rgba(125,224,138,.55)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(st.x, st.y + 15, 30 + Math.sin(S.time * 5) * 2.4, 8, 0, 0, 7); ctx.stroke(); }
+  if (down) { ctx.fillStyle = '#ff5a4d'; ctx.font = 'bold 13px system-ui'; ctx.textAlign = 'center'; ctx.fillText('⚠ LINE DOWN', st.x, st.y - 32); }
+}
+function drawDesk() {
+  ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(EMERGENCY.x, EMERGENCY.y + 15, 34, 7, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = '#3a2a12'; ctx.beginPath(); ctx.roundRect(EMERGENCY.x - 30, EMERGENCY.y - 16, 60, 30, 5); ctx.fill();
+  ctx.fillStyle = '#54401c'; ctx.beginPath(); ctx.roundRect(EMERGENCY.x - 30, EMERGENCY.y - 16, 60, 8, 4); ctx.fill();
+  ctx.fillStyle = S.meetingsLeft > 0 ? '#ff5a4d' : '#5a2a26'; ctx.beginPath(); ctx.arc(EMERGENCY.x, EMERGENCY.y + 3, 8, 0, 7); ctx.fill();
+  ctx.fillStyle = '#aab4c8'; ctx.font = '10px system-ui'; ctx.textAlign = 'center'; ctx.fillText('EMERGENCY MEETING', EMERGENCY.x, EMERGENCY.y + 28);
+}
+function drawBenched(c) {
+  ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(1.15);
+  ctx.fillStyle = c.def.color; ctx.beginPath(); ctx.roundRect(-14, -8, 28, 17, 7); ctx.fill();
+  ctx.fillStyle = '#f2c9a0'; ctx.beginPath(); ctx.arc(16, 0, 8, 0, 7); ctx.fill(); ctx.restore();
+  ctx.fillStyle = '#ffb3ab'; ctx.font = 'bold 10px system-ui'; ctx.textAlign = 'center';
+  ctx.fillText('ON BREAK — ' + c.def.short, c.x, c.y - 20);
+  ctx.fillStyle = '#aab4c8'; ctx.font = '11px system-ui';
+  ctx.fillText('z z', c.x + 14 + Math.sin(S.time * 2) * 2, c.y - 30 - (S.time % 1.6) * 5);
+}
 function draw() {
   ctx.fillStyle = '#0d1526'; ctx.fillRect(0, 0, W, H);
   ctx.strokeStyle = 'rgba(120,150,220,.06)'; ctx.lineWidth = 1;
@@ -811,43 +868,26 @@ function draw() {
     const down = S.sabotage && S.sabotage.zone === ZONES.indexOf(z);
     ctx.strokeStyle = down ? (Math.sin(S.time * 9) > 0 ? '#ff5a4d' : '#7a241d') : '#33477a'; ctx.lineWidth = down ? 3 : 1.5;
     ctx.beginPath(); ctx.roundRect(z.x, z.y, z.w, z.h, 10); ctx.stroke();
+    // back wall — a band of height along the top of the room, so the zone reads as a place, not a patch
+    ctx.fillStyle = 'rgba(255,255,255,.055)'; ctx.fillRect(z.x + 2, z.y + 2, z.w - 4, 15);
+    ctx.fillStyle = 'rgba(0,0,0,.30)'; ctx.fillRect(z.x + 2, z.y + 16, z.w - 4, 3);
     ctx.fillStyle = '#aab4c8'; ctx.font = 'bold 12px system-ui'; ctx.textAlign = 'left';
-    ctx.fillText(z.name, z.x + 12, z.y + 20);
-    // racks
-    ctx.fillStyle = '#1a2438';
-    for (let r = 0; r < 3; r++) ctx.fillRect(z.x + 22 + r * 14, z.y + 88, 9, 120);
-    ctx.fillStyle = '#2c3d66';
-    for (let r = 0; r < 3; r++) for (let l = 0; l < 6; l++) ctx.fillRect(z.x + 24 + r * 14, z.y + 96 + l * 19, 5, 8);
-    // station console
-    const st = z.station;
-    ctx.fillStyle = '#232c44'; ctx.beginPath(); ctx.roundRect(st.x - 26, st.y - 14, 52, 30, 5); ctx.fill();
-    const ready = S.phase === 'roam' && jobReady(ZONES.indexOf(z));
-    ctx.fillStyle = down ? '#ff5a4d' : (ready ? '#7de08a' : '#ffb454');
-    ctx.beginPath(); ctx.arc(st.x - 14, st.y + 1, 3.4, 0, 7); ctx.fill();
-    ctx.fillStyle = '#8fd0ff'; ctx.beginPath(); ctx.arc(st.x, st.y + 1, 3.4, 0, 7); ctx.fill();
-    ctx.fillStyle = '#c39bff'; ctx.beginPath(); ctx.arc(st.x + 14, st.y + 1, 3.4, 0, 7); ctx.fill();
-    if (ready) { ctx.strokeStyle = 'rgba(125,224,138,.55)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(st.x, st.y + 1, 13 + Math.sin(S.time * 5) * 2.4, 0, 7); ctx.stroke(); }
-    if (down) { ctx.fillStyle = '#ff5a4d'; ctx.font = 'bold 13px system-ui'; ctx.textAlign = 'center'; ctx.fillText('⚠ LINE DOWN', st.x, st.y - 24); }
+    ctx.fillText(z.name, z.x + 12, z.y + 36);
   }
-  // emergency desk in the Office
-  ctx.fillStyle = '#3a2a12'; ctx.beginPath(); ctx.roundRect(EMERGENCY.x - 30, EMERGENCY.y - 12, 60, 26, 5); ctx.fill();
-  ctx.fillStyle = S.meetingsLeft > 0 ? '#ff5a4d' : '#5a2a26'; ctx.beginPath(); ctx.arc(EMERGENCY.x, EMERGENCY.y + 1, 8, 0, 7); ctx.fill();
-  ctx.fillStyle = '#aab4c8'; ctx.font = '10px system-ui'; ctx.textAlign = 'center'; ctx.fillText('EMERGENCY MEETING', EMERGENCY.x, EMERGENCY.y + 26);
-  // benched crewmates
-  for (const c of S.chars) {
-    if (c.alive || c.ejected || c.mode === 'gone') continue;
-    ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(1.15);
-    ctx.fillStyle = c.def.color; ctx.beginPath(); ctx.roundRect(-14, -8, 28, 17, 7); ctx.fill();
-    ctx.fillStyle = '#f2c9a0'; ctx.beginPath(); ctx.arc(16, 0, 8, 0, 7); ctx.fill(); ctx.restore();
-    ctx.fillStyle = '#ffb3ab'; ctx.font = 'bold 10px system-ui'; ctx.textAlign = 'center';
-    ctx.fillText('ON BREAK — ' + c.def.short, c.x, c.y - 20);
-    ctx.fillStyle = '#aab4c8'; ctx.font = '11px system-ui';
-    ctx.fillText('z z', c.x + 14 + Math.sin(S.time * 2) * 2, c.y - 30 - (S.time % 1.6) * 5);
-  }
-  // visitors + crew + player
-  for (const v of S.visitors) drawFigure(v.x, v.y, v.def, { moving: v.mode !== 'stay', phase: v.phase });
-  for (const c of S.chars) if (c.alive) drawFigure(c.x, c.y, c.def, { moving: c.mode === 'walk', phase: c.phase });
-  drawFigure(S.player.x, S.player.y, { color: '#3fd2ff', kind: 'operator', short: 'YOU' }, { moving: !!(keys.left || keys.right || keys.up || keys.down), label: 'YOU · OPERATOR' });
+  // the standing world, drawn back to front by feet-y: racks, consoles,
+  // the desk, the benched, visitors, crew, and the operator himself
+  const things = [];
+  ZONES.forEach((z, zi) => {
+    rackSpots(z).forEach((r, ri) => things.push({ y: r.base, f: () => drawRack(r.x, r.base, zi * 3 + ri) }));
+    things.push({ y: z.station.y + 16, f: () => drawConsole(zi) });
+  });
+  things.push({ y: EMERGENCY.y + 14, f: drawDesk });
+  for (const c of S.chars) if (!c.alive && !c.ejected && c.mode !== 'gone') things.push({ y: c.y + 10, f: () => drawBenched(c) });
+  for (const v of S.visitors) things.push({ y: v.y + 16, f: () => drawFigure(v.x, v.y, v.def, { moving: v.mode !== 'stay', phase: v.phase }) });
+  for (const c of S.chars) if (c.alive) things.push({ y: c.y + 16, f: () => drawFigure(c.x, c.y, c.def, { moving: c.mode === 'walk', phase: c.phase }) });
+  things.push({ y: S.player.y + 16, f: () => drawFigure(S.player.x, S.player.y, { color: '#3fd2ff', kind: 'operator', short: 'YOU' }, { moving: !!(keys.left || keys.right || keys.up || keys.down), label: 'YOU · OPERATOR' }) });
+  things.sort((a, b) => a.y - b.y);
+  for (const t of things) t.f();
   // player context prompt
   if (S.phase === 'roam') {
     const pc = playerContext();

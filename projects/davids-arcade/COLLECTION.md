@@ -189,3 +189,24 @@ Racks links Flynn's processor bench in Nerd Heaven
 at Steven's direction that the link belongs in all three arcades
 and the room itself. `index.html` changed; `sw.js` cache
 davids-arcade-v17.
+
+Addendum 3 — the 3D look (2026-12-01, David's first note): David
+played and said the Among Us he plays is more "3D" — Steven
+confirmed the meaning: people standing in a room, not tokens on
+a floor plan. Presentation-only pass on
+`games/among-the-racks.html`: each zone gained a back-wall band;
+the flat floor-bar racks became standing cabinets (top face,
+side face, shelves with crates) along the walls; the station
+consoles and the emergency desk stand as furniture; and
+everything that stands — racks, consoles, desk, benched crew,
+visitors, crew, the operator — now draws in ONE pass sorted by
+feet-y, so a walker passes behind one rack and in front of the
+next. No game rule, number, or receipt changed. Verified:
+audit3 end-to-end on the new build (crew win, statement
+verification exact, the Record from floor and meeting, zero
+exceptions) and a sighted screenshot — cabinets stand, crew
+overlap them in correct depth order. (The older v1 audit's
+25-second bench poll no longer fits the slowed 40–55 s
+first-bench cooldown; it is stale, not a regression — audit3 is
+the current full-game audit.) `sw.js` cache davids-arcade-v18.
+David's verdict on the new look is the open receipt.

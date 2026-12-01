@@ -1,7 +1,7 @@
 {
   "commit": null,
   "files": {
-    "COLLECTION.md": "8a605b21d9be0173619ae584a5e07578439001893f06252015fd8b351c94e053",
+    "COLLECTION.md": "731e2c8d7eaf2264612ffb993ec2db77d0a4e06084b18f6db39258b978b4042e",
     "LICENSE": "4baa5805f9c4379ffc6fe512c44a99822954436dba2f03fd44032aa0c83e5c48",
     "LICENSE-CONTENT.md": "1ed4cdcbc7c3aab805ffe3fa2cf705cb3b91571eeb61bd9ef16cfee3142b3901",
     "README.md": "e3cd9458cae95581ef1b08554ec9ec2117f4eaabdd3135979658218e1a6b9838",
@@ -38,9 +38,9 @@
     "games/tron.html": "a5febce795e80bf584c15d82f4cb5b80d2c3ac9fd38705bf929a10371a3770ab",
     "games/wandering-hub.html": "143bf0ba8122207eb23780a88937ed209fe6c89e20babb2af0069452717f2930",
     "index.html": "23df794371cbd05c88aa25ffe0d3c16c021d5dcc3e75127672c67782c7de9db6",
-    "sw.js": "7dfc8cd215ca475412f611a325474551f19808714f9a44ea0344b24de7b2b546",
+    "sw.js": "54469e517d46349dd370d0cd5e45ea6490d2707a42c89e2ff5671100f9c4e927",
     "games/pingball.html": "dd5720e2ddd808c3ab0a1a7c1b55b4ebbd835369f56790b363deffea95e45cab",
-    "games/among-the-racks.html": "0ee12e1833ef7a9a9e18cd767b0113d92d21506c71f20f08e31b27211ff1bc76"
+    "games/among-the-racks.html": "7dba4e37cde4f8a4d8294fa08cd49590b863ccb3082c04dbfb0e43d0fda6f43f"
   },
   "format": "sha256",
   "imported": "2026-11-28"
