@@ -69,6 +69,7 @@
     <button id="szsmall" type="button">SIZE</button>
     <button id="szfull" type="button">FULL SCREEN</button>
     <button id="szpop" type="button">POP OUT</button>
+    <button id="szrecord" type="button">📋 THE RECORD (R)</button>
   </div>
   <details>
     <summary>▶ Help — how to play, and how the faker thinks</summary>
@@ -77,6 +78,12 @@
     drifts, and a few true things land in your notebook for the first meeting. It costs you
     the clock and your own first jobs. Everything on the stroll is learnable by working
     instead. You just get there quicker with a few hints.</p>
+    <p><strong>The shift runs a few minutes. Use them.</strong> Nothing in this game is in a
+    hurry except the Faker. And everything anybody says is kept: press <strong>R</strong> (or
+    the RECORD button) at any time — on the floor, on the stroll, even mid-meeting — and the
+    game pauses, door-game style, and shows you <strong>the Record</strong>: the stroll notes,
+    every statement from every meeting, your notebook pages, the votes. Something said in
+    round one can be the key to round three. That is what it is for.</p>
     <p><strong>You are the Operator.</strong> The plant runs if the crew finishes its jobs.
     Walk with the arrow keys or WASD (or the touch pad), and press <strong>E</strong> — or the big
     DO IT button — at a glowing station to do a job. Every finished job fills the green
@@ -151,9 +158,11 @@ const S = {
   msg: '', msgT: 0, winner: null, endTitle: '', endText: '',
   hold: null, stats: { tasks: 0, meetings: 0, benches: 0 },
   strollT: 0, strollNotes: [], bubble: null, bubbleNext: 5,
+  history: [], roundNo: 1, meetingKind: null, voted: false, reviewReturn: null,
   best: +(localStorage.getItem('racks-best-time') || 0),
 };
 function setMsg(t, dur) { S.msg = t; S.msgT = dur || 3.2; }
+function hist(text) { S.history.push({ round: S.roundNo, text }); }
 
 let AC = null;
 function beep(f, d, type, v) {
@@ -183,6 +192,7 @@ addEventListener('keydown', e => {
     if (e.code === 'Digit1' || e.code === 'Numpad1') chooseWork();
     if (e.code === 'Digit2' || e.code === 'Numpad2') chooseStroll();
   }
+  if (e.code === 'KeyR') { if (S.phase === 'review') closeReview(); else openReview(); }
 });
 addEventListener('keyup', e => {
   if (KEYMAP[e.code]) keys[KEYMAP[e.code]] = false;
@@ -218,6 +228,7 @@ document.getElementById('szfull').addEventListener('click', () => {
   else if (stage.requestFullscreen) stage.requestFullscreen();
 });
 document.getElementById('szpop').addEventListener('click', () => window.open(location.href.split('?')[0] + '?pop=1', '_blank'));
+document.getElementById('szrecord').addEventListener('click', () => { if (S.phase === 'review') closeReview(); else openReview(); });
 if (new URLSearchParams(location.search).has('pop')) document.body.classList.add('pop');
 
 /* ---------- cast setup ---------- */
@@ -226,7 +237,7 @@ function makeChar(def, i) {
   return {
     def, id: def.id, x: z.cx + rnd(-70, 70), y: z.cy + rnd(-40, 40),
     tx: 0, ty: 0, mode: 'pick', workT: 0, zone: i % ZONES.length,
-    alive: true, ejected: false, speed: rnd(92, 118), phase: rnd(0, 6.28),
+    alive: true, ejected: false, speed: rnd(80, 100), phase: rnd(0, 6.28),
     jobAt: -1, repair: false,
   };
 }
@@ -236,11 +247,12 @@ function startGame() {
   S.player.x = 450; S.player.y = 470;
   S.phase = 'choice'; S.time = 0; S.roundT = 0; S.gameT = 0;
   S.strollT = 0; S.strollNotes = []; S.bubble = null; S.bubbleNext = 5;
+  S.history = []; S.roundNo = 1; S.meetingKind = null; S.voted = false; S.reviewReturn = null;
   S.taskPct = 0; S.log = []; S.logT = 0;
   S.benchEvent = null; S.benchReported = false;
-  S.meetingsLeft = 2; S.sabotage = null; S.sabCount = 0; S.sabNext = rnd(50, 70);
-  S.fakerCd = rnd(26, 38); S.pairT = 0; S.pairKey = '';
-  S.visitors = []; S.visitorNext = rnd(22, 34); S.visitorFlip = false;
+  S.meetingsLeft = 2; S.sabotage = null; S.sabCount = 0; S.sabNext = rnd(70, 95);
+  S.fakerCd = rnd(40, 55); S.pairT = 0; S.pairKey = '';
+  S.visitors = []; S.visitorNext = rnd(28, 42); S.visitorFlip = false;
   S.winner = null; S.hold = null;
   S.stats = { tasks: 0, meetings: 0, benches: 0 };
   document.getElementById('meeting').style.display = 'none';
@@ -255,11 +267,13 @@ const CHOICE_CARDS = [
 function chooseWork() {
   if (S.phase !== 'choice') return;
   S.phase = 'roam'; S.strollNotes = [];
+  hist('You got right to work. No hints — the floor would have to teach you.');
   setMsg('SHIFT START — one of the crew is the Faker. Fill the SHIFT bar!', 4.5);
   beep(880, 0.1);
 }
 function chooseStroll() {
   if (S.phase !== 'choice') return;
+  hist('You took the stroll — coffee first, jobs second.');
   S.phase = 'stroll'; S.strollT = 45; S.bubbleNext = 4;
   setMsg('☕ THE STROLL — coffee in hand. Watch where everybody drifts.', 4.5);
   beep(587, 0.1); setTimeout(() => beep(880, 0.12), 110);
@@ -309,6 +323,7 @@ function endStroll() {
     }
   }
   S.strollNotes = notes;
+  for (const n of notes) hist('☕ Stroll: ' + n);
   S.phase = 'strollnotes';
   const m = document.getElementById('meeting');
   m.innerHTML = '<h2>☕ WHAT THE STROLL TAUGHT YOU</h2><p class="why">Forty-five minutes of coffee and small talk, compressed. Every word of this is true — the stroll runs on receipts too. It is in your notebook for the first meeting.</p><div class="notebook"><h4>📓 FROM THE STROLL</h4><ul>' +
@@ -373,7 +388,8 @@ function charPickJob(c) {
     }
     c.jobAt = target >= 0 ? target : irnd(0, ZONES.length - 1);
   } else {
-    let z = irnd(0, ZONES.length - 1);
+    const open = ZONES.map((z, i) => i).filter(i => jobCd[i] <= 0 && i !== c.zone);
+    let z = open.length ? pick(open) : irnd(0, ZONES.length - 1);
     if (z === c.zone) z = (z + irnd(1, 5)) % ZONES.length;
     c.jobAt = z;
   }
@@ -384,9 +400,9 @@ function charPickJob(c) {
 function benchVictim(victim, zone) {
   victim.alive = false; victim.mode = 'benched';
   S.benchEvent = { victim: victim.id, zone, t: S.roundT };
-  S.benchReported = false; S.autoReportT = 25;
+  S.benchReported = false; S.autoReportT = 40;
   S.stats.benches++;
-  S.fakerCd = rnd(30, 45);
+  S.fakerCd = rnd(45, 60);
   setMsg('Somewhere on the floor, a coffee just went quiet…', 3);
 }
 function updateChar(c, dt) {
@@ -395,7 +411,10 @@ function updateChar(c, dt) {
   if (c.mode === 'pick') { charPickJob(c); return; }
   if (c.mode === 'walk') {
     const d = Math.hypot(c.tx - c.x, c.ty - c.y);
-    if (d < 7) { c.mode = 'work'; c.workT = c.repair ? 3 : rnd(3, 5); return; }
+    if (d < 7) {
+      if (!c.repair && jobCd[c.jobAt] > 0) { c.mode = 'pick'; return; }
+      c.mode = 'work'; c.workT = c.repair ? 3.5 : rnd(7, 10); return;
+    }
     const sp = c.speed * dt;
     c.x += (c.tx - c.x) / d * sp; c.y += (c.ty - c.y) / d * sp;
     return;
@@ -405,6 +424,7 @@ function updateChar(c, dt) {
       if (!S.sabotage) { c.repair = false; c.mode = 'pick'; return; }
       c.workT -= dt;
       if (c.workT <= 0) {
+        hist(c.def.name + ' got the line running again.');
         S.sabotage = null; c.repair = false; c.mode = 'pick';
         setMsg(c.def.short + ' got the line running again.', 3); beep(740, 0.09);
       }
@@ -413,8 +433,9 @@ function updateChar(c, dt) {
     if (S.sabotage) return; // the line is down: work stalls
     c.workT -= dt;
     if (c.workT <= 0) {
+      jobCd[c.jobAt] = rnd(20, 30);
       if (c !== S.faker) {
-        S.taskPct = Math.min(100, S.taskPct + 7);
+        S.taskPct = Math.min(100, S.taskPct + 5);
         if (S.taskPct >= 100) return endGame('crew', 'SHIFT COMPLETE!', 'The crew finished every job on the board. The plant ran, the Faker never got it, and the shift ends with everybody still standing.');
       }
       c.mode = 'pick';
@@ -443,6 +464,7 @@ function updateSabotage(dt) {
     const zone = irnd(0, ZONES.length - 1);
     S.sabotage = { zone };
     S.sabCount++; S.sabNext = rnd(55, 80);
+    hist('⚠ The line went down in ' + ZONES[zone].name + '.');
     setMsg('⚠ LINE DOWN in ' + ZONES[zone].name + ' — jobs are stalled until it is fixed!', 4);
     beep(196, 0.2, 'sawtooth', 0.05);
     for (const c of S.chars) if (c.alive && c.mode === 'work') c.mode = 'pick';
@@ -482,10 +504,10 @@ function playerContext() {
   }
   if (S.sabotage && zoneAt(S.player.x, S.player.y) === S.sabotage.zone &&
       Math.hypot(ZONES[S.sabotage.zone].station.x - S.player.x, ZONES[S.sabotage.zone].station.y - S.player.y) < 62)
-    return { kind: 'repair', label: 'FIX THE LINE', need: 3 };
+    return { kind: 'repair', label: 'FIX THE LINE', need: 3.5 };
   for (let z = 0; z < ZONES.length; z++) {
     const st = ZONES[z].station;
-    if (Math.hypot(st.x - S.player.x, st.y - S.player.y) < 56 && jobReady(z)) return { kind: 'job', zone: z, label: 'DO THE JOB', need: 2.2 };
+    if (Math.hypot(st.x - S.player.x, st.y - S.player.y) < 56 && jobReady(z)) return { kind: 'job', zone: z, label: 'DO THE JOB', need: 2.6 };
   }
   if (Math.hypot(EMERGENCY.x - S.player.x, EMERGENCY.y - S.player.y) < 52 && S.meetingsLeft > 0)
     return { kind: 'emergency', label: 'CALL A MEETING (' + S.meetingsLeft + ' left)' };
@@ -517,11 +539,12 @@ function updatePlayer(dt) {
     S.hold.t += dt;
     if (S.hold.t >= ctxNow.need) {
       if (ctxNow.kind === 'job') {
-        jobCd[ctxNow.zone] = rnd(18, 30);
-        S.taskPct = Math.min(100, S.taskPct + 12); S.stats.tasks++;
+        jobCd[ctxNow.zone] = rnd(20, 30);
+        S.taskPct = Math.min(100, S.taskPct + 10); S.stats.tasks++;
         beep(920, 0.08); setMsg('Job done. The SHIFT bar climbs.', 1.6);
         if (S.taskPct >= 100) return endGame('crew', 'SHIFT COMPLETE!', 'The crew finished every job on the board — your twelve points at a time very much included. The Faker never got the plant.');
       } else if (ctxNow.kind === 'repair') {
+        hist('You got the line running again.');
         S.sabotage = null; beep(740, 0.09); setMsg('You got the line running again.', 2.4);
         for (const c of S.chars) c.repair = false;
       }
@@ -648,32 +671,68 @@ function makeNotebook() {
 /* ---------- the meeting ---------- */
 function callMeeting(kind) {
   S.phase = 'meeting'; S.stats.meetings++;
+  S.meetingKind = kind; S.voted = false;
   S.statements = makeStatements();
   S.notebook = makeNotebook();
+  if (kind === 'report' && S.benchEvent) hist('\u{1F6A8} ' + charName(S.benchEvent.victim) + ' was found ON BREAK in ' + ZONES[S.benchEvent.zone].name + '. A meeting was called.');
+  else hist('\u{1F4E3} You called an emergency meeting.');
+  for (const st of S.statements) hist('\u{1F5E3} ' + st.name + ': "' + st.text + '"');
+  for (const n of S.notebook) hist('\u{1F4D3} Notebook: ' + n);
+  renderMeeting(kind);
+  beep(392, 0.15, 'square', 0.05); setTimeout(() => beep(392, 0.2, 'square', 0.05), 180);
+  actPressed = false;
+}
+function renderMeeting(kind) {
   const m = document.getElementById('meeting');
   let why;
-  if (kind === 'report' && S.benchEvent) why = '🚨 ' + charName(S.benchEvent.victim) + ' was found ON BREAK in ' + ZONES[S.benchEvent.zone].name + '. Somebody put them there. Read the statements. One of them does not match the receipts.';
-  else why = '📣 Emergency meeting. No new break to report — work from the statements you have.';
+  if (kind === 'report' && S.benchEvent) why = '\u{1F6A8} ' + charName(S.benchEvent.victim) + ' was found ON BREAK in ' + ZONES[S.benchEvent.zone].name + '. Somebody put them there. Read the statements. One of them does not match the receipts.';
+  else why = '\u{1F4E3} Emergency meeting. No new break to report — work from the statements you have.';
   const roster = S.chars.filter(c => !c.alive).map(c =>
     '<div class="card out"><h4 style="color:' + c.def.color + '">' + c.def.name + '</h4><p>' + (c.ejected ? 'Voted out — in the Reboot Room. They were not the Faker.' : 'On break. Saying nothing.') + '</p></div>').join('');
   const cards = S.statements.map(st =>
     '<div class="card" style="border-left-color:' + st.color + '"><h4 style="color:' + st.color + '">' + st.name + (st.visitor ? ' · visitor' : '') + '</h4><p>' + st.text + '</p>' +
     (st.visitor ? '' : '<button data-vote="' + st.who + '">VOTE OUT</button>') + '</div>').join('');
-  m.innerHTML = '<h2>THE MEETING</h2><p class="why">' + why + '</p><div class="cols"><div>' + cards + roster +
+  m.innerHTML = '<h2>THE MEETING</h2><p class="why">' + why + '</p>' +
+    '<p><button class="reviewbtn" style="background:#182238;color:#8fd0ff;border:1px solid #33477a;border-radius:7px;padding:8px 15px;cursor:pointer">\u{1F4CB} REVIEW THE RECORD — take your time, the game waits</button></p><div class="cols"><div>' + cards + roster +
+    '<button class="reviewbtn" style="background:#182238;color:#8fd0ff;border:1px solid #33477a;border-radius:7px;padding:8px 15px;cursor:pointer;margin-right:8px">\u{1F4CB} REVIEW THE RECORD</button>' +
     '<button id="skipvote">SKIP VOTE — back to the floor</button></div>' +
-    '<div class="notebook"><h4>📓 YOUR NOTEBOOK — what you actually saw</h4><ul>' + S.notebook.map(n => '<li>' + n + '</li>').join('') + '</ul>' +
-    '<p style="color:#9fe8ae;font-size:.9rem">Honest statements always match the receipts. The Faker has exactly one lie in his. The External can be honestly wrong. Sort them.</p></div></div>';
+    '<div class="notebook"><h4>\u{1F4D3} YOUR NOTEBOOK — what you actually saw</h4><ul>' + S.notebook.map(n => '<li>' + n + '</li>').join('') + '</ul>' +
+    '<p style="color:#9fe8ae;font-size:.9rem">Honest statements always match the receipts. The Faker has exactly one lie in his. The External can be honestly wrong. Sort them. Stuck? Open the Record and think it over — the game waits.</p></div></div>';
   m.style.display = 'block';
   m.querySelectorAll('[data-vote]').forEach(b => b.addEventListener('click', () => castVote(b.dataset.vote)));
   document.getElementById('skipvote').addEventListener('click', () => castVote(null));
-  beep(392, 0.15, 'square', 0.05); setTimeout(() => beep(392, 0.2, 'square', 0.05), 180);
-  actPressed = false;
+  m.querySelectorAll('.reviewbtn').forEach(b => b.addEventListener('click', openReview));
+}
+function openReview() {
+  if (!['roam', 'stroll', 'meeting'].includes(S.phase)) return;
+  if (S.phase === 'meeting' && S.voted) return;
+  S.reviewReturn = S.phase;
+  S.phase = 'review';
+  const m = document.getElementById('meeting');
+  let html = '<h2>\u{1F4CB} THE RECORD</h2><p class="why">Everything said and done so far, in order. The game is paused — take the time to think about why something said earlier matters now.</p>';
+  let lastRound = 0;
+  for (const h of S.history) {
+    if (h.round !== lastRound) { html += '<h3 style="color:#8fd0ff;margin:14px 0 6px">— ROUND ' + h.round + ' —</h3>'; lastRound = h.round; }
+    html += '<p style="color:#c6cede;line-height:1.45;margin:0 0 6px">' + h.text + '</p>';
+  }
+  if (!S.history.length) html += '<p style="color:#c6cede">Nothing yet. The day has barely started.</p>';
+  html += '<br><button id="skipvote">CLOSE — BACK TO IT</button>';
+  m.innerHTML = html; m.style.display = 'block';
+  document.getElementById('skipvote').addEventListener('click', closeReview);
+}
+function closeReview() {
+  const back = S.reviewReturn || 'roam';
+  S.reviewReturn = null;
+  if (back === 'meeting') { S.phase = 'meeting'; renderMeeting(S.meetingKind); }
+  else { document.getElementById('meeting').style.display = 'none'; S.phase = back; }
 }
 function castVote(id) {
+  S.voted = true;
   const m = document.getElementById('meeting');
   if (id) {
     const c = S.chars.find(c => c.id === id);
-    if (c === S.faker) { m.style.display = 'none'; return endGame('crew', 'THE FAKER WAS ' + c.def.name + '!', 'Read the statements, matched the receipts, voted right. ' + c.def.name + ' is escorted out with his little fake job list, and the plant is honest again.'); }
+    if (c === S.faker) { hist('The vote: ' + c.def.name + ' — THE FAKER. The crew wins.'); m.style.display = 'none'; return endGame('crew', 'THE FAKER WAS ' + c.def.name + '!', 'Read the statements, matched the receipts, voted right. ' + c.def.name + ' is escorted out with his little fake job list, and the plant is honest again.'); }
+    hist('The vote: ' + c.def.name + ' — NOT the Faker. Sent to the Reboot Room.');
     c.alive = false; c.ejected = true; c.mode = 'gone';
     const crewLeft = S.chars.filter(o => o.alive && o !== S.faker).length;
     if (crewLeft <= 0) { m.style.display = 'none'; return endGame('faker', 'THE FAKER GOT THE PLANT', 'That vote emptied the floor. ' + c.def.name + ' was innocent — and the Faker, still loose, puts the last of the crew on break by Friday.'); }
@@ -681,6 +740,7 @@ function castVote(id) {
     document.getElementById('skipvote').addEventListener('click', resumeFromMeeting);
     beep(220, 0.2, 'sawtooth', 0.05);
   } else {
+    hist('The vote: no one was voted out.');
     m.innerHTML = '<h2>NO ONE WAS VOTED OUT</h2><p class="why">The meeting breaks up. The Faker smiles like everybody else.</p><button id="skipvote">BACK TO THE FLOOR</button>';
     document.getElementById('skipvote').addEventListener('click', resumeFromMeeting);
   }
@@ -688,7 +748,8 @@ function castVote(id) {
 function resumeFromMeeting() {
   document.getElementById('meeting').style.display = 'none';
   S.phase = 'roam'; S.log = []; S.roundT = 0; S.logT = 0;
-  S.fakerCd = rnd(20, 32); S.pairT = 0;
+  S.fakerCd = rnd(30, 45); S.pairT = 0;
+  S.roundNo++;
   if (S.benchEvent) {
     const v = S.chars.find(c => c.id === S.benchEvent.victim);
     if (v) { v.mode = 'gone'; v.x = -60; v.y = -60; }
@@ -912,6 +973,8 @@ window.__sus = {
   choose: n => (n === 2 ? chooseStroll() : chooseWork()),
   strollEnd: () => { if (S.phase === 'stroll') S.strollT = 0.01; },
   strollNotes: () => [...S.strollNotes],
+  history: () => S.history.map(h => ({ ...h })),
+  openReview: () => openReview(), closeReview: () => closeReview(),
   forceBench: () => {
     const f = S.faker; if (!f || S.phase !== 'roam') return false;
     const victim = S.chars.find(c => c.alive && c !== f); if (!victim) return false;

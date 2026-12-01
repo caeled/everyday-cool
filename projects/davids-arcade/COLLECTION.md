@@ -164,3 +164,21 @@ cost is the clock and the player's own first jobs. Audited both
 ways with real keys and a real click on the stroll card; the core
 game regression (bench, report, statement verification, vote) ran
 green in the same pass.
+
+Addendum 2 (2026-12-01, midday): slower, and the Record — both at
+Steven's word after his first look ("the whole game passes in a
+minute or so"). Pacing: station cooldowns now gate the work (a
+finished job resets its station for everyone, 20–30s), jobs run
+7–10s, crew gains +5 and the Operator +10, first bench waits
+40–55s, the found-body window is 40s. And the Record: everything
+said and done is kept — the choice, the stroll notes, line-downs,
+every statement, every notebook page, every vote — and pressing R
+(or the RECORD button) anywhere, floor, stroll, or mid-meeting,
+pauses the game door-game style and shows it all, so something
+said in round one can be weighed in round three. The meeting
+carries a Record button at the top as well as the bottom. Audit:
+pacing measured (bar at ~30% after the fastest-fill window, about
+half the old speed before meetings stretch it), the Record opened
+and closed from the floor and from inside a meeting with the vote
+intact on return, statement verification still exact, zero
+exceptions.
