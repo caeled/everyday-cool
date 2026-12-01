@@ -684,3 +684,22 @@ wedge ball was returned into play by the table itself; a full AUTO game
 completed in 64s (7,480; 9 bumpers, 3 PMs, 23 slings) on parked-only
 plunges; Clippy drop regression 4/4; zero exceptions. David's SW v12;
 NH SW v96.
+
+Pingball: expert mode (2026-11-30, late). Steven's spec verbatim: "it
+needs an expert mode. Just move the paddles appart so there is a bigger
+opening. Doesn't have to be far." Built exactly to it: an EXPERT pill
+(bottom left, mirroring AUTO) spreads the flipper pivots 10px a side
+(FL 158->148, FR 282->292; a 20px wider drain) and touches nothing
+else — same faults, same pay, same saves. The inlane guide segments
+(GUIDE_L/GUIDE_R, now named) move their endpoints with the pivots so no
+pocket opens at the rail joint, and the pre-rendered playfield art —
+now a callable paintArt() whose guide rails end at the physics guides —
+repaints on toggle so the drawing stays honest. Choice persists in
+localStorage (expert-pingball), applied at boot. state() now exposes
+fl/fr px + expert. Verified through real inputs: boot standard
+(158/282, off); pill click -> on at 148/292 with the label synced;
+serve in expert enters play; reload keeps expert ON at the wide
+geometry; toggle off restores 158; AUTO played 45s of expert for 5,040
+with field hits flowing; zero exceptions. Help gained the Expert mode
+paragraph; the lesson gained the build-list entry quoting his spec.
+David's SW v13; NH SW v97.

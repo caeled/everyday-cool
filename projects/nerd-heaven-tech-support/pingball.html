@@ -35,6 +35,8 @@
   .autopill{position:fixed;right:14px;bottom:14px;z-index:40;background:#131c38;color:var(--dim);
     border:1px solid var(--border);border-radius:999px;padding:9px 16px;font-size:13.5px;font-weight:700;cursor:pointer}
   .autopill.on{background:#0a2e3d;color:var(--cyan);border-color:var(--cyan)}
+  .expertpill{right:auto;left:14px}
+  .expertpill.on{background:#3d2a0a;color:var(--amber);border-color:var(--amber)}
   details.help{background:var(--panel);border:1px solid var(--border);border-radius:11px;padding:12px 16px;margin-top:16px}
   details.help summary{cursor:pointer;font-weight:600;font-size:15px}
   details.help p, details.help li{color:#c9d4f2;font-size:14px}
@@ -74,6 +76,9 @@
     <p><strong>Controls.</strong> Left flipper: <b>Z</b> or <b>←</b>. Right flipper: <b>/</b> or <b>→</b>.
     Plunger: hold <b>Space</b> or <b>↓</b> and release. <b>Enter</b> starts. On touch screens, use the
     FLIP and PLUNGE buttons. Three balls a game. 12,000 points earns a rollback (extra ball).</p>
+    <p><strong>Expert mode.</strong> The pill at the bottom left spreads the flippers ten
+    pixels a side — a wider mouth to defend, the same table in every other way: same
+    faults, same pay. It remembers your choice.</p>
     <p><strong>The lane is always live.</strong> If a ball falls back into the plunger lane
     mid-game — a weak plunge, a multiball serve that didn't clear — it is not stuck: hold
     Space (or PLUNGE) and release to fire it, whatever else is happening on the table.
@@ -116,6 +121,7 @@
   <footer>A Steven Powell original for Nerd Heaven · companion to <a href="bughunt.html">Bug Hunt</a> · <a href="pingball-lesson.html">the lesson</a></footer>
 </div>
 <button type="button" class="autopill" id="autopill" aria-pressed="false">AUTO: OFF</button>
+<button type="button" class="autopill expertpill" id="expertpill" aria-pressed="false">EXPERT: OFF</button>
 <script>
 "use strict";
 if (new URLSearchParams(location.search).get("pop") === "1") document.body.classList.add("pop");
@@ -138,8 +144,8 @@ seg(424, 704, 464, 704, 0.2);           // lane floor
 // slingshots (kick handled in collision via SLING set below)
 const SLING_L = [seg(56, 512, 118, 578, 0.4), seg(118, 578, 96, 606, 0.4)];
 const SLING_R = [seg(376, 512, 322, 578, 0.4), seg(322, 578, 344, 606, 0.4)];
-seg(96, 606, 158, 648, 0.25);           // left inlane guide (meets the flipper pivot)
-seg(344, 606, 282, 648, 0.25);          // right inlane guide (meets the flipper pivot)
+const GUIDE_L = seg(96, 606, 158, 648, 0.25);   // left inlane guide (meets the flipper pivot)
+const GUIDE_R = seg(344, 606, 282, 648, 0.25);  // right inlane guide (meets the flipper pivot)
 // left outlane: divider post making a drain lane at far left bottom
 seg(56, 470, 56, 560, 0.35);            // outlane divider (kickback zone left of it)
 
@@ -189,6 +195,7 @@ const S = {
   charge: 0, charging: false,
   hits: { bumper: 0, pm: 0, roll: 0, intern: 0, sling: 0, meeting: 0, clippy: 0 },
   auto: localStorage.getItem("autofire-pingball") === "1",
+  expert: localStorage.getItem("expert-pingball") === "1",
   time: 0
 };
 function setMsg(t, secs) { S.msg = t; S.msgT = secs || 3.2; }
@@ -590,7 +597,7 @@ function step(dt) {
 
 /* ---------- static playfield art (pre-rendered) ---------- */
 const art = document.createElement("canvas"); art.width = W; art.height = H;
-(function paintArt() {
+function paintArt() {
   const a = art.getContext("2d");
   const g = a.createLinearGradient(0, 0, 0, H);
   g.addColorStop(0, "#0b1233"); g.addColorStop(0.55, "#0a0f2a"); g.addColorStop(1, "#070a20");
@@ -609,8 +616,8 @@ const art = document.createElement("canvas"); art.width = W; art.height = H;
   a.lineTo(16, 520); a.stroke();
   a.beginPath(); a.moveTo(424, 170); a.lineTo(424, 704); a.lineTo(464, 704); a.lineTo(464, 140); a.stroke();
   a.strokeStyle = "rgba(255,190,92,0.5)"; a.lineWidth = 2;
-  a.beginPath(); a.moveTo(56, 512); a.lineTo(118, 578); a.lineTo(96, 606); a.lineTo(158, 648); a.stroke();
-  a.beginPath(); a.moveTo(376, 512); a.lineTo(322, 578); a.lineTo(344, 606); a.lineTo(282, 648); a.stroke();
+  a.beginPath(); a.moveTo(56, 512); a.lineTo(118, 578); a.lineTo(96, 606); a.lineTo(GUIDE_L.x2, GUIDE_L.y2); a.stroke();
+  a.beginPath(); a.moveTo(376, 512); a.lineTo(322, 578); a.lineTo(344, 606); a.lineTo(GUIDE_R.x2, GUIDE_R.y2); a.stroke();
   a.beginPath(); a.moveTo(56, 470); a.lineTo(56, 560); a.stroke();
   // center logo insert
   a.save();
@@ -645,7 +652,8 @@ const art = document.createElement("canvas"); art.width = W; art.height = H;
   a.save(); a.translate(446, 430); a.rotate(Math.PI / 2);
   a.fillStyle = "rgba(255,190,92,0.45)"; a.font = "700 11px sans-serif";
   a.fillText("· PLUNGER ·", 0, 4); a.restore();
-})();
+}
+paintArt();
 
 /* ---------- render ---------- */
 function drawFlipper(f) {
@@ -870,6 +878,17 @@ bindHold("tPlunge", () => { if (S.mode === "serve" || laneBall()) S.charging = t
   () => releasePlunge());
 if (matchMedia("(pointer: coarse)").matches) document.body.classList.add("touch");
 // AUTO pill
+function setExpert(on) {
+  S.expert = on;
+  FL.px = on ? 148 : 158; FR.px = on ? 292 : 282;
+  GUIDE_L.x2 = FL.px; GUIDE_R.x2 = FR.px;
+  paintArt();
+  const ep = document.getElementById("expertpill");
+  if (ep) { ep.textContent = "EXPERT: " + (on ? "ON" : "OFF"); ep.classList.toggle("on", on); ep.setAttribute("aria-pressed", on ? "true" : "false"); }
+}
+const epill = document.getElementById("expertpill");
+epill.addEventListener("click", () => { setExpert(!S.expert); localStorage.setItem("expert-pingball", S.expert ? "1" : "0"); });
+setExpert(S.expert);
 const pill = document.getElementById("autopill");
 function pillSync() { pill.textContent = "AUTO: " + (S.auto ? "ON" : "OFF"); pill.classList.toggle("on", S.auto); pill.setAttribute("aria-pressed", S.auto); }
 pill.addEventListener("click", () => {
@@ -911,7 +930,8 @@ requestAnimationFrame(frame);
 window.__ping = {
   state: () => ({ mode: S.mode, score: S.score, ballNum: S.ballNum, ballsLeft: S.ballsLeft,
     balls: S.balls.map(b => ({ x: Math.round(b.x), y: Math.round(b.y), vx: Math.round(b.vx), vy: Math.round(b.vy), inLane: b.inLane })),
-    fl: { ang: FL.ang, sick: FL.sick, pressed: FL.pressed }, fr: { ang: FR.ang, sick: FR.sick, pressed: FR.pressed },
+    fl: { ang: FL.ang, sick: FL.sick, pressed: FL.pressed, px: FL.px }, fr: { ang: FR.ang, sick: FR.sick, pressed: FR.pressed, px: FR.px },
+    expert: S.expert,
     hits: { ...S.hits }, intern: S.intern.active, lag: S.lagT > 0, creepMul: S.creepMul, kickback: S.kickback, meeting: S.meeting.on }),
   start: () => startGame(),
   forceSick: (side) => { const f = side === "L" ? FL : FR; f.sick = 4; return f.sick; },

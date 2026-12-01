@@ -1,7 +1,7 @@
 {
   "commit": null,
   "files": {
-    "COLLECTION.md": "81a3c53e25e6948a8d22eb35c47cf0e06aedfce3505515c46e71d6a71c5d60f5",
+    "COLLECTION.md": "4144160022a379571e8b2ae852b7d80d81d3d740c1ab213acd2f29720d747820",
     "LICENSE": "4baa5805f9c4379ffc6fe512c44a99822954436dba2f03fd44032aa0c83e5c48",
     "LICENSE-CONTENT.md": "1ed4cdcbc7c3aab805ffe3fa2cf705cb3b91571eeb61bd9ef16cfee3142b3901",
     "README.md": "e3cd9458cae95581ef1b08554ec9ec2117f4eaabdd3135979658218e1a6b9838",
@@ -38,8 +38,8 @@
     "games/tron.html": "a5febce795e80bf584c15d82f4cb5b80d2c3ac9fd38705bf929a10371a3770ab",
     "games/wandering-hub.html": "143bf0ba8122207eb23780a88937ed209fe6c89e20babb2af0069452717f2930",
     "index.html": "898d2aa4f1e7647694a5e08a2665f606a22038742d1b3db9d3cc67762c88dd94",
-    "sw.js": "263082c49d698a4f8c780535e9d1cf9c510f457346d1441b67bc13231ae2f444",
-    "games/pingball.html": "6ef35212a7905496d92110228ccaf2df6912d7ea8d1474e8d5efbe2157f46547"
+    "sw.js": "4112d5af04e6e0ff5f8e3779f6198fc0270d18cf986dcce975aee872e0e26ab0",
+    "games/pingball.html": "2a71e1648c8ad6a42da33b247cda8038981715ed784abbf637b44efcb005aa35"
   },
   "format": "sha256",
   "imported": "2026-11-28"

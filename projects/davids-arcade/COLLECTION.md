@@ -109,3 +109,8 @@ launch repair — the playfield speed cap no longer eats the plunge (the
 lane is exempt), the plunger works on a lane ball in any mode, a parked
 lane ball is fed back and relaunched at full power, and AUTO plunges
 parked balls only. Cache bumped to davids-arcade-v12.
+
+Pingball update 8 (2026-11-30): `games/pingball.html` re-copied with
+expert mode — an EXPERT pill spreading the flippers ten pixels a side
+for a wider drain, guides and playfield art moving with the pivots,
+choice remembered between visits. Cache bumped to davids-arcade-v13.
