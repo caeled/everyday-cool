@@ -772,3 +772,14 @@ Arcade's science-division shelf, from Flynn's Arcade bulletin
 board (first pin), and from a star card in David's Arcade.
 `index.html` and `sw.js` (nerd-heaven-v100) changed with it.
 Flynn's play is the open receipt.
+
+Clippy's right anchor corrected (2026-12-01): Steven's screenshot
+caught Clippy standing in the plunger lane on right-side saves.
+The v4 mirror had placed his sprite at x=440; on this table the
+right exit tunnel is x 382–424 and 440 is the launch lane. The
+throw was always honest — only the body was misplaced. Anchor
+now 403 in `pingball.html` and in David's copy
+(`projects/davids-arcade/games/pingball.html`); proven by a
+forced right-outlane drop (clippyTest + dropOutlane seam)
+captured frame by frame — he rises in the tunnel, left of the
+plunger rails. Recorded in `pingball-lesson.html`.

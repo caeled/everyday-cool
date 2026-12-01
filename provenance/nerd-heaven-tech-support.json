@@ -2,7 +2,7 @@
   "commit": "c19bbb3db16b80366369c994862b280806a7e5d6",
   "files": {
     ".gitignore": "79df2019fa8ee9c859c45ab50cbae7cd52e40bff",
-    "COLLECTION.md": "3d3146105202db24e1418a9f9540bf077edd9ca3",
+    "COLLECTION.md": "0beda0ee26c80da40960e0663477d564c38702df",
     "Download-Media.bat": "5a047f455d05a20214f08031f29402064399cbd4",
     "Download-Media.ps1": "a52715eac9912004f25af674c1b95e3f8119dba9",
     "LICENSE": "3fc2091353b62711e7999e650939200ccb0a1d38",
@@ -648,8 +648,8 @@
     "PC-WiFi-Lens.zip": "7506148934e52d0c555bbf55c326efeb67b6b523",
     "pc-wifi-lens.html": "d26fd602835651e6265f9238f615064d1a9941b6",
     "wifi-propagation-workshop.html": "391e5f894d1e63aa228c6b49977a314eb5ff2694",
-    "pingball-lesson.html": "71c9a0602e63e69fda2c9b38633d7c62bce85ffc",
-    "pingball.html": "8009a9d02d3a7fc92afe757ccbaab02688c71f23",
+    "pingball-lesson.html": "9a6b37b36d0ed69ddb30ca290e4b867d6c9bfa01",
+    "pingball.html": "e367ffacee2339897069261ec0d9acecbf0eb45b",
     "processor-architecture-workbench.html": "6a93b782d1e87ffa6b3cad71408851cfbefac250"
   },
   "imported": "2026-10-06",
