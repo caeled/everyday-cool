@@ -72,3 +72,7 @@ Emulator X-Ray (`the-emulator-xray.html`): an original work by ChatGPT, built at
 
 - `wifi-propagation-workshop.html` — guest workbench delivered by Steven; no builder credited inside the file and no third-party libraries (self-contained). Shelved with two sanctioned edits recorded in this room's COLLECTION.md: a one-line repair of a negative-radius freeze (Steven's sanction, 2026-11-29) and the collection's fitted display bar.
 - `PC-WiFi-Lens.zip` — Steven Powell's own Windows Wi-Fi Lens package (executable, C# source, README, checksums), MIT-licensed per its included LICENSE, shelved byte-identical as the Lens bench's download. Its SOURCES.md cites Microsoft's WLAN API documentation; no vendor code is redistributed beyond the package as its author shipped it.
+
+## SiliconLab — Processor, GPU & Computer Architecture Workbench (2026-12-01)
+
+- `processor-architecture-workbench.html` — guest workbench built by Google Antigravity for Flynn Powell at his father's request, delivered by Steven as a single file (sha256 65e5baa3203386aa33490b3e8305fa92c4d76dc87c59171722fd82cdc8a8a939) and shelved byte-identical: no builder credited inside the file, no third-party libraries, no external requests — fully self-contained. Its microscope imagery and die illustrations are generated inside the file. Audit and wiring are on the record in this room's COLLECTION.md.

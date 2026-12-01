@@ -2,7 +2,7 @@
   "commit": null,
   "format": "sha256",
   "files": {
-    "COLLECTION.md": "edd254513305d7a18920ae6b3c3a5afe83b3168dc935f00f08a8978bc122ec88",
+    "COLLECTION.md": "c381e8fb7fe4bc8796d95107374f80b5e900bb119bf7a9c59cc70d3ca9759968",
     "LICENSE": "4baa5805f9c4379ffc6fe512c44a99822954436dba2f03fd44032aa0c83e5c48",
     "LICENSE-CONTENT.md": "1ed4cdcbc7c3aab805ffe3fa2cf705cb3b91571eeb61bd9ef16cfee3142b3901",
     "README.md": "7d186741cc7e731c31e89743831c1a8dcc4fc646c76d5b8c0093c953410da3fa",
@@ -39,8 +39,8 @@
     "icons/icon-192.png": "53177e1429779ad0f83501a21792b0efa56385606d54b528ebde5e1728633fb6",
     "icons/icon-512.png": "02c3f2ae681ede9077117969b127d1ec7bdfb47ddf3a270411eee24c70ba69e4",
     "icons/icon-maskable-512.png": "957e741c9e58f7b57007d9bac156876734e142a42297fcfbb5930e5e369485fe",
-    "index.html": "d8d4ca241e2898348434aa5316853afc6e7455508daf6a0f0529c26a1b06ff40",
+    "index.html": "7307ef7f75acf842a0312f097848a3bddd1b946ba3e967795f70b4563710388b",
     "manifest.webmanifest": "c83e0d271c49c8d65821c94701071414cd5fafa498f7ffa43467af92f15556eb",
-    "sw.js": "01f14a7215b89c2fded0095b301d6bbc86ed506a79d2e1d5ac6891d50e3e96e2"
+    "sw.js": "a5d4411f066384ee0ad58af24444652ee68bbcb1d22a33e2f3163ae70ba547c7"
   }
 }

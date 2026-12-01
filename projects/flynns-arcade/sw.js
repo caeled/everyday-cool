@@ -1,5 +1,5 @@
 /* Flynn's Arcade service worker — assembled package, cache-first for the room itself. */
-var CACHE = 'flynns-arcade-v4';
+var CACHE = 'flynns-arcade-v5';
 var PRECACHE = [
  "./",
  "index.html",

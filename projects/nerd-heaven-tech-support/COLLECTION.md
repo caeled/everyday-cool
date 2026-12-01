@@ -743,3 +743,32 @@ trace reads eight saves across both outlanes, five clean bounces,
 three rolls, every ball returned to play. The earned kickback throws
 the same way, and Clippy works the right outlane too, mirrored.
 `pingball.html`, `pingball-lesson.html` changed. NH SW v99.
+
+SiliconLab — the processor workbench (2026-12-01): NEW guest bench
+`processor-architecture-workbench.html`, delivered by Steven as a
+file (sha256 65e5baa3203386aa33490b3e8305fa92c4d76dc87c59171722fd82cdc8a8a939)
+and shelved byte-identical — no edits, not even for wiring: its
+"← Hub" link resolves to this room's index on its own. Built by
+Antigravity (the science division) for Flynn, 12, out of his own
+question set: processors, cores, clock speed, what a GPU changes,
+onboard against add-on modules, the history, Intel against AMD,
+how memory moves it all, and why a setup that looks weaker on
+paper wins the actual job — "why dad often chooses them" is a
+whole view (Paper vs. Dad's Choice), with presets named Dad's
+Workhorse and the Paper Specs Trap. Muse's independent audit,
+through the bench's own controls: all six views navigate (Lab,
+Onboard vs Add-on, Memory & Cache, Paper vs Dad's Choice, Intel
+vs AMD, History); the thermal model is honest — the clock slider
+at maximum asks for 6.0 GHz and the readout shows 5.6 delivered
+at 100 °C / 180 W, and clicking 16 cores at that heat drops the
+score and trips the Thermal Throttle bottleneck badge; the
+microscope modal opens on the CPU Cores 0–3 card and closes
+clean; the memory channel toggle moves the bandwidth readout;
+Mission 1 (the 24/7 Family Media & Minecraft Server) answers
+with engineering feedback; zero exceptions; zero external
+requests in the file — fully self-contained. Linked, at Steven's
+direction, from the shelf list below (179 lessons), from Dad's
+Arcade's science-division shelf, from Flynn's Arcade bulletin
+board (first pin), and from a star card in David's Arcade.
+`index.html` and `sw.js` (nerd-heaven-v100) changed with it.
+Flynn's play is the open receipt.

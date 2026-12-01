@@ -2,7 +2,7 @@
   "commit": "c19bbb3db16b80366369c994862b280806a7e5d6",
   "files": {
     ".gitignore": "79df2019fa8ee9c859c45ab50cbae7cd52e40bff",
-    "COLLECTION.md": "2377041f7e4e35d2c42056c5506843bf6c3c0e0d",
+    "COLLECTION.md": "3d3146105202db24e1418a9f9540bf077edd9ca3",
     "Download-Media.bat": "5a047f455d05a20214f08031f29402064399cbd4",
     "Download-Media.ps1": "a52715eac9912004f25af674c1b95e3f8119dba9",
     "LICENSE": "3fc2091353b62711e7999e650939200ccb0a1d38",
@@ -13,7 +13,7 @@
     "README.md": "0550ad7943197d37616c1b940899281c324e8c52",
     "START-HERE.html": "588462a567b8fa7efee0ea5dfc78e754b32e42a6",
     "Start-Course.bat": "41858bcba6565ead9b62c3528fb91e021e0cc841",
-    "THIRD-PARTY.md": "d73c5229d08f93b4fe57ab74c66b90b81148c6d5",
+    "THIRD-PARTY.md": "56a2f0bb097e3c4e21d6fa8319845a13d0b2d258",
     "Tech-Bench-Header.jpg": "233e40293d73fd51dd86da630d48fb5de1077f91",
     "app.js": "898d46bc7c9dbcfc8848f4d29e0e798f098ece33",
     "apple2ts/CNAME": "e4232c21dc0a71f5db7c118c831fc59cad213072",
@@ -404,7 +404,7 @@
     "gates-pattern.jpg": "5e531fc2d014dff13bfd6684e55176a2532f9bd6",
     "icons/icon-192.png": "f417e75ddbcd751dae8e1f36b67b4c4a819e4903",
     "icons/icon-512.png": "98b51712a164a7feef77224b987d33fe9da866c0",
-    "index.html": "7105e5aca02bef41add49952e6e4c97dc888dafb",
+    "index.html": "1a71d570bd4eb858cfc81c8d00bf8c005d9b11c9",
     "javatari/index.html": "7bd72cb1101e96c36f03a0a240ad131fe8071d47",
     "javatari/javatari.js": "d0dd67d0fc8b5a330244da130197ee4e438b7b7e",
     "javatari/license.txt": "eb4b33b308f5e5ee63c2f3dade08e8351f668b7b",
@@ -597,7 +597,7 @@
     "sorting-trees-race-lesson.html": "c842b5986f5214f3d3c079b93e23040b888803a8",
     "sorting-trees-race.html": "1e69f3db90ee9296efede288fb54e2a9c54cac25",
     "style.css": "a8e4fa5a11d43a478cee231352b2a808a4cba19f",
-    "sw.js": "196b8c61c948295bd9897a3bdbbd27357f8a7bf4",
+    "sw.js": "76123c692432f372d5a31e0a10b7cfee2a885058",
     "the-2600-console-lesson.html": "aa9bed7476a479b83d9eae1bf9fd3178569f9e50",
     "the-2600-console.html": "703d54236bf314d5233a37bb6d1803fab1bbea45",
     "the-5200-console-lesson.html": "f4197d5ae06011b96aac9cc3d8a02e2703d429a9",
@@ -649,7 +649,8 @@
     "pc-wifi-lens.html": "d26fd602835651e6265f9238f615064d1a9941b6",
     "wifi-propagation-workshop.html": "391e5f894d1e63aa228c6b49977a314eb5ff2694",
     "pingball-lesson.html": "71c9a0602e63e69fda2c9b38633d7c62bce85ffc",
-    "pingball.html": "8009a9d02d3a7fc92afe757ccbaab02688c71f23"
+    "pingball.html": "8009a9d02d3a7fc92afe757ccbaab02688c71f23",
+    "processor-architecture-workbench.html": "6a93b782d1e87ffa6b3cad71408851cfbefac250"
   },
   "imported": "2026-10-06",
   "source": "https://github.com/caeled/nerd-heaven-tech-support"

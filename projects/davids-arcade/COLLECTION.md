@@ -182,3 +182,10 @@ half the old speed before meetings stretch it), the Record opened
 and closed from the floor and from inside a meeting with the vote
 intact on return, statement verification still exact, zero
 exceptions.
+
+SiliconLab star card (2026-12-01): a star card beside Among the
+Racks links Flynn's processor bench in Nerd Heaven
+(`../nerd-heaven-tech-support/processor-architecture-workbench.html`),
+at Steven's direction that the link belongs in all three arcades
+and the room itself. `index.html` changed; `sw.js` cache
+davids-arcade-v17.
