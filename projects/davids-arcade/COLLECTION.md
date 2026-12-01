@@ -120,3 +120,9 @@ the Exec — a suited walkthrough who crosses the field on his own
 schedule and deflects the ball with his stride plus a wayward swat,
 help or harm decided by where the ball met him; no score for touching
 him. Cache bumped to davids-arcade-v14.
+
+Pingball update 10 (2026-12-01): `games/pingball.html` re-copied with
+Clippy v4 — the save bounces up the outlane channel instead of
+dribbling out of the mouth, the low roll is now the occasional
+outcome, and Clippy works the right outlane too. Cache bumped to
+davids-arcade-v15.

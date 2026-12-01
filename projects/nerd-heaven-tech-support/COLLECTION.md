@@ -732,3 +732,14 @@ banked 5,640 with the field hits flowing; a screenshot shows him
 mid-field by the right PM, briefcase and all; zero exceptions. Help
 gained "The exec" paragraph; the lesson's build list gained his
 entry. David's SW v14; NH SW v98.
+
+Pingball update 10 (2026-12-01): Clippy v4, at Steven's word with a
+screenshot of the outlane ("all Clippy does is help the ball into the
+toilet"): the save BOUNCES now — a pop up the outlane channel, the low
+roll kept as the occasional outcome. The first bounce build threw up
+and across and the slingshot's underside ceilinged it; an in-page
+16 ms trace caught that before it shipped, and the shipped throw's
+trace reads eight saves across both outlanes, five clean bounces,
+three rolls, every ball returned to play. The earned kickback throws
+the same way, and Clippy works the right outlane too, mirrored.
+`pingball.html`, `pingball-lesson.html` changed. NH SW v99.

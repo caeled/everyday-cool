@@ -113,10 +113,11 @@
     to see. <b>Sick leave:</b> a flipper stops working for a few seconds, no cover, no warning.
     <b>Network issue:</b> the table lags and the ball ghosts for a couple of seconds. Through every
     fault, the ball's physics stays honest — faults hit the machine, never the ball. Play through.</p>
-    <p><strong>Clippy works the outlane.</strong> Every once in a while — never more than twice
-    a game, and never when a real kickback was earned — the left outlane gets a visitor. Clippy pops
-    up, announces that it looks like you're draining, and deflects the ball back into play. He is
-    not reliable. He is not supposed to be. He's Clippy.</p>
+    <p><strong>Clippy works the outlanes.</strong> Every once in a while — never more than twice
+    a game, and never when a real kickback was earned — an outlane gets a visitor, the left one or
+    the right. Clippy pops up, announces that it looks like you're draining, and bounces the ball
+    off his head back into the field. Once in a while it just rolls out low instead. He is not
+    reliable. He is not supposed to be. He's Clippy.</p>
     <p><strong>The budget meeting.</strong> The conference table at the center is furniture —
     balls bounce off it. But when it comes into session (watch for the red ring), it draws every
     ball in range toward the table, holds it for a moment, and adjourns it at speed in a random
@@ -196,7 +197,7 @@ const S = {
   intern: { active: false, x: 0, y: 0, t: 0, next: 9 },
   meeting: { on: false, t: 0, next: 15, id: 0 },
   exec: { active: false, x: 0, y: 0, vx: 0, vy: 0, baseY: 380, seed: 0, t: 0, pauseAt: 4, pauseT: 0, next: 24 },
-  clippy: { saves: 0, max: 2, t: 0, lastT: -99, forceNext: false },
+  clippy: { saves: 0, max: 2, t: 0, lastT: -99, forceNext: false, side: 1 },
   combo: { n: 0, t: 0 }, ballBonus: 0, skillRoll: null,
   shift: { n: 1, pm: false, ping: false, intern: false }, payMul: 1, sickWarned: false, sickSide: null,
   nextSick: 16, nextLag: 26, lagT: 0, lagAcc: 0,
@@ -307,6 +308,19 @@ function flipperHit(b, f) {
     // add a share of the bat's own motion so a rising flipper truly launches
     b.vx += svx * 0.5; b.vy += svy * 0.5;
     if (Math.abs(f.omega) > 2) sfx(180, 0.05, "square", 0.04);
+  }
+}
+function mouthThrow(b, side) {
+  // The save's throw. v3 dribbled the ball out of the outlane mouth at
+  // walking pace (vy -170) and it rolled down the guide and drained
+  // anyway — Steven, 2026-12-01, with the screenshot: "all Clippy does
+  // is help the ball into the toilet." Now the save BOUNCES: a real pop
+  // off Clippy's head, up and into the field. One time in five it still
+  // rolls out low, because occasionally rolling is honest too.
+  if (Math.random() < 0.2) {
+    b.y = Math.max(b.y, 612); b.vy = -170; b.vx = 430 * side;
+  } else {
+    b.y = 598; b.vy = -(700 + Math.random() * 140); b.vx = side * (110 + Math.random() * 90);
   }
 }
 function ballStep(b, dt) {
@@ -431,26 +445,31 @@ function ballStep(b, dt) {
   }
   // kickback: left outlane (x < 64 zone, below the divider) while lit
   if (S.kickback && b.x < 58 && b.y > 566 && b.vy > 0) {
-    b.y = Math.max(b.y, 612); b.vy = -170; b.vx = 430; S.kickback = false;
+    mouthThrow(b, 1); S.kickback = false;
     setMsg("KICKBACK — THE SAVE WORKED", 2.2); sfx(300, 0.12, "sawtooth", 0.06);
   }
-  // Clippy works the outlane: one roll per visit, capped, never when a real save was earned.
-  // He catches the ball deep and throws it OUT of the outlane mouth, rightward into the
-  // flipper zone. (Two earlier builds shot the ball up the channel; the PM at (30,402)
-  // hangs over that exit, and whether its bounce saved or re-drained the ball was a
-  // coin flip on a few pixels of contact offset. Steven's flips came up tails 3-for-3.)
-  else if (S.mode === "play" && b.x < 58 && b.y > 560 && b.vy > 0 && b.capT <= 0 && !b.clipRolled &&
+  // Clippy works the outlanes — both of them, since v4: one roll per visit, capped,
+  // never when a real save was earned. (v1/v2 shot the ball up the channel; the PM at
+  // (30,402) hangs over that exit, and whether its bounce saved or re-drained the ball
+  // was a coin flip on a few pixels of contact offset. v3 threw it out of the mouth at
+  // walking pace and it rolled down the guide and drained anyway. v4 bounces it off
+  // his head — see mouthThrow — and he pops up on the right side too, on occasion.)
+  else if (S.mode === "play" && b.vy > 0 && b.capT <= 0 && !b.clipRolled &&
            S.clippy.saves < S.clippy.max && S.time - S.clippy.lastT > 20) {
-    b.clipRolled = true;
-    if (S.clippy.forceNext || Math.random() < 0.3) {
-      S.clippy.forceNext = false; S.clippy.saves++; S.clippy.lastT = S.time; S.clippy.t = 0.95;
-      S.hits.clippy++;
-      b.y = Math.max(b.y, 612); b.vy = -170; b.vx = 430;
-      setMsg("CLIPPY: “IT LOOKS LIKE YOU'RE DRAINING.”", 2.6);
-      sfx(990, 0.09, "sine", 0.06); setTimeout(() => sfx(1320, 0.1, "sine", 0.05), 70);
+    const inL = b.x < 58 && b.y > 560, inR = b.x > 382 && b.x < 424 && b.y > 560 && !b.inLane;
+    if (inL || inR) {
+      b.clipRolled = true;
+      if (S.clippy.forceNext || Math.random() < 0.3) {
+        S.clippy.forceNext = false; S.clippy.saves++; S.clippy.lastT = S.time; S.clippy.t = 0.95;
+        S.clippy.side = inL ? 1 : -1;
+        S.hits.clippy++;
+        mouthThrow(b, S.clippy.side);
+        setMsg("CLIPPY: “IT LOOKS LIKE YOU'RE DRAINING.”", 2.6);
+        sfx(990, 0.09, "sine", 0.06); setTimeout(() => sfx(1320, 0.1, "sine", 0.05), 70);
+      }
     }
   }
-  if (!(b.x < 58 && b.y > 560)) b.clipRolled = false;
+  if (!(b.x < 58 && b.y > 560) && !(b.x > 382 && b.y > 560)) b.clipRolled = false;
   for (const f of FLIPPERS) flipperHit(b, f);
   // anti-stall: a ball parked in the lane is fed back to the plunger and relaunched;
   // a ball resting in a pocket gets a table nudge, like a player would
@@ -859,7 +878,8 @@ function draw() {
   if (S.clippy.t > 0) {
     ctx.save();
     const pop = 1 - Math.max(0, S.clippy.t - 0.8) / 0.15; // rises in over the first .15s
-    ctx.translate(40, 622); ctx.scale(pop, pop); ctx.translate(-40, -622);
+    const ccx = S.clippy.side > 0 ? 40 : 440;
+    ctx.translate(ccx, 622); ctx.scale(pop * S.clippy.side, pop); ctx.translate(-40, -622);
     ctx.beginPath(); ctx.arc(40, 606, 21, 0, 7);
     ctx.fillStyle = "rgba(255,214,90,0.16)"; ctx.fill();
     ctx.strokeStyle = "#d7e1f5"; ctx.lineWidth = 3.4; ctx.lineCap = "round";
@@ -872,7 +892,7 @@ function draw() {
     ctx.stroke();
     ctx.shadowBlur = 0;
     const nb = S.balls[0];
-    const lx = nb ? Math.max(-1.3, Math.min(1.3, (nb.x - 40) / 60)) : 0;
+    const lx = nb ? S.clippy.side * Math.max(-1.3, Math.min(1.3, (nb.x - ccx) / 60)) : 0;
     const ly = nb ? Math.max(-1, Math.min(1.3, (nb.y - 594) / 60)) : 0;
     for (const ex of [34.5, 45.5]) {
       ctx.beginPath(); ctx.arc(ex, 594, 3.4, 0, 7); ctx.fillStyle = "#fff"; ctx.fill();
@@ -1029,7 +1049,7 @@ window.__ping = {
   state: () => ({ mode: S.mode, score: S.score, ballNum: S.ballNum, ballsLeft: S.ballsLeft,
     balls: S.balls.map(b => ({ x: Math.round(b.x), y: Math.round(b.y), vx: Math.round(b.vx), vy: Math.round(b.vy), inLane: b.inLane })),
     fl: { ang: FL.ang, sick: FL.sick, pressed: FL.pressed, px: FL.px }, fr: { ang: FR.ang, sick: FR.sick, pressed: FR.pressed, px: FR.px },
-    expert: S.expert,
+    expert: S.expert, clippy: { saves: S.clippy.saves, side: S.clippy.side },
     hits: { ...S.hits }, intern: S.intern.active, exec: S.exec.active ? { x: Math.round(S.exec.x), y: Math.round(S.exec.y) } : null, lag: S.lagT > 0, creepMul: S.creepMul, kickback: S.kickback, meeting: S.meeting.on }),
   start: () => startGame(),
   forceSick: (side) => { const f = side === "L" ? FL : FR; f.sick = 4; return f.sick; },
