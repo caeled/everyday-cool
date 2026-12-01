@@ -126,3 +126,25 @@ Clippy v4 — the save bounces up the outlane channel instead of
 dribbling out of the mouth, the low roll is now the occasional
 outcome, and Clippy works the right outlane too. Cache bumped to
 davids-arcade-v15.
+
+Among the Racks (2026-12-01): NEW cabinet `games/among-the-racks.html`
+— David's idea from that morning (an Among Us-style game), cast by
+Steven off the Pingball table's world and then re-cast onto the plant
+floor his riff supplied: Product Manager, Production Manager,
+Engineering, Maintenance, the Budget Guy, the Union President, and
+the Guy on Line 700, with the player as the Operator. One is secretly
+the Faker, who fake-works (his jobs never move the SHIFT bar) and
+puts crewmates "on break" when he gets them alone. Meetings are the
+game: statements are generated from the round's actual zone log —
+every honest statement checks against the receipts, the Faker's
+contains exactly one lie, the visiting External Team can be honestly
+wrong (false is not the same as lying), and the Guy on Line 700's
+statement always carries one extra true observation. The Vendor
+drops by and testifies to one real sighting. Audit (real keys and
+clicks, file://): player steered to a station and completed a job;
+a staged bench fired by the game's own rule; report by walking to
+the body; statement verification against the log — innocents 0 false
+claims, the Faker exactly 1; voting the Faker out by clicking his
+card won the game; voting an innocent out and resuming continued
+it; zero exceptions. Card added to `index.html` beside Pingball;
+`sw.js` precaches it, cache davids-arcade-v16.
