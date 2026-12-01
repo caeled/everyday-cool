@@ -1,7 +1,7 @@
 {
   "commit": null,
   "files": {
-    "COLLECTION.md": "7d69a81b7cb4e868549331616b0da34ed055aa94da88939a633fc84521dc352b",
+    "COLLECTION.md": "c96e5cdc7e39e9750e043a98351ec43b97c14b3b202c3c50d71e76d7266680d6",
     "LICENSE": "4baa5805f9c4379ffc6fe512c44a99822954436dba2f03fd44032aa0c83e5c48",
     "LICENSE-CONTENT.md": "1ed4cdcbc7c3aab805ffe3fa2cf705cb3b91571eeb61bd9ef16cfee3142b3901",
     "README.md": "e3cd9458cae95581ef1b08554ec9ec2117f4eaabdd3135979658218e1a6b9838",
@@ -40,7 +40,7 @@
     "index.html": "18ad331383df95440318f35170873389f7a1bf262b1e4ed55eb4f5547410d6be",
     "sw.js": "6a748a67db554cccf534f79248a66fa641a24fa80b1303867801e6f3c0e04fc6",
     "games/pingball.html": "dd5720e2ddd808c3ab0a1a7c1b55b4ebbd835369f56790b363deffea95e45cab",
-    "games/among-the-racks.html": "b409d404d9b0c6dbe5e8b4331698270cc14bec2e0759a426d0e3a8971abac2cf"
+    "games/among-the-racks.html": "d4ebf5898a6e464985e14b50046e237b04556f1da785e469365938880a942f44"
   },
   "format": "sha256",
   "imported": "2026-11-28"

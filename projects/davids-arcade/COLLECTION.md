@@ -148,3 +148,19 @@ claims, the Faker exactly 1; voting the Faker out by clicking his
 card won the game; voting an innocent out and resuming continued
 it; zero exceptions. Card added to `index.html` beside Pingball;
 `sw.js` precaches it, cache davids-arcade-v16.
+
+Addendum (2026-12-01, later): the start-of-day choice, at Steven's
+word from his own plant mornings — the walk around the plant was
+never just a stroll; the best of it (including what to ignore) was
+learned over coffee and small talk, and thirty minutes of it never
+failed to pay back an hour of searching. Every shift now opens on
+the choice: GET RIGHT TO WORK, or TAKE THE STROLL — 45 seconds with
+a coffee while the crew drifts to their first stations, small-talk
+bubbles overhead, and at the end a notes card: two first-drift
+sightings plus the Guy on Line 700's coffee observation, all drawn
+true from the round log and carried into the first meeting's
+notebook. The Faker cannot bench or sabotage during the stroll; the
+cost is the clock and the player's own first jobs. Audited both
+ways with real keys and a real click on the stroll card; the core
+game regression (bench, report, statement verification, vote) ran
+green in the same pass.

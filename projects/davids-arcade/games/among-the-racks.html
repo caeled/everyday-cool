@@ -72,6 +72,11 @@
   </div>
   <details>
     <summary>▶ Help — how to play, and how the faker thinks</summary>
+    <p><strong>First, the choice every shift starts with:</strong> get right to work, or take
+    the stroll. The stroll is 45 seconds of coffee and small talk — you watch where everybody
+    drifts, and a few true things land in your notebook for the first meeting. It costs you
+    the clock and your own first jobs. Everything on the stroll is learnable by working
+    instead. You just get there quicker with a few hints.</p>
     <p><strong>You are the Operator.</strong> The plant runs if the crew finishes its jobs.
     Walk with the arrow keys or WASD (or the touch pad), and press <strong>E</strong> — or the big
     DO IT button — at a glowing station to do a job. Every finished job fills the green
@@ -145,6 +150,7 @@ const S = {
   visitors: [], visitorNext: 26, visitorFlip: false,
   msg: '', msgT: 0, winner: null, endTitle: '', endText: '',
   hold: null, stats: { tasks: 0, meetings: 0, benches: 0 },
+  strollT: 0, strollNotes: [], bubble: null, bubbleNext: 5,
   best: +(localStorage.getItem('racks-best-time') || 0),
 };
 function setMsg(t, dur) { S.msg = t; S.msgT = dur || 3.2; }
@@ -173,12 +179,24 @@ addEventListener('keydown', e => {
     if (S.phase === 'title') startGame();
     else if (S.phase === 'over') startGame();
   }
+  if (S.phase === 'choice') {
+    if (e.code === 'Digit1' || e.code === 'Numpad1') chooseWork();
+    if (e.code === 'Digit2' || e.code === 'Numpad2') chooseStroll();
+  }
 });
 addEventListener('keyup', e => {
   if (KEYMAP[e.code]) keys[KEYMAP[e.code]] = false;
   if (e.code === 'KeyE' || e.code === 'Space') actHeld = false;
 });
-cv.addEventListener('pointerdown', () => { if (S.phase === 'title' || S.phase === 'over') startGame(); });
+cv.addEventListener('pointerdown', e => {
+  if (S.phase === 'title' || S.phase === 'over') { startGame(); return; }
+  if (S.phase === 'choice') {
+    const r = cv.getBoundingClientRect();
+    const x = (e.clientX - r.left) * (W / r.width), y = (e.clientY - r.top) * (H / r.height);
+    for (const card of CHOICE_CARDS)
+      if (x >= card.x && x <= card.x + card.w && y >= card.y && y <= card.y + card.h) { card.n === 1 ? chooseWork() : chooseStroll(); return; }
+  }
+});
 document.querySelectorAll('.touch [data-k]').forEach(b => {
   const k = b.dataset.k;
   b.addEventListener('pointerdown', e => { keys[k] = true; e.preventDefault(); });
@@ -216,7 +234,8 @@ function startGame() {
   S.chars = CAST.map((d, i) => makeChar(d, i));
   S.faker = pick(S.chars);
   S.player.x = 450; S.player.y = 470;
-  S.phase = 'roam'; S.time = 0; S.roundT = 0; S.gameT = 0;
+  S.phase = 'choice'; S.time = 0; S.roundT = 0; S.gameT = 0;
+  S.strollT = 0; S.strollNotes = []; S.bubble = null; S.bubbleNext = 5;
   S.taskPct = 0; S.log = []; S.logT = 0;
   S.benchEvent = null; S.benchReported = false;
   S.meetingsLeft = 2; S.sabotage = null; S.sabCount = 0; S.sabNext = rnd(50, 70);
@@ -225,8 +244,81 @@ function startGame() {
   S.winner = null; S.hold = null;
   S.stats = { tasks: 0, meetings: 0, benches: 0 };
   document.getElementById('meeting').style.display = 'none';
-  setMsg('SHIFT START — one of the crew is the Faker. Fill the SHIFT bar!', 4.5);
   beep(660, 0.1); setTimeout(() => beep(880, 0.12), 110);
+}
+
+/* ---------- the start of the day: work, or the stroll ---------- */
+const CHOICE_CARDS = [
+  { x: 105, y: 258, w: 310, h: 178, n: 1 },
+  { x: 485, y: 258, w: 310, h: 178, n: 2 },
+];
+function chooseWork() {
+  if (S.phase !== 'choice') return;
+  S.phase = 'roam'; S.strollNotes = [];
+  setMsg('SHIFT START — one of the crew is the Faker. Fill the SHIFT bar!', 4.5);
+  beep(880, 0.1);
+}
+function chooseStroll() {
+  if (S.phase !== 'choice') return;
+  S.phase = 'stroll'; S.strollT = 45; S.bubbleNext = 4;
+  setMsg('☕ THE STROLL — coffee in hand. Watch where everybody drifts.', 4.5);
+  beep(587, 0.1); setTimeout(() => beep(880, 0.12), 110);
+}
+const SMALL_TALK = ["Mornin'.", "Coffee's hot today.", "Line's been loud.", "Same racks, new day.", "You sleep at all?", "Shipping's backed up again.", "One day at a time."];
+function updateStroll(dt) {
+  S.roundT += dt; S.gameT += dt; S.strollT -= dt;
+  S.logT += dt; if (S.logT >= 0.5) { S.logT = 0; snapshot(); }
+  for (const c of S.chars) updateChar(c, dt);
+  if (S.phase !== 'stroll') return; // the crew may have finished the shift without you
+  let dx = 0, dy = 0;
+  if (keys.left) dx -= 1; if (keys.right) dx += 1;
+  if (keys.up) dy -= 1; if (keys.down) dy += 1;
+  if (dx || dy) {
+    const m = Math.hypot(dx, dy);
+    S.player.x = clamp(S.player.x + dx / m * S.player.speed * dt, 16, W - 16);
+    S.player.y = clamp(S.player.y + dy / m * S.player.speed * dt, TOP + 14, H - 14);
+  }
+  S.bubbleNext -= dt;
+  if (S.bubbleNext <= 0) {
+    S.bubbleNext = rnd(7, 11);
+    const near = S.chars.filter(c => c.alive && Math.hypot(c.x - S.player.x, c.y - S.player.y) < 150);
+    if (near.length) S.bubble = { id: pick(near).id, text: pick(SMALL_TALK), t: 2.6 };
+  }
+  if (S.bubble) { S.bubble.t -= dt; if (S.bubble.t <= 0) S.bubble = null; }
+  if (S.strollT <= 0) endStroll();
+}
+function endStroll() {
+  const facts = logFacts();
+  const notes = [];
+  const movers = S.chars.filter(c => facts.visited[c.id].length);
+  for (const c of [...movers].sort(() => Math.random() - 0.5).slice(0, 2))
+    notes.push(c.def.name + ' headed for ' + ZONES[facts.visited[c.id][0]].name + ' first thing.');
+  const line = S.chars.find(c => c.def.kind === 'line');
+  const lineComps = line ? [...facts.companions.line].filter(id => id !== 'player' && id !== 'vendor' && id !== 'external') : [];
+  if (line && lineComps.length) {
+    const other = pick(lineComps), oz = bestOverlap(facts, 'line', other);
+    if (oz >= 0) notes.push('The Guy on Line 700, over coffee: "Saw ' + charName(other) + ' by ' + ZONES[oz].name + '."');
+  }
+  if (notes.length < 3) {
+    const withComp = S.chars.filter(c => [...facts.companions[c.id]].some(id => id !== 'player'));
+    if (withComp.length) {
+      const c = pick(withComp);
+      const other = [...facts.companions[c.id]].find(id => id !== 'player' && id !== c.id);
+      const oz = bestOverlap(facts, c.id, other);
+      if (other && oz >= 0) notes.push(c.def.name + ' and ' + charName(other) + ' crossed paths in ' + ZONES[oz].name + ' early.');
+    }
+  }
+  S.strollNotes = notes;
+  S.phase = 'strollnotes';
+  const m = document.getElementById('meeting');
+  m.innerHTML = '<h2>☕ WHAT THE STROLL TAUGHT YOU</h2><p class="why">Forty-five minutes of coffee and small talk, compressed. Every word of this is true — the stroll runs on receipts too. It is in your notebook for the first meeting.</p><div class="notebook"><h4>📓 FROM THE STROLL</h4><ul>' +
+    notes.map(n => '<li>' + n + '</li>').join('') + '</ul></div><br><button id="skipvote">START THE DAY</button>';
+  m.style.display = 'block';
+  document.getElementById('skipvote').addEventListener('click', () => {
+    m.style.display = 'none'; S.phase = 'roam';
+    setMsg('Shift start — the stroll is in your notebook. Now work.', 3.5);
+  });
+  beep(740, 0.1);
 }
 
 /* ---------- the round log (the receipts) ---------- */
@@ -540,6 +632,7 @@ function verifyStatements() {
 function makeNotebook() {
   const facts = logFacts();
   const notes = [];
+  if (S.strollNotes.length) { for (const n of S.strollNotes) notes.push('☕ From the stroll: ' + n); S.strollNotes = []; }
   const pv = facts.visited.player;
   if (pv.length) notes.push('You were in: ' + pv.map(z => ZONES[z].name).join(', ') + '.');
   for (const other of [...facts.companions.player]) {
@@ -713,6 +806,41 @@ function draw() {
   ctx.textAlign = 'right'; ctx.fillStyle = '#aab4c8';
   ctx.fillText('EMERGENCY ×' + S.meetingsLeft + '   ·   CREW ' + S.chars.filter(c => c.alive).length + '/7', W - 14, 29);
   if (S.msgT > 0) { ctx.fillStyle = '#ffcf7d'; ctx.font = 'bold 13.5px system-ui'; ctx.textAlign = 'center'; ctx.fillText(S.msg, W / 2, TOP - 12); }
+  if (S.phase === 'choice') {
+    ctx.fillStyle = 'rgba(6,9,18,.9)'; ctx.fillRect(0, TOP, W, H - TOP);
+    ctx.fillStyle = '#e8ecf4'; ctx.font = 'bold 34px system-ui'; ctx.textAlign = 'center';
+    ctx.fillText('HOW DO YOU START YOUR DAY?', W / 2, 150);
+    ctx.font = '16.5px system-ui'; ctx.fillStyle = '#aab4c8';
+    ctx.fillText('The walk around the plant was never just a stroll. But the jobs are waiting too.', W / 2, 184);
+    const cards = [
+      { c: CHOICE_CARDS[0], title: '1 · GET RIGHT TO WORK', col: '#7de08a', lines: ['Jobs are waiting and the SHIFT bar', 'is empty. No hints, no small talk.', 'Figure it out on the floor.'] },
+      { c: CHOICE_CARDS[1], title: '2 · TAKE THE STROLL ☕', col: '#ffcf7d', lines: ['45 seconds, coffee in hand. Watch', 'where everybody drifts — the small', 'talk drops true hints in your notebook.', 'But the clock runs for the Faker too.'] },
+    ];
+    for (const k of cards) {
+      ctx.fillStyle = '#141d33'; ctx.beginPath(); ctx.roundRect(k.c.x, k.c.y, k.c.w, k.c.h, 10); ctx.fill();
+      ctx.strokeStyle = k.col; ctx.lineWidth = 2; ctx.beginPath(); ctx.roundRect(k.c.x, k.c.y, k.c.w, k.c.h, 10); ctx.stroke();
+      ctx.fillStyle = k.col; ctx.font = 'bold 19px system-ui';
+      ctx.fillText(k.title, k.c.x + k.c.w / 2, k.c.y + 42);
+      ctx.fillStyle = '#c6cede'; ctx.font = '15px system-ui';
+      k.lines.forEach((ln, i) => ctx.fillText(ln, k.c.x + k.c.w / 2, k.c.y + 78 + i * 23));
+    }
+    ctx.fillStyle = '#7787a3'; ctx.font = '14px system-ui';
+    ctx.fillText('Press 1 or 2 — or tap a card', W / 2, 486);
+  }
+  if (S.phase === 'stroll') {
+    ctx.fillStyle = '#ffcf7d'; ctx.font = 'bold 15px system-ui'; ctx.textAlign = 'center';
+    ctx.fillText('☕ STROLL — ' + Math.max(0, Math.ceil(S.strollT)) + 's of coffee and small talk left', W / 2, TOP + 24);
+    ctx.font = '22px system-ui'; ctx.fillText('☕', S.player.x + 17, S.player.y - 2);
+    if (S.bubble) {
+      const c = S.chars.find(c => c.id === S.bubble.id);
+      if (c) {
+        ctx.font = '13px system-ui';
+        const wdt = ctx.measureText(S.bubble.text).width + 18;
+        ctx.fillStyle = '#f5f0e6'; ctx.beginPath(); ctx.roundRect(c.x - wdt / 2, c.y - 74, wdt, 24, 8); ctx.fill();
+        ctx.fillStyle = '#14181f'; ctx.textAlign = 'center'; ctx.fillText(S.bubble.text, c.x, c.y - 57);
+      }
+    }
+  }
   if (S.phase === 'title') {
     ctx.fillStyle = 'rgba(6,9,18,.88)'; ctx.fillRect(0, TOP, W, H - TOP);
     ctx.fillStyle = '#e8ecf4'; ctx.font = 'bold 44px system-ui'; ctx.textAlign = 'center';
@@ -760,6 +888,7 @@ function frame(ts) {
   S.time += dt;
   if (S.msgT > 0) S.msgT -= dt;
   if (S.phase === 'roam') update(dt);
+  else if (S.phase === 'stroll') updateStroll(dt);
   draw();
 }
 requestAnimationFrame(frame);
@@ -780,6 +909,9 @@ window.__sus = {
     visitors: S.visitors.map(v => v.def.id),
   }),
   start: () => startGame(),
+  choose: n => (n === 2 ? chooseStroll() : chooseWork()),
+  strollEnd: () => { if (S.phase === 'stroll') S.strollT = 0.01; },
+  strollNotes: () => [...S.strollNotes],
   forceBench: () => {
     const f = S.faker; if (!f || S.phase !== 'roam') return false;
     const victim = S.chars.find(c => c.alive && c !== f); if (!victim) return false;
