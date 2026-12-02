@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>David's Arcade — VR Room</title>
+<script src="https://aframe.io/releases/1.7.0/aframe.min.js"></script>
+<script>
+  // Launch a game when its table screen is clicked / triggered on.
+  AFRAME.registerComponent('launch-on-click', {
+    init: function () {
+      this.el.addEventListener('click', () => {
+        const url = this.el.getAttribute('data-url');
+        if (url) window.location.href = url;
+      });
+    }
+  });
+  // Teleport the rig to where the floor is pointed at and clicked.
+  AFRAME.registerComponent('floor-teleport', {
+    init: function () {
+      this.el.addEventListener('click', (evt) => {
+        const p = evt.detail && evt.detail.intersection && evt.detail.intersection.point;
+        if (!p) return;
+        const rig = document.querySelector('#rig');
+        rig.setAttribute('position', {x: p.x, y: 0, z: p.z});
+      });
+    }
+  });
+  document.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('.launch').forEach(el => el.setAttribute('launch-on-click', ''));
+  });
+</script>
+<style> body { margin: 0; font-family: system-ui, sans-serif; } </style>
+</head>
+<body>
+<a-scene background="color: #07070d" renderer="antialias: true"
+         vr-mode-ui="enabled: true">
+  <a-entity id="rig" position="0 0 3.4">
+    <a-entity id="cam" camera look-controls wasd-controls="acceleration: 14" position="0 1.6 0">
+      <a-cursor raycaster="objects: .clickable" color="#ffd94d"></a-cursor>
+    </a-entity>
+    <a-entity laser-controls="hand: left"  raycaster="objects: .clickable"></a-entity>
+    <a-entity laser-controls="hand: right" raycaster="objects: .clickable"></a-entity>
+  </a-entity>
+
+  <a-light type="ambient" intensity="0.75"></a-light>
+  <a-light type="point" position="0 3.4 -4" intensity="0.7" distance="18"></a-light>
+  <a-light type="point" position="0 3.4 -10" intensity="0.5" distance="16"></a-light>
+
+  <!-- Room shell: 16 wide, 15 deep, 3.8 high -->
+  <a-plane class="clickable floor" floor-teleport position="0 0 -4.5" rotation="-90 0 0"
+           width="16" height="15" color="#1b1b2e"></a-plane>
+  <a-plane position="0 3.8 -4.5" rotation="90 0 0" width="16" height="15" color="#0c0c14"></a-plane>
+  <a-plane position="0 1.9 -12" width="16" height="3.8" color="#141424"></a-plane>
+  <a-plane position="0 1.9 3" rotation="0 180 0" width="16" height="3.8" color="#141424"></a-plane>
+  <a-plane position="-8 1.9 -4.5" rotation="0 90 0" width="15" height="3.8" color="#11111e"></a-plane>
+  <a-plane position="8 1.9 -4.5" rotation="0 -90 0" width="15" height="3.8" color="#11111e"></a-plane>
+
+  <!-- Welcome sign + how to play -->
+  <a-text value="DAVID'S ARCADE" position="0 3.0 -11.9" align="center" width="13" color="#ffd94d"></a-text>
+  <a-text value="The VR Room" position="0 2.45 -11.9" align="center" width="8" color="#9fd8ff"></a-text>
+  <a-plane position="0 1.55 2.9" rotation="0 180 0" width="4.6" height="1.15" color="#101020"></a-plane>
+  <a-text value="Point at a table screen and pull the trigger (or click) to play that game.&#10;Point at the floor and click to move there.&#10;Use the browser Back button to return to the room."
+          position="0 1.55 2.88" rotation="0 180 0" align="center" width="4.2" color="#e8ecff"></a-text>
+
+  <!-- TABLES -->
+  
+    <a-entity position="-6.25 0 -2.2">
+      <a-box class="table-body" position="0 0.45 0" width="1.9" height="0.9" depth="1.0" color="#3a2b4f"></a-box>
+      <a-box position="0 0.93 0" width="2.0" height="0.06" depth="1.1" color="#15151f"></a-box>
+      <a-plane class="clickable launch" data-url="games/shardstorm.html" position="0 1.45 -0.18" rotation="-18 0 0"
+               width="1.7" height="0.62" color="#ffd94d"
+               text="value: Shardstorm; align: center; wrapCount: 22; color: #101018; font: roboto"></a-plane>
+      <a-box position="0 1.1 -0.42" width="1.7" height="0.5" depth="0.06" color="#15151f"></a-box>
+      <a-text value="Shardstorm" position="0 0.55 0.51" align="center" width="2.6" color="#dfe6ff"></a-text>
+    </a-entity>
+    <a-entity position="-3.75 0 -2.2">
+      <a-box class="table-body" position="0 0.45 0" width="1.9" height="0.9" depth="1.0" color="#3a2b4f"></a-box>
+      <a-box position="0 0.93 0" width="2.0" height="0.06" depth="1.1" color="#15151f"></a-box>
+      <a-plane class="clickable launch" data-url="games/bughunt.html" position="0 1.45 -0.18" rotation="-18 0 0"
+               width="1.7" height="0.62" color="#ffd94d"
+               text="value: Bug Hunt; align: center; wrapCount: 22; color: #101018; font: roboto"></a-plane>
+      <a-box position="0 1.1 -0.42" width="1.7" height="0.5" depth="0.06" color="#15151f"></a-box>
+      <a-text value="Bug Hunt" position="0 0.55 0.51" align="center" width="2.6" color="#dfe6ff"></a-text>
+    </a-entity>
+    <a-entity position="-1.25 0 -2.2">
+      <a-box class="table-body" position="0 0.45 0" width="1.9" height="0.9" depth="1.0" color="#3a2b4f"></a-box>
+      <a-box position="0 0.93 0" width="2.0" height="0.06" depth="1.1" color="#15151f"></a-box>
+      <a-plane class="clickable launch" data-url="games/pingball.html" position="0 1.45 -0.18" rotation="-18 0 0"
+               width="1.7" height="0.62" color="#ffd94d"
+               text="value: Pingball; align: center; wrapCount: 22; color: #101018; font: roboto"></a-plane>
+      <a-box position="0 1.1 -0.42" width="1.7" height="0.5" depth="0.06" color="#15151f"></a-box>
+      <a-text value="Pingball" position="0 0.55 0.51" align="center" width="2.6" color="#dfe6ff"></a-text>
+    </a-entity>
+    <a-entity position="1.25 0 -2.2">
+      <a-box class="table-body" position="0 0.45 0" width="1.9" height="0.9" depth="1.0" color="#3a2b4f"></a-box>
+      <a-box position="0 0.93 0" width="2.0" height="0.06" depth="1.1" color="#15151f"></a-box>
+      <a-plane class="clickable launch" data-url="games/among-the-racks.html" position="0 1.45 -0.18" rotation="-18 0 0"
+               width="1.7" height="0.62" color="#ffd94d"
+               text="value: Among the Racks; align: center; wrapCount: 22; color: #101018; font: roboto"></a-plane>
+      <a-box position="0 1.1 -0.42" width="1.7" height="0.5" depth="0.06" color="#15151f"></a-box>
+      <a-text value="Among the Racks" position="0 0.55 0.51" align="center" width="2.6" color="#dfe6ff"></a-text>
+    </a-entity>
+    <a-entity position="3.75 0 -2.2">
+      <a-box class="table-body" position="0 0.45 0" width="1.9" height="0.9" depth="1.0" color="#232338"></a-box>
+      <a-box position="0 0.93 0" width="2.0" height="0.06" depth="1.1" color="#15151f"></a-box>
+      <a-plane class="clickable launch" data-url="games/asteroids.html" position="0 1.45 -0.18" rotation="-18 0 0"
+               width="1.7" height="0.62" color="#9b59b6"
+               text="value: Asteroids; align: center; wrapCount: 22; color: #101018; font: roboto"></a-plane>
+      <a-box position="0 1.1 -0.42" width="1.7" height="0.5" depth="0.06" color="#15151f"></a-box>
+      <a-text value="Asteroids" position="0 0.55 0.51" align="center" width="2.6" color="#dfe6ff"></a-text>
+    </a-entity>
+    <a-entity position="6.25 0 -2.2">
+      <a-box class="table-body" position="0 0.45 0" width="1.9" height="0.9" depth="1.0" color="#232338"></a-box>
+      <a-box position="0 0.93 0" width="2.0" height="0.06" depth="1.1" color="#15151f"></a-box>
+      <a-plane class="clickable launch" data-url="games/tron.html" position="0 1.45 -0.18" rotation="-18 0 0"
+               width="1.7" height="0.62" color="#1abc9c"
+               text="value: Tron Light Cycles; align: center; wrapCount: 22; color: #101018; font: roboto"></a-plane>
+      <a-box position="0 1.1 -0.42" width="1.7" height="0.5" depth="0.06" color="#15151f"></a-box>
+      <a-text value="Tron Light Cycles" position="0 0.55 0.51" align="center" width="2.6" color="#dfe6ff"></a-text>
+    </a-entity>
+    <a-entity position="-6.25 0 -5.1">
+      <a-box class="table-body" position="0 0.45 0" width="1.9" height="0.9" depth="1.0" color="#232338"></a-box>
+      <a-box position="0 0.93 0" width="2.0" height="0.06" depth="1.1" color="#15151f"></a-box>
+      <a-plane class="clickable launch" data-url="games/invaders.html" position="0 1.45 -0.18" rotation="-18 0 0"
+               width="1.7" height="0.62" color="#e67e22"
+               text="value: Space Invaders; align: center; wrapCount: 22; color: #101018; font: roboto"></a-plane>
+      <a-box position="0 1.1 -0.42" width="1.7" height="0.5" depth="0.06" color="#15151f"></a-box>
+      <a-text value="Space Invaders" position="0 0.55 0.51" align="center" width="2.6" color="#dfe6ff"></a-text>
+    </a-entity>
+    <a-entity position="-3.75 0 -5.1">
+      <a-box class="table-body" position="0 0.45 0" width="1.9" height="0.9" depth="1.0" color="#232338"></a-box>
+      <a-box position="0 0.93 0" width="2.0" height="0.06" depth="1.1" color="#15151f"></a-box>
+      <a-plane class="clickable launch" data-url="games/defender.html" position="0 1.45 -0.18" rotation="-18 0 0"
+               width="1.7" height="0.62" color="#fd79a8"
+               text="value: Defender; align: center; wrapCount: 22; color: #101018; font: roboto"></a-plane>
+      <a-box position="0 1.1 -0.42" width="1.7" height="0.5" depth="0.06" color="#15151f"></a-box>
+      <a-text value="Defender" position="0 0.55 0.51" align="center" width="2.6" color="#dfe6ff"></a-text>
+    </a-entity>
+    <a-entity position="-1.25 0 -5.1">
+      <a-box class="table-body" position="0 0.45 0" width="1.9" height="0.9" depth="1.0" color="#232338"></a-box>
+      <a-box position="0 0.93 0" width="2.0" height="0.06" depth="1.1" color="#15151f"></a-box>
+      <a-plane class="clickable launch" data-url="games/paper-airplane.html" position="0 1.45 -0.18" rotation="-18 0 0"
+               width="1.7" height="0.62" color="#00cec9"
+               text="value: Paper Airplane; align: center; wrapCount: 22; color: #101018; font: roboto"></a-plane>
+      <a-box position="0 1.1 -0.42" width="1.7" height="0.5" depth="0.06" color="#15151f"></a-box>
+      <a-text value="Paper Airplane" position="0 0.55 0.51" align="center" width="2.6" color="#dfe6ff"></a-text>
+    </a-entity>
+    <a-entity position="1.25 0 -5.1">
+      <a-box class="table-body" position="0 0.45 0" width="1.9" height="0.9" depth="1.0" color="#232338"></a-box>
+      <a-box position="0 0.93 0" width="2.0" height="0.06" depth="1.1" color="#15151f"></a-box>
+      <a-plane class="clickable launch" data-url="games/primordial-soup.html" position="0 1.45 -0.18" rotation="-18 0 0"
+               width="1.7" height="0.62" color="#fdcb6e"
+               text="value: Primordial Soup; align: center; wrapCount: 22; color: #101018; font: roboto"></a-plane>
+      <a-box position="0 1.1 -0.42" width="1.7" height="0.5" depth="0.06" color="#15151f"></a-box>
+      <a-text value="Primordial Soup" position="0 0.55 0.51" align="center" width="2.6" color="#dfe6ff"></a-text>
+    </a-entity>
+    <a-entity position="3.75 0 -5.1">
+      <a-box class="table-body" position="0 0.45 0" width="1.9" height="0.9" depth="1.0" color="#232338"></a-box>
+      <a-box position="0 0.93 0" width="2.0" height="0.06" depth="1.1" color="#15151f"></a-box>
+      <a-plane class="clickable launch" data-url="games/robot-daemon-scroller.html" position="0 1.45 -0.18" rotation="-18 0 0"
+               width="1.7" height="0.62" color="#6c5ce7"
+               text="value: Robot Daemon Scroller; align: center; wrapCount: 22; color: #101018; font: roboto"></a-plane>
+      <a-box position="0 1.1 -0.42" width="1.7" height="0.5" depth="0.06" color="#15151f"></a-box>
+      <a-text value="Robot Daemon Scroller" position="0 0.55 0.51" align="center" width="2.6" color="#dfe6ff"></a-text>
+    </a-entity>
+    <a-entity position="6.25 0 -5.1">
+      <a-box class="table-body" position="0 0.45 0" width="1.9" height="0.9" depth="1.0" color="#232338"></a-box>
+      <a-box position="0 0.93 0" width="2.0" height="0.06" depth="1.1" color="#15151f"></a-box>
+      <a-plane class="clickable launch" data-url="games/pinball.html" position="0 1.45 -0.18" rotation="-18 0 0"
+               width="1.7" height="0.62" color="#00b894"
+               text="value: Pinball; align: center; wrapCount: 22; color: #101018; font: roboto"></a-plane>
+      <a-box position="0 1.1 -0.42" width="1.7" height="0.5" depth="0.06" color="#15151f"></a-box>
+      <a-text value="Pinball" position="0 0.55 0.51" align="center" width="2.6" color="#dfe6ff"></a-text>
+    </a-entity>
+    <a-entity position="-6.25 0 -8.0">
+      <a-box class="table-body" position="0 0.45 0" width="1.9" height="0.9" depth="1.0" color="#232338"></a-box>
+      <a-box position="0 0.93 0" width="2.0" height="0.06" depth="1.1" color="#15151f"></a-box>
+      <a-plane class="clickable launch" data-url="games/breakout.html" position="0 1.45 -0.18" rotation="-18 0 0"
+               width="1.7" height="0.62" color="#e74c3c"
+               text="value: Breakout; align: center; wrapCount: 22; color: #101018; font: roboto"></a-plane>
+      <a-box position="0 1.1 -0.42" width="1.7" height="0.5" depth="0.06" color="#15151f"></a-box>
+      <a-text value="Breakout" position="0 0.55 0.51" align="center" width="2.6" color="#dfe6ff"></a-text>
+    </a-entity>
+    <a-entity position="-3.75 0 -8.0">
+      <a-box class="table-body" position="0 0.45 0" width="1.9" height="0.9" depth="1.0" color="#232338"></a-box>
+      <a-box position="0 0.93 0" width="2.0" height="0.06" depth="1.1" color="#15151f"></a-box>
+      <a-plane class="clickable launch" data-url="games/tempest.html" position="0 1.45 -0.18" rotation="-18 0 0"
+               width="1.7" height="0.62" color="#3498db"
+               text="value: Tempest; align: center; wrapCount: 22; color: #101018; font: roboto"></a-plane>
+      <a-box position="0 1.1 -0.42" width="1.7" height="0.5" depth="0.06" color="#15151f"></a-box>
+      <a-text value="Tempest" position="0 0.55 0.51" align="center" width="2.6" color="#dfe6ff"></a-text>
+    </a-entity>
+    <a-entity position="-1.25 0 -8.0">
+      <a-box class="table-body" position="0 0.45 0" width="1.9" height="0.9" depth="1.0" color="#232338"></a-box>
+      <a-box position="0 0.93 0" width="2.0" height="0.06" depth="1.1" color="#15151f"></a-box>
+      <a-plane class="clickable launch" data-url="games/frogger.html" position="0 1.45 -0.18" rotation="-18 0 0"
+               width="1.7" height="0.62" color="#2ecc71"
+               text="value: Frogger; align: center; wrapCount: 22; color: #101018; font: roboto"></a-plane>
+      <a-box position="0 1.1 -0.42" width="1.7" height="0.5" depth="0.06" color="#15151f"></a-box>
+      <a-text value="Frogger" position="0 0.55 0.51" align="center" width="2.6" color="#dfe6ff"></a-text>
+    </a-entity>
+    <a-entity position="1.25 0 -8.0">
+      <a-box class="table-body" position="0 0.45 0" width="1.9" height="0.9" depth="1.0" color="#232338"></a-box>
+      <a-box position="0 0.93 0" width="2.0" height="0.06" depth="1.1" color="#15151f"></a-box>
+      <a-plane class="clickable launch" data-url="games/ai-karts.html" position="0 1.45 -0.18" rotation="-18 0 0"
+               width="1.7" height="0.62" color="#f39c12"
+               text="value: AI Karts; align: center; wrapCount: 22; color: #101018; font: roboto"></a-plane>
+      <a-box position="0 1.1 -0.42" width="1.7" height="0.5" depth="0.06" color="#15151f"></a-box>
+      <a-text value="AI Karts" position="0 0.55 0.51" align="center" width="2.6" color="#dfe6ff"></a-text>
+    </a-entity>
+    <a-entity position="3.75 0 -8.0">
+      <a-box class="table-body" position="0 0.45 0" width="1.9" height="0.9" depth="1.0" color="#232338"></a-box>
+      <a-box position="0 0.93 0" width="2.0" height="0.06" depth="1.1" color="#15151f"></a-box>
+      <a-plane class="clickable launch" data-url="games/solitaire.html" position="0 1.45 -0.18" rotation="-18 0 0"
+               width="1.7" height="0.62" color="#9b59b6"
+               text="value: Solitaire; align: center; wrapCount: 22; color: #101018; font: roboto"></a-plane>
+      <a-box position="0 1.1 -0.42" width="1.7" height="0.5" depth="0.06" color="#15151f"></a-box>
+      <a-text value="Solitaire" position="0 0.55 0.51" align="center" width="2.6" color="#dfe6ff"></a-text>
+    </a-entity>
+    <a-entity position="6.25 0 -8.0">
+      <a-box class="table-body" position="0 0.45 0" width="1.9" height="0.9" depth="1.0" color="#232338"></a-box>
+      <a-box position="0 0.93 0" width="2.0" height="0.06" depth="1.1" color="#15151f"></a-box>
+      <a-plane class="clickable launch" data-url="games/gin-rummy.html" position="0 1.45 -0.18" rotation="-18 0 0"
+               width="1.7" height="0.62" color="#1abc9c"
+               text="value: Gin Rummy; align: center; wrapCount: 22; color: #101018; font: roboto"></a-plane>
+      <a-box position="0 1.1 -0.42" width="1.7" height="0.5" depth="0.06" color="#15151f"></a-box>
+      <a-text value="Gin Rummy" position="0 0.55 0.51" align="center" width="2.6" color="#dfe6ff"></a-text>
+    </a-entity>
+    <a-entity position="-6.25 0 -10.899999999999999">
+      <a-box class="table-body" position="0 0.45 0" width="1.9" height="0.9" depth="1.0" color="#232338"></a-box>
+      <a-box position="0 0.93 0" width="2.0" height="0.06" depth="1.1" color="#15151f"></a-box>
+      <a-plane class="clickable launch" data-url="games/tarot.html" position="0 1.45 -0.18" rotation="-18 0 0"
+               width="1.7" height="0.62" color="#e67e22"
+               text="value: Tarot of the AIs; align: center; wrapCount: 22; color: #101018; font: roboto"></a-plane>
+      <a-box position="0 1.1 -0.42" width="1.7" height="0.5" depth="0.06" color="#15151f"></a-box>
+      <a-text value="Tarot of the AIs" position="0 0.55 0.51" align="center" width="2.6" color="#dfe6ff"></a-text>
+    </a-entity>
+    <a-entity position="-3.75 0 -10.899999999999999">
+      <a-box class="table-body" position="0 0.45 0" width="1.9" height="0.9" depth="1.0" color="#232338"></a-box>
+      <a-box position="0 0.93 0" width="2.0" height="0.06" depth="1.1" color="#15151f"></a-box>
+      <a-plane class="clickable launch" data-url="games/bulletin-board.html" position="0 1.45 -0.18" rotation="-18 0 0"
+               width="1.7" height="0.62" color="#fd79a8"
+               text="value: Arcade Bulletin Board; align: center; wrapCount: 22; color: #101018; font: roboto"></a-plane>
+      <a-box position="0 1.1 -0.42" width="1.7" height="0.5" depth="0.06" color="#15151f"></a-box>
+      <a-text value="Arcade Bulletin Board" position="0 0.55 0.51" align="center" width="2.6" color="#dfe6ff"></a-text>
+    </a-entity>
+    <a-entity position="-1.25 0 -10.899999999999999">
+      <a-box class="table-body" position="0 0.45 0" width="1.9" height="0.9" depth="1.0" color="#232338"></a-box>
+      <a-box position="0 0.93 0" width="2.0" height="0.06" depth="1.1" color="#15151f"></a-box>
+      <a-plane class="clickable launch" data-url="games/crossroads.html" position="0 1.45 -0.18" rotation="-18 0 0"
+               width="1.7" height="0.62" color="#00cec9"
+               text="value: Crossroads of the Elements: Space; align: center; wrapCount: 22; color: #101018; font: roboto"></a-plane>
+      <a-box position="0 1.1 -0.42" width="1.7" height="0.5" depth="0.06" color="#15151f"></a-box>
+      <a-text value="Crossroads of the Elements: Space" position="0 0.55 0.51" align="center" width="2.6" color="#dfe6ff"></a-text>
+    </a-entity>
+    <a-entity position="1.25 0 -10.899999999999999">
+      <a-box class="table-body" position="0 0.45 0" width="1.9" height="0.9" depth="1.0" color="#232338"></a-box>
+      <a-box position="0 0.93 0" width="2.0" height="0.06" depth="1.1" color="#15151f"></a-box>
+      <a-plane class="clickable launch" data-url="games/infinity-complex.html" position="0 1.45 -0.18" rotation="-18 0 0"
+               width="1.7" height="0.62" color="#fdcb6e"
+               text="value: Infinity Complex; align: center; wrapCount: 22; color: #101018; font: roboto"></a-plane>
+      <a-box position="0 1.1 -0.42" width="1.7" height="0.5" depth="0.06" color="#15151f"></a-box>
+      <a-text value="Infinity Complex" position="0 0.55 0.51" align="center" width="2.6" color="#dfe6ff"></a-text>
+    </a-entity>
+    <a-entity position="3.75 0 -10.899999999999999">
+      <a-box class="table-body" position="0 0.45 0" width="1.9" height="0.9" depth="1.0" color="#232338"></a-box>
+      <a-box position="0 0.93 0" width="2.0" height="0.06" depth="1.1" color="#15151f"></a-box>
+      <a-plane class="clickable launch" data-url="games/wandering-hub.html" position="0 1.45 -0.18" rotation="-18 0 0"
+               width="1.7" height="0.62" color="#6c5ce7"
+               text="value: The Wandering Hub; align: center; wrapCount: 22; color: #101018; font: roboto"></a-plane>
+      <a-box position="0 1.1 -0.42" width="1.7" height="0.5" depth="0.06" color="#15151f"></a-box>
+      <a-text value="The Wandering Hub" position="0 0.55 0.51" align="center" width="2.6" color="#dfe6ff"></a-text>
+    </a-entity>
+    <a-entity position="6.25 0 -10.899999999999999">
+      <a-box class="table-body" position="0 0.45 0" width="1.9" height="0.9" depth="1.0" color="#232338"></a-box>
+      <a-box position="0 0.93 0" width="2.0" height="0.06" depth="1.1" color="#15151f"></a-box>
+      <a-plane class="clickable launch" data-url="games/gravity-golf.html" position="0 1.45 -0.18" rotation="-18 0 0"
+               width="1.7" height="0.62" color="#00b894"
+               text="value: Gravity Golf; align: center; wrapCount: 22; color: #101018; font: roboto"></a-plane>
+      <a-box position="0 1.1 -0.42" width="1.7" height="0.5" depth="0.06" color="#15151f"></a-box>
+      <a-text value="Gravity Golf" position="0 0.55 0.51" align="center" width="2.6" color="#dfe6ff"></a-text>
+    </a-entity>
+
+  <!-- Aisle runner -->
+  <a-plane position="0 0.01 -6.2" rotation="-90 0 0" width="1.4" height="13" color="#26264a"></a-plane>
+</a-scene>
+</body>
+</html>
