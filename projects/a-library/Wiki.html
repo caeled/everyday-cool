@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wiki Resources Hub</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; font-family: Georgia, Palatino, 'Palatino Linotype', serif; }
+  body { background:#0c1218; color:#e7eef4; line-height:1.6; padding:20px; }
+  .container { max-width:1200px; margin:0 auto; }
+  header { text-align:center; margin-bottom:40px; padding:30px; background:#141c24; border:1px solid #243140; border-radius:15px; box-shadow:0 10px 30px rgba(0,0,0,0.4); }
+  h1 { font-size:3rem; margin-bottom:10px; text-shadow:2px 2px 4px rgba(0,0,0,0.5); }
+  .subtitle { font-size:1.25rem; opacity:0.9; max-width:800px; margin:0 auto; }
+  .search-box { margin:25px auto 5px; max-width:700px; }
+  #search { width:100%; padding:15px 20px; background:#1b2634; border:2px solid #243140; border-radius:50px; font-size:1.1rem; color:#e7eef4; font-family:inherit; }
+  #search:focus { outline:none; border-color:#7ec8ff; }
+  .categories { display:flex; flex-wrap:wrap; justify-content:center; gap:10px; margin:20px 0 0; }
+  .category-btn { background:#1b2634; color:#e7eef4; border:2px solid #243140; padding:10px 20px; border-radius:30px; cursor:pointer; font-family:inherit; font-size:1rem; }
+  .category-btn:hover, .category-btn.active { background:#7ec8ff; color:#0c1218; border-color:#7ec8ff; }
+  .panel { background:#141c24; border:1px solid #243140; border-radius:15px; padding:2rem; margin-bottom:2rem; box-shadow:0 10px 30px rgba(0,0,0,0.4); }
+  .panel h2 { color:#7ec8ff; font-size:1.8rem; margin-bottom:1rem; text-align:center; }
+  .panel p { margin-bottom:1rem; }
+  .panel ul { margin:0 0 1rem 1.2rem; }
+  .wiki-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(350px,1fr)); gap:25px; margin-bottom:2rem; }
+  .wiki-card { background:#141c24; border:1px solid #243140; border-radius:15px; overflow:hidden; box-shadow:0 10px 30px rgba(0,0,0,0.4); }
+  .card-header { padding:20px; background:#1b2634; border-bottom:1px solid #243140; }
+  .card-header h3 { font-size:1.4rem; color:#7ec8ff; }
+  .card-body { padding:20px; }
+  .card-body p { color:#93a4b5; margin-bottom:15px; }
+  .wiki-links a { display:block; background:#1b2634; color:#e7eef4; text-decoration:none; padding:10px 15px; border-radius:6px; margin-bottom:10px; border-left:4px solid #7ec8ff; }
+  .wiki-links a:hover { background:#243140; }
+  a { color:#7ec8ff; }
+  footer { text-align:center; padding:2rem; background:#141c24; border:1px solid #243140; border-radius:15px; color:#93a4b5; margin-top:2rem; }
+  @media (max-width:768px) { .wiki-grid { grid-template-columns:1fr; } h1 { font-size:2.2rem; } }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>Wiki Resources Hub</h1>
+    <p class="subtitle">A comprehensive collection of wikis across various topics and interests</p>
+    <div class="search-box"><input type="text" id="search" placeholder="Search for wikis by topic, name, or description..."></div>
+    <div class="categories"><button class="category-btn active" data-cat="All">All</button><button class="category-btn" data-cat="General Knowledge">General Knowledge</button><button class="category-btn" data-cat="Technology">Technology</button><button class="category-btn" data-cat="Gaming">Gaming</button><button class="category-btn" data-cat="Media &amp; Entertainment">Media &amp; Entertainment</button><button class="category-btn" data-cat="Science">Science</button><button class="category-btn" data-cat="Travel &amp; Geography">Travel &amp; Geography</button><button class="category-btn" data-cat="Food &amp; Cooking">Food &amp; Cooking</button><button class="category-btn" data-cat="Health &amp; Medicine">Health &amp; Medicine</button><button class="category-btn" data-cat="Music">Music</button></div>
+  </header>
+
+  <div class="panel">
+    <h2>About Wikis</h2>
+    <p>Wikis are collaborative websites that allow users to add, modify, or delete content via a web browser. The most famous wiki is Wikipedia, but there are thousands of specialized wikis covering virtually every topic imaginable.</p>
+    <p>What makes wikis unique is their collaborative nature - they're built by communities of enthusiasts who share knowledge about their favorite topics. From pop culture to scientific research, you can find wikis dedicated to almost any subject.</p>
+    <p>This resource hub collects some of the most useful and interesting wikis from across the web, categorized by topic for easy exploration. It shelves here in <a href="a-library.html">A Library</a>, beside <a href="Books.html">Books</a> and <a href="BannedBooks.html">BannedBooks</a>.</p>
+  </div>
+
+  <div class="wiki-grid">
+      <div class="wiki-card" data-cat="General Knowledge">
+        <div class="card-header"><h3>General Knowledge</h3></div>
+        <div class="card-body"><p>Comprehensive knowledge repositories covering a wide range of topics</p><div class="wiki-links"><a href="https://www.wikipedia.org/" target="_blank" rel="noopener">Wikipedia</a><a href="https://www.wikiversity.org/" target="_blank" rel="noopener">Wikiversity</a><a href="https://www.wiktionary.org/" target="_blank" rel="noopener">Wiktionary</a><a href="https://www.wikiquote.org/" target="_blank" rel="noopener">Wikiquote</a></div></div>
+      </div>
+      <div class="wiki-card" data-cat="Technology">
+        <div class="card-header"><h3>Technology</h3></div>
+        <div class="card-body"><p>Wikis dedicated to programming, software, and technology topics</p><div class="wiki-links"><a href="https://wiki.archlinux.org/" target="_blank" rel="noopener">ArchWiki</a><a href="https://www.mediawiki.org/wiki/MediaWiki" target="_blank" rel="noopener">MediaWiki</a><a href="https://en.wikibooks.org/wiki/Subject:Computing" target="_blank" rel="noopener">Wikibooks Computing</a><a href="https://wiki.gentoo.org/wiki/Handbook:Main_Page" target="_blank" rel="noopener">Gentoo Linux Handbook</a></div></div>
+      </div>
+      <div class="wiki-card" data-cat="Gaming">
+        <div class="card-header"><h3>Gaming</h3></div>
+        <div class="card-body"><p>Resources for video games, board games, and gaming culture</p><div class="wiki-links"><a href="https://minecraft.wiki/" target="_blank" rel="noopener">Minecraft Wiki</a><a href="https://elderscrolls.fandom.com/" target="_blank" rel="noopener">Elder Scrolls Wiki</a><a href="https://leagueoflegends.fandom.com/" target="_blank" rel="noopener">League of Legends Wiki</a><a href="https://www.dandwiki.com/" target="_blank" rel="noopener">D&amp;D Wiki</a></div></div>
+      </div>
+      <div class="wiki-card" data-cat="Media &amp; Entertainment">
+        <div class="card-header"><h3>Media &amp; Entertainment</h3></div>
+        <div class="card-body"><p>Wikis about movies, TV shows, books, and other media</p><div class="wiki-links"><a href="https://harrypotter.fandom.com/" target="_blank" rel="noopener">Harry Potter Wiki</a><a href="https://marvelcinematicuniverse.fandom.com/" target="_blank" rel="noopener">Marvel Cinematic Universe Wiki</a><a href="https://starwars.fandom.com/" target="_blank" rel="noopener">Star Wars Wiki (Wookieepedia)</a><a href="https://tolkiengateway.net/" target="_blank" rel="noopener">Tolkien Gateway</a></div></div>
+      </div>
+      <div class="wiki-card" data-cat="Science">
+        <div class="card-header"><h3>Science</h3></div>
+        <div class="card-body"><p>Scientific knowledge, research, and educational resources</p><div class="wiki-links"><a href="https://species.wikimedia.org/" target="_blank" rel="noopener">Wikispecies</a><a href="https://en.wikiversity.org/wiki/Wikiversity:Main_Page" target="_blank" rel="noopener">Wikiversity Science</a><a href="https://en.wikibooks.org/wiki/Subject:Science" target="_blank" rel="noopener">Science Wikibooks</a></div></div>
+      </div>
+      <div class="wiki-card" data-cat="Travel &amp; Geography">
+        <div class="card-header"><h3>Travel &amp; Geography</h3></div>
+        <div class="card-body"><p>Resources for travelers, geographers, and culture enthusiasts</p><div class="wiki-links"><a href="https://wikitravel.org/" target="_blank" rel="noopener">Wikitravel</a><a href="https://www.wikivoyage.org/" target="_blank" rel="noopener">Wikivoyage</a><a href="https://en.wikipedia.org/wiki/Wikipedia:WikiProject_Countries" target="_blank" rel="noopener">Wikipedia Countries Project</a></div></div>
+      </div>
+      <div class="wiki-card" data-cat="Food &amp; Cooking">
+        <div class="card-header"><h3>Food &amp; Cooking</h3></div>
+        <div class="card-body"><p>Culinary resources, recipes, and food knowledge</p><div class="wiki-links"><a href="https://en.wikibooks.org/wiki/Cookbook" target="_blank" rel="noopener">Wikibooks Cookbook</a><a href="https://recipes.fandom.com/" target="_blank" rel="noopener">Recipes Wiki</a><a href="https://en.wikipedia.org/wiki/Portal:Food" target="_blank" rel="noopener">Wikipedia Food Portal</a></div></div>
+      </div>
+      <div class="wiki-card" data-cat="Health &amp; Medicine">
+        <div class="card-header"><h3>Health &amp; Medicine</h3></div>
+        <div class="card-body"><p>Medical information, health resources, and wellness guidance</p><div class="wiki-links"><a href="https://psychology.fandom.com/" target="_blank" rel="noopener">Psychology Wiki</a><a href="https://en.wikipedia.org/wiki/Portal:Medicine" target="_blank" rel="noopener">Wikipedia Medicine Portal</a></div></div>
+      </div>
+      <div class="wiki-card" data-cat="Music">
+        <div class="card-header"><h3>Music</h3></div>
+        <div class="card-body"><p>Music genres, artists, theory, and history</p><div class="wiki-links"><a href="https://rateyourmusic.com/" target="_blank" rel="noopener">Rate Your Music</a><a href="https://en.wikipedia.org/wiki/Portal:Music" target="_blank" rel="noopener">Wikipedia Music Portal</a><a href="https://support.audacityteam.org/" target="_blank" rel="noopener">Audacity Support (the old Audacity Wiki lives here now)</a><a href="https://music.fandom.com/" target="_blank" rel="noopener">Music Fandom</a></div></div>
+      </div>
+  </div>
+
+  <div class="panel">
+    <h2>Using Wikis Effectively</h2>
+    <p>While wikis are excellent resources, it's important to use them wisely:</p>
+    <ul>
+      <li><strong>Verify information</strong> - Cross-reference important facts with other sources</li>
+      <li><strong>Check references</strong> - Look at the citations and original sources</li>
+      <li><strong>Consider the date</strong> - Some information may be outdated, especially in fast-changing fields</li>
+      <li><strong>Understand the community</strong> - Different wikis have different editorial standards</li>
+      <li><strong>Contribute responsibly</strong> - If you edit a wiki, follow community guidelines and cite reliable sources</li>
+    </ul>
+    <p>Wikis work best as starting points for research or as collections of community knowledge rather than as definitive sources for critical decisions.</p>
+  </div>
+
+  <footer>
+    <p>This wiki resource hub is curated for educational and informational purposes. All trademarks and copyrights are property of their respective owners.</p>
+    <p>&copy; 2023 Wiki Resources Hub</p>
+  </footer>
+</div>
+<script>
+  var searchBox = document.getElementById('search');
+  var cardsEls = document.querySelectorAll('.wiki-card');
+  var activeCat = 'All';
+  function applyFilters() {
+    var term = searchBox.value.toLowerCase();
+    cardsEls.forEach(function(card) {
+      var okCat = (activeCat === 'All' || card.getAttribute('data-cat') === activeCat);
+      var okTerm = card.textContent.toLowerCase().includes(term);
+      card.style.display = (okCat && okTerm) ? 'block' : 'none';
+    });
+  }
+  searchBox.addEventListener('input', applyFilters);
+  document.querySelectorAll('.category-btn').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      document.querySelectorAll('.category-btn').forEach(function(b) { b.classList.remove('active'); });
+      this.classList.add('active');
+      activeCat = this.getAttribute('data-cat');
+      applyFilters();
+    });
+  });
+</script>
+</body>
+</html>
