@@ -27,3 +27,5 @@ Forum link (26 November 2026): `index.html` gained the collection's Join our For
 
 The across-the-board rollout reached this room: `dead-drop.html`, `first-program.html`, `mastermind.html`, `pass-it-on.html`, `workshop-asl.html` gained the display-only screen controls (SIZE / FULL SCREEN / POP OUT above the stage, the choice remembered per page). Full-viewport exhibits whose canvas already fills the screen honestly carry only FULL SCREEN and POP OUT; DOM and SVG stages take the same bar fitted to their stage element. Audited page by page with zero page errors. No page machinery was touched — the controls are appended display blocks only.
 
+
+Binary & Hex featured card, 3 December 2026: at Steven Powell's direction, the Transfer Station gained a "Featured, across the hall" card for Nerd Heaven's new Binary & Hex Translator, placed beside the Morse sender card — the Morse precedent: a sibling room's code tool featured where code-sending is the subject. Changed files: `index.html`, `COLLECTION.md`.

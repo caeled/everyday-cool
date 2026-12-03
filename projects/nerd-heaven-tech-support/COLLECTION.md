@@ -783,3 +783,5 @@ now 403 in `pingball.html` and in David's copy
 forced right-outlane drop (clippyTest + dropOutlane seam)
 captured frame by frame — he rises in the tunnel, left of the
 plunger rails. Recorded in `pingball-lesson.html`.
+
+Binary & Hex Translator, 3 December 2026: at Steven Powell's direction, a small translator he first had built for himself was shelved in Nerd Heaven as `binary-hex.html` — type any characters, get 8-bit binary groups and two-digit hex per byte (UTF-8), copy buttons, counts, and a per-character breakdown. Verified against known values ("Hi A" → 01001000 01101001 00100000 01000001 / 48 69 20 41). Featured from Secret Squares' Transfer Station beside the Morse card, at his direction ("next to Morse in Secret Squares"). Changed files: `binary-hex.html` (new), `index.html`, `COLLECTION.md`; Secret Squares `index.html` and `COLLECTION.md`.
