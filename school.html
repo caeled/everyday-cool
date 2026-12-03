@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Everyday Cool — The VR School</title>
+<script src="https://aframe.io/releases/1.7.0/aframe.min.js"></script>
+<script>
+  AFRAME.registerComponent('launch-on-click', {
+    init: function () {
+      this.el.addEventListener('click', () => {
+        const url = this.el.getAttribute('data-url');
+        if (url) window.location.href = url;
+      });
+    }
+  });
+  AFRAME.registerComponent('floor-teleport', {
+    init: function () {
+      const floorEl = this.el;
+      const rig = document.querySelector('#rig');
+      const clamp = (p) => ({
+        x: Math.max(-16.2, Math.min(16.2, p.x)), y: 0,
+        z: Math.max(-18.2, Math.min(3.4, p.z))
+      });
+      const onTrigger = (ctrl) => {
+        const ray = ctrl.components && ctrl.components.raycaster;
+        if (!ray) return;
+        ray.checkIntersections();
+        const hit = ray.getIntersection(floorEl);
+        if (hit) rig.setAttribute('position', clamp(hit.point));
+      };
+      document.querySelectorAll('[laser-controls]').forEach(ctrl => {
+        ctrl.addEventListener('triggerdown', () => onTrigger(ctrl));
+      });
+      floorEl.addEventListener('click', (evt) => {
+        const p = evt.detail && evt.detail.intersection && evt.detail.intersection.point;
+        if (p) rig.setAttribute('position', clamp(p));
+      });
+    }
+  });
+  AFRAME.registerComponent('stick-move', {
+    init: function () {
+      this.sx = 0; this.sy = 0;
+      this.el.addEventListener('thumbstickmoved', (e) => {
+        this.sx = e.detail.x; this.sy = e.detail.y;
+      });
+    },
+    tick: function (time, delta) {
+      if (!this.sx && !this.sy) return;
+      const rig = document.querySelector('#rig');
+      const cam = document.querySelector('#cam');
+      const fwd = new THREE.Vector3();
+      cam.object3D.getWorldDirection(fwd);
+      fwd.y = 0; fwd.normalize();
+      const right = new THREE.Vector3().crossVectors(fwd, new THREE.Vector3(0, 1, 0));
+      const speed = 2.6 * (delta / 1000);
+      const pos = rig.getAttribute('position');
+      pos.x += (right.x * this.sx - fwd.x * this.sy) * speed;
+      pos.z += (right.z * this.sx - fwd.z * this.sy) * speed;
+      pos.x = Math.max(-16.4, Math.min(16.4, pos.x));
+      pos.z = Math.max(-18.4, Math.min(3.6, pos.z));
+      rig.setAttribute('position', pos);
+    }
+  });
+  document.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('.launch').forEach(el => el.setAttribute('launch-on-click', ''));
+  });
+</script>
+<style> body { margin: 0; font-family: system-ui, sans-serif; } </style>
+</head>
+<body>
+<a-scene background="color: #07070d" renderer="antialias: true" vr-mode-ui="enabled: true">
+  <a-entity id="rig" position="0 0 3.4">
+    <a-entity id="cam" camera look-controls wasd-controls="acceleration: 16" position="0 1.6 0">
+      <a-cursor raycaster="objects: .clickable" color="#ffd94d"></a-cursor>
+    </a-entity>
+    <a-entity laser-controls="hand: left" stick-move raycaster="objects: .clickable"></a-entity>
+    <a-entity laser-controls="hand: right" raycaster="objects: .clickable"></a-entity>
+  </a-entity>
+
+  <a-light type="ambient" intensity="0.8"></a-light>
+  <a-light type="point" position="0 3.8 -2" intensity="0.7" distance="22"></a-light>
+  <a-light type="point" position="-10 3.8 -12" intensity="0.55" distance="20"></a-light>
+  <a-light type="point" position="10 3.8 -12" intensity="0.55" distance="20"></a-light>
+
+  <!-- Great hall shell: x -17..17, z -19..4.5, height 4.4 -->
+  <a-plane class="clickable floor" floor-teleport position="0 0 -7.25" rotation="-90 0 0"
+           width="34" height="23.5" color="#191926"></a-plane>
+  <a-plane position="0 4.4 -7.25" rotation="90 0 0" width="34" height="23.5" color="#0c0c14"></a-plane>
+  <a-plane position="0 2.2 -19" width="34" height="4.4" color="#141424"></a-plane>
+  <a-plane position="0 2.2 4.5" rotation="0 180 0" width="34" height="4.4" color="#141424"></a-plane>
+  <a-plane position="-17 2.2 -7.25" rotation="0 90 0" width="23.5" height="4.4" color="#11111e"></a-plane>
+  <a-plane position="17 2.2 -7.25" rotation="0 -90 0" width="23.5" height="4.4" color="#11111e"></a-plane>
+
+  <a-text value="EVERYDAY COOL" position="0 3.5 -18.9" align="center" width="26" color="#ffd94d"></a-text>
+  <a-text value="A school you walk through" position="0 2.8 -18.9" align="center" width="13" color="#9fd8ff"></a-text>
+
+  <a-plane position="0 1.55 4.38" rotation="0 180 0" width="5.4" height="1.3" color="#101020"></a-plane>
+  <a-text value="Walk with the LEFT THUMBSTICK.&#10;Point at a desk screen and pull the trigger to enter that workshop.&#10;Point at the floor and pull the trigger to jump there.&#10;The desk at the door is Go Thataway, the school's charter.&#10;Browser Back returns you to the hall."
+          position="0 1.55 4.36" rotation="0 180 0" align="center" width="4.9" color="#e8ecff"></a-text>
+
+  
+    <a-plane position="-12.6 0.02 -3.5" rotation="-90 0 0" width="8.2" height="9.2" color="#f472b6" opacity="0.13"></a-plane>
+    <a-plane position="-12.6 3.15 -7.9" width="7.6" height="0.95" color="#101020"></a-plane>
+    <a-text value="THE ARCADES" position="-12.6 3.15 -7.88" align="center" width="11" color="#f472b6"></a-text>
+    <a-entity position="-15.05 0 -6.1">
+      <a-box position="0 0.45 0" width="1.8" height="0.9" depth="1.0" color="#232338"></a-box>
+      <a-box position="0 0.93 0" width="1.9" height="0.06" depth="1.1" color="#15151f"></a-box>
+      <a-plane class="clickable launch" data-url="projects/davids-arcade/index.html" position="0 1.45 -0.18" rotation="-18 0 0"
+               width="1.6" height="0.62" color="#f472b6"
+               text="value: David&#x27;s Arcade; align: center; wrapCount: 20; color: #101018; font: roboto"></a-plane>
+      <a-box position="0 1.1 -0.42" width="1.6" height="0.5" depth="0.06" color="#15151f"></a-box>
+      <a-text value="David&#x27;s Arcade" position="0 0.55 0.51" align="center" width="2.4" color="#dfe6ff"></a-text>
+    </a-entity>
+    <a-entity position="-12.6 0 -6.1">
+      <a-box position="0 0.45 0" width="1.8" height="0.9" depth="1.0" color="#232338"></a-box>
+      <a-box position="0 0.93 0" width="1.9" height="0.06" depth="1.1" color="#15151f"></a-box>
+      <a-plane class="clickable launch" data-url="projects/flynns-arcade/index.html" position="0 1.45 -0.18" rotation="-18 0 0"
+               width="1.6" height="0.62" color="#f472b6"
+               text="value: Flynn&#x27;s Arcade; align: center; wrapCount: 20; color: #101018; font: roboto"></a-plane>
+      <a-box position="0 1.1 -0.42" width="1.6" height="0.5" depth="0.06" color="#15151f"></a-box>
+      <a-text value="Flynn&#x27;s Arcade" position="0 0.55 0.51" align="center" width="2.4" color="#dfe6ff"></a-text>
+    </a-entity>
+    <a-entity position="-10.149999999999999 0 -6.1">
+      <a-box position="0 0.45 0" width="1.8" height="0.9" depth="1.0" color="#232338"></a-box>
+      <a-box position="0 0.93 0" width="1.9" height="0.06" depth="1.1" color="#15151f"></a-box>
+      <a-plane class="clickable launch" data-url="projects/games-room/index.html" position="0 1.45 -0.18" rotation="-18 0 0"
+               width="1.6" height="0.62" color="#f472b6"
+               text="value: The Games Room; align: center; wrapCount: 20; color: #101018; font: roboto"></a-plane>
+      <a-box position="0 1.1 -0.42" width="1.6" height="0.5" depth="0.06" color="#15151f"></a-box>
+      <a-text value="The Games Room" position="0 0.55 0.51" align="center" width="2.4" color="#dfe6ff"></a-text>
+    </a-entity>
+    <a-entity position="-15.05 0 -3.9499999999999997">
+      <a-box position="0 0.45 0" width="1.8" height="0.9" depth="1.0" color="#232338"></a-box>
+      <a-box position="0 0.93 0" width="1.9" height="0.06" depth="1.1" color="#15151f"></a-box>
+      <a-plane class="clickable launch" data-url="projects/secret-squares/index.html" position="0 1.45 -0.18" rotation="-18 0 0"
+               width="1.6" height="0.62" color="#f472b6"
+               text="value: Secret Squares; align: center; wrapCount: 20; color: #101018; font: roboto"></a-plane>
+      <a-box position="0 1.1 -0.42" width="1.6" height="0.5" depth="0.06" color="#15151f"></a-box>
+      <a-text value="Secret Squares" position="0 0.55 0.51" align="center" width="2.4" color="#dfe6ff"></a-text>
+    </a-entity>
+    <a-plane position="-4.2 0.02 -3.5" rotation="-90 0 0" width="8.2" height="9.2" color="#7ec8ff" opacity="0.13"></a-plane>
+    <a-plane position="-4.2 3.15 -7.9" width="7.6" height="0.95" color="#101020"></a-plane>
+    <a-text value="LIBRARY &amp; ARTS" position="-4.2 3.15 -7.88" align="center" width="11" color="#7ec8ff"></a-text>
+    <a-entity position="-6.65 0 -6.1">
+      <a-box position="0 0.45 0" width="1.8" height="0.9" depth="1.0" color="#232338"></a-box>
+      <a-box position="0 0.93 0" width="1.9" height="0.06" depth="1.1" color="#15151f"></a-box>
+      <a-plane class="clickable launch" data-url="projects/a-library/index.html" position="0 1.45 -0.18" rotation="-18 0 0"
+               width="1.6" height="0.62" color="#7ec8ff"
+               text="value: A Library; align: center; wrapCount: 20; color: #101018; font: roboto"></a-plane>
+      <a-box position="0 1.1 -0.42" width="1.6" height="0.5" depth="0.06" color="#15151f"></a-box>
+      <a-text value="A Library" position="0 0.55 0.51" align="center" width="2.4" color="#dfe6ff"></a-text>
+    </a-entity>
+    <a-entity position="-4.2 0 -6.1">
+      <a-box position="0 0.45 0" width="1.8" height="0.9" depth="1.0" color="#232338"></a-box>
+      <a-box position="0 0.93 0" width="1.9" height="0.06" depth="1.1" color="#15151f"></a-box>
+      <a-plane class="clickable launch" data-url="projects/everyday-cool-library-app/index.html" position="0 1.45 -0.18" rotation="-18 0 0"
+               width="1.6" height="0.62" color="#7ec8ff"
+               text="value: Everyday Cool Library App; align: center; wrapCount: 20; color: #101018; font: roboto"></a-plane>
+      <a-box position="0 1.1 -0.42" width="1.6" height="0.5" depth="0.06" color="#15151f"></a-box>
+      <a-text value="Everyday Cool Library App" position="0 0.55 0.51" align="center" width="2.4" color="#dfe6ff"></a-text>
+    </a-entity>
+    <a-entity position="-1.75 0 -6.1">
+      <a-box position="0 0.45 0" width="1.8" height="0.9" depth="1.0" color="#232338"></a-box>
+      <a-box position="0 0.93 0" width="1.9" height="0.06" depth="1.1" color="#15151f"></a-box>
+      <a-plane class="clickable launch" data-url="projects/coloring-book/index.html" position="0 1.45 -0.18" rotation="-18 0 0"
+               width="1.6" height="0.62" color="#7ec8ff"
+               text="value: The Coloring Book; align: center; wrapCount: 20; color: #101018; font: roboto"></a-plane>
+      <a-box position="0 1.1 -0.42" width="1.6" height="0.5" depth="0.06" color="#15151f"></a-box>
+      <a-text value="The Coloring Book" position="0 0.55 0.51" align="center" width="2.4" color="#dfe6ff"></a-text>
+    </a-entity>
+    <a-plane position="4.2 0.02 -3.5" rotation="-90 0 0" width="8.2" height="9.2" color="#2ecc71" opacity="0.13"></a-plane>
+    <a-plane position="4.2 3.15 -7.9" width="7.6" height="0.95" color="#101020"></a-plane>
+    <a-text value="NERD HEAVEN &amp; COMPUTING" position="4.2 3.15 -7.88" align="center" width="11" color="#2ecc71"></a-text>
+    <a-entity position="1.75 0 -6.1">
+      <a-box position="0 0.45 0" width="1.8" height="0.9" depth="1.0" color="#232338"></a-box>
+      <a-box position="0 0.93 0" width="1.9" height="0.06" depth="1.1" color="#15151f"></a-box>
+      <a-plane class="clickable launch" data-url="projects/nerd-heaven-tech-support/index.html" position="0 1.45 -0.18" rotation="-18 0 0"
+               width="1.6" height="0.62" color="#2ecc71"
+               text="value: Nerd Heaven; align: center; wrapCount: 20; color: #101018; font: roboto"></a-plane>
+      <a-box position="0 1.1 -0.42" width="1.6" height="0.5" depth="0.06" color="#15151f"></a-box>
+      <a-text value="Nerd Heaven" position="0 0.55 0.51" align="center" width="2.4" color="#dfe6ff"></a-text>
+    </a-entity>
+    <a-entity position="4.2 0 -6.1">
+      <a-box position="0 0.45 0" width="1.8" height="0.9" depth="1.0" color="#232338"></a-box>
+      <a-box position="0 0.93 0" width="1.9" height="0.06" depth="1.1" color="#15151f"></a-box>
+      <a-plane class="clickable launch" data-url="projects/everyday-computing/index.html" position="0 1.45 -0.18" rotation="-18 0 0"
+               width="1.6" height="0.62" color="#2ecc71"
+               text="value: Everyday Computing; align: center; wrapCount: 20; color: #101018; font: roboto"></a-plane>
+      <a-box position="0 1.1 -0.42" width="1.6" height="0.5" depth="0.06" color="#15151f"></a-box>
+      <a-text value="Everyday Computing" position="0 0.55 0.51" align="center" width="2.4" color="#dfe6ff"></a-text>
+    </a-entity>
+    <a-entity position="6.65 0 -6.1">
+      <a-box position="0 0.45 0" width="1.8" height="0.9" depth="1.0" color="#232338"></a-box>
+      <a-box position="0 0.93 0" width="1.9" height="0.06" depth="1.1" color="#15151f"></a-box>
+      <a-plane class="clickable launch" data-url="projects/packet-playground/index.html" position="0 1.45 -0.18" rotation="-18 0 0"
+               width="1.6" height="0.62" color="#2ecc71"
+               text="value: Packet Playground; align: center; wrapCount: 20; color: #101018; font: roboto"></a-plane>
+      <a-box position="0 1.1 -0.42" width="1.6" height="0.5" depth="0.06" color="#15151f"></a-box>
+      <a-text value="Packet Playground" position="0 0.55 0.51" align="center" width="2.4" color="#dfe6ff"></a-text>
+    </a-entity>
+    <a-entity position="1.75 0 -3.9499999999999997">
+      <a-box position="0 0.45 0" width="1.8" height="0.9" depth="1.0" color="#232338"></a-box>
+      <a-box position="0 0.93 0" width="1.9" height="0.06" depth="1.1" color="#15151f"></a-box>
+      <a-plane class="clickable launch" data-url="projects/internet-detective/index.html" position="0 1.45 -0.18" rotation="-18 0 0"
+               width="1.6" height="0.62" color="#2ecc71"
+               text="value: Internet Detective; align: center; wrapCount: 20; color: #101018; font: roboto"></a-plane>
+      <a-box position="0 1.1 -0.42" width="1.6" height="0.5" depth="0.06" color="#15151f"></a-box>
+      <a-text value="Internet Detective" position="0 0.55 0.51" align="center" width="2.4" color="#dfe6ff"></a-text>
+    </a-entity>
+    <a-entity position="4.2 0 -3.9499999999999997">
+      <a-box position="0 0.45 0" width="1.8" height="0.9" depth="1.0" color="#232338"></a-box>
+      <a-box position="0 0.93 0" width="1.9" height="0.06" depth="1.1" color="#15151f"></a-box>
+      <a-plane class="clickable launch" data-url="projects/java-young-robot-builders/index.html" position="0 1.45 -0.18" rotation="-18 0 0"
+               width="1.6" height="0.62" color="#2ecc71"
+               text="value: Java for Young Robot Builders; align: center; wrapCount: 20; color: #101018; font: roboto"></a-plane>
+      <a-box position="0 1.1 -0.42" width="1.6" height="0.5" depth="0.06" color="#15151f"></a-box>
+      <a-text value="Java for Young Robot Builders" position="0 0.55 0.51" align="center" width="2.4" color="#dfe6ff"></a-text>
+    </a-entity>
+    <a-entity position="6.65 0 -3.9499999999999997">
+      <a-box position="0 0.45 0" width="1.8" height="0.9" depth="1.0" color="#232338"></a-box>
+      <a-box position="0 0.93 0" width="1.9" height="0.06" depth="1.1" color="#15151f"></a-box>
+      <a-plane class="clickable launch" data-url="projects/robot-room/index.html" position="0 1.45 -0.18" rotation="-18 0 0"
+               width="1.6" height="0.62" color="#2ecc71"
+               text="value: The Robot Room; align: center; wrapCount: 20; color: #101018; font: roboto"></a-plane>
+      <a-box position="0 1.1 -0.42" width="1.6" height="0.5" depth="0.06" color="#15151f"></a-box>
+      <a-text value="The Robot Room" position="0 0.55 0.51" align="center" width="2.4" color="#dfe6ff"></a-text>
+    </a-entity>
+    <a-plane position="12.6 0.02 -3.5" rotation="-90 0 0" width="8.2" height="9.2" color="#f39c12" opacity="0.13"></a-plane>
+    <a-plane position="12.6 3.15 -7.9" width="7.6" height="0.95" color="#101020"></a-plane>
+    <a-text value="LIFE &amp; MAKING" position="12.6 3.15 -7.88" align="center" width="11" color="#f39c12"></a-text>
+    <a-entity position="10.149999999999999 0 -6.1">
+      <a-box position="0 0.45 0" width="1.8" height="0.9" depth="1.0" color="#232338"></a-box>
+      <a-box position="0 0.93 0" width="1.9" height="0.06" depth="1.1" color="#15151f"></a-box>
+      <a-plane class="clickable launch" data-url="projects/everyday-food/index.html" position="0 1.45 -0.18" rotation="-18 0 0"
+               width="1.6" height="0.62" color="#f39c12"
+               text="value: Everyday Food; align: center; wrapCount: 20; color: #101018; font: roboto"></a-plane>
+      <a-box position="0 1.1 -0.42" width="1.6" height="0.5" depth="0.06" color="#15151f"></a-box>
+      <a-text value="Everyday Food" position="0 0.55 0.51" align="center" width="2.4" color="#dfe6ff"></a-text>
+    </a-entity>
+    <a-entity position="12.6 0 -6.1">
+      <a-box position="0 0.45 0" width="1.8" height="0.9" depth="1.0" color="#232338"></a-box>
+      <a-box position="0 0.93 0" width="1.9" height="0.06" depth="1.1" color="#15151f"></a-box>
+      <a-plane class="clickable launch" data-url="projects/everyday-home/index.html" position="0 1.45 -0.18" rotation="-18 0 0"
+               width="1.6" height="0.62" color="#f39c12"
+               text="value: Everyday Home; align: center; wrapCount: 20; color: #101018; font: roboto"></a-plane>
+      <a-box position="0 1.1 -0.42" width="1.6" height="0.5" depth="0.06" color="#15151f"></a-box>
+      <a-text value="Everyday Home" position="0 0.55 0.51" align="center" width="2.4" color="#dfe6ff"></a-text>
+    </a-entity>
+    <a-entity position="15.05 0 -6.1">
+      <a-box position="0 0.45 0" width="1.8" height="0.9" depth="1.0" color="#232338"></a-box>
+      <a-box position="0 0.93 0" width="1.9" height="0.06" depth="1.1" color="#15151f"></a-box>
+      <a-plane class="clickable launch" data-url="projects/everyday-money/index.html" position="0 1.45 -0.18" rotation="-18 0 0"
+               width="1.6" height="0.62" color="#f39c12"
+               text="value: Everyday Money; align: center; wrapCount: 20; color: #101018; font: roboto"></a-plane>
+      <a-box position="0 1.1 -0.42" width="1.6" height="0.5" depth="0.06" color="#15151f"></a-box>
+      <a-text value="Everyday Money" position="0 0.55 0.51" align="center" width="2.4" color="#dfe6ff"></a-text>
+    </a-entity>
+    <a-entity position="10.149999999999999 0 -3.9499999999999997">
+      <a-box position="0 0.45 0" width="1.8" height="0.9" depth="1.0" color="#232338"></a-box>
+      <a-box position="0 0.93 0" width="1.9" height="0.06" depth="1.1" color="#15151f"></a-box>
+      <a-plane class="clickable launch" data-url="projects/everyday-repair/index.html" position="0 1.45 -0.18" rotation="-18 0 0"
+               width="1.6" height="0.62" color="#f39c12"
+               text="value: Everyday Repair; align: center; wrapCount: 20; color: #101018; font: roboto"></a-plane>
+      <a-box position="0 1.1 -0.42" width="1.6" height="0.5" depth="0.06" color="#15151f"></a-box>
+      <a-text value="Everyday Repair" position="0 0.55 0.51" align="center" width="2.4" color="#dfe6ff"></a-text>
+    </a-entity>
+    <a-entity position="12.6 0 -3.9499999999999997">
+      <a-box position="0 0.45 0" width="1.8" height="0.9" depth="1.0" color="#232338"></a-box>
+      <a-box position="0 0.93 0" width="1.9" height="0.06" depth="1.1" color="#15151f"></a-box>
+      <a-plane class="clickable launch" data-url="projects/everyday-language/index.html" position="0 1.45 -0.18" rotation="-18 0 0"
+               width="1.6" height="0.62" color="#f39c12"
+               text="value: Everyday Language; align: center; wrapCount: 20; color: #101018; font: roboto"></a-plane>
+      <a-box position="0 1.1 -0.42" width="1.6" height="0.5" depth="0.06" color="#15151f"></a-box>
+      <a-text value="Everyday Language" position="0 0.55 0.51" align="center" width="2.4" color="#dfe6ff"></a-text>
+    </a-entity>
+    <a-entity position="15.05 0 -3.9499999999999997">
+      <a-box position="0 0.45 0" width="1.8" height="0.9" depth="1.0" color="#232338"></a-box>
+      <a-box position="0 0.93 0" width="1.9" height="0.06" depth="1.1" color="#15151f"></a-box>
+      <a-plane class="clickable launch" data-url="projects/decisions-everywhere/index.html" position="0 1.45 -0.18" rotation="-18 0 0"
+               width="1.6" height="0.62" color="#f39c12"
+               text="value: Decisions Everywhere; align: center; wrapCount: 20; color: #101018; font: roboto"></a-plane>
+      <a-box position="0 1.1 -0.42" width="1.6" height="0.5" depth="0.06" color="#15151f"></a-box>
+      <a-text value="Decisions Everywhere" position="0 0.55 0.51" align="center" width="2.4" color="#dfe6ff"></a-text>
+    </a-entity>
+    <a-entity position="10.149999999999999 0 -1.7999999999999998">
+      <a-box position="0 0.45 0" width="1.8" height="0.9" depth="1.0" color="#232338"></a-box>
+      <a-box position="0 0.93 0" width="1.9" height="0.06" depth="1.1" color="#15151f"></a-box>
+      <a-plane class="clickable launch" data-url="projects/find-it/index.html" position="0 1.45 -0.18" rotation="-18 0 0"
+               width="1.6" height="0.62" color="#f39c12"
+               text="value: Find It; align: center; wrapCount: 20; color: #101018; font: roboto"></a-plane>
+      <a-box position="0 1.1 -0.42" width="1.6" height="0.5" depth="0.06" color="#15151f"></a-box>
+      <a-text value="Find It" position="0 0.55 0.51" align="center" width="2.4" color="#dfe6ff"></a-text>
+    </a-entity>
+    <a-entity position="12.6 0 -1.7999999999999998">
+      <a-box position="0 0.45 0" width="1.8" height="0.9" depth="1.0" color="#232338"></a-box>
+      <a-box position="0 0.93 0" width="1.9" height="0.06" depth="1.1" color="#15151f"></a-box>
+      <a-plane class="clickable launch" data-url="projects/baton-box/index.html" position="0 1.45 -0.18" rotation="-18 0 0"
+               width="1.6" height="0.62" color="#f39c12"
+               text="value: The Baton Box; align: center; wrapCount: 20; color: #101018; font: roboto"></a-plane>
+      <a-box position="0 1.1 -0.42" width="1.6" height="0.5" depth="0.06" color="#15151f"></a-box>
+      <a-text value="The Baton Box" position="0 0.55 0.51" align="center" width="2.4" color="#dfe6ff"></a-text>
+    </a-entity>
+    <a-entity position="15.05 0 -1.7999999999999998">
+      <a-box position="0 0.45 0" width="1.8" height="0.9" depth="1.0" color="#232338"></a-box>
+      <a-box position="0 0.93 0" width="1.9" height="0.06" depth="1.1" color="#15151f"></a-box>
+      <a-plane class="clickable launch" data-url="projects/how-to-make-a-workshop/index.html" position="0 1.45 -0.18" rotation="-18 0 0"
+               width="1.6" height="0.62" color="#f39c12"
+               text="value: How to Make a Workshop; align: center; wrapCount: 20; color: #101018; font: roboto"></a-plane>
+      <a-box position="0 1.1 -0.42" width="1.6" height="0.5" depth="0.06" color="#15151f"></a-box>
+      <a-text value="How to Make a Workshop" position="0 0.55 0.51" align="center" width="2.4" color="#dfe6ff"></a-text>
+    </a-entity>
+    <a-entity position="10.149999999999999 0 0.34999999999999964">
+      <a-box position="0 0.45 0" width="1.8" height="0.9" depth="1.0" color="#232338"></a-box>
+      <a-box position="0 0.93 0" width="1.9" height="0.06" depth="1.1" color="#15151f"></a-box>
+      <a-plane class="clickable launch" data-url="projects/survival-guide/index.html" position="0 1.45 -0.18" rotation="-18 0 0"
+               width="1.6" height="0.62" color="#f39c12"
+               text="value: The Survival Guide; align: center; wrapCount: 20; color: #101018; font: roboto"></a-plane>
+      <a-box position="0 1.1 -0.42" width="1.6" height="0.5" depth="0.06" color="#15151f"></a-box>
+      <a-text value="The Survival Guide" position="0 0.55 0.51" align="center" width="2.4" color="#dfe6ff"></a-text>
+    </a-entity>
+    <a-plane position="-12.6 0.02 -13.5" rotation="-90 0 0" width="8.2" height="9.2" color="#9b59b6" opacity="0.13"></a-plane>
+    <a-plane position="-12.6 3.15 -17.9" width="7.6" height="0.95" color="#101020"></a-plane>
+    <a-text value="SCIENCE BENCHES" position="-12.6 3.15 -17.88" align="center" width="11" color="#9b59b6"></a-text>
+    <a-entity position="-15.05 0 -16.1">
+      <a-box position="0 0.45 0" width="1.8" height="0.9" depth="1.0" color="#232338"></a-box>
+      <a-box position="0 0.93 0" width="1.9" height="0.06" depth="1.1" color="#15151f"></a-box>
+      <a-plane class="clickable launch" data-url="projects/everyday-physics/index.html" position="0 1.45 -0.18" rotation="-18 0 0"
+               width="1.6" height="0.62" color="#9b59b6"
+               text="value: Everyday Physics; align: center; wrapCount: 20; color: #101018; font: roboto"></a-plane>
+      <a-box position="0 1.1 -0.42" width="1.6" height="0.5" depth="0.06" color="#15151f"></a-box>
+      <a-text value="Everyday Physics" position="0 0.55 0.51" align="center" width="2.4" color="#dfe6ff"></a-text>
+    </a-entity>
+    <a-entity position="-12.6 0 -16.1">
+      <a-box position="0 0.45 0" width="1.8" height="0.9" depth="1.0" color="#232338"></a-box>
+      <a-box position="0 0.93 0" width="1.9" height="0.06" depth="1.1" color="#15151f"></a-box>
+      <a-plane class="clickable launch" data-url="projects/everyday-chemistry/index.html" position="0 1.45 -0.18" rotation="-18 0 0"
+               width="1.6" height="0.62" color="#9b59b6"
+               text="value: Everyday Chemistry; align: center; wrapCount: 20; color: #101018; font: roboto"></a-plane>
+      <a-box position="0 1.1 -0.42" width="1.6" height="0.5" depth="0.06" color="#15151f"></a-box>
+      <a-text value="Everyday Chemistry" position="0 0.55 0.51" align="center" width="2.4" color="#dfe6ff"></a-text>
+    </a-entity>
+    <a-entity position="-10.149999999999999 0 -16.1">
+      <a-box position="0 0.45 0" width="1.8" height="0.9" depth="1.0" color="#232338"></a-box>
+      <a-box position="0 0.93 0" width="1.9" height="0.06" depth="1.1" color="#15151f"></a-box>
+      <a-plane class="clickable launch" data-url="projects/everyday-electronics/index.html" position="0 1.45 -0.18" rotation="-18 0 0"
+               width="1.6" height="0.62" color="#9b59b6"
+               text="value: Everyday Electronics; align: center; wrapCount: 20; color: #101018; font: roboto"></a-plane>
+      <a-box position="0 1.1 -0.42" width="1.6" height="0.5" depth="0.06" color="#15151f"></a-box>
+      <a-text value="Everyday Electronics" position="0 0.55 0.51" align="center" width="2.4" color="#dfe6ff"></a-text>
+    </a-entity>
+    <a-entity position="-15.05 0 -13.950000000000001">
+      <a-box position="0 0.45 0" width="1.8" height="0.9" depth="1.0" color="#232338"></a-box>
+      <a-box position="0 0.93 0" width="1.9" height="0.06" depth="1.1" color="#15151f"></a-box>
+      <a-plane class="clickable launch" data-url="projects/everyday-engineering/index.html" position="0 1.45 -0.18" rotation="-18 0 0"
+               width="1.6" height="0.62" color="#9b59b6"
+               text="value: Everyday Engineering; align: center; wrapCount: 20; color: #101018; font: roboto"></a-plane>
+      <a-box position="0 1.1 -0.42" width="1.6" height="0.5" depth="0.06" color="#15151f"></a-box>
+      <a-text value="Everyday Engineering" position="0 0.55 0.51" align="center" width="2.4" color="#dfe6ff"></a-text>
+    </a-entity>
+    <a-entity position="-12.6 0 -13.950000000000001">
+      <a-box position="0 0.45 0" width="1.8" height="0.9" depth="1.0" color="#232338"></a-box>
+      <a-box position="0 0.93 0" width="1.9" height="0.06" depth="1.1" color="#15151f"></a-box>
+      <a-plane class="clickable launch" data-url="projects/everyday-light/index.html" position="0 1.45 -0.18" rotation="-18 0 0"
+               width="1.6" height="0.62" color="#9b59b6"
+               text="value: Everyday Light; align: center; wrapCount: 20; color: #101018; font: roboto"></a-plane>
+      <a-box position="0 1.1 -0.42" width="1.6" height="0.5" depth="0.06" color="#15151f"></a-box>
+      <a-text value="Everyday Light" position="0 0.55 0.51" align="center" width="2.4" color="#dfe6ff"></a-text>
+    </a-entity>
+    <a-entity position="-10.149999999999999 0 -13.950000000000001">
+      <a-box position="0 0.45 0" width="1.8" height="0.9" depth="1.0" color="#232338"></a-box>
+      <a-box position="0 0.93 0" width="1.9" height="0.06" depth="1.1" color="#15151f"></a-box>
+      <a-plane class="clickable launch" data-url="projects/everyday-sound/index.html" position="0 1.45 -0.18" rotation="-18 0 0"
+               width="1.6" height="0.62" color="#9b59b6"
+               text="value: Everyday Sound; align: center; wrapCount: 20; color: #101018; font: roboto"></a-plane>
+      <a-box position="0 1.1 -0.42" width="1.6" height="0.5" depth="0.06" color="#15151f"></a-box>
+      <a-text value="Everyday Sound" position="0 0.55 0.51" align="center" width="2.4" color="#dfe6ff"></a-text>
+    </a-entity>
+    <a-plane position="-4.2 0.02 -13.5" rotation="-90 0 0" width="8.2" height="9.2" color="#00cec9" opacity="0.13"></a-plane>
+    <a-plane position="-4.2 3.15 -17.9" width="7.6" height="0.95" color="#101020"></a-plane>
+    <a-text value="MATH &amp; MEASURE" position="-4.2 3.15 -17.88" align="center" width="11" color="#00cec9"></a-text>
+    <a-entity position="-6.65 0 -16.1">
+      <a-box position="0 0.45 0" width="1.8" height="0.9" depth="1.0" color="#232338"></a-box>
+      <a-box position="0 0.93 0" width="1.9" height="0.06" depth="1.1" color="#15151f"></a-box>
+      <a-plane class="clickable launch" data-url="projects/everyday-math/index.html" position="0 1.45 -0.18" rotation="-18 0 0"
+               width="1.6" height="0.62" color="#00cec9"
+               text="value: Everyday Math; align: center; wrapCount: 20; color: #101018; font: roboto"></a-plane>
+      <a-box position="0 1.1 -0.42" width="1.6" height="0.5" depth="0.06" color="#15151f"></a-box>
+      <a-text value="Everyday Math" position="0 0.55 0.51" align="center" width="2.4" color="#dfe6ff"></a-text>
+    </a-entity>
+    <a-entity position="-4.2 0 -16.1">
+      <a-box position="0 0.45 0" width="1.8" height="0.9" depth="1.0" color="#232338"></a-box>
+      <a-box position="0 0.93 0" width="1.9" height="0.06" depth="1.1" color="#15151f"></a-box>
+      <a-plane class="clickable launch" data-url="projects/everyday-measure/index.html" position="0 1.45 -0.18" rotation="-18 0 0"
+               width="1.6" height="0.62" color="#00cec9"
+               text="value: Everyday Measure; align: center; wrapCount: 20; color: #101018; font: roboto"></a-plane>
+      <a-box position="0 1.1 -0.42" width="1.6" height="0.5" depth="0.06" color="#15151f"></a-box>
+      <a-text value="Everyday Measure" position="0 0.55 0.51" align="center" width="2.4" color="#dfe6ff"></a-text>
+    </a-entity>
+    <a-entity position="-1.75 0 -16.1">
+      <a-box position="0 0.45 0" width="1.8" height="0.9" depth="1.0" color="#232338"></a-box>
+      <a-box position="0 0.93 0" width="1.9" height="0.06" depth="1.1" color="#15151f"></a-box>
+      <a-plane class="clickable launch" data-url="projects/numbers-in-the-wild/index.html" position="0 1.45 -0.18" rotation="-18 0 0"
+               width="1.6" height="0.62" color="#00cec9"
+               text="value: Numbers in the Wild; align: center; wrapCount: 20; color: #101018; font: roboto"></a-plane>
+      <a-box position="0 1.1 -0.42" width="1.6" height="0.5" depth="0.06" color="#15151f"></a-box>
+      <a-text value="Numbers in the Wild" position="0 0.55 0.51" align="center" width="2.4" color="#dfe6ff"></a-text>
+    </a-entity>
+    <a-entity position="-6.65 0 -13.950000000000001">
+      <a-box position="0 0.45 0" width="1.8" height="0.9" depth="1.0" color="#232338"></a-box>
+      <a-box position="0 0.93 0" width="1.9" height="0.06" depth="1.1" color="#15151f"></a-box>
+      <a-plane class="clickable launch" data-url="projects/everyday-time/index.html" position="0 1.45 -0.18" rotation="-18 0 0"
+               width="1.6" height="0.62" color="#00cec9"
+               text="value: Everyday Time; align: center; wrapCount: 20; color: #101018; font: roboto"></a-plane>
+      <a-box position="0 1.1 -0.42" width="1.6" height="0.5" depth="0.06" color="#15151f"></a-box>
+      <a-text value="Everyday Time" position="0 0.55 0.51" align="center" width="2.4" color="#dfe6ff"></a-text>
+    </a-entity>
+    <a-entity position="-4.2 0 -13.950000000000001">
+      <a-box position="0 0.45 0" width="1.8" height="0.9" depth="1.0" color="#232338"></a-box>
+      <a-box position="0 0.93 0" width="1.9" height="0.06" depth="1.1" color="#15151f"></a-box>
+      <a-plane class="clickable launch" data-url="projects/photography-workbench/index.html" position="0 1.45 -0.18" rotation="-18 0 0"
+               width="1.6" height="0.62" color="#00cec9"
+               text="value: The Photography Workbench; align: center; wrapCount: 20; color: #101018; font: roboto"></a-plane>
+      <a-box position="0 1.1 -0.42" width="1.6" height="0.5" depth="0.06" color="#15151f"></a-box>
+      <a-text value="The Photography Workbench" position="0 0.55 0.51" align="center" width="2.4" color="#dfe6ff"></a-text>
+    </a-entity>
+    <a-plane position="4.2 0.02 -13.5" rotation="-90 0 0" width="8.2" height="9.2" color="#5d7bf3" opacity="0.13"></a-plane>
+    <a-plane position="4.2 3.15 -17.9" width="7.6" height="0.95" color="#101020"></a-plane>
+    <a-text value="SKY, SPACE &amp; SIGNAL" position="4.2 3.15 -17.88" align="center" width="11" color="#5d7bf3"></a-text>
+    <a-entity position="1.75 0 -16.1">
+      <a-box position="0 0.45 0" width="1.8" height="0.9" depth="1.0" color="#232338"></a-box>
+      <a-box position="0 0.93 0" width="1.9" height="0.06" depth="1.1" color="#15151f"></a-box>
+      <a-plane class="clickable launch" data-url="projects/space-camp/index.html" position="0 1.45 -0.18" rotation="-18 0 0"
+               width="1.6" height="0.62" color="#5d7bf3"
+               text="value: Space Camp; align: center; wrapCount: 20; color: #101018; font: roboto"></a-plane>
+      <a-box position="0 1.1 -0.42" width="1.6" height="0.5" depth="0.06" color="#15151f"></a-box>
+      <a-text value="Space Camp" position="0 0.55 0.51" align="center" width="2.4" color="#dfe6ff"></a-text>
+    </a-entity>
+    <a-entity position="4.2 0 -16.1">
+      <a-box position="0 0.45 0" width="1.8" height="0.9" depth="1.0" color="#232338"></a-box>
+      <a-box position="0 0.93 0" width="1.9" height="0.06" depth="1.1" color="#15151f"></a-box>
+      <a-plane class="clickable launch" data-url="projects/satellite-watch/index.html" position="0 1.45 -0.18" rotation="-18 0 0"
+               width="1.6" height="0.62" color="#5d7bf3"
+               text="value: Satellite Watch; align: center; wrapCount: 20; color: #101018; font: roboto"></a-plane>
+      <a-box position="0 1.1 -0.42" width="1.6" height="0.5" depth="0.06" color="#15151f"></a-box>
+      <a-text value="Satellite Watch" position="0 0.55 0.51" align="center" width="2.4" color="#dfe6ff"></a-text>
+    </a-entity>
+    <a-entity position="6.65 0 -16.1">
+      <a-box position="0 0.45 0" width="1.8" height="0.9" depth="1.0" color="#232338"></a-box>
+      <a-box position="0 0.93 0" width="1.9" height="0.06" depth="1.1" color="#15151f"></a-box>
+      <a-plane class="clickable launch" data-url="projects/tonights-sky/index.html" position="0 1.45 -0.18" rotation="-18 0 0"
+               width="1.6" height="0.62" color="#5d7bf3"
+               text="value: Tonight&#x27;s Sky; align: center; wrapCount: 20; color: #101018; font: roboto"></a-plane>
+      <a-box position="0 1.1 -0.42" width="1.6" height="0.5" depth="0.06" color="#15151f"></a-box>
+      <a-text value="Tonight&#x27;s Sky" position="0 0.55 0.51" align="center" width="2.4" color="#dfe6ff"></a-text>
+    </a-entity>
+    <a-entity position="1.75 0 -13.950000000000001">
+      <a-box position="0 0.45 0" width="1.8" height="0.9" depth="1.0" color="#232338"></a-box>
+      <a-box position="0 0.93 0" width="1.9" height="0.06" depth="1.1" color="#15151f"></a-box>
+      <a-plane class="clickable launch" data-url="projects/weather-everywhere/index.html" position="0 1.45 -0.18" rotation="-18 0 0"
+               width="1.6" height="0.62" color="#5d7bf3"
+               text="value: Weather Everywhere; align: center; wrapCount: 20; color: #101018; font: roboto"></a-plane>
+      <a-box position="0 1.1 -0.42" width="1.6" height="0.5" depth="0.06" color="#15151f"></a-box>
+      <a-text value="Weather Everywhere" position="0 0.55 0.51" align="center" width="2.4" color="#dfe6ff"></a-text>
+    </a-entity>
+    <a-entity position="4.2 0 -13.950000000000001">
+      <a-box position="0 0.45 0" width="1.8" height="0.9" depth="1.0" color="#232338"></a-box>
+      <a-box position="0 0.93 0" width="1.9" height="0.06" depth="1.1" color="#15151f"></a-box>
+      <a-plane class="clickable launch" data-url="projects/map-room/index.html" position="0 1.45 -0.18" rotation="-18 0 0"
+               width="1.6" height="0.62" color="#5d7bf3"
+               text="value: The Map Room; align: center; wrapCount: 20; color: #101018; font: roboto"></a-plane>
+      <a-box position="0 1.1 -0.42" width="1.6" height="0.5" depth="0.06" color="#15151f"></a-box>
+      <a-text value="The Map Room" position="0 0.55 0.51" align="center" width="2.4" color="#dfe6ff"></a-text>
+    </a-entity>
+    <a-entity position="6.65 0 -13.950000000000001">
+      <a-box position="0 0.45 0" width="1.8" height="0.9" depth="1.0" color="#232338"></a-box>
+      <a-box position="0 0.93 0" width="1.9" height="0.06" depth="1.1" color="#15151f"></a-box>
+      <a-plane class="clickable launch" data-url="projects/radio-room/index.html" position="0 1.45 -0.18" rotation="-18 0 0"
+               width="1.6" height="0.62" color="#5d7bf3"
+               text="value: The Radio Room; align: center; wrapCount: 20; color: #101018; font: roboto"></a-plane>
+      <a-box position="0 1.1 -0.42" width="1.6" height="0.5" depth="0.06" color="#15151f"></a-box>
+      <a-text value="The Radio Room" position="0 0.55 0.51" align="center" width="2.4" color="#dfe6ff"></a-text>
+    </a-entity>
+    <a-plane position="12.6 0.02 -13.5" rotation="-90 0 0" width="8.2" height="9.2" color="#8bc34a" opacity="0.13"></a-plane>
+    <a-plane position="12.6 3.15 -17.9" width="7.6" height="0.95" color="#101020"></a-plane>
+    <a-text value="EARTH &amp; BODY" position="12.6 3.15 -17.88" align="center" width="11" color="#8bc34a"></a-text>
+    <a-entity position="10.149999999999999 0 -16.1">
+      <a-box position="0 0.45 0" width="1.8" height="0.9" depth="1.0" color="#232338"></a-box>
+      <a-box position="0 0.93 0" width="1.9" height="0.06" depth="1.1" color="#15151f"></a-box>
+      <a-plane class="clickable launch" data-url="projects/everyday-earth/index.html" position="0 1.45 -0.18" rotation="-18 0 0"
+               width="1.6" height="0.62" color="#8bc34a"
+               text="value: Everyday Earth; align: center; wrapCount: 20; color: #101018; font: roboto"></a-plane>
+      <a-box position="0 1.1 -0.42" width="1.6" height="0.5" depth="0.06" color="#15151f"></a-box>
+      <a-text value="Everyday Earth" position="0 0.55 0.51" align="center" width="2.4" color="#dfe6ff"></a-text>
+    </a-entity>
+    <a-entity position="12.6 0 -16.1">
+      <a-box position="0 0.45 0" width="1.8" height="0.9" depth="1.0" color="#232338"></a-box>
+      <a-box position="0 0.93 0" width="1.9" height="0.06" depth="1.1" color="#15151f"></a-box>
+      <a-plane class="clickable launch" data-url="projects/everyday-body/index.html" position="0 1.45 -0.18" rotation="-18 0 0"
+               width="1.6" height="0.62" color="#8bc34a"
+               text="value: Everyday Body; align: center; wrapCount: 20; color: #101018; font: roboto"></a-plane>
+      <a-box position="0 1.1 -0.42" width="1.6" height="0.5" depth="0.06" color="#15151f"></a-box>
+      <a-text value="Everyday Body" position="0 0.55 0.51" align="center" width="2.4" color="#dfe6ff"></a-text>
+    </a-entity>
+    <a-entity position="15.05 0 -16.1">
+      <a-box position="0 0.45 0" width="1.8" height="0.9" depth="1.0" color="#232338"></a-box>
+      <a-box position="0 0.93 0" width="1.9" height="0.06" depth="1.1" color="#15151f"></a-box>
+      <a-plane class="clickable launch" data-url="projects/stem-room/index.html" position="0 1.45 -0.18" rotation="-18 0 0"
+               width="1.6" height="0.62" color="#8bc34a"
+               text="value: The STEM Room; align: center; wrapCount: 20; color: #101018; font: roboto"></a-plane>
+      <a-box position="0 1.1 -0.42" width="1.6" height="0.5" depth="0.06" color="#15151f"></a-box>
+      <a-text value="The STEM Room" position="0 0.55 0.51" align="center" width="2.4" color="#dfe6ff"></a-text>
+    </a-entity>
+    <a-entity position="0 0 0.6">
+      <a-box position="0 0.45 0" width="1.8" height="0.9" depth="1.0" color="#3a2b4f"></a-box>
+      <a-box position="0 0.93 0" width="1.9" height="0.06" depth="1.1" color="#15151f"></a-box>
+      <a-plane class="clickable launch" data-url="projects/go-thataway/index.html" position="0 1.45 -0.18" rotation="-18 0 0"
+               width="1.6" height="0.62" color="#ffd94d"
+               text="value: Go Thataway; align: center; wrapCount: 20; color: #101018; font: roboto"></a-plane>
+      <a-box position="0 1.1 -0.42" width="1.6" height="0.5" depth="0.06" color="#15151f"></a-box>
+      <a-text value="Go Thataway" position="0 0.55 0.51" align="center" width="2.4" color="#dfe6ff"></a-text>
+    </a-entity>
+</a-scene>
+</body>
+</html>
