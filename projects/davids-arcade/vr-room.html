@@ -15,15 +15,61 @@
       });
     }
   });
-  // Teleport the rig to where the floor is pointed at and clicked.
+  // Teleport: on trigger press, ask the controller's own raycaster where it
+  // hit the floor and move the rig there (clamped inside the room).
   AFRAME.registerComponent('floor-teleport', {
     init: function () {
-      this.el.addEventListener('click', (evt) => {
+      const floorEl = this.el;
+      const rig = document.querySelector('#rig');
+      const onTrigger = (ctrl) => {
+        const ray = ctrl.components && ctrl.components.raycaster;
+        if (!ray) return;
+        ray.checkIntersections();
+        const hit = ray.getIntersection(floorEl);
+        if (!hit) return;
+        const p = hit.point;
+        rig.setAttribute('position', {
+          x: Math.max(-7.2, Math.min(7.2, p.x)), y: 0,
+          z: Math.max(-11.2, Math.min(2.2, p.z))
+        });
+      };
+      document.querySelectorAll('[laser-controls]').forEach(ctrl => {
+        ctrl.addEventListener('triggerdown', () => onTrigger(ctrl));
+      });
+      // Desktop fallback: mouse click on the floor.
+      floorEl.addEventListener('click', (evt) => {
         const p = evt.detail && evt.detail.intersection && evt.detail.intersection.point;
         if (!p) return;
-        const rig = document.querySelector('#rig');
-        rig.setAttribute('position', {x: p.x, y: 0, z: p.z});
+        rig.setAttribute('position', {
+          x: Math.max(-7.2, Math.min(7.2, p.x)), y: 0,
+          z: Math.max(-11.2, Math.min(2.2, p.z))
+        });
       });
+    }
+  });
+  // Smooth walking with the left thumbstick, relative to where you look.
+  AFRAME.registerComponent('stick-move', {
+    init: function () {
+      this.sx = 0; this.sy = 0;
+      this.el.addEventListener('thumbstickmoved', (e) => {
+        this.sx = e.detail.x; this.sy = e.detail.y;
+      });
+    },
+    tick: function (time, delta) {
+      if (!this.sx && !this.sy) return;
+      const rig = document.querySelector('#rig');
+      const cam = document.querySelector('#cam');
+      const fwd = new THREE.Vector3();
+      cam.object3D.getWorldDirection(fwd);
+      fwd.y = 0; fwd.normalize();
+      const right = new THREE.Vector3().crossVectors(fwd, new THREE.Vector3(0, 1, 0));
+      const speed = 2.2 * (delta / 1000);
+      const pos = rig.getAttribute('position');
+      pos.x += (right.x * this.sx - fwd.x * this.sy) * speed;
+      pos.z += (right.z * this.sx - fwd.z * this.sy) * speed;
+      pos.x = Math.max(-7.4, Math.min(7.4, pos.x));
+      pos.z = Math.max(-11.4, Math.min(2.4, pos.z));
+      rig.setAttribute('position', pos);
     }
   });
   document.addEventListener('DOMContentLoaded', () => {
@@ -39,7 +85,7 @@
     <a-entity id="cam" camera look-controls wasd-controls="acceleration: 14" position="0 1.6 0">
       <a-cursor raycaster="objects: .clickable" color="#ffd94d"></a-cursor>
     </a-entity>
-    <a-entity laser-controls="hand: left"  raycaster="objects: .clickable"></a-entity>
+    <a-entity laser-controls="hand: left" stick-move raycaster="objects: .clickable"></a-entity>
     <a-entity laser-controls="hand: right" raycaster="objects: .clickable"></a-entity>
   </a-entity>
 
@@ -60,7 +106,7 @@
   <a-text value="DAVID'S ARCADE" position="0 3.0 -11.9" align="center" width="13" color="#ffd94d"></a-text>
   <a-text value="The VR Room" position="0 2.45 -11.9" align="center" width="8" color="#9fd8ff"></a-text>
   <a-plane position="0 1.55 2.9" rotation="0 180 0" width="4.6" height="1.15" color="#101020"></a-plane>
-  <a-text value="Point at a table screen and pull the trigger (or click) to play that game.&#10;Point at the floor and click to move there.&#10;Use the browser Back button to return to the room."
+  <a-text value="Walk with the LEFT THUMBSTICK.&#10;Point at a table screen and pull the trigger to play that game.&#10;Point at the floor and pull the trigger to jump there.&#10;Use the browser Back button to return to the room."
           position="0 1.55 2.88" rotation="0 180 0" align="center" width="4.2" color="#e8ecff"></a-text>
 
   <!-- TABLES -->
