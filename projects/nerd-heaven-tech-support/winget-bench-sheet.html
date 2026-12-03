@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>WinGet Bench Sheet — Nerd Heaven Tech Support</title>
+<style>
+  :root{ --bg:#040711; --panel:#0a1020; --border:rgba(148,179,255,.18); --text:#eef3ff; --dim:#9aa9cc;
+    --amber:#ffbe5c; --cyan:#58dcff; --mint:#4af2b2; }
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(900px 500px at 50% -10%,#131c3f 0%,var(--bg) 60%);color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,sans-serif;line-height:1.55}
+  .wrap{max-width:760px;margin:0 auto;padding:16px 14px 40px}
+  .back{display:inline-block;color:var(--cyan);text-decoration:none;font-size:13.5px;margin-bottom:8px}
+  h1{font-size:27px;margin:2px 0 2px;font-weight:700;letter-spacing:.5px}
+  h1 span{color:var(--cyan)}
+  .sub{color:var(--dim);font-size:14px;margin:0 0 6px}
+  h2{font-size:16px;margin:24px 0 4px;color:var(--amber);letter-spacing:.4px}
+  p{margin:6px 0;font-size:14.5px}
+  .cmd{background:#070b1c;border:1px solid var(--border);border-radius:11px;padding:10px 13px;margin:8px 0;
+    font-family:"Courier New",monospace;font-size:14px;white-space:pre-wrap;word-break:break-all;color:var(--mint)}
+  .cmd .c{color:var(--dim)}
+  ul{margin:6px 0 6px 18px;padding:0;font-size:14.5px}
+  li{margin:4px 0}
+  code{font-family:"Courier New",monospace;font-size:13.5px;color:var(--mint)}
+  .note{border-left:3px solid var(--amber);padding:2px 0 2px 12px;margin:12px 0;color:var(--text);font-size:14.5px}
+  .foot{color:var(--dim);font-size:13px;margin-top:22px}
+  a{color:var(--cyan)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="index.html">← Nerd Heaven Tech Support</a>
+  <h1>WinGet <span>Bench Sheet</span></h1>
+  <p class="sub">Windows Package Manager, the commands that earn their keep. WinGet ships with modern Windows (it is the command-line half of App Installer). Open PowerShell or Terminal and type. Sparked by James Hobbs' "RIP Edge" post, 3 December 2026 — his two commands lead the sheet; the rest is the other ninety percent of the tool.</p>
+
+  <h2>The two everyone should know</h2>
+  <div class="cmd">winget install Google.Chrome <span class="c"># install a package by its ID — no browser, no download hunt</span>
+winget upgrade --all <span class="c"># update everything WinGet knows about, in one pass</span></div>
+  <p>The first retires the oldest joke in Windows: Edge is no longer needed even to download Chrome. The second is a patch session for the whole machine — the simple answer to known vulnerabilities sitting in old app versions.</p>
+
+  <h2>Find and inspect before you touch anything</h2>
+  <div class="cmd">winget search vlc <span class="c"># find package IDs by name</span>
+winget show VideoLAN.VLC <span class="c"># what it is, who publishes it, which version</span>
+winget list <span class="c"># everything installed — including apps WinGet did not install — with upgrades flagged</span></div>
+  <p>IDs are the reliable handle: names collide, IDs do not. <code>Google.Chrome</code>, <code>VideoLAN.VLC</code>, <code>Microsoft.PowerToys</code>. Case does not matter; spelling does.</p>
+
+  <h2>Install, properly</h2>
+  <div class="cmd">winget install --id VideoLAN.VLC --exact <span class="c"># exact ID match, no guessing</span>
+winget install --id Microsoft.PowerToys --silent --accept-package-agreements --accept-source-agreements <span class="c"># hands-off: no prompts, scriptable</span>
+winget install --id Git.Git --scope machine <span class="c"># machine-wide instead of per-user, where the package offers it</span></div>
+  <p>WinGet verifies the installer's hash against the manifest before it runs — a download that does not match does not install. Some installers still ask for administrator elevation; expect the prompt, it is the installer asking, not WinGet failing.</p>
+
+  <h2>Upgrade with discipline</h2>
+  <div class="cmd">winget upgrade <span class="c"># list what CAN be upgraded, change nothing</span>
+winget upgrade --id VideoLAN.VLC <span class="c"># upgrade one package</span>
+winget upgrade --all --include-unknown <span class="c"># also attempt apps whose versions WinGet cannot read</span>
+winget pin add --id Some.App <span class="c"># exempt a package from upgrade --all</span>
+winget pin list <span class="c"># see what is pinned</span>
+winget pin remove --id Some.App <span class="c"># unpin it</span></div>
+  <p>The pin is the professional's move: the one app whose new version breaks the workflow stays where it is while everything around it patches.</p>
+
+  <h2>Remove</h2>
+  <div class="cmd">winget uninstall --id VideoLAN.VLC
+winget uninstall "Old App Name" <span class="c"># by display name when you do not know the ID</span></div>
+
+  <h2>The rebuild pair — the real power</h2>
+  <div class="cmd">winget export -o apps.json --include-versions <span class="c"># write this machine's app list to a file</span>
+winget import -i apps.json --ignore-unavailable <span class="c"># rebuild the whole loadout on a fresh machine; skip what is gone</span></div>
+  <p>Export before you wipe. Import after you install Windows. The machine's software loadout, normally an evening of clicking through installers, becomes one file and one command.</p>
+
+  <h2>Sources and health</h2>
+  <div class="cmd">winget source list <span class="c"># where packages come from: usually "winget" (community repo) and "msstore"</span>
+winget source update <span class="c"># refresh the catalogues</span>
+winget --info <span class="c"># version, paths, and log locations when something misbehaves</span></div>
+  <p>Know the limits, too: WinGet does not do drivers, Windows Updates, or apps that were never packaged for it. <code>winget list</code> will show those strangers; it just cannot manage all of them.</p>
+
+  <div class="note">Bench rule: <code>winget upgrade</code> first, read the list, then <code>winget upgrade --all</code>. Look before you leap is not caution, it is the job.</div>
+
+  <p class="foot">Part of <a href="index.html">Nerd Heaven Tech Support</a> in <a href="../../index.html">Everyday Cool</a>. Microsoft's own reference: <a href="https://learn.microsoft.com/en-us/windows/package-manager/winget/">learn.microsoft.com — the winget tool</a>.</p>
+</div>
+</body>
+</html>
