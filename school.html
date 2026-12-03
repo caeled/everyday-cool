@@ -66,6 +66,345 @@
     document.querySelectorAll('.launch').forEach(el => el.setAttribute('launch-on-click', ''));
   });
 </script>
+<script>
+/* ===== Ambient room: planetarium ceiling + neural-network walls/floor + depth canopy + Starlink train =====
+   Everything is procedural: 6 canvas textures on the EXISTING hall planes (no new
+   architecture, no moved geometry) + one small 3D "synapse canopy" and a drifting satellite train. */
+(function () {
+  const GOLD = [255, 217, 77], BLUE = [159, 216, 255], WHITE = [235, 244, 255], LAV = [170, 160, 255];
+  const HALL = { x0: -17, x1: 17, z0: -19, z1: 4.5, h: 4.4, cx: 0, cz: -7.25 };
+  const EYE = { x: 0, y: 1.6, z: -7.25 };               // dome centre: middle of the hall at eye height
+  const rgba = (c, a) => 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + a + ')';
+  const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+  const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  function rng(seed) { return function () { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  function gauss(r) { return (r() + r() + r() + r() - 2) * 1.2; }
+  function canvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+  function glow(ctx, x, y, r, col, a) {
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, rgba(col, a)); g.addColorStop(0.35, rgba(col, a * 0.35)); g.addColorStop(1, rgba(col, 0));
+    ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+  const pickCol = r => { const q = r(); return q < 0.17 ? GOLD : q < 0.30 ? WHITE : BLUE; };
+
+  /* ---------- seam nodes shared by floor + walls so the network visibly climbs from floor to wall ---------- */
+  const seamR = rng(77);
+  const seams = { back: [], front: [], left: [], right: [] };
+  (function () {
+    for (let x = -15.5; x <= 15.5; x += 2.2 + seamR() * 1.2) { seams.back.push(x); }
+    for (let x = -15.5; x <= 15.5; x += 2.2 + seamR() * 1.2) { seams.front.push(x); }
+    for (let z = -17.5; z <= 3; z += 2.2 + seamR() * 1.2) { seams.left.push(z); seams.right.push(z + seamR() - 0.5); }
+  })();
+
+  /* ---------- CEILING: planetarium sky, projected from the hall centre so it reads as a dome ---------- */
+  function makeSky() {
+    const W = 2048, H = 1416, c = canvas(W, H), x = c.getContext('2d'), r = rng(2026);
+    const sx = W / 34, sz = H / 23.5;                            // px per metre
+    const proj = (dx, dy, dz) => {                               // sky direction -> ceiling pixel
+      if (dy < 0.07) return null;
+      const t = (HALL.h - EYE.y) / dy, wx = dx * t, wz = EYE.z + dz * t;
+      if (wx < -17 || wx > 17 || wz < HALL.z0 || wz > HALL.z1) return null;
+      return { px: (wx / 34 + 0.5) * W, py: (0.5 - (wz - HALL.cz) / 23.5) * H, y: dy };
+    };
+    // base: deep navy, airglow lifts toward the horizon (rim of the hall) so the dome has an edge
+    const bg = x.createRadialGradient(W / 2, H / 2, 40, W / 2, H / 2, W * 0.62);
+    bg.addColorStop(0, '#05060f'); bg.addColorStop(0.55, '#090c1f'); bg.addColorStop(1, '#16204a');
+    x.fillStyle = bg; x.fillRect(0, 0, W, H);
+    const dirOn = (az, el) => [Math.cos(el) * Math.cos(az), Math.sin(el), Math.cos(el) * Math.sin(az)];
+    // Milky Way: great circle that passes close to the zenith
+    const m = (() => { const v = [0.52, 0.17, 0.84], l = Math.hypot(...v); return v.map(q => q / l); })();
+    const e1 = (() => { const a = [m[1] * 0 - m[2] * 1, 0, m[0] * 1]; const l = Math.hypot(...a); return a.map(q => q / l); })();
+    const e2 = [m[1] * e1[2] - m[2] * e1[1], m[2] * e1[0] - m[0] * e1[2], m[0] * e1[1] - m[1] * e1[0]];
+    const band = (lam, beta) => {
+      const cb = Math.cos(beta), sb = Math.sin(beta);
+      return [cb * (Math.cos(lam) * e1[0] + Math.sin(lam) * e2[0]) + sb * m[0],
+              cb * (Math.cos(lam) * e1[1] + Math.sin(lam) * e2[1]) + sb * m[1],
+              cb * (Math.cos(lam) * e1[2] + Math.sin(lam) * e2[2]) + sb * m[2]];
+    };
+    x.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 2200; i++) {                              // soft haze, brighter + gold-tinged in the "bulge"
+      const lam = r() * Math.PI * 2, bulge = Math.exp(-Math.pow(((lam + Math.PI * 3) % (Math.PI * 2)) - Math.PI, 2) * 1.2);
+      const beta = gauss(r) * (0.10 + 0.05 * bulge), d = band(lam, beta), p = proj(d[0], d[1], d[2]);
+      if (!p) continue;
+      const k = 1 / Math.max(0.3, p.y), rad = (22 + r() * 60) * Math.min(1.8, 0.4 + k * 0.4);
+      const col = mix(mix(BLUE, LAV, r() * 0.7), GOLD, bulge * (0.25 + r() * 0.45));
+      glow(x, p.px, p.py, rad, col, 0.014 + 0.02 * bulge);
+    }
+    x.globalCompositeOperation = 'source-over';
+    for (let i = 0; i < 260; i++) {                               // dust lanes
+      const lam = r() * Math.PI * 2, d = band(lam, gauss(r) * 0.045 + 0.02), p = proj(d[0], d[1], d[2]);
+      if (p) glow(x, p.px, p.py, 18 + r() * 38, [3, 4, 12], 0.22);
+    }
+    x.globalCompositeOperation = 'lighter';
+    // uniform star field on the hemisphere. brightness ~ r^k so a few are bright; size follows brightness
+    const bright = [];
+    const star = (d, forceB) => {
+      const p = proj(d[0], d[1], d[2]); if (!p) return;
+      const b = forceB || Math.pow(r(), 20);                     // 0..1, heavy tail of faint stars
+      const col = pickCol(r), foreshorten = Math.min(1.8, 0.65 + 0.35 / p.y);
+      const rad = (0.5 + 1.7 * b) * foreshorten;
+      x.fillStyle = rgba(col, 0.22 + 0.7 * Math.min(1, b * 1.6 + 0.05));
+      x.beginPath(); x.arc(p.px, p.py, rad, 0, 6.2832); x.fill();
+      if (b > 0.5) glow(x, p.px, p.py, rad * 4, col, 0.14 * b + 0.04);
+      if (forceB) bright.push({ p, col, b });
+    };
+    for (let i = 0; i < 13000; i++) {
+      const el = Math.asin(r() * 0.93 + 0.07), az = r() * Math.PI * 2; star(dirOn(az, el));
+    }
+    for (let i = 0; i < 3500; i++) {                              // denser faint stars inside the Milky Way
+      const d = band(r() * Math.PI * 2, gauss(r) * 0.08), p = proj(d[0], d[1], d[2]);
+      if (!p) continue;
+      x.fillStyle = rgba(pickCol(r), 0.12 + r() * 0.35); x.fillRect(p.px, p.py, 1 + (r() < 0.2), 1);
+    }
+    // 22 hero stars: big, bright, diffraction cross — these carry the sense of depth
+    for (let i = 0; i < 18; i++) star(dirOn(r() * Math.PI * 2, Math.asin(r() * 0.8 + 0.2)), 0.55 + r() * 0.4);
+    // a few faint constellation lines between bright neighbours (echo of the neural network)
+    x.globalCompositeOperation = 'lighter'; x.lineWidth = 1.1;
+    for (let i = 0; i < bright.length; i++) {
+      let n = 0;
+      for (let j = i + 1; j < bright.length && n < 2; j++) {
+        const dd = Math.hypot(bright[i].p.px - bright[j].p.px, bright[i].p.py - bright[j].p.py);
+        if (dd < 330) { x.strokeStyle = rgba(BLUE, 0.13); x.beginPath(); x.moveTo(bright[i].p.px, bright[i].p.py); x.lineTo(bright[j].p.px, bright[j].p.py); x.stroke(); n++; }
+      }
+    }
+    bright.forEach(s => {
+      const L = 10 + s.b * 34; x.strokeStyle = rgba(s.col, 0.25 * s.b); x.lineWidth = 1;
+      x.beginPath(); x.moveTo(s.p.px - L, s.p.py); x.lineTo(s.p.px + L, s.p.py); x.moveTo(s.p.px, s.p.py - L); x.lineTo(s.p.px, s.p.py + L); x.stroke();
+      x.fillStyle = 'rgba(255,255,255,0.95)'; x.beginPath(); x.arc(s.p.px, s.p.py, 1.4 + s.b * 1.4, 0, 6.2832); x.fill();
+    });
+    // a few shooting-star-free nebula washes in school colours (gold + pale blue) for wonder
+    glow(x, W * 0.30, H * 0.30, 330, mix(BLUE, LAV, 0.4), 0.06);
+    glow(x, W * 0.72, H * 0.66, 380, GOLD, 0.035);
+    x.globalCompositeOperation = 'source-over';
+    // soft darkening at the very rim so the sky melts into the wall tops without a hard seam
+    const rim = x.createLinearGradient(0, 0, 0, H); // vertical + horizontal rim via 4 gradients
+    [[0, 0, 0, 40, 1], [0, H, 0, H - 40, 1]].forEach(a => { const g = x.createLinearGradient(a[0], a[1], a[2], a[3]); g.addColorStop(0, 'rgba(8,10,24,0.55)'); g.addColorStop(1, 'rgba(8,10,24,0)'); x.fillStyle = g; x.fillRect(0, 0, W, H); });
+    [[0, 0, 40, 0], [W, 0, W - 40, 0]].forEach(a => { const g = x.createLinearGradient(a[0], a[1], a[2], a[3]); g.addColorStop(0, 'rgba(8,10,24,0.55)'); g.addColorStop(1, 'rgba(8,10,24,0)'); x.fillStyle = g; x.fillRect(0, 0, W, H); });
+    return c;
+  }
+
+  /* ---------- layered neural network painter (used for floor and walls) ---------- */
+  // layers go far -> near: far = many small dim nodes, near = few big bright ones => painter's-order depth
+  function paintNet(ctx, W, H, ppm, o) {
+    const r = rng(o.seed), wm = W / ppm, hm = H / ppm;
+    const layers = [
+      { dens: o.dens * 1.0, rad: 1.4, glowR: 9,  a: 0.34, lw: 0.7, link: 1.9 * o.linkK, nb: 3, depth: 0.15 },
+      { dens: o.dens * 0.42, rad: 2.6, glowR: 18, a: 0.58, lw: 1.1, link: 3.0 * o.linkK, nb: 3, depth: 0.5 },
+      { dens: o.dens * 0.10, rad: 5.0, glowR: 40, a: 0.9,  lw: 1.9, link: 5.5 * o.linkK, nb: 2, depth: 1.0 }
+    ];
+    layers.forEach((L, li) => {
+      const n = Math.round(L.dens * wm * hm), nodes = [];
+      for (let i = 0; i < n; i++) {
+        const u = r() * wm, v = o.vbias ? hm * Math.pow(r(), o.vbias) : r() * hm;   // v measured from the "source" edge (floor seam)
+        nodes.push({ u, v, c: pickCol(r) });
+      }
+      if (li === 1 && o.seam) o.seam.forEach(s => nodes.push({ u: s.u, v: s.v, c: BLUE, seam: true }));   // shared seam nodes (mid layer)
+      const fade = nd => o.fade(nd.u, nd.v);
+      // edges: each node to its nearest neighbours (in-layer), drawn as a thin gradient line
+      const done = new Set();
+      nodes.forEach((a, i) => {
+        const cand = [];
+        for (let j = 0; j < nodes.length; j++) if (j !== i) { const d = Math.hypot(a.u - nodes[j].u, a.v - nodes[j].v); if (d < L.link) cand.push([d, j]); }
+        cand.sort((p, q) => p[0] - q[0]);
+        cand.slice(0, L.nb).forEach(([d, j]) => {
+          const key = i < j ? i + '_' + j : j + '_' + i; if (done.has(key)) return; done.add(key);
+          const b = nodes[j], f = (fade(a) + fade(b)) * 0.5; if (f < 0.02) return;
+          const g = ctx.createLinearGradient(a.u * ppm, (o.flipV ? hm - a.v : a.v) * ppm, b.u * ppm, (o.flipV ? hm - b.v : b.v) * ppm);
+          g.addColorStop(0, rgba(a.c, L.a * 0.62 * fade(a))); g.addColorStop(1, rgba(b.c, L.a * 0.62 * fade(b)));
+          ctx.strokeStyle = g; ctx.lineWidth = L.lw * (1 - d / L.link * 0.4);
+          ctx.beginPath(); ctx.moveTo(a.u * ppm, (o.flipV ? hm - a.v : a.v) * ppm); ctx.lineTo(b.u * ppm, (o.flipV ? hm - b.v : b.v) * ppm); ctx.stroke();
+        });
+      });
+      // nodes on top of their own layer's lines
+      nodes.forEach(nd => {
+        const f = fade(nd); if (f < 0.02) return;
+        const px = nd.u * ppm, py = (o.flipV ? hm - nd.v : nd.v) * ppm, rad = L.rad * (0.75 + r() * 0.6);
+        glow(ctx, px, py, L.glowR * (0.8 + r() * 0.5), nd.c, L.a * 0.55 * f);
+        ctx.fillStyle = rgba(mix(nd.c, [255, 255, 255], 0.55), Math.min(1, L.a * 1.1) * (0.4 + 0.6 * f));
+        ctx.beginPath(); ctx.arc(px, py, rad, 0, 6.2832); ctx.fill();
+      });
+    });
+  }
+
+  /* ---------- FLOOR ---------- */
+  function makeFloor() {
+    const W = 2048, H = 1416, ppm = W / 34, c = canvas(W, H), x = c.getContext('2d');
+    const bg = x.createRadialGradient(W / 2, H * 0.5, 60, W / 2, H * 0.5, W * 0.6);
+    bg.addColorStop(0, '#1d2038'); bg.addColorStop(1, '#14152b'); x.fillStyle = bg; x.fillRect(0, 0, W, H);
+    x.globalCompositeOperation = 'lighter';
+    // seam nodes: world edge points -> floor (u from -x side, v from the back (-z) edge)
+    const seam = [];
+    seams.back.forEach(sx => seam.push({ u: sx + 17, v: 0.02 }));
+    seams.front.forEach(sx => seam.push({ u: sx + 17, v: 23.48 }));
+    seams.left.forEach(sz => seam.push({ u: 0.02, v: sz - HALL.z0 }));
+    seams.right.forEach(sz => seam.push({ u: 33.98, v: sz - HALL.z0 }));
+    paintNet(x, W, H, ppm, { seed: 11, dens: 0.55, linkK: 1, seam, fade: () => 0.9, vbias: 0 });
+    // faint concentric "ripple" rings around the spawn point: perspective cue on the floor
+    x.lineWidth = 1;
+    for (let k = 1; k <= 7; k++) { x.strokeStyle = rgba(BLUE, 0.07 - k * 0.006); x.beginPath(); x.ellipse(W / 2, (0.5 + (3.4 + 7.25) / 23.5) * H, k * 2.3 * ppm, k * 2.3 * ppm, 0, 0, 6.2832); x.stroke(); }
+    x.globalCompositeOperation = 'source-over';
+    return c;
+  }
+
+  /* ---------- WALLS: network climbs from the floor seam and fades out near the star ceiling ---------- */
+  function makeWall(widthM, seamList, mapU, seed, label) {
+    const ppm = 60, W = Math.round(widthM * ppm), H = Math.round(HALL.h * ppm), c = canvas(W, H), x = c.getContext('2d'), r = rng(seed);
+    const bg = x.createLinearGradient(0, 0, 0, H);                    // top: sky-ish navy, bottom: lifted by the floor network
+    bg.addColorStop(0, '#0a0c1e'); bg.addColorStop(0.45, '#12142a'); bg.addColorStop(1, '#1d2240');
+    x.fillStyle = bg; x.fillRect(0, 0, W, H);
+    x.globalCompositeOperation = 'lighter';
+    // dome continues down the top of the wall: stars thinning out downward
+    for (let i = 0; i < widthM * 55; i++) {
+      const u = r() * W, v = Math.pow(r(), 2.4) * H * 0.34, b = Math.pow(r(), 5);
+      x.fillStyle = rgba(pickCol(r), (0.15 + 0.7 * b) * (1 - v / (H * 0.34)));
+      x.fillRect(u, v, 1 + (b > 0.5), 1 + (b > 0.5));
+    }
+    const hm = HALL.h;
+    const seam = seamList.map(s => ({ u: mapU(s), v: 0.02 }));
+    paintNet(x, W, H, ppm, {
+      seed: seed + 5, dens: 0.55, linkK: 1, seam, vbias: 1.5, flipV: true,
+      // v = height above floor (m). strong at floor, gone by ~3.9 m so it hands over to the stars
+      fade: (u, v) => 1 - smooth(0.9, 3.9, v) * 0.97
+    });
+    // soft glow along the floor seam
+    const sg = x.createLinearGradient(0, H, 0, H - 100); sg.addColorStop(0, rgba(BLUE, 0.16)); sg.addColorStop(1, rgba(BLUE, 0));
+    x.fillStyle = sg; x.fillRect(0, H - 100, W, 100);
+    x.globalCompositeOperation = 'source-over';
+    return c;
+  }
+
+  /* ---------- billboard instanced glow points: 1 draw call, works in WebXR (no resolution dependence) ---------- */
+  const BB_VS = `uniform float uTime; attribute vec3 center; attribute float size; attribute vec3 color; attribute float phase;
+    varying vec2 vUv; varying vec3 vCol; varying float vA;
+    void main(){ vec4 mv = modelViewMatrix*vec4(center,1.0); float dist=-mv.z;
+      mv.xy += position.xy*size; gl_Position = projectionMatrix*mv; vUv = position.xy; vCol = color;
+      vA = clamp(1.3-dist/40.0,0.22,1.0)*(0.72+0.28*sin(uTime*(0.7+fract(phase*7.3)*1.4)+phase*6.2832)); }`;
+  const BB_FS = `varying vec2 vUv; varying vec3 vCol; varying float vA;
+    void main(){ float d=length(vUv); if(d>1.0) discard; float g=exp(-d*d*4.5); float core=smoothstep(0.28,0.0,d);
+      float I=(g*0.55+core*0.9)*vA; gl_FragColor=vec4(mix(vCol,vec3(1.0),core*0.7), I); }`;
+  function billboards(n, uniforms) {
+    const g = new THREE.InstancedBufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3));
+    g.setIndex([0, 1, 2, 0, 2, 3]);
+    const A = (name, k) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(n * k), k); g.setAttribute(name, a); return a; };
+    const at = { center: A('center', 3), size: A('size', 1), color: A('color', 3), phase: A('phase', 1) };
+    g.instanceCount = n;
+    const mat = new THREE.ShaderMaterial({ uniforms, vertexShader: BB_VS, fragmentShader: BB_FS, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+    const mesh = new THREE.Mesh(g, mat); mesh.frustumCulled = false; mesh.renderOrder = 5;
+    return { mesh, at };
+  }
+
+  AFRAME.registerComponent('ambient-skin', {
+    schema: { kind: { type: 'string' } },
+    init: function () {
+      const el = this.el, kind = this.data.kind;
+      const build = {
+        floor: () => makeFloor(), sky: () => makeSky(),
+        back: () => makeWall(34, seams.back, s => s + 17, 31),
+        front: () => makeWall(34, seams.front, s => 17 - s, 32),
+        left: () => makeWall(23.5, seams.left, s => HALL.cz - s + 11.75 - 0 + 0 - 0 , 33),
+        right: () => makeWall(23.5, seams.right, s => s - HALL.cz + 11.75, 34)
+      }[kind];
+      // staggered so Quest does not hitch on a single long frame
+      const order = { sky: 0, floor: 1, back: 2, left: 3, right: 4, front: 5 }[kind];
+      setTimeout(() => {
+        const cv = build(), mesh = el.getObject3D('mesh');
+        const apply = () => {
+          const m = el.getObject3D('mesh'); if (!m) return;
+          const tex = new THREE.CanvasTexture(cv);
+          tex.colorSpace = THREE.SRGBColorSpace; tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter;
+          tex.anisotropy = Math.min(8, el.sceneEl.renderer.capabilities.getMaxAnisotropy());
+          m.material.dispose();
+          m.material = new THREE.MeshBasicMaterial({ map: tex });
+          if (window.__skinDone) window.__skinDone(kind);
+        };
+        if (mesh) apply(); else el.addEventListener('object3dset', apply, { once: true });
+      }, 60 + order * 120);
+    }
+  });
+
+  AFRAME.registerComponent('ambient-canopy', {
+    init: function () {
+      const r = rng(404), uniforms = { uTime: { value: 0 } };
+      this.uniforms = uniforms;
+      /* synapse canopy: a loose 3D web hanging just under the star ceiling (y 3.75-4.3).
+         Real depth: it parallaxes against the textured ceiling and gets stereo disparity in the headset. */
+      const nodes = [];
+      for (let ix = 0; ix < 9; ix++) for (let iz = 0; iz < 5; iz++) {
+        const lay = (ix + iz) % 3;
+        nodes.push(new THREE.Vector3(-15 + ix * 3.75 + (r() - 0.5) * 2.2, 3.78 + lay * 0.23 + r() * 0.12, -16.5 + iz * 4.7 + (r() - 0.5) * 2.2));
+      }
+      const edges = [], seen = new Set();
+      nodes.forEach((a, i) => {
+        nodes.map((b, j) => [a.distanceTo(b), j]).filter(q => q[1] !== i && q[0] < 6.2).sort((p, q) => p[0] - q[0]).slice(0, 2)
+          .forEach(([d, j]) => { const k = i < j ? i + '_' + j : j + '_' + i; if (!seen.has(k)) { seen.add(k); edges.push([i, j]); } });
+      });
+      const lp = new Float32Array(edges.length * 6), lc = new Float32Array(edges.length * 6);
+      edges.forEach(([i, j], k) => {
+        const a = nodes[i], b = nodes[j]; lp.set([a.x, a.y, a.z, b.x, b.y, b.z], k * 6);
+        const cc = (k % 6 === 0) ? GOLD : BLUE; for (let q = 0; q < 2; q++) lc.set([cc[0] / 255, cc[1] / 255, cc[2] / 255], k * 6 + q * 3);
+      });
+      const lg = new THREE.BufferGeometry();
+      lg.setAttribute('position', new THREE.BufferAttribute(lp, 3)); lg.setAttribute('color', new THREE.BufferAttribute(lc, 3));
+      const lm = new THREE.ShaderMaterial({
+        uniforms, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+        vertexShader: 'attribute vec3 color; varying vec3 vC; varying float vD; void main(){ vC=color; vec4 mv=modelViewMatrix*vec4(position,1.0); vD=-mv.z; gl_Position=projectionMatrix*mv; }',
+        fragmentShader: 'varying vec3 vC; varying float vD; void main(){ gl_FragColor=vec4(vC, 0.16*clamp(1.25-vD/36.0,0.12,1.0)); }'
+      });
+      const lines = new THREE.LineSegments(lg, lm); lines.frustumCulled = false; lines.renderOrder = 4;
+      // nodes
+      const nb = billboards(nodes.length, uniforms);
+      nodes.forEach((p, i) => {
+        const cc = (i % 5 === 0) ? GOLD : (i % 7 === 0 ? WHITE : BLUE);
+        nb.at.center.setXYZ(i, p.x, p.y, p.z); nb.at.size.setX(i, 0.035 + r() * r() * 0.085);
+        nb.at.color.setXYZ(i, cc[0] / 255, cc[1] / 255, cc[2] / 255); nb.at.phase.setX(i, r());
+      });
+      // pulses (signals travelling along the edges)
+      const NP = 22, pb = billboards(NP, uniforms), pulses = [];
+      for (let i = 0; i < NP; i++) {
+        pulses.push({ e: (r() * edges.length) | 0, t: r(), s: 0.12 + r() * 0.28, dir: r() < 0.5 ? 1 : -1 });
+        pb.at.size.setX(i, 0.05); pb.at.phase.setX(i, r());
+        const gold = i % 4 === 0; pb.at.color.setXYZ(i, gold ? 1 : 0.7, gold ? 0.85 : 0.9, gold ? 0.3 : 1);
+      }
+      this.pulses = pulses; this.edges = edges; this.nodes = nodes; this.pb = pb;
+      // starlink-style train: even string of small bright points drifting across the projected sky
+      const NS = 14, tb = billboards(NS, uniforms);
+      for (let i = 0; i < NS; i++) { tb.at.size.setX(i, 0.03); tb.at.color.setXYZ(i, 1, 0.96, 0.86); tb.at.phase.setX(i, 0.3 + i * 0.011); }
+      this.tb = tb; this.NS = NS;
+      const q = new URLSearchParams(location.search);
+      this.t0 = q.has('train') ? parseFloat(q.get('train')) : 40;      // seconds into the pass at load (?train= for screenshots)
+      const root = this.el.object3D; root.add(lines); root.add(nb.mesh); root.add(pb.mesh); root.add(tb.mesh);
+      // pass geometry: great circle whose closest approach to the zenith is ~20 deg (alt 70), travelling slowly
+      const cdir = new THREE.Vector3(Math.cos(1.22) * Math.cos(0.55), Math.sin(1.22), Math.cos(1.22) * Math.sin(0.55)).normalize();
+      const dd = new THREE.Vector3().crossVectors(cdir, new THREE.Vector3(0, 1, 0)).normalize();
+      this.cdir = cdir; this.dd = dd;
+    },
+    tick: function (time, dt) {
+      const t = time / 1000; this.uniforms.uTime.value = t; dt = Math.min(dt, 100) / 1000;
+      // pulses
+      const E = this.edges, N = this.nodes, P = this.pb.at.center;
+      this.pulses.forEach((p, i) => {
+        p.t += p.s * dt * p.dir; if (p.t > 1 || p.t < 0) { p.e = (Math.random() * E.length) | 0; p.dir = Math.random() < 0.5 ? 1 : -1; p.t = p.dir > 0 ? 0 : 1; }
+        const a = N[E[p.e][0]], b = N[E[p.e][1]];
+        P.setXYZ(i, a.x + (b.x - a.x) * p.t, a.y + (b.y - a.y) * p.t, a.z + (b.z - a.z) * p.t);
+      });
+      P.needsUpdate = true;
+      // train: one pass takes ~5 min (0.55 deg/s) then loops after a pause
+      const SPEED = 0.55 * Math.PI / 180, CYC = (170 * Math.PI / 180) / SPEED + 25;
+      const tt = (t + this.t0) % CYC, head = -80 * Math.PI / 180 + SPEED * tt;
+      const C = this.tb.at.center, S = this.tb.at.size, SP = 3.0 * Math.PI / 180;
+      for (let i = 0; i < this.NS; i++) {
+        const ph = head - i * SP, c = Math.cos(ph), s = Math.sin(ph);
+        const px = this.cdir.x * c + this.dd.x * s, py = this.cdir.y * c + this.dd.y * s, pz = this.cdir.z * c + this.dd.z * s;
+        const y = 4.37, k = (y - 1.6) / py, wx = px * k, wz = -7.25 + pz * k;
+        const vis = py > 0.2 && Math.abs(wx) < 16.6 && wz > -18.6 && wz < 4.2;
+        C.setXYZ(i, wx, y, wz); S.setX(i, vis ? (0.040 + 0.016 * (1 - i / this.NS)) : 0);
+      }
+      C.needsUpdate = true; S.needsUpdate = true;
+    }
+  });
+})();
+</script>
 <style> body { margin: 0; font-family: system-ui, sans-serif; } </style>
 </head>
 <body>
@@ -84,13 +423,13 @@
   <a-light type="point" position="10 3.8 -12" intensity="0.55" distance="20"></a-light>
 
   <!-- Great hall shell: x -17..17, z -19..4.5, height 4.4 -->
-  <a-plane class="clickable floor" floor-teleport position="0 0 -7.25" rotation="-90 0 0"
+  <a-plane class="clickable floor" floor-teleport ambient-skin="kind: floor" position="0 0 -7.25" rotation="-90 0 0"
            width="34" height="23.5" color="#191926"></a-plane>
-  <a-plane position="0 4.4 -7.25" rotation="90 0 0" width="34" height="23.5" color="#0c0c14"></a-plane>
-  <a-plane position="0 2.2 -19" width="34" height="4.4" color="#141424"></a-plane>
-  <a-plane position="0 2.2 4.5" rotation="0 180 0" width="34" height="4.4" color="#141424"></a-plane>
-  <a-plane position="-17 2.2 -7.25" rotation="0 90 0" width="23.5" height="4.4" color="#11111e"></a-plane>
-  <a-plane position="17 2.2 -7.25" rotation="0 -90 0" width="23.5" height="4.4" color="#11111e"></a-plane>
+  <a-plane ambient-skin="kind: sky" position="0 4.4 -7.25" rotation="90 0 0" width="34" height="23.5" color="#0c0c14"></a-plane>
+  <a-plane ambient-skin="kind: back" position="0 2.2 -19" width="34" height="4.4" color="#141424"></a-plane>
+  <a-plane ambient-skin="kind: front" position="0 2.2 4.5" rotation="0 180 0" width="34" height="4.4" color="#141424"></a-plane>
+  <a-plane ambient-skin="kind: left" position="-17 2.2 -7.25" rotation="0 90 0" width="23.5" height="4.4" color="#11111e"></a-plane>
+  <a-plane ambient-skin="kind: right" position="17 2.2 -7.25" rotation="0 -90 0" width="23.5" height="4.4" color="#11111e"></a-plane>
 
   <a-text value="EVERYDAY COOL" position="0 3.5 -18.9" align="center" width="26" color="#ffd94d"></a-text>
   <a-text value="A school you walk through" position="0 2.8 -18.9" align="center" width="13" color="#9fd8ff"></a-text>
@@ -520,6 +859,7 @@
       <a-box position="0 1.1 -0.42" width="1.6" height="0.5" depth="0.06" color="#15151f"></a-box>
       <a-text value="Go Thataway" position="0 0.55 0.51" align="center" width="2.4" color="#dfe6ff"></a-text>
     </a-entity>
+  <a-entity ambient-canopy></a-entity>
 </a-scene>
 </body>
 </html>
