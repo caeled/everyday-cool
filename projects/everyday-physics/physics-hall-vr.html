@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="The Everyday Physics Game Hall in VR: a pool table you play with a real cue swing, two pendulums you pull back and let go, a seesaw you load with crates, and a ballistics launcher firing out the big doors. Every bench runs the flat Everyday Physics room's own phys.js.">
-<title>Game Hall (Beta) — Everyday Physics VR · Everyday Cool</title>
+<meta name="description" content="The Everyday Physics Game Hall in VR: a pool table you play with a real cue swing, paper planes you fold and throw, two pendulums you pull back and let go, a seesaw you load with crates, and a ballistics launcher firing out the big doors. Every bench runs the flat Everyday Physics room's own phys.js.">
+<title>Game Hall — Everyday Physics VR · Everyday Cool</title>
 <script src="https://aframe.io/releases/1.7.0/aframe.min.js"></script>
 <!-- The rules: the flat Everyday Physics room's own phys.js, loaded unchanged, so the hall and the
      flat room share one engine (poolStep, collideEqualMass, projectileAt, pendulumPeriod, seesaw, wingLoading). -->
@@ -26,9 +26,9 @@
   if (navigator.xr && navigator.xr.isSessionSupported) navigator.xr.isSessionSupported('immersive-vr').then(ok => { if (ok) document.body.classList.remove('no-xr'); }).catch(() => {});
 </script>
 <div id="boot">Opening the Game Hall…</div>
-<div id="help"><b>Everyday Physics · Game Hall · Beta</b> — for Flynn and David.
-  Headset: point and pull a trigger to pick up the cue, a pendulum bob, a crate or the launcher barrel; let go of the trigger to throw or release. Hold the cue and swing it through the cue ball; squeeze your other hand's grip to use it as the bridge. Left stick walks, right stick snap-turns, trigger on the floor jumps there.
-  Desktop: drag to look, WASD walk, click the floor to jump. At the pool table point at the felt to aim, hold the mouse to draw the cue back, let go to strike. Drag bobs, crates and the barrel. R re-racks.</div>
+<div id="help"><b>Everyday Physics · Game Hall</b> — for Flynn and David.
+  Headset: point and pull a trigger to pick up the cue, a plane, a pendulum bob, a crate or the launcher barrel; let go of the trigger to throw or release. Hold the cue and swing it through the cue ball; squeeze your other hand's grip to use it as the bridge. Left stick walks, right stick snap-turns, trigger on the floor jumps there.
+  Desktop: drag to look, WASD walk, click the floor to jump. At the pool table point at the felt to aim, hold the mouse to draw the cue back, let go to strike. Drag bobs, crates and the barrel; click a plane, then hold and let go to throw. R re-racks.</div>
 <a-scene background="color: #120c08" light="defaultLightsEnabled: false" renderer="antialias: true; colorManagement: true; foveationLevel: 1"
          vr-mode-ui="enabled: true" keyboard-shortcuts="enterVR: false" loading-screen="dotsColor: #ffc25c; backgroundColor: #120c08">
   <!-- You start just inside the south door, facing north: the pool table straight ahead, the big doors and the launcher beyond it. -->
