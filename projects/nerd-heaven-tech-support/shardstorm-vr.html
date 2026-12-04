@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Shardstorm VR — You Are the Ship · Nerd Heaven</title>
+<script src="https://aframe.io/releases/1.7.0/aframe.min.js"></script>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #04060e; }
+  #help { position: fixed; left: 10px; bottom: 10px; z-index: 10; max-width: 400px;
+    background: rgba(6,10,24,.82); color: #d6def5; border: 1px solid #2a3644; border-radius: 10px;
+    padding: 10px 12px; font: 13px/1.5 system-ui, sans-serif; }
+  #help a { color: #7ec8ff; }
+  #help b { color: #fff; }
+</style>
+</head>
+<body>
+<div id="help"><b>Shardstorm VR.</b> You are the ship — the flat game's frame is a <b>volume</b> now, and you fly
+inside it. <b>Look</b> to aim, <b>trigger</b> (or Space / click) to fire: your shot is the chord that splits the rock.
+Left stick flies you where you look, right stick rises and strafes, squeeze brakes. Tai Chi rules: a rock only
+hurts in 3 LIVES mode if it closes faster than 6 m/s — slower is just a bump. Desktop: WASD + QE, mouse looks.
+<a href="shardstorm.html">Flat version</a> · <a href="shardstorm-lesson.html">The lesson</a></div>
+
+<a-scene shardvr renderer="antialias: true" background="color: #04060e"
+         vr-mode-ui="enabled: true" device-orientation-permission-ui="enabled: false">
+  <a-entity id="world"></a-entity>
+  <a-entity id="rig" position="0 0 0">
+    <a-entity id="cam" camera="near: 0.05; far: 900" look-controls="pointerLockEnabled: false"></a-entity>
+    <a-entity id="leftHand" laser-controls="hand: left" raycaster="objects: .clickable; far: 40"></a-entity>
+    <a-entity id="rightHand" laser-controls="hand: right" raycaster="objects: .clickable; far: 40"></a-entity>
+  </a-entity>
+  <a-entity cursor="rayOrigin: mouse" raycaster="objects: .clickable; far: 80"></a-entity>
+  <a-entity light="type: hemisphere; color: #cfe8ff; groundColor: #1a2340; intensity: 0.95"></a-entity>
+  <a-entity light="type: directional; color: #ffffff; intensity: 1.1" position="30 50 20"></a-entity>
+</a-scene>
+
+<script>
+(function () {
+  'use strict';
+  /* ================================================================
+     SHARDSTORM VR — Steven's zinger (Dec 4, 2026): "you are the ship,
+     but not navigating a frame, but a volume."
+     The flat game's whole geometry survives the move: your bullet's
+     path is still the chord that splits the rock (here the chord is a
+     line through a sphere, and the two children leave along the axis
+     it defines), the Tai Chi law still holds (a rock can only hurt
+     you if it closes FAST — 6 m/s — slower contact is a bump, in a
+     volume where things drift into you from behind that law is not a
+     courtesy, it is the game), and Flow still forgives everything.
+     What changes is the room: the frame becomes a cage of space, the
+     ship has no sprite because the ship is you, and "where is the
+     rock" is a question your neck answers in three dimensions.
+     ================================================================ */
+  var HALF = 46;                       // the volume: a cube, 92 m a side
+  var SIZES = {
+    L: { r: 3.2, next: 'M', score: 20,  color: '#ffb35c' },
+    M: { r: 2.1, next: 'S', score: 50,  color: '#7ec8ff' },
+    S: { r: 1.25, next: null, score: 100, color: '#4af2b2' }
+  };
+  var TAI_CHI = 6;                     // m/s of closing speed that can hurt you
+  var S = {
+    phase: 'title',                    // title | run | over
+    mode: (localStorage.getItem('shardstormvr-mode') === 'lives') ? 'lives' : 'flow',
+    wave: 0, score: 0, hi: +(localStorage.getItem('shardstormvr-hi') || 0),
+    lives: 3, shield: 0, cool: 0, msg: '', msgT: 0, waveT: 0,
+    rocks: [], bursts: [], vel: null, keys: {}, btnLatch: {}, brake: false
+  };
+
+  var AC = null;
+  function beep(f, d, type, g) {
+    try {
+      AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+      var o = AC.createOscillator(), gn = AC.createGain();
+      o.type = type || 'square'; o.frequency.value = f; gn.gain.value = g || 0.03;
+      o.connect(gn); gn.connect(AC.destination); o.start(); o.stop(AC.currentTime + (d || 0.08));
+    } catch (e) {}
+  }
+  function rnd(a, b) { return a + Math.random() * (b - a); }
+
+  /* ---------------- the room ---------------- */
+  var T = null, world3, rigEl, camEl, dashCtx, dashTex, mainPanel, modePanel, flashMesh, tracer, tracerT = 0;
+  function panelMesh(w, h, cw, ch) {
+    var c = document.createElement('canvas'); c.width = cw; c.height = ch;
+    var tex = new T.CanvasTexture(c);
+    var mesh = new T.Mesh(new T.PlaneGeometry(w, h),
+      new T.MeshBasicMaterial({ map: tex, transparent: true, side: T.DoubleSide }));
+    return { mesh: mesh, canvas: c, ctx: c.getContext('2d'), tex: tex };
+  }
+  function holder(x, y, z, ry) {
+    var el = document.createElement('a-entity');
+    el.setAttribute('position', x + ' ' + y + ' ' + z);
+    if (ry) el.setAttribute('rotation', '0 ' + ry + ' 0');
+    el.classList.add('clickable');
+    document.querySelector('a-scene').appendChild(el);
+    return el;
+  }
+  function drawPanelBase(p, title, lines, accent) {
+    var g = p.ctx, cw = p.canvas.width, ch = p.canvas.height;
+    g.fillStyle = 'rgba(6,10,24,0.92)'; g.fillRect(0, 0, cw, ch);
+    g.strokeStyle = accent; g.lineWidth = 6; g.strokeRect(4, 4, cw - 8, ch - 8);
+    g.fillStyle = accent; g.font = 'bold 54px system-ui'; g.textAlign = 'center';
+    g.fillText(title, cw / 2, 84);
+    g.fillStyle = '#d6def5'; g.font = '34px system-ui';
+    lines.forEach(function (l, i) { g.fillText(l, cw / 2, 150 + i * 46); });
+    p.tex.needsUpdate = true;
+  }
+  function drawMainPanel() {
+    if (!mainPanel) return;
+    if (S.phase === 'over') drawPanelBase(mainPanel, 'SHIP DOWN', ['score ' + S.score + ' · wave ' + S.wave, 'press — fly again'], '#ff7a7a');
+    else if (S.phase === 'run') drawPanelBase(mainPanel, 'SHARDSTORM', ['wave ' + S.wave + ' — good hunting', 'the volume is yours'], '#58dcff');
+    else drawPanelBase(mainPanel, 'SHARDSTORM VR', ['you are the ship', 'press — launch'], '#58dcff');
+  }
+  function drawModePanel() {
+    if (!modePanel) return;
+    drawPanelBase(modePanel, S.mode === 'flow' ? 'FLOW' : '3 LIVES',
+      [S.mode === 'flow' ? 'bumps only — nothing can kill you' : 'a fast rock costs a life · slow is a bump', 'press to flip'], S.mode === 'flow' ? '#4af2b2' : '#ffb35c');
+  }
+  function setMode(m) {
+    S.mode = m;
+    try { localStorage.setItem('shardstormvr-mode', m); } catch (e) {}
+    drawModePanel();
+  }
+  function press(id) {
+    if (id === 'main') { if (S.phase !== 'run') newGame(); }
+    else if (id === 'mode') setMode(S.mode === 'flow' ? 'lives' : 'flow');
+  }
+  function contextPress() { if (S.phase !== 'run') press('main'); }
+
+  function buildRoom() {
+    var scene = document.querySelector('a-scene');
+    world3 = document.querySelector('#world').object3D;
+    rigEl = document.querySelector('#rig'); camEl = document.querySelector('#cam');
+    S.vel = new T.Vector3();
+    // the cage: twelve glowing edges and a floor grid far below, so "down"
+    // and "the wall" are things your eyes know before your instruments do
+    var edgeMat = new T.MeshBasicMaterial({ color: 0x2a6cff });
+    var H = HALF;
+    [[0, -H, -H, 2 * H, 0, 0], [0, H, -H, 2 * H, 0, 0], [0, -H, H, 2 * H, 0, 0], [0, H, H, 2 * H, 0, 0],
+     [0, -H, -H, 0, 0, 2 * H], [0, H, -H, 0, 0, 2 * H], [0, -H, H, 0, 0, 2 * H], [0, H, H, 0, 0, 2 * H],
+     [-H, 0, -H, 0, 2 * H, 0], [H, 0, -H, 0, 2 * H, 0], [-H, 0, H, 0, 2 * H, 0], [H, 0, H, 0, 2 * H, 0]
+    ].forEach(function (e) {
+      var len = Math.max(e[3], e[4], e[5]);
+      var bar = new T.Mesh(new T.BoxGeometry(e[3] || 0.18, e[4] || 0.18, e[5] || 0.18), edgeMat);
+      bar.position.set(e[0], e[1], e[2]); world3.add(bar);
+    });
+    var fc = document.createElement('canvas'); fc.width = 1024; fc.height = 1024;
+    var fg = fc.getContext('2d');
+    fg.fillStyle = '#05080f'; fg.fillRect(0, 0, 1024, 1024);
+    fg.strokeStyle = 'rgba(88,140,255,.28)'; fg.lineWidth = 1;
+    for (var i = 0; i <= 32; i++) {
+      fg.beginPath(); fg.moveTo(i * 32, 0); fg.lineTo(i * 32, 1024); fg.stroke();
+      fg.beginPath(); fg.moveTo(0, i * 32); fg.lineTo(1024, i * 32); fg.stroke();
+    }
+    var floor = new T.Mesh(new T.PlaneGeometry(2 * H, 2 * H),
+      new T.MeshStandardMaterial({ map: new T.CanvasTexture(fc), roughness: 0.95 }));
+    floor.rotation.x = -Math.PI / 2; floor.position.y = -H; world3.add(floor);
+    // stars, far outside the cage
+    var n = 900, pos = new Float32Array(n * 3);
+    for (var s = 0; s < n; s++) {
+      var v = new T.Vector3(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).normalize().multiplyScalar(rnd(180, 380));
+      pos[s * 3] = v.x; pos[s * 3 + 1] = v.y; pos[s * 3 + 2] = v.z;
+    }
+    var sg = new T.BufferGeometry();
+    sg.setAttribute('position', new T.BufferAttribute(pos, 3));
+    world3.add(new T.Points(sg, new T.PointsMaterial({ color: 0xaFC4ff, size: 1.6 })));
+    // panels: launch and mode, floating ahead of the spawn point
+    mainPanel = panelMesh(3.2, 1.6, 640, 320);
+    var mh = holder(0, 0.4, -6, 0); mh.object3D.add(mainPanel.mesh);
+    mh.addEventListener('click', function () { press('main'); });
+    mainPanel.holder = mh;
+    modePanel = panelMesh(2.6, 1.3, 640, 320);
+    var xh = holder(-4.4, 0.2, -5.2, 24); xh.object3D.add(modePanel.mesh);
+    xh.addEventListener('click', function () { press('mode'); });
+    modePanel.holder = xh;
+    drawMainPanel(); drawModePanel();
+    // the cockpit: you are the ship, so the ship is a frame around your eyes —
+    // two nose struts, a dash low in the view, a reticle where your look lands
+    var cam3 = camEl.object3D;
+    var frameMat = new T.MeshStandardMaterial({ color: 0x0a1430, roughness: 0.4, metalness: 0.6, emissive: 0x0a1a3a });
+    [-1, 1].forEach(function (sgn) {
+      // short nose fins, low and wide — the first screenshot had long struts
+      // reading as planks across the view and their glow tips floating loose
+      var fin = new T.Mesh(new T.BoxGeometry(0.03, 0.03, 0.34), frameMat);
+      fin.position.set(sgn * 0.33, -0.36, -0.62); fin.rotation.y = sgn * 0.22;
+      cam3.add(fin);
+      var tip = new T.Mesh(new T.BoxGeometry(0.045, 0.045, 0.1),
+        new T.MeshBasicMaterial({ color: 0x58dcff }));
+      tip.position.set(sgn * 0.29, -0.36, -0.76); tip.rotation.y = sgn * 0.22;
+      cam3.add(tip);
+    });
+    var ret = new T.Mesh(new T.TorusGeometry(0.035, 0.004, 8, 32),
+      new T.MeshBasicMaterial({ color: 0x58dcff, transparent: true, opacity: 0.85 }));
+    ret.position.set(0, 0, -3); cam3.add(ret);
+    var dot = new T.Mesh(new T.SphereGeometry(0.006, 8, 8), new T.MeshBasicMaterial({ color: 0xffffff }));
+    dot.position.set(0, 0, -3); cam3.add(dot);
+    var dp = panelMesh(0.52, 0.26, 512, 256);
+    dashCtx = dp.ctx; dashTex = dp.tex;
+    dp.mesh.position.set(0, -0.46, -0.66); dp.mesh.rotation.x = 0.5;
+    cam3.add(dp.mesh);
+    drawDash('SHARDSTORM VR', 'you are the ship');
+    // the derez flash, softened the way Light Cycles taught us
+    flashMesh = new T.Mesh(new T.PlaneGeometry(4, 4),
+      new T.MeshBasicMaterial({ color: 0xff4444, transparent: true, opacity: 0, depthTest: false }));
+    flashMesh.position.set(0, 0, -0.5); cam3.add(flashMesh);
+    // the lance: your shot, drawn for a breath
+    var tg = new T.BufferGeometry();
+    tg.setAttribute('position', new T.BufferAttribute(new Float32Array(6), 3));
+    tracer = new T.Line(tg, new T.LineBasicMaterial({ color: 0xbffbff, transparent: true, opacity: 0 }));
+    world3.add(tracer);
+  }
+  function drawDash(big, small) {
+    var g = dashCtx; if (!g) return;
+    g.fillStyle = 'rgba(5,8,18,0.88)'; g.fillRect(0, 0, 512, 256);
+    g.strokeStyle = '#2a6cff'; g.lineWidth = 4; g.strokeRect(3, 3, 506, 250);
+    g.textAlign = 'center';
+    if (big) {
+      g.fillStyle = '#e8fbff'; g.font = 'bold 54px system-ui';
+      g.fillText(big, 256, 108);
+      g.fillStyle = '#8fa3c8'; g.font = '30px system-ui';
+      g.fillText(small || '', 256, 158);
+    } else {
+      g.fillStyle = '#e8fbff'; g.font = 'bold 62px system-ui'; g.textAlign = 'left';
+      g.fillText(String(S.score).padStart(6, '0'), 22, 72);
+      g.font = '26px system-ui'; g.fillStyle = '#8fa3c8';
+      g.fillText('WAVE ' + S.wave + ' · ROCKS ' + S.rocks.length + ' · ' + Math.round(S.vel.length() * 10) / 10 + ' m/s', 22, 112);
+      g.fillText(S.mode === 'flow' ? 'FLOW — bumps only' : 'LIVES ' + '♥'.repeat(Math.max(0, S.lives)) + (S.shield > 0 ? ' · SHIELD' : ''), 22, 148);
+      if (S.msgT > 0) { g.fillStyle = '#ffd166'; g.font = 'bold 40px system-ui'; g.textAlign = 'center'; g.fillText(S.msg, 256, 210); }
+    }
+    dashTex.needsUpdate = true;
+  }
+
+  /* ---------------- rocks ---------------- */
+  function makeRock(size, pos, vel) {
+    var spec = SIZES[size];
+    var grp = new T.Group();
+    var geo = new T.IcosahedronGeometry(spec.r, 0);
+    var solid = new T.Mesh(geo, new T.MeshStandardMaterial({
+      color: new T.Color(spec.color), roughness: 0.55, metalness: 0.15,
+      transparent: true, opacity: 0.45, flatShading: true }));
+    var wire = new T.Mesh(geo, new T.MeshBasicMaterial({ color: new T.Color(spec.color), wireframe: true }));
+    grp.add(solid); grp.add(wire);
+    grp.position.copy(pos);
+    world3.add(grp);
+    var rock = { size: size, r: spec.r, mesh: grp, vel: vel,
+      spin: new T.Vector3(rnd(-0.7, 0.7), rnd(-0.7, 0.7), rnd(-0.7, 0.7)) };
+    S.rocks.push(rock);
+    return rock;
+  }
+  function removeRock(rock) {
+    world3.remove(rock.mesh);
+    S.rocks.splice(S.rocks.indexOf(rock), 1);
+  }
+  function spawnWave() {
+    var count = 3 + S.wave;
+    var shipPos = rigEl.object3D.position;
+    for (var i = 0; i < count; i++) {
+      var pos;
+      do { pos = new T.Vector3(rnd(-1, 1), rnd(-0.7, 0.7), rnd(-1, 1)).normalize().multiplyScalar(rnd(27, 40)); }
+      while (pos.distanceTo(shipPos) < 24);
+      var target = new T.Vector3(rnd(-12, 12), rnd(-9, 9), rnd(-12, 12));
+      var vel = target.sub(pos).normalize().multiplyScalar(rnd(1.2, 2.8));
+      makeRock('L', pos, vel);
+    }
+    S.msg = 'WAVE ' + S.wave; S.msgT = 2;
+    beep(520, 0.12, 'square', 0.035); setTimeout(function () { beep(780, 0.14, 'square', 0.035); }, 110);
+  }
+  function burst(pos, color) {
+    var n = 26, p = new Float32Array(n * 3), v = [];
+    for (var i = 0; i < n; i++) {
+      p[i * 3] = pos.x; p[i * 3 + 1] = pos.y; p[i * 3 + 2] = pos.z;
+      v.push(new T.Vector3(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).normalize().multiplyScalar(rnd(2, 6)));
+    }
+    var g = new T.BufferGeometry();
+    g.setAttribute('position', new T.BufferAttribute(p, 3));
+    var pts = new T.Points(g, new T.PointsMaterial({ color: new T.Color(color), size: 0.35, transparent: true, opacity: 1 }));
+    world3.add(pts);
+    S.bursts.push({ pts: pts, v: v, t: 0.8 });
+  }
+  /* The chord, in a volume: your shot enters the sphere at P along D.
+     The line of the cut through the rock is the axis A perpendicular
+     to D in the plane of the entry — the two children leave along ±A,
+     which is why a Shardstorm rock never splits toward or away from
+     you: it splits ACROSS your line of fire, like the flat game's two
+     polygons sliding apart along the cut. */
+  function splitRock(rock, P, D) {
+    var spec = SIZES[rock.size];
+    var C = rock.mesh.position.clone();
+    S.score += spec.score;
+    if (!spec.next) {
+      burst(C, spec.color);
+      beep(1180, 0.1, 'triangle', 0.04);
+      removeRock(rock);
+      return;
+    }
+    var off = P.clone().sub(C);
+    var A = new T.Vector3().crossVectors(D, off);
+    if (A.lengthSq() < 0.001) A = new T.Vector3(1, 0, 0).cross(D);
+    if (A.lengthSq() < 0.001) A.set(0, 1, 0); else A.normalize();
+    var childR = SIZES[spec.next].r;
+    [-1, 1].forEach(function (sgn) {
+      var pos = C.clone().addScaledVector(A, sgn * childR * 0.95);
+      var vel = rock.vel.clone().addScaledVector(A, sgn * rnd(1.8, 2.6)).addScaledVector(D, 0.5);
+      makeRock(spec.next, pos, vel);
+    });
+    beep(300, 0.12, 'sawtooth', 0.035);
+    removeRock(rock);
+  }
+  function fire() {
+    if (S.phase !== 'run' || S.cool > 0) return;
+    S.cool = 0.22;
+    var cam3 = camEl.object3D;
+    var origin = new T.Vector3(); cam3.getWorldPosition(origin);
+    var dir = new T.Vector3(); cam3.getWorldDirection(dir); dir.multiplyScalar(-1).normalize();
+    var best = null, bestT = 1e9;
+    S.rocks.forEach(function (rock) {
+      var C = rock.mesh.position;
+      var oc = origin.clone().sub(C);
+      var b = oc.dot(dir), c = oc.lengthSq() - rock.r * rock.r;
+      var disc = b * b - c;
+      if (disc < 0) return;
+      var t = -b - Math.sqrt(disc);
+      if (t > 0 && t < bestT) { bestT = t; best = rock; }
+    });
+    var nose = origin.clone().addScaledVector(dir, 0.7).add(new T.Vector3(0, -0.14, 0));
+    var end = best ? origin.clone().addScaledVector(dir, bestT) : origin.clone().addScaledVector(dir, 70);
+    var attr = tracer.geometry.getAttribute('position');
+    attr.setXYZ(0, nose.x, nose.y, nose.z); attr.setXYZ(1, end.x, end.y, end.z);
+    attr.needsUpdate = true;
+    tracer.material.opacity = 0.95; tracerT = 0.09;
+    beep(920, 0.06, 'square', 0.025);
+    if (best) splitRock(best, end, dir);
+    if (!S.rocks.length && S.phase === 'run') { S.waveT = 1.4; S.msg = 'WAVE CLEAR'; S.msgT = 1.4; }
+  }
+  /* Tai Chi, in three dimensions: contact is not death. A rock that
+     reaches you slowly bumps — it takes some of your motion, you take
+     some of its, and you separate like two people who both apologized.
+     Only a FAST closing (over 6 m/s) is a hit, and only in 3 LIVES
+     mode does a hit cost anything. In Flow the bump is the whole law. */
+  function collide(dt) {
+    var ship = rigEl.object3D.position;
+    S.rocks.forEach(function (rock) {
+      var C = rock.mesh.position;
+      var n = C.clone().sub(ship);
+      var dist = n.length(), min = rock.r + 1.4;
+      if (dist >= min || dist === 0) return;
+      n.divideScalar(dist);
+      var relVel = rock.vel.clone().sub(S.vel);
+      var closing = -relVel.dot(n);
+      if (closing > TAI_CHI && S.mode === 'lives' && S.shield <= 0 && S.phase === 'run') {
+        S.lives--;
+        S.shield = 2.5;
+        flashMesh.material.opacity = 0.28;
+        beep(140, 0.3, 'sawtooth', 0.05);
+        S.vel.multiplyScalar(0.2);
+        rock.vel.addScaledVector(n, 4);
+        S.msg = S.lives > 0 ? 'HIT — ' + S.lives + (S.lives === 1 ? ' LIFE' : ' LIVES') + ' LEFT' : 'SHIP DOWN';
+        S.msgT = 2;
+        if (S.lives <= 0) { gameOver(); return; }
+      } else {
+        // the bump: exchange a little momentum, separate, carry on
+        rock.vel.addScaledVector(n, Math.max(0.8, closing * 0.6 + 0.8));
+        S.vel.addScaledVector(n, -0.35);
+        if (closing > 1.2) beep(180, 0.07, 'sine', 0.03);
+      }
+      C.copy(ship).addScaledVector(n, min + 0.05);
+    });
+  }
+  function gameOver() {
+    S.phase = 'over';
+    if (S.score > S.hi) { S.hi = S.score; try { localStorage.setItem('shardstormvr-hi', String(S.hi)); } catch (e) {} }
+    drawMainPanel();
+    if (mainPanel) mainPanel.holder.setAttribute('position', '0 0.4 -6');
+    drawDash('SHIP DOWN', 'score ' + S.score + ' · wave ' + S.wave);
+  }
+  function newGame() {
+    S.rocks.slice().forEach(removeRock);
+    S.score = 0; S.wave = 1; S.lives = 3; S.shield = 0;
+    S.vel.set(0, 0, 0);
+    rigEl.setAttribute('position', '0 0 0');
+    S.phase = 'run';
+    drawMainPanel();
+    if (mainPanel) mainPanel.holder.setAttribute('position', '0 -60 -6');
+    spawnWave();
+  }
+
+  /* ---------------- controls ---------------- */
+  function pollControls(dt) {
+    var thrust = 0, strafe = 0, rise = 0;
+    S.brake = false;
+    var pads = [];
+    var sceneEl = document.querySelector('a-scene'), xrSession = null;
+    try { xrSession = sceneEl.renderer.xr.getSession && sceneEl.renderer.xr.getSession(); } catch (e) {}
+    if (xrSession && xrSession.inputSources) {
+      xrSession.inputSources.forEach(function (src) { if (src.gamepad) pads.push({ gp: src.gamepad, hand: src.handedness || '' }); });
+    }
+    if (navigator.getGamepads) {
+      var nav = navigator.getGamepads();
+      for (var i = 0; i < nav.length; i++) if (nav[i] && nav[i].axes && nav[i].axes.length) pads.push({ gp: nav[i], hand: nav[i].handedness || (i === 0 ? 'left' : 'right') });
+    }
+    pads.forEach(function (p) {
+      var ax = p.gp.axes;
+      var sx = Math.abs(ax[2] || 0) > Math.abs(ax[0] || 0) ? ax[2] : (ax[0] || 0);
+      var sy = Math.abs(ax[3] || 0) > Math.abs(ax[1] || 0) ? ax[3] : (ax[1] || 0);
+      if (p.hand === 'left') { thrust += -sy; strafe += sx; }
+      else if (p.hand === 'right') { rise += -sy; strafe += sx; }
+      [0].forEach(function (bi) {
+        var b = p.gp.buttons[bi]; if (!b) return;
+        var key = p.hand + ':' + bi;
+        if (b.pressed && !S.btnLatch[key]) { S.btnLatch[key] = true; fire(); }
+        if (!b.pressed) S.btnLatch[key] = false;
+      });
+      var sq = p.gp.buttons[1];
+      if (sq && sq.pressed) S.brake = true;
+    });
+    var k = S.keys;
+    if (k.KeyW) thrust += 1; if (k.KeyS) thrust -= 1;
+    if (k.KeyD) strafe += 1; if (k.KeyA) strafe -= 1;
+    if (k.KeyE) rise += 1; if (k.KeyQ) rise -= 1;
+    if (k.ShiftLeft || k.ShiftRight) S.brake = true;
+    if (S.phase !== 'run') return;
+    var cam3 = camEl.object3D;
+    var fwd = new T.Vector3(); cam3.getWorldDirection(fwd); fwd.multiplyScalar(-1).normalize();
+    var right = new T.Vector3(1, 0, 0).applyQuaternion(cam3.getWorldQuaternion(new T.Quaternion()));
+    var wish = new T.Vector3()
+      .addScaledVector(fwd, thrust)
+      .addScaledVector(right, strafe)
+      .addScaledVector(new T.Vector3(0, 1, 0), rise);
+    if (wish.lengthSq() > 1) wish.normalize();
+    S.vel.addScaledVector(wish, 16 * dt);
+    S.vel.multiplyScalar(Math.exp((S.brake ? -4 : -0.5) * dt));
+    if (S.vel.length() > 16) S.vel.setLength(16);
+  }
+  /* ---------------- the frame ---------------- */
+  var dashT = 0;
+  function frame(dtms) {
+    if (!T) return;
+    var dt = Math.min(0.06, dtms / 1000 || 0);
+    if (S.cool > 0) S.cool -= dt;
+    if (S.shield > 0) S.shield -= dt;
+    if (S.msgT > 0) S.msgT -= dt;
+    if (tracerT > 0) { tracerT -= dt; tracer.material.opacity = Math.max(0, tracerT / 0.09) * 0.95; }
+    if (flashMesh && flashMesh.material.opacity > 0) flashMesh.material.opacity = Math.max(0, flashMesh.material.opacity - dt * 1.4);
+    pollControls(dt);
+    if (S.phase === 'run') {
+      var pos = rigEl.object3D.position;
+      pos.addScaledVector(S.vel, dt);
+      ['x', 'y', 'z'].forEach(function (ax) {
+        var lim = HALF - 1.5;
+        if (pos[ax] > lim) { pos[ax] = lim; S.vel[ax] = Math.min(0, S.vel[ax]); }
+        if (pos[ax] < -lim) { pos[ax] = -lim; S.vel[ax] = Math.max(0, S.vel[ax]); }
+      });
+      if (S.waveT > 0) { S.waveT -= dt; if (S.waveT <= 0 && !S.rocks.length) { S.wave++; spawnWave(); } }
+      collide(dt);
+    }
+    S.rocks.forEach(function (rock) {
+      var p = rock.mesh.position;
+      p.addScaledVector(rock.vel, dt);
+      ['x', 'y', 'z'].forEach(function (ax) {
+        var lim = HALF - rock.r;
+        if (p[ax] > lim) { p[ax] = lim; rock.vel[ax] = -Math.abs(rock.vel[ax]) * 0.85; }
+        if (p[ax] < -lim) { p[ax] = -lim; rock.vel[ax] = Math.abs(rock.vel[ax]) * 0.85; }
+      });
+      rock.mesh.rotation.x += rock.spin.x * dt;
+      rock.mesh.rotation.y += rock.spin.y * dt;
+      rock.mesh.rotation.z += rock.spin.z * dt;
+    });
+    for (var i = S.bursts.length - 1; i >= 0; i--) {
+      var b = S.bursts[i]; b.t -= dt;
+      var attr = b.pts.geometry.getAttribute('position');
+      for (var j = 0; j < b.v.length; j++) {
+        attr.setXYZ(j, attr.getX(j) + b.v[j].x * dt, attr.getY(j) + b.v[j].y * dt, attr.getZ(j) + b.v[j].z * dt);
+      }
+      attr.needsUpdate = true;
+      b.pts.material.opacity = Math.max(0, b.t / 0.8);
+      if (b.t <= 0) { world3.remove(b.pts); S.bursts.splice(i, 1); }
+    }
+    dashT -= dt;
+    if (dashT <= 0) { dashT = 0.15; if (S.phase === 'run') drawDash(); }
+  }
+  document.addEventListener('keydown', function (e) {
+    S.keys[e.code] = true;
+    if (e.code === 'Space') { fire(); e.preventDefault(); }
+    if (e.code === 'Enter') contextPress();
+    if (e.code === 'KeyM') press('mode');
+  });
+  document.addEventListener('keyup', function (e) { S.keys[e.code] = false; });
+  document.addEventListener('mousedown', function () { if (S.phase === 'run') fire(); });
+
+  window.__shardvr = {
+    state: function () {
+      var counts = { L: 0, M: 0, S: 0 };
+      S.rocks.forEach(function (r) { counts[r.size]++; });
+      var p = rigEl ? rigEl.object3D.position : { x: 0, y: 0, z: 0 };
+      return { phase: S.phase, mode: S.mode, wave: S.wave, score: S.score, hi: S.hi,
+        lives: S.lives, shield: Math.round(S.shield * 10) / 10,
+        rocks: { L: counts.L, M: counts.M, S: counts.S, total: S.rocks.length },
+        ship: [Math.round(p.x * 10) / 10, Math.round(p.y * 10) / 10, Math.round(p.z * 10) / 10],
+        speed: S.vel ? Math.round(S.vel.length() * 10) / 10 : 0 };
+    },
+    press: press,
+    clear: function () { S.rocks.slice().forEach(removeRock); },
+    start: function () { if (S.phase !== 'run') newGame(); },
+    fire: fire,
+    // disclosed test seams, named in the lesson: a still L rock dead ahead,
+    // and a small rock flown at the ship at an exact closing speed
+    testRock: function () {
+      var cam3 = camEl.object3D;
+      var dir = new T.Vector3(); cam3.getWorldDirection(dir); dir.multiplyScalar(-1).normalize();
+      var pos = rigEl.object3D.position.clone().addScaledVector(dir, 18);
+      makeRock('L', pos, new T.Vector3(0, 0, 0));
+      return S.rocks.length;
+    },
+    testBump: function (speed) {
+      var cam3 = camEl.object3D;
+      var dir = new T.Vector3(); cam3.getWorldDirection(dir); dir.multiplyScalar(-1).normalize();
+      var pos = rigEl.object3D.position.clone().addScaledVector(dir, 5);
+      var vel = dir.clone().multiplyScalar(-speed).add(S.vel);
+      makeRock('S', pos, vel);
+      S.shield = 0;
+      return true;
+    }
+  };
+
+  AFRAME.registerComponent('shardvr', {
+    init: function () {
+      T = AFRAME.THREE;
+      buildRoom();
+      function handFire() { if (S.phase === 'run') fire(); else contextPress(); }
+      var lh = document.getElementById('leftHand'), rh = document.getElementById('rightHand');
+      if (lh) lh.addEventListener('triggerdown', handFire);
+      if (rh) rh.addEventListener('triggerdown', handFire);
+    },
+    tick: function (t, dtms) { frame(dtms); }
+  });
+})();
+</script>
+</body>
+</html>
