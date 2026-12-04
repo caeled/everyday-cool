@@ -210,3 +210,7 @@ overlap them in correct depth order. (The older v1 audit's
 first-bench cooldown; it is stale, not a regression — audit3 is
 the current full-game audit.) `sw.js` cache davids-arcade-v18.
 David's verdict on the new look is the open receipt.
+
+## Addendum — a door home for the VR Room (2026-12-04 evening, Steven's path rule)
+
+`vr-room.html` had no exit at all — twenty-four tables and no way out but the headset button. It now carries an exit door on the south wall behind the spawn ("← The VR Zone", `../vr-zone/index.html`, on the room's own launch-on-click pattern), under Steven's rule that every room carries a door back to the Zone. Service worker `davids-arcade-v20`; the provenance map now tracks `vr-room.html` (40 → 41 files).

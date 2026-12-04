@@ -214,7 +214,7 @@ T key, the A/B controller buttons, or the lobby panel. <a href="light-cycles.htm
 
   /* ---------------- the room itself ---------------- */
   var T = null, world3, rigEl, camEl, dashMesh, holoGroup, holoCtx, holoTex, boardCtx, boardTex, dashCtx, dashTex, mapMesh, mapCtx, mapTex;
-  var ribbons = {}, cycleMeshes = {}, labels = {}, againPanel = null, stepPanel = null, trainPanel = null, flashMesh = null;
+  var ribbons = {}, cycleMeshes = {}, labels = {}, againPanel = null, stepPanel = null, trainPanel = null, flashMesh = null, exitPanel = null;
   var MAXP = W * H + 8;
   function makeRibbon(colorHex) {
     var pos = new Float32Array(MAXP * 2 * 3);
@@ -458,6 +458,14 @@ T key, the A/B controller buttons, or the lobby panel. <a href="light-cycles.htm
     th.object3D.add(trainPanel.mesh);
     th.addEventListener('click', function () { press('training'); });
     trainPanel.holder = th;
+    // EXIT pedestal — back to the VR Zone (Steven's path rule, 2026-12-04):
+    // every room carries a door home; the Zone carries the one back to the School.
+    exitPanel = panelMesh(2.1, 1.05, 640, 320);
+    drawPanelBase(exitPanel, '\u2190 THE VR ZONE', ['back to the entrance hall', 'press to leave the Grid'], '#a78bfa');
+    var xh = holder(wx(10), 1.25, wz(30) - 3.6, 180);
+    xh.object3D.add(exitPanel.mesh);
+    xh.addEventListener('click', function () { window.location.href = '../vr-zone/index.html'; });
+    exitPanel.holder = xh;
     // RIDE AGAIN panel (positioned per situation by showAgain)
     againPanel = panelMesh(3.4, 1.7, 640, 320);
     var ah = holder(0, -10, 0, 0);

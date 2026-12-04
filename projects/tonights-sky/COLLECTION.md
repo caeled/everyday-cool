@@ -72,3 +72,7 @@ Forum link (26 November 2026): `index.html` gained the collection's Join our For
 
 The across-the-board rollout reached this room: `gravitational-lensing.html`, `hydrogen-line.html`, `index.html`, `solar-orrery.html`, `starfield-atlas.html` gained the display-only screen controls (SIZE / FULL SCREEN / POP OUT above the stage, the choice remembered per page). Full-viewport exhibits whose canvas already fills the screen honestly carry only FULL SCREEN and POP OUT; DOM and SVG stages take the same bar fitted to their stage element. Audited page by page with zero page errors. No page machinery was touched — the controls are appended display blocks only.
 
+
+## Addendum — door home (2026-12-04 evening, Steven's path rule)
+
+The VR planetarium's Exhibits wing entry that pointed at the VR School now points at the VR Zone (`vr.js` EXHIBITS: "THE VR ZONE — back to the entrance hall", `../vr-zone/index.html`) — Grok's build, retargeted at Steven's explicit direction. The provenance map also now tracks `vr.html` and `vr.js` (52 → 54 files); they had shipped untracked.

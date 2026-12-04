@@ -78,7 +78,7 @@ hurts in 3 LIVES mode if it closes faster than 6 m/s — slower is just a bump. 
   function rnd(a, b) { return a + Math.random() * (b - a); }
 
   /* ---------------- the room ---------------- */
-  var T = null, world3, rigEl, camEl, dashCtx, dashTex, mainPanel, modePanel, flashMesh, tracer, tracerT = 0;
+  var T = null, world3, rigEl, camEl, dashCtx, dashTex, mainPanel, modePanel, zonePanel, flashMesh, tracer, tracerT = 0;
   function panelMesh(w, h, cw, ch) {
     var c = document.createElement('canvas'); c.width = cw; c.height = ch;
     var tex = new T.CanvasTexture(c);
@@ -109,6 +109,10 @@ hurts in 3 LIVES mode if it closes faster than 6 m/s — slower is just a bump. 
     if (S.phase === 'over') drawPanelBase(mainPanel, 'SHIP DOWN', ['score ' + S.score + ' · wave ' + S.wave, 'press — fly again'], '#ff7a7a');
     else if (S.phase === 'run') drawPanelBase(mainPanel, 'SHARDSTORM', ['wave ' + S.wave + ' — good hunting', 'the volume is yours'], '#58dcff');
     else drawPanelBase(mainPanel, 'SHARDSTORM VR', ['you are the ship', 'press — launch'], '#58dcff');
+  }
+  function drawZonePanel() {
+    if (!zonePanel) return;
+    drawPanelBase(zonePanel, '\u2190 THE VR ZONE', ['back to the entrance hall', 'press to leave the volume'], '#a78bfa');
   }
   function drawModePanel() {
     if (!modePanel) return;
@@ -172,6 +176,12 @@ hurts in 3 LIVES mode if it closes faster than 6 m/s — slower is just a bump. 
     var xh = holder(-4.4, 0.2, -5.2, 24); xh.object3D.add(modePanel.mesh);
     xh.addEventListener('click', function () { press('mode'); });
     modePanel.holder = xh;
+    // EXIT panel — back to the VR Zone (Steven's path rule, 2026-12-04)
+    zonePanel = panelMesh(2.6, 1.3, 640, 320);
+    var zh = holder(4.4, 0.2, -5.2, -24); zh.object3D.add(zonePanel.mesh);
+    zh.addEventListener('click', function () { window.location.href = '../vr-zone/index.html'; });
+    zonePanel.holder = zh;
+    drawZonePanel();
     drawMainPanel(); drawModePanel();
     // the cockpit: you are the ship, so the ship is a frame around your eyes —
     // two nose struts, a dash low in the view, a reticle where your look lands

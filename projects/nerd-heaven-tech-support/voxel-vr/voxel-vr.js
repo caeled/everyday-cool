@@ -16,7 +16,7 @@
    - walking with steps (one block up, falls down), teleport onto block tops, snap turning. No flying.
 
    No iframes, no fullscreen requests, no typing. The only link that leaves the room is the
-   "Back to VR School" door.
+   "Back to the VR Zone" door.
    Room axes: +X east, +Y up, -Z north. You start south of the table, facing north. */
 (() => {
   'use strict';
@@ -403,7 +403,7 @@
     setStatus(kind === 'starter' ? 'Press STARTER VILLAGE again to swap your world for the village.' : 'Press FRESH PLOT again to clear everything to grass.');
     setTimeout(() => dirtyPanels(), 4100);
   }
-  function goSchool() { window.location.href = '../../school.html'; }
+  function goSchool() { window.location.href = '../vr-zone/index.html'; }
 
   /* ---------------- scene graph handles ---------------- */
   let sceneEl, universeEl, universe, turntable, worldGroup, opaqueMesh, glassMesh, rigEl, camEl;
@@ -679,7 +679,7 @@
     const knob = new THREE.Mesh(new THREE.SphereGeometry(0.04, 12, 10), new THREE.MeshStandardMaterial({ color: '#e0b552', metalness: 0.8, roughness: 0.25 })); knob.position.set(0.42, 1.05, 0.05); g.add(knob);
     const sign = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 0.36), new THREE.MeshBasicMaterial({ toneMapped: false, map: canvasTex(700, 252, (c, w, h) => {
       c.fillStyle = '#1d3b33'; rr(c, 4, 4, w - 8, h - 8, 26); c.fill(); c.strokeStyle = '#7be3a6'; c.lineWidth = 8; c.stroke();
-      c.fillStyle = '#eafff3'; c.font = '700 62px ' + FONT; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('Back to', w / 2, 82); c.fillText('VR School', w / 2, 166);
+      c.fillStyle = '#eafff3'; c.font = '700 62px ' + FONT; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('Back to', w / 2, 82); c.fillText('VR Zone', w / 2, 166);
     }) }));
     sign.position.set(0, 1.55, 0.04); g.add(sign);
     el.setObject3D('mesh', g);

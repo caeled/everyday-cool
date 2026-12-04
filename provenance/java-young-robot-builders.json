@@ -2,7 +2,7 @@
   "commit": "d791084e779687884620bc108454ceb58c89a30e",
   "files": {
     ".gitignore": "1e406679aa59ae6afca9e8c5f1febc0c725a437a",
-    "COLLECTION.md": "7d42cdd6562988ba4525ebb8025922ffa6823c1e",
+    "COLLECTION.md": "ad50eab76deb825ca4713707e5097cbcd82c4238",
     "COURSE_OUTLINE.md": "633f98119bee8131b10589bf9fd999d9d112456c",
     "DISCOVERY-SOURCES.md": "31bd54fdd36124388a3a1c07ec6160e684ec5ddb",
     "LICENSE": "b0d6b0a4153995bc773362c8af9e5a91874a76f0",
@@ -51,7 +51,7 @@
     "tests/geometry.test.cjs": "9e7e346b62579e9cfbf349110e0cb329a493d1df",
     "tests/java-expected.json": "97e97e67bb4b530ea2a35cb307fe4a64e295ca56",
     "tests/lab-models.test.cjs": "1a6f7db1b80c3a8c7a800adcb3ef2c9d9026dcff",
-    "assets/vr-lab.js": "b2c8543151806303aeeddbd57dd54a38517b7dcd",
+    "assets/vr-lab.js": "d52e6b117402faa70967cb7aee58a85841577833",
     "vr.html": "20dbdbbdae8681a5f14ec3a4f71db3f8be4e064e"
   },
   "imported": "2026-10-06",

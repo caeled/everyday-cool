@@ -345,7 +345,7 @@
       c.fillStyle = C.muted; c.font = '400 28px ' + FONT; c.textAlign = 'left';
       c.fillText(S.tab === 'course' ? 'Java for Young Robot Builders · pick a module' : `Module ${S.tab.slice(1)}${MODULE_TITLES[S.tab] ? ' · ' + MODULE_TITLES[S.tab] : ''}`, 800, by + bh / 2);
     }
-    ui.button(1700, by, 308, bh, '← VR School', () => { window.location.href = '../../school.html'; }, { id: 'exit:school', size: 30 });
+    ui.button(1700, by, 308, bh, '← The VR Zone', () => { window.location.href = '../vr-zone/index.html'; }, { id: 'exit:school', size: 30 });
   });
 
   /* ---------------- the console: missions, turn/drive, keypad, notebook ---------------- */
@@ -522,7 +522,7 @@
   }
   const doorUI = new UI('door', 640, 1100, 1.1, 1.1 * 1100 / 640, (c, ui) => {
     c.fillStyle = '#132c26'; rr(c, 0, 0, 640, 1100, 30); c.fill(); c.strokeStyle = C.yellow; c.lineWidth = 8; rr(c, 4, 4, 632, 1092, 28); c.stroke();
-    ui.button(60, 420, 520, 260, '← Back to\nthe VR School', () => { window.location.href = '../../school.html'; }, { id: 'school', size: 54, bg: '#245c50', border: C.yellow });
+    ui.button(60, 420, 520, 260, '← Back to\nthe VR Zone', () => { window.location.href = '../vr-zone/index.html'; }, { id: 'school', size: 54, bg: '#245c50', border: C.yellow });
   });
 
   function buildStage(g) {
