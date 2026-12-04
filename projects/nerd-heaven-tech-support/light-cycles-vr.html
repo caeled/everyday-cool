@@ -16,7 +16,8 @@
 <body>
 <div id="help"><b>Light Cycles VR.</b> Walk to your cyan cycle and press <b>STEP ON</b>. Riding: flick either
 stick, squeeze the <b>left or right trigger to turn that way</b>, or <b>turn your head and hold the look</b>.
-Desktop: WASD walks, mouse looks, A/D or arrows turn, click the panels. <a href="light-cycles.html">Flat version</a> ·
+Desktop: WASD walks, mouse looks, A/D or arrows turn, click the panels. <b>Training map</b> (the whole grid, live, on your tank):
+T key, the A/B controller buttons, or the lobby panel. <a href="light-cycles.html">Flat version</a> ·
 <a href="light-cycles-lesson.html">The lesson</a></div>
 
 <a-scene renderer="antialias: true; colorManagement: true" fog="type: linear; color: #04060f; near: 40; far: 160"
@@ -81,7 +82,8 @@ Desktop: WASD walks, mouse looks, A/D or arrows turn, click the panels. <a href=
     riders: [], round: 1, wins: {}, score: 0, hi: +(localStorage.getItem('lightcycles-hi') || 0),
     tickMs: 92, acc: 0, time: 0, creepT: 6, creepOn: 0, labelT: 0, msgT: 0, winner: null,
     clippy: { t: 0, line: '', cool: 0, lastDoom: -99, nearLatch: 0 },
-    steerLatch: false, stickLatch: 0, spectT: 0
+    steerLatch: false, stickLatch: 0, spectT: 0, trainBtn: false,
+    training: (localStorage.getItem('lightcyclesvr-training') === null ? true : localStorage.getItem('lightcyclesvr-training') === '1')
   };
   CAST.forEach(function (c) { S.wins[c.id] = 0; });
 
@@ -200,6 +202,8 @@ Desktop: WASD walks, mouse looks, A/D or arrows turn, click the panels. <a href=
       var rx = you.x + DIRS[(you.dir + 1) % 4][0], ry = you.y + DIRS[(you.dir + 1) % 4][1];
       if ((blocked(lx, ly) || blocked(rx, ry)) && S.clippy.nearLatch <= 0 && Math.random() < 0.3) { say('nearmiss'); S.clippy.nearLatch = 11; }
     }
+    if (S.training) drawMap();
+    drawDash();
   }
   function turn(rel) {
     var you = S.riders[0];
@@ -209,8 +213,8 @@ Desktop: WASD walks, mouse looks, A/D or arrows turn, click the panels. <a href=
   }
 
   /* ---------------- the room itself ---------------- */
-  var T = null, world3, rigEl, camEl, dashMesh, holoGroup, holoCtx, holoTex, boardCtx, boardTex, dashCtx, dashTex;
-  var ribbons = {}, cycleMeshes = {}, labels = {}, againPanel = null, stepPanel = null, flashMesh = null;
+  var T = null, world3, rigEl, camEl, dashMesh, holoGroup, holoCtx, holoTex, boardCtx, boardTex, dashCtx, dashTex, mapMesh, mapCtx, mapTex;
+  var ribbons = {}, cycleMeshes = {}, labels = {}, againPanel = null, stepPanel = null, trainPanel = null, flashMesh = null;
   var MAXP = W * H + 8;
   function makeRibbon(colorHex) {
     var pos = new Float32Array(MAXP * 2 * 3);
@@ -335,6 +339,40 @@ Desktop: WASD walks, mouse looks, A/D or arrows turn, click the panels. <a href=
     });
     dashTex.needsUpdate = true;
   }
+  /* TRAINING MAP — Steven's ask (Dec 4, 2026): a pop-up on the bike showing the
+     whole grid and your place in it — the flat page's view of the thing you are
+     inside. The map is not the territory, but it is the only seat in the room
+     where you can watch an encirclement forming before it closes. On or off:
+     the lobby pedestal, the T key, or the A/B controller buttons; the choice
+     persists. Drawn from the riders' own trails, so it cannot disagree with
+     the walls around you. */
+  function drawMap() {
+    var g = mapCtx; if (!g) return;
+    g.fillStyle = '#04060e'; g.fillRect(0, 0, 440, 300);
+    g.strokeStyle = 'rgba(88,140,255,.25)'; g.lineWidth = 2; g.strokeRect(1, 1, 438, 298);
+    S.riders.forEach(function (r) {
+      g.fillStyle = r.color;
+      r.trail.forEach(function (c) { g.fillRect(c[0] * 5, c[1] * 5, 5, 5); });
+    });
+    S.riders.forEach(function (r) {
+      if (!r.alive) return;
+      g.beginPath(); g.arc(r.x * 5 + 2.5, r.y * 5 + 2.5, r.id === 'you' ? 5.5 : 3.5, 0, 7);
+      g.fillStyle = '#ffffff'; g.fill();
+      g.beginPath(); g.arc(r.x * 5 + 2.5, r.y * 5 + 2.5, r.id === 'you' ? 3.2 : 2, 0, 7);
+      g.fillStyle = r.color; g.fill();
+    });
+    mapTex.needsUpdate = true;
+  }
+  function drawTrainPanel() {
+    if (!trainPanel) return;
+    drawPanelBase(trainPanel, 'TRAINING MAP', [S.training ? 'ON — the grid rides with you' : 'OFF', 'press to flip · T · A/B buttons'], S.training ? '#7dff9a' : '#58dcff');
+  }
+  function setTraining(v) {
+    S.training = v;
+    try { localStorage.setItem('lightcyclesvr-training', v ? '1' : '0'); } catch (e) {}
+    drawTrainPanel();
+    if (mapMesh) mapMesh.visible = !!(v && S.mode === 'riding');
+  }
   function drawHolo() {
     var g = holoCtx; if (!g) return;
     g.clearRect(0, 0, 640, 336);
@@ -413,6 +451,13 @@ Desktop: WASD walks, mouse looks, A/D or arrows turn, click the panels. <a href=
     sh.object3D.add(stepPanel.mesh);
     sh.addEventListener('click', function () { press('mount'); });
     stepPanel.holder = sh;
+    // TRAINING MAP pedestal — the other side of the pad from STEP ON
+    trainPanel = panelMesh(2.1, 1.05, 640, 320);
+    drawTrainPanel();
+    var th = holder(wx(10) + 3.4, 1.25, wz(30) + 2.4, 28);
+    th.object3D.add(trainPanel.mesh);
+    th.addEventListener('click', function () { press('training'); });
+    trainPanel.holder = th;
     // RIDE AGAIN panel (positioned per situation by showAgain)
     againPanel = panelMesh(3.4, 1.7, 640, 320);
     var ah = holder(0, -10, 0, 0);
@@ -427,6 +472,12 @@ Desktop: WASD walks, mouse looks, A/D or arrows turn, click the panels. <a href=
     dashMesh.position.set(0, 0.74, -0.5); dashMesh.rotation.x = -0.5;
     dashMesh.visible = false;
     drawDash();
+    // training map — mounted on the cycle beside the dash in setupRound, a
+    // little higher and tilted up like a GPS on the tank
+    var mp = panelMesh(0.44, 0.30, 440, 300);
+    mapCtx = mp.ctx; mapTex = mp.tex; mapMesh = mp.mesh;
+    mapMesh.position.set(0, 0.84, -0.55); mapMesh.rotation.x = -0.85;
+    mapMesh.visible = false;
     // Clippy hologram, at your left hand
     holoGroup = new T.Group();
     var hp = panelMesh(1.15, 0.6, 640, 336);
@@ -465,6 +516,7 @@ Desktop: WASD walks, mouse looks, A/D or arrows turn, click the panels. <a href=
       labels[r.id].position.set(wx(r.x), 2.3, wz(r.y));
       world3.add(labels[r.id]);
       if (r.id === 'you' && dashMesh) m.add(dashMesh);
+      if (r.id === 'you' && mapMesh) m.add(mapMesh);
       growRibbon(r);
       return r;
     });
@@ -486,7 +538,9 @@ Desktop: WASD walks, mouse looks, A/D or arrows turn, click the panels. <a href=
     camEl.setAttribute('position', '0 1.6 0');
     camEl.setAttribute('wasd-controls', 'enabled', true);
     if (dashMesh) dashMesh.visible = false;
+    if (mapMesh) mapMesh.visible = false;
     if (stepPanel) stepPanel.holder.setAttribute('visible', true);
+    if (trainPanel) trainPanel.holder.setAttribute('visible', true);
     if (againPanel) againPanel.holder.setAttribute('position', '0 -10 0');
     var fig = cycleMeshes.you && cycleMeshes.you.userData.figure;
     if (fig) fig.visible = true;
@@ -497,7 +551,9 @@ Desktop: WASD walks, mouse looks, A/D or arrows turn, click the panels. <a href=
     camEl.setAttribute('wasd-controls', 'enabled', false);
     camEl.setAttribute('position', '0 1.02 0.02');
     if (dashMesh) dashMesh.visible = true;
+    if (mapMesh) mapMesh.visible = !!S.training;
     if (stepPanel) stepPanel.holder.setAttribute('visible', false);
+    if (trainPanel) trainPanel.holder.setAttribute('visible', false);
     var fig = cycleMeshes.you && cycleMeshes.you.userData.figure;
     if (fig) fig.visible = false;   // you ARE the rider now
     if (S.round === 1 && S.score === 0) say('start');
@@ -529,6 +585,7 @@ Desktop: WASD walks, mouse looks, A/D or arrows turn, click the panels. <a href=
   }
   function press(id) {
     if (id === 'mount') mount();
+    else if (id === 'training') setTraining(!S.training);
     else if (id === 'again') {
       if (S.phase === 'over') newMatch();
       else if (S.phase === 'roundover') { S.round++; setupRound(); }
@@ -602,6 +659,7 @@ Desktop: WASD walks, mouse looks, A/D or arrows turn, click the panels. <a href=
       var nav = navigator.getGamepads();
       for (var i = 0; i < nav.length; i++) if (nav[i] && nav[i].axes && nav[i].axes.length) pads.push({ gp: nav[i], hand: nav[i].handedness || '' });
     }
+    var anyTrain = false;
     pads.forEach(function (p) {
       var ax = p.gp.axes;
       // the stick: xr-standard maps it to axes[2]/[3], some browsers to
@@ -617,6 +675,7 @@ Desktop: WASD walks, mouse looks, A/D or arrows turn, click the panels. <a href=
           if (!b.pressed) S.btnLatch[key] = false;
         });
       }
+      [4, 5].forEach(function (bi) { var b = p.gp.buttons[bi]; if (b && b.pressed) anyTrain = true; });
       if (S.mode === 'lobby' && (Math.abs(sx) > 0.15 || Math.abs(sy) > 0.15)) {
         if (!camDirV) camDirV = new T.Vector3();
         camEl.object3D.getWorldDirection(camDirV); camDirV.multiplyScalar(-1);
@@ -629,6 +688,8 @@ Desktop: WASD walks, mouse looks, A/D or arrows turn, click the panels. <a href=
         pos.z = Math.max(-H / 2 + 1, Math.min(H / 2 - 1, pos.z + mz));
       }
     });
+    if (anyTrain && !S.trainBtn) { S.trainBtn = true; setTraining(!S.training); }
+    if (!anyTrain) S.trainBtn = false;
     if (steer !== 0 && S.stickLatch <= 0) { turn(steer); S.stickLatch = 0.28; }
     if (S.stickLatch > 0) S.stickLatch -= dt;
     // look-steer: turn your head past ~28 degrees from the bike's nose and the
@@ -653,6 +714,7 @@ Desktop: WASD walks, mouse looks, A/D or arrows turn, click the panels. <a href=
   }
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Enter') { contextPress(); return; }
+    if (e.key === 't' || e.key === 'T') { setTraining(!S.training); return; }
     if (S.mode !== 'riding') return;
     if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') { turn(-1); e.preventDefault(); }
     if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') { turn(1); e.preventDefault(); }
@@ -679,9 +741,12 @@ Desktop: WASD walks, mouse looks, A/D or arrows turn, click the panels. <a href=
         alive: S.riders.filter(function (r) { return r.alive; }).map(function (r) { return r.id; }),
         you: you ? [you.x, you.y, you.dir, you.nextDir] : null,
         clippy: { shown: S.clippy.t > 0, line: S.clippy.line },
+        training: S.training,
         area: you && you.alive ? areaFrom(you.x, you.y, 400) : 0 };
     },
     press: press,
+    training: function (v) { if (typeof v === 'boolean') setTraining(v); return S.training; },
+    mapCanvas: function () { return mapCtx ? mapCtx.canvas : null; },
     start: function () { newMatch(); },
     say: function (key) { S.clippy.cool = 0; S.clippy.t = 0; say(key); },
     testBox: function () {
