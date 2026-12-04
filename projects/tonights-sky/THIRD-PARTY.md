@@ -16,6 +16,53 @@
 - **Satellite orbits** (two-line element sets) in `satellites-tle.js`: CelesTrak, https://celestrak.org/ (Dr T.S. Kelso), GP data groups `stations` and `starlink`, fetched 14 November 2026. Orbital data originates with the U.S. Space Force via Space-Track; CelesTrak redistributes it for public use. Included: the ISS, all 24 satellites of Starlink launch 2026-159, and a sample of 48 other Starlink satellites. No SpaceX Dragon was flying free on that date. The optional **Refresh orbits** button requests the same two public lists from celestrak.org; no location or personal data is sent.
 - **Backyard radio telescope plan** (`downloads/backyard-radio-telescope-plan.pdf`, 4 pages, 4 November 2026): supplied by Steven Powell and shipped unchanged (SHA-256 recorded in `../../provenance/tonights-sky.json`). "Plan prepared November 4, 2026, with Muse. The dish, the mount, and the idea are the family's." The idea is Henry Douglas Powell's, a ham radio operator since 1956. It is not covered by this workshop's MIT/CC BY notices unless Steven says so; ask before reusing it elsewhere. A related photo post is linked, not copied: https://www.facebook.com/photo?fbid=10244026378851229&set=a.1174251832908 (Facebook; may require a login).
 
+## Planetarium Theatre (`theatre.html`, proposed 4 December 2026)
+
+The theatre reuses this workshop's engine unchanged (`astro.js`, `sky-data.js`, `objects.js`, `radio.js`). Its own files are `theatre.js` (the room), `theatre-data.js` (places, time trips, pictures, surveys), `theatre-ssc.js` (a small interpreter for Stellarium show scripts; it never uses `eval`), `theatre-shows.js` and the `theatre-shows/` and `theatre-img/` folders. Original code MIT; original writing CC BY 4.0. A-Frame 1.7.0 (MIT) is loaded from aframe.io, as in `vr.html`.
+
+**Sky survey on the dome (hosted).** `theatre-img/sky-eso-milky-way-4096.jpg`: "The Milky Way panorama", ESO/S. Brunier, https://www.eso.org/public/images/eso0932a/ , CC BY 4.0. Changes: reduced to 4096 × 2048 and re-registered to galactic coordinates for this theatre (a smooth warp of about 2–3° fitted against the Mellinger survey, so its stars sit on the catalogue stars to about 0.1°).
+
+**Sky surveys streamed on demand (not copied here).** Picked on the SKY tab, fetched from the CDS hips2fits service (Centre de Données astronomiques de Strasbourg, Université de Strasbourg/CNRS; https://alasky.cds.unistra.fr/hips-image-services/hips2fits ; a mirror at alaskybis is the fallback): the Mellinger Milky Way Panorama (© Axel Mellinger, all rights reserved; streamed only), the Digitized Sky Survey 2 (STScI/NASA, coloured by CDS) and 2MASS (University of Massachusetts and IPAC/Caltech, NASA/NSF). The same service makes the live close-up cutouts for objects without a hosted photo (M44, M7, M41, and any star or constellation). Each request carries only a sky position (RA/Dec), a field of view and a picture size. No place, time or personal data is sent.
+
+**Spotlight photos (`theatre-img/`)**, resized (and cropped where noted) for the dome:
+
+| File | Object | Credit | Source | Licence |
+|---|---|---|---|---|
+| sun.jpg | Sun | NASA/GSFC/Solar Dynamics Observatory | https://images.nasa.gov/details/PIA26681 | NASA, public domain |
+| moon.jpg | Moon | NASA (Apollo 17 crew, AS17-152-23311) | https://images.nasa.gov/details/as17-152-23311 | NASA, public domain |
+| mercury.jpg | Mercury | NASA/Johns Hopkins University Applied Physics Laboratory/Carnegie Institution of Washington | https://images.nasa.gov/details/PIA15162 | NASA, public domain |
+| venus.jpg | Venus | NASA/JPL-Caltech (Mariner 10, reprocessed 2020); right half of a two-panel image | https://images.nasa.gov/details/PIA23791 | NASA, public domain |
+| mars.jpg | Mars | NASA and the Hubble Heritage Team (STScI/AURA); J. Bell (Cornell), P. James (U. Toledo), M. Wolff (SSI), A. Lubenow (STScI), J. Neubert (MIT/Cornell) | https://images.nasa.gov/details/PIA03154 | NASA, public domain |
+| jupiter.jpg | Jupiter | NASA, ESA, A. Simon (Goddard Space Flight Center), and M.H. Wong (University of California, Berkeley) | https://esahubble.org/images/heic1914a/ | CC BY 4.0 |
+| saturn.jpg | Saturn | NASA, ESA, A. Simon (Goddard Space Flight Center), and M.H. Wong (University of California, Berkeley) | https://esahubble.org/images/heic1917a/ | CC BY 4.0 |
+| uranus.jpg | Uranus | NASA, ESA, CSA, STScI, J. DePasquale (STScI) | https://esawebb.org/images/weic2310a/ | CC BY 4.0 |
+| neptune.jpg | Neptune | NASA, ESA, CSA, and STScI | https://esawebb.org/images/weic2214a/ | CC BY 4.0 |
+| m31.jpg | Andromeda Galaxy | NASA/JPL/California Institute of Technology (GALEX) | https://images.nasa.gov/details/PIA04921 | NASA, public domain |
+| m45.jpg | Pleiades | NASA, ESA and AURA/Caltech (Palomar Observatory sky survey); cropped to remove labels | https://esahubble.org/images/opo0420a/ | CC BY 4.0 |
+| m42.jpg | Orion Nebula | NASA, ESA, M. Robberto (Space Telescope Science Institute/ESA) and the Hubble Space Telescope Orion Treasury Project Team | https://esahubble.org/images/heic0601a/ | CC BY 4.0 |
+| m13.jpg | Hercules Cluster | ESA/Hubble and NASA | https://esahubble.org/images/potw1011a/ | CC BY 4.0 |
+| m8.jpg | Lagoon Nebula | ESO/VPHAS+ team | https://www.eso.org/public/images/eso1403a/ | CC BY 4.0 |
+| n869.jpg | Double Cluster | ESO/S. Brunier | https://www.eso.org/public/images/b02/ | CC BY 4.0 |
+| m33.jpg | Triangulum Galaxy | ESO | https://www.eso.org/public/images/eso1424a/ | CC BY 4.0 |
+| n5139.jpg | Omega Centauri | ESO | https://www.eso.org/public/images/eso0844a/ | CC BY 4.0 |
+| n104.jpg | 47 Tucanae | ESO | https://www.eso.org/public/images/eso0620a/ | CC BY 4.0 |
+
+NASA does not endorse this site. ESA/Hubble, ESA/Webb and ESO images are used under CC BY 4.0 with the credits above; no endorsement is implied.
+
+**Show scripts (`theatre-shows/`).** From the Stellarium project's `scripts` folder (https://github.com/Stellarium/stellarium/tree/master/scripts , master at commit 8149c83, fetched 4 December 2026). Each file's own header says "License: Public Domain". They are shipped unchanged:
+
+- `binocular_highlights.ssc`: "Binocular Highlights", Alexander Wolf (its tour follows Gary Seronik's book *Binocular Highlights*).
+- `planets_tour.ssc`: "Planet Objects Tour", C. Gaudion, Alchymylab.
+- `zodiac.ssc`: "Zodiac", Matthew Gates.
+- `constellations_tour.ssc`: "Constellations Tour", Alexander Wolf.
+- `i18n.inc` (Alexander Wolf) and `common_objects.inc` (Matthew Gates, Alexander Wolf): helper files those scripts include.
+
+`time_machine.ssc` ("The Sky Time Machine") is original to this theatre (MIT / CC BY 4.0). Stellarium itself is GPL-licensed; none of its program code is copied here. The interpreter is an independent implementation that reads the documented script commands.
+
+**More shows (links only).** The Stellarium scripts folder and scripting guide (https://stellarium.org/doc/head/scripting.html), and the fulldome video archives of ESO (https://www.eso.org/public/videos/archive/category/fulldome/), ESA/Hubble (https://esahubble.org/videos/archive/category/fulldome/) and NOIRLab (https://noirlab.edu/public/videos/archive/category/fulldome/), and the Fulldome Database (https://fddb.org/). Links checked 4 December 2026. These are external sites with their own terms.
+
+**What is not here.** No live telescope or solar feeds. NASA's image library, the SDO "latest" images and Helioviewer don't send the cross-origin permission a WebGL page needs to draw their pictures, so those photos are hosted copies instead. Precession is included; proper motion is not. Dates before 1582 use the proleptic Gregorian calendar.
+
 ## Methods and reference values
 
 - Skywatch (`sky.py`, Steven Powell, Bordeom repository, commit 3891b43, 10 November 2026): the orbital elements, Moon perturbation terms, precession, magnitude formulas, red night mode, deep-sky list and several self-test cases were ported from it to JavaScript.

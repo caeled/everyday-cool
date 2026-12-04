@@ -1,0 +1,45 @@
+//
+// Name: The Sky Time Machine
+// Author: Everyday Cool (Steven Powell, with AI assistance)
+// License: MIT (code) / CC BY 4.0 (words), like the rest of Tonight's Sky
+// Version: 1.0
+// Description: Rides the dome through 4,500 years to show precession:
+// the north pole of the sky drifts from Thuban (the pyramid builders'
+// pole star) to Polaris, and on toward Vega.
+//
+
+var stops = [
+  ["-2559-08-01T21:00:00", "Giza, Egypt, 2560 BC", "Thuban", "The pyramid builders' pole star was Thuban, in Draco. Polaris was nowhere near the pole.", "Thuban"],
+  ["0001-08-01T21:00:00", "Year 1", "Kochab", "Two thousand years ago no bright star sat at the pole. Kochab and Polaris were both a long way off.", "Kochab"],
+  ["2026-08-01T21:00:00", "Today", "Polaris", "Today Polaris sits less than one degree from the pole. That is why it is the North Star.", "Polaris"],
+  ["3999-08-01T21:00:00", "AD 4000", "HR 8974", "By AD 4000 the pole has slid toward Errai, in Cepheus. In about 12,000 years it will be near Vega.", "Errai"]
+];
+
+core.setGuiVisible(false);
+LabelMgr.deleteAllLabels();
+ConstellationMgr.setFlagLines(true);
+ConstellationMgr.setFlagLabels(true);
+GridLinesMgr.setFlagEquatorGrid(true);
+core.setObserverLocation(31.13, 29.98, 60, 0, "Giza, Egypt", "Earth");
+core.setTimeRate(0);
+
+LabelMgr.labelScreen("The Sky Time Machine", 20, 20, true, 28, "#ffd27a");
+core.wait(4);
+
+for (var i = 0; i < stops.length; i++) {
+  var s = stops[i];
+  LabelMgr.deleteAllLabels();
+  core.setDate(s[0], "local");
+  core.selectObjectByName(s[2], true);
+  core.moveToAltAzi(30, 0, 3);
+  LabelMgr.labelScreen(s[1] + ": " + s[3], 20, 20, true, 22, "#ffffff");
+  LabelMgr.labelObject(s[4], s[2], true, 18, "#ffd27a", "E");
+  core.wait(9);
+}
+
+LabelMgr.deleteAllLabels();
+core.setDate("now");
+LabelMgr.labelScreen("Back to tonight. The whole wobble takes about 25,800 years.", 20, 20, true, 22, "#ffffff");
+core.wait(6);
+LabelMgr.deleteAllLabels();
+GridLinesMgr.setFlagEquatorGrid(false);
