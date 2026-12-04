@@ -17,7 +17,7 @@
 <body>
 <div id="help"><b>Shardstorm VR.</b> You are the ship — the flat game's frame is a <b>volume</b> now, and you fly
 inside it. <b>Look</b> to aim, <b>trigger</b> (or Space / click) to fire: your shot is the chord that splits the rock.
-Left stick flies you where you look, right stick rises and strafes, squeeze brakes. Tai Chi rules: a rock only
+Left stick flies you where you look, right stick rises and sinks — and <b>flick the right stick sideways to rotate the ship</b> (arrow keys on desktop), for when a rock is behind you and your chair disagrees. Squeeze brakes. Tai Chi rules: a rock only
 hurts in 3 LIVES mode if it closes faster than 6 m/s — slower is just a bump. Desktop: WASD + QE, mouse looks.
 <a href="shardstorm.html">Flat version</a> · <a href="shardstorm-lesson.html">The lesson</a></div>
 
@@ -385,7 +385,7 @@ hurts in 3 LIVES mode if it closes faster than 6 m/s — slower is just a bump. 
 
   /* ---------------- controls ---------------- */
   function pollControls(dt) {
-    var thrust = 0, strafe = 0, rise = 0;
+    var thrust = 0, strafe = 0, rise = 0, yawIn = 0;
     S.brake = false;
     var pads = [];
     var sceneEl = document.querySelector('a-scene'), xrSession = null;
@@ -402,7 +402,7 @@ hurts in 3 LIVES mode if it closes faster than 6 m/s — slower is just a bump. 
       var sx = Math.abs(ax[2] || 0) > Math.abs(ax[0] || 0) ? ax[2] : (ax[0] || 0);
       var sy = Math.abs(ax[3] || 0) > Math.abs(ax[1] || 0) ? ax[3] : (ax[1] || 0);
       if (p.hand === 'left') { thrust += -sy; strafe += sx; }
-      else if (p.hand === 'right') { rise += -sy; strafe += sx; }
+      else if (p.hand === 'right') { rise += -sy; yawIn += sx; }
       [0].forEach(function (bi) {
         var b = p.gp.buttons[bi]; if (!b) return;
         var key = p.hand + ':' + bi;
@@ -414,10 +414,16 @@ hurts in 3 LIVES mode if it closes faster than 6 m/s — slower is just a bump. 
     });
     var k = S.keys;
     if (k.KeyW) thrust += 1; if (k.KeyS) thrust -= 1;
+    if (k.ArrowLeft) yawIn -= 1; if (k.ArrowRight) yawIn += 1;
     if (k.KeyD) strafe += 1; if (k.KeyA) strafe -= 1;
     if (k.KeyE) rise += 1; if (k.KeyQ) rise -= 1;
     if (k.ShiftLeft || k.ShiftRight) S.brake = true;
     if (S.phase !== 'run') return;
+    // rotate the ship: yaw the whole rig. Steven's first flight (Dec 4) found
+    // thrust and rise but no rotate — your head aims the ship, but a seated
+    // pilot cannot turn around to face a rock behind him, and the ship must
+    // turn even when the chair won't. Right stick sideways, or the arrow keys.
+    if (yawIn) rigEl.object3D.rotation.y -= yawIn * 1.7 * dt;
     var cam3 = camEl.object3D;
     var fwd = new T.Vector3(); cam3.getWorldDirection(fwd); fwd.multiplyScalar(-1).normalize();
     var right = new T.Vector3(1, 0, 0).applyQuaternion(cam3.getWorldQuaternion(new T.Quaternion()));
@@ -495,6 +501,7 @@ hurts in 3 LIVES mode if it closes faster than 6 m/s — slower is just a bump. 
         lives: S.lives, shield: Math.round(S.shield * 10) / 10,
         rocks: { L: counts.L, M: counts.M, S: counts.S, total: S.rocks.length },
         ship: [Math.round(p.x * 10) / 10, Math.round(p.y * 10) / 10, Math.round(p.z * 10) / 10],
+        yaw: rigEl ? Math.round(rigEl.object3D.rotation.y * 100) / 100 : 0,
         speed: S.vel ? Math.round(S.vel.length() * 10) / 10 : 0 };
     },
     press: press,
