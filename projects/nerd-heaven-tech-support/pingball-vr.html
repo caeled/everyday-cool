@@ -677,7 +677,7 @@ function std(color, rough, emissive, ei) {
 /* ---------- the table build ---------- */
 let artTex = null, wallGroup = null, batL = null, batR = null, batMats = {};
 const ballMeshes = [], ghostMeshes = [], bumperCaps = [], pmMeshes = [], rollDiscs = [], rollLetters = [];
-let meetDisc = null, meetRing = null, internG = null, execG = null, clippyPlane = null, plungerKnob = null;
+let meetDisc = null, meetRing = null, meetBeacon = null, internG = null, execG = null, clippyPlane = null, plungerKnob = null;
 
 function buildWalls() {
   if (wallGroup) { tableG.object3D.remove(wallGroup); }
@@ -794,9 +794,26 @@ function buildTable() {
   meetDisc = new T3.Mesh(new T3.CylinderGeometry(MEET.r * SM, MEET.r * SM, 0.045, 28),
     std(0x51386e, 0.5, 0xb07dff, 0.15));
   meetDisc.position.copy(L(MEET.x, MEET.y, 0.0225)); tableG.object3D.add(meetDisc);
-  meetRing = new T3.Mesh(new T3.TorusGeometry(132 * SM, 0.008, 8, 48), basic(0xb07dff, 0.5));
+  meetRing = new T3.Mesh(new T3.TorusGeometry(132 * SM, 0.016, 8, 48), basic(0xb07dff, 0.55));
   meetRing.rotation.x = Math.PI / 2; meetRing.position.copy(L(MEET.x, MEET.y, 0.02));
   meetRing.visible = false; tableG.object3D.add(meetRing);
+  // the beacon: a column of light over the disc while the meeting is in
+  // session. Steven's first play (Dec 4): the meeting read as "almost
+  // nonexistent" — the magnet was honest, but a flat ring at a grazing angle
+  // and a message on the far backglass never reached a player whose eyes are
+  // on his hands. Presence, not physics: the column stands where he can see
+  // it from anywhere at the table.
+  meetBeacon = new T3.Group();
+  const beamMat = new T3.MeshBasicMaterial({ color: 0xb07dff, transparent: true, opacity: 0.12, side: T3.DoubleSide, depthWrite: false });
+  const beam = new T3.Mesh(new T3.CylinderGeometry(132 * SM, 132 * SM, 0.9, 40, 1, true), beamMat);
+  beam.position.y = 0.45; meetBeacon.add(beam);
+  const capMat = basic(0xd9b3ff, 0.75);
+  const cap = new T3.Mesh(new T3.TorusGeometry(132 * SM, 0.012, 8, 48), capMat);
+  cap.rotation.x = Math.PI / 2; cap.position.y = 0.9; meetBeacon.add(cap);
+  meetBeacon.position.copy(L(MEET.x, MEET.y, 0));
+  meetBeacon.visible = false;
+  meetBeacon.userData = { beamMat, capMat };
+  tableG.object3D.add(meetBeacon);
   // the cast
   internG = makeFigure(0x4af2b2); internG.visible = false; tableG.object3D.add(internG);
   execG = makeFigure(0xd23cff); execG.visible = false; tableG.object3D.add(execG);
@@ -1077,7 +1094,11 @@ function sync() {
     rollDiscs[i].scale.setScalar(s);
   });
   meetRing.visible = S.meeting.on;
-  if (S.meeting.on) { const s = 1 + 0.03 * Math.sin(performance.now() / 200); meetRing.scale.setScalar(s); }
+  meetBeacon.visible = S.meeting.on;
+  if (S.meeting.on) {
+    const s = 1 + 0.03 * Math.sin(performance.now() / 200); meetRing.scale.setScalar(s);
+    meetBeacon.userData.beamMat.opacity = 0.10 + 0.045 * (0.5 + 0.5 * Math.sin(performance.now() / 300));
+  }
   meetDisc.material.emissiveIntensity = S.meeting.on ? 0.9 : 0.15;
   if (S.intern.active) {
     internG.visible = true;
