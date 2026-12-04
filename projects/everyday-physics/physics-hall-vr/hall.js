@@ -30,8 +30,6 @@
   const HALL = { x0: -9, x1: 9, z0: -16, z1: 5, h: 5.2 };
   const DOORS = { x0: -3.8, x1: 3.8, h: 4.2 };            // the open north doors to the launch range
   const DECK = { x0: -8.9, x1: -4.7, z0: 0.4, z1: 4.9, h: 1.2 };   // the paper-plane throwing deck
-  // Beta: the paper-plane station stays out until it is finished. Flip this to true to bring it back.
-  const INCLUDE_PAPER_PLANES = false;
   const RIG_START = { x: 0, z: 3.2 };
   const FONT = 'Arial, Helvetica, sans-serif';
   const COL = { ink: '#1c130b', panel: '#24180e', panel2: '#352414', line: '#c8964c', amber: '#ffc25c', cream: '#fff3e0', muted: '#d6bf9c', mint: '#7be3a6', rose: '#ff7b6b', sky: '#7ec8ff', felt: '#1f7a4a' };
@@ -273,7 +271,8 @@
     for (let z = HALL.z0 + 2; z < HALL.z1; z += 4) {
       box(W, 0.25, 0.18, steel, 0, H - 0.2, z, root);
       // industrial pendant lamps along each truss
-      [-6, 6].forEach(x => {
+      [-6, 8.1].forEach(x => {
+        if (x > 0 && (z === -10 || z === -14)) return;
         cyl(0.008, 0.008, 1.1, steel, x, H - 0.75, z, root, 6);
         const sh = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.22, 20, 1, true), shadeM); sh.position.set(x, H - 1.35, z); root.add(sh);
         const bl = new THREE.Mesh(new THREE.SphereGeometry(0.09, 12, 8), glow); bl.position.set(x, H - 1.45, z); root.add(bl);
@@ -306,16 +305,30 @@
     const sky = new THREE.Mesh(new THREE.SphereGeometry(190, 32, 16), new THREE.MeshBasicMaterial({ side: THREE.BackSide, toneMapped: false, map: canvasTex(64, 256, (c, w, h) => { const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#2f6fc0'); g.addColorStop(0.48, '#9cc9ef'); g.addColorStop(0.52, '#dfeaf2'); g.addColorStop(1, '#5d7a43'); c.fillStyle = g; c.fillRect(0, 0, w, h); }) }));
     sky.position.set(0, 0, HALL.z0 - 40); root.add(sky);
 
-    // signs
-    const sign = (text, color, h, x, y, z, ry) => { const m = makeLabel(text, color, h, 'rgba(20,12,6,0.88)'); m.position.set(x, y, z); m.rotation.y = ry || 0; root.add(m); return m; };
+    // signs: wall signs are single-faced (FrontSide). Hanging signs are a thin solid board
+    // with the words painted on both faces, so a glancing view never shows mirror writing.
+    const sign = (text, color, h, x, y, z, ry) => { const m = makeLabel(text, color, h, 'rgba(20,12,6,0.88)'); m.position.set(x, y, z); m.rotation.y = ry || 0; if (m.material) { m.material = m.material.clone(); m.material.side = THREE.FrontSide; } root.add(m); return m; };
+    const hangingSign = (text, color, worldH, x, y, z) => {
+      const px = 72, cv = document.createElement('canvas'), ctx = cv.getContext('2d');
+      ctx.font = '700 ' + px + 'px ' + FONT;
+      const w = Math.ceil(ctx.measureText(text).width) + 44;
+      cv.width = w; cv.height = px + 36;
+      ctx.font = '700 ' + px + 'px ' + FONT; ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
+      ctx.fillStyle = '#140c08'; ctx.fillRect(0, 0, w, cv.height);
+      ctx.fillStyle = color; ctx.fillText(text, w / 2, cv.height / 2 + 3);
+      const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+      const worldW = worldH * w / cv.height, thick = 0.045;
+      const edge = new THREE.MeshStandardMaterial({ color: '#1a120c', roughness: 0.75 });
+      // the same unflipped texture on +Z and -Z: BoxGeometry's back-face UVs already read correctly from outside
+      const face = new THREE.MeshBasicMaterial({ map: tex, toneMapped: false });
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(worldW, worldH, thick), [edge, edge, edge, edge, face, face]);
+      mesh.position.set(x, y, z); root.add(mesh); return mesh;
+    };
     sign('EVERYDAY PHYSICS GAME HALL', '#ffc25c', 0.5, 0, DOORS.h + 0.55, HALL.z0 + 0.05, 0);
-    sign('POOL', '#7be3a6', 0.36, TC.x, 3.2, TC.z - 1.4, 0);
-    if (INCLUDE_PAPER_PLANES) {
-      sign('PAPER PLANES', '#7ec8ff', 0.36, -6.8, 3.9, DECK.z0 + 0.1, 0);
-      sign('PAPER PLANES', '#7ec8ff', 0.36, -6.8, 3.9, DECK.z0 + 0.08, Math.PI);   // hangs in the open: readable from the hall side too
-    }
-    sign('POOL', '#7be3a6', 0.36, TC.x, 3.2, TC.z - 1.42, Math.PI);
-    sign('PENDULUMS', '#ffc25c', 0.36, HALL.x1 - 0.05, 3.4, -4.6, -Math.PI / 2);
+    hangingSign('POOL', '#7be3a6', 0.36, TC.x, 3.2, TC.z - 1.41);
+    hangingSign('PAPER PLANES', '#7ec8ff', 0.36, -6.8, 3.9, DECK.z0 + 0.09);
+    // On the east wall, north of the gantry: from the entrance the whole word sits inside the frame, and no mast, lamp or bulb string crosses it.
+    sign('PENDULUMS', '#ffc25c', 0.70, HALL.x1 - 0.05, 3.40, -12.2, -Math.PI / 2);  // east wall, clear of every gantry post from the entrance
     sign('SEESAW', '#ff9b8b', 0.36, HALL.x1 - 0.05, 3.1, 1.6, -Math.PI / 2);
     sign('LAUNCHER  →  60 m RANGE', '#fff3e0', 0.3, 0, DOORS.h - 0.35, HALL.z0 + 0.06, 0);
     // the plaque
@@ -325,10 +338,7 @@
       c.fillStyle = '#3d2a0e'; c.textAlign = 'center'; c.font = '700 64px Georgia, serif'; c.fillText('For Flynn and David', w / 2, 112); c.font = 'italic 34px Georgia, serif'; c.fillText('the rules the world plays by', w / 2, 170);
     }) }));
     plaque.position.set(0, 2.25, HALL.z1 - 0.04); plaque.rotation.y = Math.PI; root.add(plaque);
-    buildSchoolDoor();
-    if (INCLUDE_PAPER_PLANES) buildDeck();
-    buildWelcome(); buildAtmosphere();
-    buildBetaMark();
+    buildSchoolDoor(); buildDeck(); buildWelcome(); buildAtmosphere();
   }
   function buildAtmosphere() {
     // the pool rug: the table's own patch of the hall
@@ -374,21 +384,6 @@
     addInteractive(g, { id: 'door-school', onPress: () => goSchool() });
   }
   function goSchool() { window.location.href = '../../school.html'; }
-  function buildBetaMark() {
-    // small BETA watermark on the left wall, where the paper-plane sign will go later
-    const tex = canvasTex(640, 280, (c, w, h) => {
-      c.clearRect(0, 0, w, h);
-      c.fillStyle = 'rgba(18,12,8,0.55)'; rr(c, 8, 8, w - 16, h - 16, 28); c.fill();
-      c.strokeStyle = 'rgba(255, 210, 122, 0.85)'; c.lineWidth = 8; rr(c, 18, 18, w - 36, h - 36, 22); c.stroke();
-      c.fillStyle = '#ffd27a'; c.font = '700 150px ' + FONT; c.textAlign = 'center'; c.textBaseline = 'middle';
-      c.fillText('BETA', w / 2, h / 2 + 8);
-    });
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 0.74), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, toneMapped: false }));
-    m.position.set(HALL.x0 + 0.06, 3.55, 2.4);
-    m.rotation.y = Math.PI / 2;
-    m.name = 'beta-watermark';
-    root.add(m);
-  }
   function buildDeck() {
     const top = std('#ffffff', 0.7, 0, { map: woodTex([0.5, 0.33, 0.19], 6, 21, 256, 256) });
     const w = DECK.x1 - DECK.x0, d = DECK.z1 - DECK.z0;
@@ -414,8 +409,8 @@
       c.fillStyle = '#ffe9b0'; c.font = '700 60px ' + FONT; c.textAlign = 'center'; c.fillText('HOW TO PLAY', w / 2, 82);
       c.textAlign = 'left';
       const rows = [
-        ['GRAB', 'Point at it. Hold the TRIGGER (your pointer-finger button).'],
-        ['THROW', 'Swing your arm and let go of the trigger.'],
+        ['GRAB', 'Point at it. Hold the TRIGGER (pointer-finger button).'],
+        ['PLANES', 'Grab one from the stage on your left. Swing your arm and let go of the trigger.'],
         ['POOL', 'Grab the cue from its stand. Swing it through the white ball.'],
         ['STEADY', 'Squeeze the GRIP on your other hand to hold the cue still.'],
         ['CUE BACK', 'Press B (or Y on the left hand).'],
@@ -426,7 +421,7 @@
       let y = 172;
       for (const [k, t] of rows) {
         c.fillStyle = '#b8461f'; c.font = '700 30px ' + FONT; c.fillText(k, 30, y);
-        c.fillStyle = '#2a1a0c'; c.font = '29px ' + FONT; y = wrap(c, t, 196, y, 500, 34) + 16;
+        c.fillStyle = '#2a1a0c'; c.font = '29px ' + FONT; y = wrap(c, t, 196, y, 500, 34) + 12;
       }
       c.strokeStyle = 'rgba(42,26,12,.3)'; c.lineWidth = 2; c.beginPath(); c.moveTo(30, y - 6); c.lineTo(w - 30, y - 6); c.stroke();
       c.fillStyle = '#5a4630'; c.font = '24px ' + FONT;
@@ -999,7 +994,7 @@
       box(m % 5 === 0 ? 3.0 : 1.2, 0.004, 0.03, lineMat, -6.8, 0.002, z, root);
       if (m % 2 === 0) { const l = makeLabel(m + ' m', '#ffd166', 0.22); l.rotation.x = -Math.PI / 2; l.position.set(-4.9, 0.005, z); root.add(l); }
     }
-    PL.trail = new THREE.InstancedMesh(new THREE.SphereGeometry(0.03, 8, 6), new THREE.MeshBasicMaterial({ color: '#ffffff', toneMapped: false, transparent: true, opacity: 0.85 }), 1200);
+    PL.trail = new THREE.InstancedMesh(new THREE.SphereGeometry(0.022, 8, 6), new THREE.MeshBasicMaterial({ color: '#ffffff', toneMapped: false, transparent: true, opacity: 0.85 }), 1200);
     PL.trail.count = 0; PL.trail.frustumCulled = false; root.add(PL.trail); PL.trailN = 0;
   }
   function refreshBenchPlanes() {
@@ -1559,7 +1554,7 @@
     const p = rigEl.object3D.position;
     p.x = clamp(p.x, HALL.x0 + 0.4, HALL.x1 - 0.4); p.z = clamp(p.z, HALL.z0 + 0.4, HALL.z1 - 0.4);
     const cam = V3(); camEl.object3D.getWorldPosition(cam);
-    p.y = (INCLUDE_PAPER_PLANES && inDeck(cam.x, cam.z)) ? DECK.h : 0;
+    p.y = inDeck(cam.x, cam.z) ? DECK.h : 0;
   }
   function snapTurn(a) {
     const cam = V3(); camEl.object3D.getWorldPosition(cam);
@@ -1643,7 +1638,7 @@
       const start = () => {
         try {
           if (typeof poolStep !== 'function' || typeof collideEqualMass !== 'function' || typeof wingLoading !== 'function') throw new Error('phys.js did not load');
-          buildHall(); buildTable(); if (INCLUDE_PAPER_PLANES) buildPlanes(); buildPendulums(); buildSeesaw(); buildLauncher();
+          buildHall(); buildTable(); buildPlanes(); buildPendulums(); buildSeesaw(); buildLauncher();
           wireInput(this);
           sceneEl.addEventListener('enter-vr', () => { S.inVR = sceneEl.is('vr-mode'); if (S.inVR) { cue.draw = null; cue.anim = null; placeCueOnStand(); } dirtyPanels(); });
           sceneEl.addEventListener('exit-vr', () => { S.inVR = false; if (cue.holder) putCueBack(); dirtyPanels(); });
@@ -1724,6 +1719,8 @@
     pressPanel(name, idv) { const p = panelByName(name); const h = p && p.hits.find(b => b.id === idv); if (!h) return false; return p.pressUV((h.x + h.w / 2) / p.cw, 1 - (h.y + h.h / 2) / p.ch, null); },
     redrawPanels() { panels.forEach(p => p.redraw()); },
     // benches
+    trailPoints: () => { const o = []; for (let i = 0; i < PL.trail.count; i++) { PL.trail.getMatrixAt(i, _m4); o.push([_m4.elements[12], _m4.elements[13], _m4.elements[14]]); } return o; },
+    clearRunway: () => clearRunway(),
     planes: () => ({ fold: PL.fold, paper: PL.paper, held: PL.held ? { hand: PL.held.hand, fold: PL.held.fold } : null, flights: PL.flights.map(f => ({ fold: f.fold, paper: f.paper, landed: f.landed, dist: f.dist, time: f.time, pos: f.pos.toArray(), V: f.V, V0: f.V0, gamma: f.gamma, maxH: f.maxH, wall: f.wall, vTrim: f.info.vTrim, loading: f.info.loading })), log: PL.log.slice() }),
     planeInfo, setPlane(fold, paper) { if (fold) PL.fold = fold; if (paper) { PL.paper = paper; refreshBenchPlanes(); } dirtyPanels(); },
     throwPlaneDirect(fold, paper, pos, vel) { PL.held = { hand: 'test', fold, paper, mesh: makePlaneMesh(fold, paper) }; root.add(PL.held.mesh); const f = throwPlane(V3(...pos), V3(...vel)); return !!f; },
