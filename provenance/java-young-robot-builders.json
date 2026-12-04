@@ -50,7 +50,9 @@
     "tests/game-lessons.test.cjs": "0a05a37d8b62c21e7fbd6777dc8591f1fb5060d2",
     "tests/geometry.test.cjs": "9e7e346b62579e9cfbf349110e0cb329a493d1df",
     "tests/java-expected.json": "97e97e67bb4b530ea2a35cb307fe4a64e295ca56",
-    "tests/lab-models.test.cjs": "1a6f7db1b80c3a8c7a800adcb3ef2c9d9026dcff"
+    "tests/lab-models.test.cjs": "1a6f7db1b80c3a8c7a800adcb3ef2c9d9026dcff",
+    "assets/vr-lab.js": "b2c8543151806303aeeddbd57dd54a38517b7dcd",
+    "vr.html": "20dbdbbdae8681a5f14ec3a4f71db3f8be4e064e"
   },
   "imported": "2026-10-06",
   "source": "https://github.com/caeled/java-young-robot-builders"
