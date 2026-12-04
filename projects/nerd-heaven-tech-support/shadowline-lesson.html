@@ -130,6 +130,27 @@
   window hid the prose and ran 1,631 px wide. The full-screen button calls the standard browser API and is the one
   piece the bench could not click for him — his click is its receipt.</div>
 
+  <h2>The original, opened to a volume (4 December 2026)</h2>
+  <p>Steven's order, the second of the day's VR builds: &ldquo;Do Zaxxon.&rdquo; — after the morning's
+  correction (&ldquo;Not Zaxxon. Ours. Shardstorm.&rdquo;), this time the original itself, in its original
+  form: the fortress trench, walls with one glowing gap each, floor turrets that shoot back, fuel drums
+  that are also the fuel gauge — the same 2.2-per-second drain this lesson measured in Shadowline — and
+  one hit ends the run. It lives at <a href="zaxxon-vr.html">zaxxon-vr.html</a>.</p>
+  <p>The camera decision is the design: it rides <em>behind</em> the ship, not in the cockpit, because
+  Zaxxon's game is read off the shadow. A headset offers real depth, and the design declines to spend it —
+  the ship's shadow on the fortress floor and the dash altimeter remain the instruments, exactly as in
+  1982. Your shots fall as they fly, so ground targets are taken by timing the descent: the strafe is a
+  skill, not a button. A threaded wall dissolves behind the ship rather than sweeping through the
+  player's head — the one concession the volume asks for.</p>
+  <p>The audit drove the disclosed seam (<code>__zaxvr</code>): a test wall whose gap sat exactly on the
+  ship was threaded (+250, the run alive), a wall whose gap sat elsewhere ended the run, and a drum in the
+  ship's lane, shot low, refuelled the tank. The rendering bench taught its own lesson on the way: scene
+  fog set at 34–185 metres ate the trench whole (removed — the rails and strips cue the depth now), the
+  floor was given its own glow, and the cockpit dash, invisible in every level bench frame, was proven
+  present by the renderer's triangle count and photographed with the bench camera pitched down — which is
+  where a dash lives: in a glance, not in the centre of the view. What Steven's hands report from the
+  trench is, as ever, the receipt that counts.</p>
+
   <footer>
     <p>Shadowline was designed by Steven Powell and built by Muse, 25 November 2026; audited in nine areas,
     all passing on the shipped file. The flight recorder was fitted the same night and audited as recorded

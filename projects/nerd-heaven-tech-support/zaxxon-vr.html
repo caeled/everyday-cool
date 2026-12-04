@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zaxxon VR — The Original, Opened to Volume · Nerd Heaven Tech Support</title>
+<meta name="description" content="Zaxxon in VR, in its original form: fly the fortress trench, thread the wall gaps, shoot the fuel drums — and judge your altitude the way the 1982 game made you judge it, by your shadow and the altimeter.">
+<script src="https://aframe.io/releases/1.7.0/aframe.min.js"></script>
+<style>
+  html,body{margin:0;padding:0;background:#04060f;font-family:Verdana,Geneva,sans-serif;}
+  #help{position:fixed;left:10px;bottom:10px;z-index:10;max-width:390px;background:rgba(5,10,24,.88);
+    border:1px solid #2b4a7a;border-radius:10px;color:#cfe3ff;padding:10px 12px;font-size:12.5px;line-height:1.55;}
+  #help b{color:#ffd76a;} #help a{color:#7ee2ff;}
+  #help .x{float:right;background:none;border:0;color:#8fb8e8;font-size:15px;cursor:pointer;padding:0 0 0 8px;}
+</style>
+</head>
+<body>
+<div id="help">
+  <button class="x" onclick="document.getElementById('help').style.display='none'" aria-label="Close help">✕</button>
+  <b>🛩️ ZAXXON VR</b> — the original, opened to volume. You ride behind your ship down the fortress
+  trench. <b>Left stick</b> flies it (sideways, climb, dive); <b>triggers</b> fire; squeeze or Enter starts.<br>
+  <b>Desktop:</b> WASD / arrows fly, Space fires, Enter starts.<br>
+  Thread the glowing gaps in the walls. Shoot fuel drums or run dry. And fly the way 1982 taught:
+  <b>your altitude is your shadow</b> — the dash altimeter is the only other witness.
+  <a href="shadowline.html">Shadowline (its flat descendant)</a> · <a href="shadowline-lesson.html">Lesson</a>
+</div>
+
+<a-scene background="color: #04060f" renderer="antialias: true" vr-mode-ui="enabled: true">
+  <a-entity light="type: ambient; intensity: 1.0; color: #bcd2ff"></a-entity>
+  <a-entity light="type: directional; intensity: 1.15; color: #ffffff" position="2 5 2"></a-entity>
+  <a-entity light="type: point; intensity: 0.5; color: #58d6ff; distance: 30" position="0 6 -8"></a-entity>
+
+  <a-entity id="world"></a-entity>
+
+  <a-entity id="rig" position="0 3.4 0">
+    <a-camera wasd-controls="enabled: false" look-controls="enabled: true">
+      <!-- cockpit: two short nose struts and the dash -->
+      <a-entity id="dashMount" position="0 -0.47 -0.68" rotation="0.42 0 0"></a-entity>
+      <a-entity id="strutL" geometry="primitive: box; width: 0.03; height: 0.2; depth: 0.03"
+        material="color: #12233f" position="-0.42 -0.34 -0.6" rotation="0.3 0 0.25"></a-entity>
+      <a-entity id="strutR" geometry="primitive: box; width: 0.03; height: 0.2; depth: 0.03"
+        material="color: #12233f" position="0.42 -0.34 -0.6" rotation="0.3 0 -0.25"></a-entity>
+
+      <a-entity id="flash" geometry="primitive: plane; width: 4; height: 3"
+        material="color: #ff2a2a; transparent: true; opacity: 0; side: double" position="0 0 -0.4"></a-entity>
+    </a-camera>
+    <a-entity id="handL" laser-controls="hand: left" raycaster="objects: .clickable; far: 8"></a-entity>
+    <a-entity id="handR" laser-controls="hand: right" raycaster="objects: .clickable; far: 8"></a-entity>
+  </a-entity>
+</a-scene>
+
+<script>
+"use strict";
+/* =====================================================================
+   ZAXXON VR — the 1982 original, in its original form, opened to volume.
+   Steven's order (Dec 4, 2026), the second of the day: "Do Zaxxon."
+   The design keeps the original's discipline exactly: a fortress trench,
+   walls with one gap each, turrets, fuel drums that are also your fuel
+   gauge — and altitude judged the way Zaxxon always made you judge it,
+   by the ship's shadow on the ground and an altimeter. The camera rides
+   behind the ship on purpose: put it in the cockpit and the shadow —
+   the instrument the whole game is read by — is gone. The volume gives
+   you the trench around your head; the ship stays in front of you,
+   where the original put it.
+   ===================================================================== */
+const T = THREE;
+const scene = document.querySelector('a-scene');
+const world = document.getElementById('world').object3D;
+/* No scene fog: the first bench pass (Dec 4) showed fog eating the trench —
+   at 34–185 m it fogged most of the fortress to the background colour and
+   the room read as empty black. The rails and strips cue the depth now. */
+
+const W2 = {
+  phase: 'title',          // title | run | down
+  score: 0, hi: +(localStorage.getItem('zaxxonvr-hi') || 0),
+  fuel: 100, dist: 0, wallsPassed: 0, shots: 0,
+  speed: 13, t: 0, msg: '', msgT: 0, fireCd: 0, downT: 0
+};
+const ship = { x: 0, y: 5.5, vx: 0, vy: 0 };
+const SHIP_Z = -7;
+let shipG = null, shadowMesh = null, dashPanel = null, startPanelE = null, flashMat = null;
+const walls = [], turrets = [], drums = [], bolts = [], shots = [];
+let nextWallIn = 30, nextTurretIn = 26, nextDrumIn = 18;
+
+function basic(color, opacity) {
+  const m = new T.MeshBasicMaterial({ color });
+  if (opacity != null) { m.transparent = true; m.opacity = opacity; }
+  return m;
+}
+function std(color, rough, emissive, ei) {
+  const m = new T.MeshStandardMaterial({ color, roughness: rough == null ? 0.55 : rough, metalness: 0.3 });
+  if (emissive) { m.emissive = new T.Color(emissive); m.emissiveIntensity = ei == null ? 0.4 : ei; }
+  return m;
+}
+function setMsg(t, secs) { W2.msg = t; W2.msgT = secs || 2.6; }
+
+/* ---------- the fortress ---------- */
+let floorTex = null;
+function buildWorld() {
+  // floor with a scrolling panel texture
+  const cv = document.createElement('canvas'); cv.width = 256; cv.height = 256;
+  const c = cv.getContext('2d');
+  c.fillStyle = '#2e4176'; c.fillRect(0, 0, 256, 256);
+  c.fillStyle = '#1b2749'; c.fillRect(10, 10, 108, 108); c.fillRect(138, 138, 108, 108);
+  c.strokeStyle = 'rgba(110,230,255,0.85)'; c.lineWidth = 4; c.strokeRect(4, 4, 248, 248);
+  c.strokeStyle = 'rgba(110,230,255,0.4)'; c.lineWidth = 2;
+  c.beginPath(); c.moveTo(128, 8); c.lineTo(128, 248); c.moveTo(8, 128); c.lineTo(248, 128); c.stroke();
+  c.fillStyle = 'rgba(255,190,92,0.95)';
+  c.fillRect(20, 20, 16, 16); c.fillRect(220, 220, 16, 16);
+  floorTex = new T.CanvasTexture(cv);
+  floorTex.colorSpace = T.SRGBColorSpace;
+  floorTex.wrapS = floorTex.wrapT = T.RepeatWrapping;
+  floorTex.repeat.set(2, 18);
+  const floor = new T.Mesh(new T.PlaneGeometry(20, 190), new T.MeshStandardMaterial({
+    map: floorTex, roughness: 0.9, emissive: 0xffffff, emissiveMap: floorTex, emissiveIntensity: 0.38 }));
+  floor.rotation.x = -Math.PI / 2; floor.position.set(0, 0, -95);
+  world.add(floor);
+  // fortress side walls: long blocks with lit strips and a glowing top rail
+  for (const sx of [-11.2, 11.2]) {
+    const wallM = new T.Mesh(new T.BoxGeometry(2.4, 13, 190), std(0x3a5296, 0.7, 0x58d6ff, 0.12));
+    wallM.position.set(sx, 6.5, -95); world.add(wallM);
+    const rail = new T.Mesh(new T.BoxGeometry(0.22, 0.22, 190), basic(0x58d6ff));
+    rail.position.set(sx + (sx < 0 ? 1.25 : -1.25), 12.6, -95); world.add(rail);
+    for (let i = 0; i < 10; i++) {
+      const strip = new T.Mesh(new T.BoxGeometry(0.14, 0.55, 7), basic(0xffbe5c));
+      strip.position.set(sx + (sx < 0 ? 1.25 : -1.25), 3 + (i % 3) * 3.4, -12 - i * 18);
+      world.add(strip);
+    }
+  }
+  // stars
+  const starGeo = new T.BufferGeometry();
+  const pts = [];
+  for (let i = 0; i < 500; i++) pts.push((Math.random() - 0.5) * 500, 25 + Math.random() * 160, -Math.random() * 320 + 40);
+  starGeo.setAttribute('position', new T.Float32BufferAttribute(pts, 3));
+  world.add(new T.Points(starGeo, new T.PointsMaterial({ color: 0xaFC4ff, size: 0.7 })));
+  buildShip();
+  buildDash();
+  buildStartPanel();
+}
+
+function buildShip() {
+  shipG = new T.Group();
+  const hull = std(0xb8c6e8, 0.3, 0x58d6ff, 0.1);
+  const body = new T.Mesh(new T.ConeGeometry(0.34, 1.7, 10), hull);
+  body.rotation.x = -Math.PI / 2; body.position.z = -0.2; shipG.add(body);
+  const wing = new T.Mesh(new T.BoxGeometry(1.7, 0.07, 0.55), std(0x8fa5d6, 0.4, 0xff5f5f, 0.25));
+  wing.position.z = 0.42; shipG.add(wing);
+  const tail = new T.Mesh(new T.BoxGeometry(0.07, 0.55, 0.4), std(0x8fa5d6, 0.4));
+  tail.position.set(0, 0.22, 0.5); shipG.add(tail);
+  const canopy = new T.Mesh(new T.SphereGeometry(0.2, 12, 10), std(0x223a66, 0.15, 0x7ee2ff, 0.7));
+  canopy.position.set(0, 0.2, -0.15); canopy.scale.set(1, 0.7, 1.5); shipG.add(canopy);
+  const glow = new T.Mesh(new T.SphereGeometry(0.13, 10, 8), basic(0x66f6ff));
+  glow.position.set(0, 0, 0.72); shipG.add(glow);
+  shipG.position.set(ship.x, ship.y, SHIP_Z);
+  world.add(shipG);
+  // the shadow — the instrument
+  shadowMesh = new T.Mesh(new T.CircleGeometry(0.85, 20), basic(0x000000, 0.42));
+  shadowMesh.rotation.x = -Math.PI / 2;
+  shadowMesh.position.set(ship.x, 0.03, SHIP_Z);
+  world.add(shadowMesh);
+}
+
+/* ---------- walls, turrets, drums ---------- */
+const GAP_HW = 1.9, GAP_HH = 1.35;
+function spawnWall(gx, gy) {
+  if (gx == null) gx = Math.random() * 12 - 6;
+  if (gy == null) gy = 2.4 + Math.random() * 7.4;
+  const g = new T.Group();
+  const mat = std(0x44599c, 0.6, 0xff9046, 0.22);
+  mat.transparent = true;
+  // four boxes around the gap, across x -10..10, y 0..13
+  const leftW = (gx - GAP_HW) - (-10), rightW = 10 - (gx + GAP_HW);
+  if (leftW > 0.01) { const m = new T.Mesh(new T.BoxGeometry(leftW, 13, 0.8), mat); m.position.set(-10 + leftW / 2, 6.5, 0); g.add(m); }
+  if (rightW > 0.01) { const m = new T.Mesh(new T.BoxGeometry(rightW, 13, 0.8), mat); m.position.set(10 - rightW / 2, 6.5, 0); g.add(m); }
+  const botH = gy - GAP_HH, topH = 13 - (gy + GAP_HH);
+  if (botH > 0.01) { const m = new T.Mesh(new T.BoxGeometry(GAP_HW * 2, botH, 0.8), mat); m.position.set(gx, botH / 2, 0); g.add(m); }
+  if (topH > 0.01) { const m = new T.Mesh(new T.BoxGeometry(GAP_HW * 2, topH, 0.8), mat); m.position.set(gx, 13 - topH / 2, 0); g.add(m); }
+  // the gap's glowing frame
+  const frMat = new T.MeshBasicMaterial({ color: 0xffbe5c, transparent: true, opacity: 0.28 });
+  const fr = new T.Mesh(new T.BoxGeometry(GAP_HW * 2 + 0.24, GAP_HH * 2 + 0.24, 0.2), frMat);
+  fr.position.set(gx, gy, 0); g.add(fr);
+  const frInMat = new T.MeshBasicMaterial({ color: 0x04060f, transparent: true, opacity: 0.18 });
+  const frIn = new T.Mesh(new T.BoxGeometry(GAP_HW * 2 - 0.1, GAP_HH * 2 - 0.1, 0.22), frInMat);
+  frIn.position.set(gx, gy, 0); g.add(frIn);
+  g.position.set(0, 0, -175);
+  world.add(g);
+  walls.push({ g, gx, gy, passed: false, mats: [{ m: mat, base: 1 }, { m: frMat, base: 0.28 }, { m: frInMat, base: 0.18 }] });
+}
+function spawnTurret(x) {
+  const g = new T.Group();
+  const base = new T.Mesh(new T.CylinderGeometry(0.55, 0.7, 0.5, 10), std(0x39466b, 0.5));
+  base.position.y = 0.25; g.add(base);
+  const dome = new T.Mesh(new T.SphereGeometry(0.42, 12, 10), std(0xd84545, 0.4, 0xff5f5f, 0.5));
+  dome.position.y = 0.62; g.add(dome);
+  g.position.set(x == null ? (Math.random() * 15 - 7.5) : x, 0, -175);
+  world.add(g);
+  turrets.push({ g, x: g.position.x, fireIn: 1 + Math.random() });
+}
+function spawnDrum(x) {
+  const m = new T.Mesh(new T.CylinderGeometry(0.5, 0.5, 0.9, 12), std(0xffb35c, 0.4, 0xff9a2e, 0.5));
+  m.position.set(x == null ? (Math.random() * 15 - 7.5) : x, 0.45, -175);
+  world.add(m);
+  drums.push({ m, x: m.position.x });
+}
+function fire() {
+  if (W2.phase !== 'run' || W2.fireCd > 0) return;
+  W2.fireCd = 0.16; W2.shots++;
+  const m = new T.Mesh(new T.SphereGeometry(0.11, 8, 8), basic(0x9ff3ff));
+  m.position.set(ship.x, ship.y, SHIP_Z - 1);
+  world.add(m);
+  shots.push({ m, x: ship.x, y: ship.y, z: SHIP_Z - 1 });
+}
+function turretFire(t) {
+  const m = new T.Mesh(new T.SphereGeometry(0.14, 8, 8), basic(0xff6a5f));
+  m.position.set(t.x, 0.8, t.g.position.z + 1);
+  world.add(m);
+  const dx = ship.x - t.x, dy = ship.y - 0.8, dz = SHIP_Z - t.g.position.z;
+  const L2 = Math.hypot(dx, dy, dz) || 1, sp = 17;
+  bolts.push({ m, vx: dx / L2 * sp, vy: dy / L2 * sp, vz: dz / L2 * sp });
+}
+
+/* ---------- dash + panels ---------- */
+function panelMesh(w, h, cw, ch) {
+  const canvas = document.createElement('canvas'); canvas.width = cw; canvas.height = ch;
+  const tex = new T.CanvasTexture(canvas);
+  tex.colorSpace = T.SRGBColorSpace;
+  const mesh = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map: tex, transparent: true, side: T.DoubleSide }));
+  return { mesh, canvas, ctx: canvas.getContext('2d'), tex };
+}
+function buildDash() {
+  dashPanel = panelMesh(0.56, 0.3, 560, 300);
+  document.getElementById('dashMount').object3D.add(dashPanel.mesh);
+  flashMat = document.getElementById('flash').getObject3D('mesh').material;
+  drawDash();
+}
+function drawDash() {
+  if (!dashPanel) return;
+  const c = dashPanel.ctx;
+  c.clearRect(0, 0, 560, 300);
+  c.fillStyle = 'rgba(7,12,28,0.88)'; c.fillRect(0, 0, 560, 300);
+  c.strokeStyle = 'rgba(88,220,255,0.55)'; c.lineWidth = 4; c.strokeRect(3, 3, 554, 294);
+  // altimeter: the second witness (the first is the shadow)
+  c.fillStyle = '#8fb8e8'; c.font = '700 21px Verdana'; c.textAlign = 'left';
+  c.fillText('ALT', 22, 34);
+  c.fillStyle = '#22345e'; c.fillRect(30, 48, 26, 200);
+  const ah = Math.max(0, Math.min(1, ship.y / 13)) * 200;
+  c.fillStyle = '#4af2b2'; c.fillRect(30, 248 - ah, 26, ah);
+  c.fillStyle = '#eef3ff'; c.font = '700 24px Verdana';
+  c.fillText(Math.round(ship.y * 10) / 10 + ' m', 24, 278);
+  // fuel
+  c.fillStyle = '#8fb8e8'; c.font = '700 21px Verdana';
+  c.fillText('FUEL', 92, 34);
+  c.fillStyle = '#22345e'; c.fillRect(92, 46, 300, 24);
+  c.fillStyle = W2.fuel > 25 ? '#ffb35c' : '#ff5f5f';
+  c.fillRect(92, 46, 300 * Math.max(0, W2.fuel) / 100, 24);
+  // score + walls
+  c.fillStyle = '#eef3ff'; c.font = '700 30px Verdana'; c.textAlign = 'right';
+  c.fillText(String(W2.score).padStart(6, '0'), 538, 40);
+  c.fillStyle = '#8fb8e8'; c.font = '700 20px Verdana';
+  c.fillText('WALLS ' + W2.wallsPassed + ' · HI ' + W2.hi, 538, 70);
+  // message
+  c.textAlign = 'center'; c.fillStyle = '#ffd76a'; c.font = '700 25px Verdana';
+  const m = (W2.msgT > 0 && W2.msg) ? W2.msg :
+    W2.phase === 'title' ? 'SQUEEZE OR ENTER TO FLY' :
+    W2.phase === 'down' ? 'SHIP DOWN — SQUEEZE TO RETRY' : '';
+  if (m) c.fillText(m, 300, 130);
+  // the shadow reminder: separation drawn as two ticks
+  c.fillStyle = '#8fb8e8'; c.font = '700 19px Verdana';
+  c.fillText('SHADOW GAP = YOUR ALTITUDE', 300, 278);
+  dashPanel.tex.needsUpdate = true;
+}
+function buildStartPanel() {
+  const p = panelMesh(1.7, 0.62, 640, 232);
+  const c = p.ctx;
+  c.fillStyle = 'rgba(9,16,38,0.92)'; c.fillRect(0, 0, 640, 232);
+  c.strokeStyle = '#58d6ff'; c.lineWidth = 5; c.strokeRect(4, 4, 632, 224);
+  c.fillStyle = '#ffd76a'; c.font = '700 62px Verdana'; c.textAlign = 'center';
+  c.fillText('ZAXXON VR', 320, 88);
+  c.fillStyle = '#bcd6ff'; c.font = '700 27px Verdana';
+  c.fillText('▶ FLY THE FORTRESS', 320, 152);
+  c.fillStyle = '#8fb8e8'; c.font = '400 23px Verdana';
+  c.fillText('thread the gaps · shoot the drums · mind your shadow', 320, 192);
+  p.tex.needsUpdate = true;
+  const ent = document.createElement('a-entity');
+  ent.setAttribute('position', '0 3.6 -9');
+  ent.setAttribute('geometry', 'primitive: plane; width: 1.7; height: 0.62');
+  ent.setAttribute('material', { src: p.canvas, transparent: true, side: 'double' });
+  ent.classList.add('clickable');
+  ent.addEventListener('click', () => press('start'));
+  scene.appendChild(ent);
+  startPanelE = ent;
+}
+function press(id) {
+  if (id === 'start' && W2.phase !== 'run') startRun();
+}
+function startRun() {
+  for (const w of walls) world.remove(w.g); walls.length = 0;
+  for (const t of turrets) world.remove(t.g); turrets.length = 0;
+  for (const d of drums) world.remove(d.m); drums.length = 0;
+  for (const b of bolts) world.remove(b.m); bolts.length = 0;
+  for (const s of shots) world.remove(s.m); shots.length = 0;
+  W2.score = 0; W2.fuel = 100; W2.dist = 0; W2.wallsPassed = 0; W2.speed = 13;
+  ship.x = 0; ship.y = 5.5; ship.vx = 0; ship.vy = 0;
+  nextWallIn = 55; nextTurretIn = 40; nextDrumIn = 30;
+  W2.phase = 'run';
+  if (startPanelE) startPanelE.setAttribute('visible', 'false');
+  setMsg('FLY THE FORTRESS', 2.2);
+}
+function crash(why) {
+  if (W2.phase !== 'run') return;
+  W2.phase = 'down'; W2.downT = 1.6;
+  if (W2.score > W2.hi) { W2.hi = W2.score; localStorage.setItem('zaxxonvr-hi', W2.hi); }
+  setMsg(why || 'SHIP DOWN', 3);
+  if (flashMat) flashMat.opacity = 0.5;
+}
+
+/* ---------- input ---------- */
+const keys = {};
+addEventListener('keydown', (e) => {
+  if (e.code === 'ArrowLeft' || e.code === 'ArrowRight' || e.code === 'ArrowUp' || e.code === 'ArrowDown' || e.code === 'Space') e.preventDefault();
+  keys[e.code] = true;
+  if (e.code === 'Enter') press('start');
+  if (e.code === 'Space') fire();
+});
+addEventListener('keyup', (e) => { keys[e.code] = false; });
+const trigLatch = { L: false, R: false }, sqLatch = { L: false, R: false };
+for (const side of ['L', 'R']) {
+  const ent = document.getElementById(side === 'L' ? 'handL' : 'handR');
+  ent.addEventListener('triggerdown', () => { trigLatch[side] = true; fire(); });
+  ent.addEventListener('triggerup', () => { trigLatch[side] = false; });
+  ent.addEventListener('gripdown', () => { sqLatch[side] = true; press('start'); });
+  ent.addEventListener('gripup', () => { sqLatch[side] = false; });
+}
+function pollInput(dt) {
+  let ix = 0, iy = 0, firing = false;
+  const sess = scene.renderer && scene.renderer.xr ? scene.renderer.xr.getSession() : null;
+  const srcs = [];
+  if (sess) for (const s of sess.inputSources) if (s.gamepad) srcs.push(s.gamepad);
+  if (navigator.getGamepads) for (const gp of navigator.getGamepads()) if (gp && gp.connected) srcs.push(gp);
+  for (const gp of srcs) {
+    const ax = Math.abs(gp.axes[2] || 0) > Math.abs(gp.axes[0] || 0) ? gp.axes[2] : (gp.axes[0] || 0);
+    const ay = Math.abs(gp.axes[3] || 0) > Math.abs(gp.axes[1] || 0) ? gp.axes[3] : (gp.axes[1] || 0);
+    if (Math.abs(ax) > 0.14) ix += ax;
+    if (Math.abs(ay) > 0.14) iy += ay;
+    if (gp.buttons[0] && gp.buttons[0].pressed) firing = true;
+    if (gp.buttons[1] && gp.buttons[1].pressed && W2.phase !== 'run') press('start');
+  }
+  if (keys['KeyA'] || keys['ArrowLeft']) ix -= 1;
+  if (keys['KeyD'] || keys['ArrowRight']) ix += 1;
+  if (keys['KeyW'] || keys['ArrowUp']) iy -= 1;      // stick up = climb, and W too
+  if (keys['KeyS'] || keys['ArrowDown']) iy += 1;
+  if (keys['Space']) firing = true;
+  return { ix: Math.max(-1, Math.min(1, ix)), iy: Math.max(-1, Math.min(1, iy)), firing };
+}
+
+/* ---------- the run ---------- */
+let lastNow = performance.now(), dashTimer = 0, built = false;
+function frame(now) {
+  requestAnimationFrame(frame);
+  let dt = (now - lastNow) / 1000; lastNow = now;
+  dt = Math.min(dt, 0.05);
+  if (!built) return;
+  const inp = pollInput(dt);
+  if (W2.msgT > 0) W2.msgT -= dt;
+  if (W2.fireCd > 0) W2.fireCd -= dt;
+  if (flashMat && flashMat.opacity > 0) flashMat.opacity = Math.max(0, flashMat.opacity - dt * 1.4);
+
+  if (W2.phase === 'run') {
+    W2.t += dt;
+    // fly the ship
+    const tx = inp.ix * 10.5, tyv = -inp.iy * 8.5;
+    ship.vx += (tx - ship.vx) * Math.min(1, dt * 7);
+    ship.vy += (tyv - ship.vy) * Math.min(1, dt * 7);
+    ship.x = Math.max(-8.8, Math.min(8.8, ship.x + ship.vx * dt));
+    ship.y = Math.max(1.1, Math.min(11.6, ship.y + ship.vy * dt));
+    if (inp.firing) fire();
+    // the world comes at you
+    const dz = W2.speed * dt;
+    W2.dist += dz;
+    W2.scoreAcc = (W2.scoreAcc || 0) + dz / 2;
+    const sadd = Math.floor(W2.scoreAcc); W2.score += sadd; W2.scoreAcc -= sadd;
+    W2.fuel -= 2.2 * dt;
+    if (W2.fuel <= 0) { W2.fuel = 0; crash('OUT OF FUEL — THE DRUMS WERE THE GAUGE'); }
+    if (floorTex) floorTex.offset.y += dz / (190 / 18);
+    // spawns by distance
+    nextWallIn -= dz; if (nextWallIn <= 0) { spawnWall(); nextWallIn = 36 + Math.random() * 10; }
+    nextTurretIn -= dz; if (nextTurretIn <= 0) { spawnTurret(); nextTurretIn = 30 + Math.random() * 26; }
+    nextDrumIn -= dz; if (nextDrumIn <= 0) { spawnDrum(); nextDrumIn = 34 + Math.random() * 22; }
+    // walls
+    for (let i = walls.length - 1; i >= 0; i--) {
+      const w = walls[i];
+      w.g.position.z += dz;
+      if (!w.passed && w.g.position.z >= SHIP_Z) {
+        w.passed = true;
+        if (Math.abs(ship.x - w.gx) < GAP_HW - 0.45 && Math.abs(ship.y - w.gy) < GAP_HH - 0.4) {
+          W2.wallsPassed++; W2.score += 250;
+          W2.speed = Math.min(22, W2.speed + 0.35);
+          setMsg('GAP THREADED +250', 1.4);
+        } else crash('INTO THE WALL — THE GAP WAS THE DOOR');
+      }
+      // a threaded wall dissolves behind the ship instead of sweeping
+      // through the player's head — the camera rides in the same trench
+      if (w.g.position.z > SHIP_Z + 0.5) {
+        const f = Math.max(0, 1 - (w.g.position.z - SHIP_Z - 0.5) / 3.5);
+        for (const rec of w.mats) rec.m.opacity = rec.base * f;
+      }
+      if (w.g.position.z > SHIP_Z + 4.2) { world.remove(w.g); walls.splice(i, 1); }
+    }
+    // turrets + their bolts
+    for (let i = turrets.length - 1; i >= 0; i--) {
+      const t = turrets[i];
+      t.g.position.z += dz;
+      const dist = SHIP_Z - t.g.position.z;
+      if (dist < 65 && dist > 4) { t.fireIn -= dt; if (t.fireIn <= 0) { turretFire(t); t.fireIn = 1.7; } }
+      if (t.g.position.z > 14) { world.remove(t.g); turrets.splice(i, 1); }
+    }
+    for (let i = bolts.length - 1; i >= 0; i--) {
+      const b = bolts[i];
+      b.m.position.x += b.vx * dt; b.m.position.y += b.vy * dt; b.m.position.z += b.vz * dt + dz;
+      const d = Math.hypot(b.m.position.x - ship.x, b.m.position.y - ship.y, b.m.position.z - SHIP_Z);
+      if (d < 0.95) crash('SHOT DOWN — THE TURRETS KEEP THE BOOKS');
+      if (b.m.position.z > 12 || b.m.position.y < 0 || b.m.position.y > 16) { world.remove(b.m); bolts.splice(i, 1); }
+    }
+    // drums drift by; shooting one is the only pump
+    for (let i = drums.length - 1; i >= 0; i--) {
+      drums[i].m.position.z += dz;
+      if (drums[i].m.position.z > 14) { world.remove(drums[i].m); drums.splice(i, 1); }
+    }
+    // your shots fly forward and fall — strafing fire, timed to meet the ground
+    for (let i = shots.length - 1; i >= 0; i--) {
+      const s = shots[i];
+      s.z -= 46 * dt; s.y = Math.max(0.35, s.y - 7 * dt);
+      s.m.position.set(s.x, s.y, s.z);
+      let hit = false;
+      for (const w of walls) {
+        if (Math.abs(w.g.position.z - s.z) < 0.7 &&
+            !(Math.abs(s.x - w.gx) < GAP_HW && Math.abs(s.y - w.gy) < GAP_HH)) { hit = true; break; }
+      }
+      if (!hit) for (let j = turrets.length - 1; j >= 0; j--) {
+        const t = turrets[j];
+        if (Math.hypot(t.g.position.z - s.z, t.x - s.x, 0.7 - s.y) < 1.25) {
+          W2.score += 100; setMsg('TURRET DOWN +100', 1.2);
+          world.remove(t.g); turrets.splice(j, 1); hit = true; break;
+        }
+      }
+      if (!hit) for (let j = drums.length - 1; j >= 0; j--) {
+        const d = drums[j];
+        if (Math.hypot(d.m.position.z - s.z, d.x - s.x, 0.45 - s.y) < 1.25) {
+          W2.score += 50; W2.fuel = Math.min(100, W2.fuel + 22);
+          setMsg('FUEL +22 — THE DRUM WAS THE PUMP', 1.4);
+          world.remove(d.m); drums.splice(j, 1); hit = true; break;
+        }
+      }
+      if (hit || s.z < -178) { world.remove(s.m); shots.splice(i, 1); }
+    }
+  } else if (W2.phase === 'down') {
+    W2.downT -= dt;
+    ship.y = Math.max(0.4, ship.y - dt * 3.2);
+    if (W2.downT <= 0 && startPanelE) { startPanelE.setAttribute('visible', 'true'); }
+  } else {
+    // title: the ship hovers, the fortress waits
+    ship.y = 5.5 + Math.sin(now / 700) * 0.25;
+  }
+  // pose the ship and its shadow
+  if (shipG) {
+    shipG.position.set(ship.x, ship.y, SHIP_Z);
+    shipG.rotation.z = -ship.vx * 0.045;
+    shipG.rotation.x = ship.vy * 0.028;
+    shadowMesh.position.x = ship.x;
+    const sc = 1 + ship.y * 0.012;
+    shadowMesh.scale.setScalar(sc);
+    shadowMesh.material.opacity = Math.max(0.16, 0.5 - ship.y * 0.026);
+  }
+  dashTimer -= dt;
+  if (dashTimer <= 0) { dashTimer = 0.12; drawDash(); }
+}
+function init() {
+  if (built) return; built = true;
+  buildWorld();
+  requestAnimationFrame(frame);
+}
+if (scene.hasLoaded) init(); else scene.addEventListener('loaded', init);
+setTimeout(init, 3500);
+
+/* ---------- audit seam (disclosed in the lesson) ---------- */
+window.__zaxvr = {
+  state: () => ({ phase: W2.phase, score: W2.score, hi: W2.hi, fuel: Math.round(W2.fuel * 10) / 10,
+    dist: Math.round(W2.dist), walls: W2.wallsPassed, ship: [Math.round(ship.x * 10) / 10, Math.round(ship.y * 10) / 10],
+    speed: W2.speed, live: { walls: walls.length, turrets: turrets.length, drums: drums.length, bolts: bolts.length } }),
+  start: () => startRun(),
+  fire: () => fire(),
+  setShip: (x, y) => { ship.x = x; ship.y = y; ship.vx = 0; ship.vy = 0; return true; },
+  testWall: (gx, gy) => { spawnWall(gx, gy); const w = walls[walls.length - 1]; w.g.position.z = SHIP_Z - 26; return true; },
+  testTurret: (x) => { spawnTurret(x == null ? ship.x : x); const t = turrets[turrets.length - 1]; t.g.position.z = SHIP_Z - 30; return true; },
+  testDrum: (x) => { spawnDrum(x == null ? ship.x : x); const d = drums[drums.length - 1]; d.m.position.z = SHIP_Z - 30; return true; }
+};
+</script>
+</body>
+</html>

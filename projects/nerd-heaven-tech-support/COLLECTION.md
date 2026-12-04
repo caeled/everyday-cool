@@ -816,3 +816,11 @@ Steven's design, an hour after the Shardstorm flight: "You standing above the ga
 ## Addendum 6 — Pingball VR: the meeting gets a beacon (Dec 4, 2026)
 
 Steven's first play: "The middle foil is not capturing the ball any. Almost a nonexistent budget meeting." Bench measurement first: control drive (meeting off) passed the disc untouched; in-session drive curved in from ~90 px, orbited, adjourned, +150 — the magnet was never broken. What failed was presence: 7 s sessions, a thin flat ring at a grazing angle, the message on the far backglass. Fix (his tap): a translucent column of light over the disc while in session (0.9 m, pulsing), a bright cap ring, the floor ring thickened. Physics, cadence and price untouched. NH service worker v107 → v108.
+
+## Addendum 7 — Voxel Builder VR: the Block Workshop, wired (Dec 4, 2026)
+
+Grok's build, merged as PR #19 (`voxel-builder-vr.html` + `voxel-vr/voxel-vr.js` — the world on a turntable, Shrink Me to walk inside it), arrived without collection wiring. This pass adds its provenance entries, rebuilds the room ZIP, and links it in: a paragraph in this room's Voxel Builder section in `index.html` and a step-inside link in `voxel-builder.html`'s footer. Muse has not yet audited the room's contents; Steven's and the boys' looks are its open receipts. NH service worker v108 → v109 (shared with Addendum 8).
+
+## Addendum 8 — Zaxxon VR (Dec 4, 2026)
+
+`zaxxon-vr.html`, built by Muse at Steven's order ("Do Zaxxon") — the 1982 original in its original form, opened to a volume: fortress trench, one glowing gap per wall, turrets, fuel drums as the only pump (2.2/s, Shadowline's measured drain), the camera riding behind the ship because the game is read off its shadow. The full record — the seam audit (threaded wall +250, missed wall fatal, low drum shot refuelled), the fog that ate the trench and was removed, the dash proven by triangle count and photographed with the bench camera pitched — is the closing section of `shadowline-lesson.html`. Wiring: NH `index.html` Shadowline section, `shadowline.html` footer, a Dad's Arcade VR-shelf card in root `arcade.html`. NH service worker v108 → v109.
