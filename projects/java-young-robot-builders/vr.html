@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Java for Young Robot Builders in VR: read the course on a projection screen, then light up the Geometry Stage and drive a 3D robot with the same turn and drive rules as the Geometry Bench.">
+<title>Robot Builders Lab — VR · Robot Builders</title>
+<script src="https://aframe.io/releases/1.7.0/aframe.min.js"></script>
+<!-- The same pure geometry the 2D Geometry Bench uses (turn, drive, guidance, inField). -->
+<script src="assets/geometry.js"></script>
+<script>
+/* Movement: identical to the VR School (school.html) and the Tonight's Sky planetarium. The camera ENTITY's
+   object3D is a Group whose +Z points behind the view; the PerspectiveCamera child is the true view, so
+   left-stick forward walks forward. The lab's tick keeps you inside the room and off the stage. */
+AFRAME.registerComponent('stick-move', {
+  init: function () {
+    this.sx = 0; this.sy = 0;
+    this.el.addEventListener('thumbstickmoved', (e) => { this.sx = e.detail.x; this.sy = e.detail.y; });
+  },
+  tick: function (time, delta) {
+    if (!this.sx && !this.sy) return;
+    const rig = document.querySelector('#rig');
+    const cam = document.querySelector('#cam');
+    const fwd = new THREE.Vector3();
+    const view = cam.getObject3D('camera') || cam.object3D;
+    view.getWorldDirection(fwd);
+    fwd.y = 0; fwd.normalize();
+    const right = new THREE.Vector3().crossVectors(fwd, new THREE.Vector3(0, 1, 0));
+    const speed = 2.2 * (delta / 1000);
+    const pos = rig.getAttribute('position');
+    pos.x += (right.x * this.sx - fwd.x * this.sy) * speed;
+    pos.z += (right.z * this.sx - fwd.z * this.sy) * speed;
+    rig.setAttribute('position', pos);
+  }
+});
+</script>
+<script src="assets/vr-lab.js"></script>
+<style>
+  body { margin: 0; font-family: Arial, Helvetica, sans-serif; background: #0b1714; }
+  #main { position: fixed; left: 12px; bottom: 12px; z-index: 10; color: #f3f6ef; background: rgba(10,26,22,.86); border: 1px solid #3b9988; border-radius: 10px; padding: 8px 12px; font-size: 14px; line-height: 1.45; max-width: 620px; }
+  #main a { color: #f5cc68; }
+</style>
+</head>
+<body>
+<div id="main">Robot Builders Lab · VR. Desktop: drag to look, WASD to walk, click screens and buttons (number keys type into the console). Headset: left thumbstick walks, laser + trigger presses, right thumbstick pages the reading screen.
+  2D site: <a href="index.html">home</a> · <a href="course.html">course</a> · <a href="geometry-bench.html">Geometry Bench</a> · <a href="java-reference.html">Java reference</a> · <a href="examples.html">examples</a> · <a href="discover.html">discover</a> · <a href="../../school.html">VR School</a></div>
+<a-scene background="color: #0b1714" light="defaultLightsEnabled: false" renderer="antialias: true" vr-mode-ui="enabled: true" cursor="rayOrigin: mouse; fuse: false" raycaster="objects: .clickable; far: 30">
+  <!-- You start south of the Geometry Stage, facing north: reading screen on the left, robot console on the right. -->
+  <a-entity id="rig" position="0 0 1.15">
+    <a-entity id="cam" camera="near: 0.03; far: 60" look-controls wasd-controls="acceleration: 14" position="0 1.6 0"></a-entity>
+    <a-entity id="hand-left" laser-controls="hand: left" stick-move raycaster="objects: .clickable; far: 30"></a-entity>
+    <a-entity id="hand-right" laser-controls="hand: right" stick-page raycaster="objects: .clickable; far: 30"></a-entity>
+  </a-entity>
+  <a-entity id="lab" robot-lab></a-entity>
+</a-scene>
+</body>
+</html>
