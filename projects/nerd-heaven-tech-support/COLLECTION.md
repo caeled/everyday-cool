@@ -807,3 +807,4 @@ Steven set the demonstration himself, correcting Muse's guess of Zaxxon: "Not Za
 ## Addendum 4 — Shardstorm VR gains rotation (Dec 4, 2026)
 
 Steven's first flight: "That is a beautiful thing. You do need a control (to rotate) the ship? I found up down and thrust but no rotate." Correct — aiming was head-only. `shardstorm-vr.html` now yaws the rig: right-stick X (formerly a duplicate strafe) or ArrowLeft/ArrowRight, 1.7 rad/s, thrust following the new facing; the seam state reports `yaw`. Bench: held right turn → yaw −1.61, thrust then flew the ship to (7.8, 0, 0.3) along the new heading; the full audit (split, Tai Chi slow/fast) re-ran green. Recorded in `shardstorm-lesson.html`'s volume section. NH service worker v105 → v106.
+ His flight receipt: "perfect" — and his grade for the demonstration: "Definate A on the test" (his spelling kept, as always).
