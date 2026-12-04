@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Light Cycles — Nerd Heaven Tech Support</title>
+<style>
+  :root{ --bg:#040711; --panel:#0a1020; --border:rgba(148,179,255,.18); --text:#eef3ff; --dim:#9aa9cc;
+    --amber:#ffbe5c; --cyan:#58dcff; --mint:#4af2b2; --rose:#ff6083; }
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(900px 500px at 50% -10%,#131c3f 0%,var(--bg) 60%);color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,sans-serif;line-height:1.55}
+  .wrap{max-width:920px;margin:0 auto;padding:16px 14px 40px}
+  .back{display:inline-block;color:var(--cyan);text-decoration:none;font-size:13.5px;margin-bottom:8px}
+  h1{font-size:27px;margin:2px 0 2px;font-weight:700;letter-spacing:.5px}
+  h1 span{color:var(--cyan)}
+  .sub{color:var(--dim);font-size:14px;margin:0 0 12px}
+  .dmd{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#0d0803;
+    border:1px solid rgba(255,190,92,.45);border-radius:9px;padding:7px 12px;margin:0 0 10px;
+    font-family:"Courier New",monospace;color:var(--amber)}
+  .dmd .score{font-size:19px;font-weight:700;letter-spacing:1px;white-space:nowrap}
+  .dmd .msg{font-size:12.5px;text-align:center;flex:1;line-height:1.3}
+  .dmd .meta{font-size:12.5px;text-align:right;white-space:nowrap;line-height:1.3}
+  .obj{margin-top:5px;text-align:center;font-size:12px;letter-spacing:1.5px;color:#8fa3cc}
+  .stage{position:relative;width:100%;max-width:880px;margin:0 auto}
+  canvas{display:block;width:100%;height:auto;border-radius:14px;background:#050914;
+    box-shadow:0 0 0 1px rgba(88,220,255,.25),0 18px 50px rgba(0,0,0,.55)}
+  .szbar{display:flex;gap:8px;justify-content:center;margin:10px 0 2px}
+  .szbar button{background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:8px;
+    padding:6px 13px;font-size:13px;cursor:pointer}
+  .touchrow{display:none;gap:10px;margin-top:10px}
+  .touchrow button{flex:1;background:var(--panel);color:var(--text);border:1px solid var(--border);
+    border-radius:11px;padding:15px 6px;font-size:15px;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none}
+  body.touch .touchrow{display:flex}
+  .autopill{position:fixed;right:14px;bottom:14px;z-index:40;background:#131c38;color:var(--dim);
+    border:1px solid var(--border);border-radius:999px;padding:9px 16px;font-size:13.5px;font-weight:700;cursor:pointer}
+  .autopill.on{background:#0a2e3d;color:var(--cyan);border-color:var(--cyan)}
+  details.help{background:var(--panel);border:1px solid var(--border);border-radius:11px;padding:12px 16px;margin-top:16px}
+  details.help summary{cursor:pointer;font-weight:600;font-size:15px}
+  details.help p, details.help li{color:#c9d4f2;font-size:14px}
+  details.help ul{padding-left:20px}
+  footer{color:var(--dim);font-size:12.5px;margin-top:20px;text-align:center}
+  footer a{color:var(--cyan)}
+  body.pop .wrap{max-width:940px}
+  body.pop .back, body.pop .sub, body.pop details.help, body.pop footer{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="index.html">← Nerd Heaven Tech Support</a>
+  <h1>LIGHT <span>CYCLES</span></h1>
+  <p class="sub">Steven pictured the Java robot as a light cycle, and the Grid was already full of people he knew. Last cycle derezzed loses. Your trail is permanent.</p>
+  <div class="dmd" aria-live="polite">
+    <div class="score" id="dmdScore">000000</div>
+    <div class="msg" id="dmdMsg">PRESS ENTER OR TAP TO RIDE</div>
+    <div class="meta"><span id="dmdRound">ROUND 1</span><br><span id="dmdHi">HI 000000</span></div>
+  </div>
+  <div class="obj" id="dmdObj">WINS — YOU ○ ○ ○ · EXEC ○ ○ ○ · PM ○ ○ ○ · INTERN ○ ○ ○</div>
+  <div class="stage" id="stage">
+    <canvas id="cv" width="880" height="600"></canvas>
+  </div>
+  <div class="szbar">
+    <button type="button" id="btnSize">SIZE</button>
+    <button type="button" id="btnFull">FULL SCREEN</button>
+    <button type="button" id="btnPop">POP OUT</button>
+  </div>
+  <div class="touchrow">
+    <button type="button" id="tLeft">◀ TURN</button>
+    <button type="button" id="tStart">RIDE</button>
+    <button type="button" id="tRight">TURN ▶</button>
+  </div>
+  <details class="help">
+    <summary>Help — how to ride, and who is on the Grid with you</summary>
+    <p><strong>Controls.</strong> Turn with <b>←</b> / <b>→</b> (or <b>A</b> / <b>D</b>) — turns are relative to
+    the way you're facing, like the real thing. <b>Enter</b> starts and restarts. On touch screens,
+    use the TURN buttons. Your cycle lays a solid light trail behind it, forever. Hit a wall, a trail —
+    anyone's, including your own — and you derez. Last cycle standing wins the round; first to
+    three rounds takes the match.</p>
+    <p><strong>The cast.</strong> <b>The Exec</b> (magenta) wanders: long straights, then a swerve
+    nobody scheduled. <b>The PM</b> (amber) has scope creep — every so often he surges, riding
+    double steps for a few seconds and cutting toward your side of the Grid. <b>The Intern</b>
+    (mint) wobbles: keen, random, and occasionally wrong in a way that ends his round early.
+    They all steer by the same grid you see — nobody reads your inputs, nobody teleports,
+    and their mistakes are honestly rolled, not scripted.</p>
+    <p><strong>Clippy.</strong> He is not riding. He is *commentating*. When the Grid starts
+    closing around you he will pop up in the corner with help of the kind he has always
+    offered: perfectly phrased, and timed for the moment it can do you the least good.
+    He never touches the controls. That would be assistance.</p>
+    <p><strong>AUTO.</strong> The pill at the bottom right hands your cycle to the house
+    autopilot — the same steering the cast uses. Useful for watching how the Grid thinks,
+    and for younger riders who want to stay in the game while they learn the turns.</p>
+  </details>
+  <footer>A Nerd Heaven original. Designed by Steven Powell from a picture in his head; built by Muse while Grok was busy. <a href="light-cycles-lesson.html">Read its lesson</a>.</footer>
+</div>
+<button type="button" class="autopill" id="autoPill">AUTO: OFF</button>
+<script>
+(function () {
+  'use strict';
+  var cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+  var W = 88, H = 60, CELL = 10;
+  var grid = new Uint8Array(W * H);
+  var seen = new Uint16Array(W * H), seenGen = 0;
+  var DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1]]; // right, down, left, up
+  function idx(x, y) { return y * W + x; }
+  function blocked(x, y) { return x < 0 || y < 0 || x >= W || y >= H || grid[idx(x, y)] === 1; }
+
+  var CAST = [
+    { id: 'you',    name: 'YOU · OPERATOR', short: 'YOU',    color: '#58dcff', start: [10, 30],  dir: 0 },
+    { id: 'exec',   name: 'THE EXEC',       short: 'EXEC',   color: '#ff4fd8', start: [77, 30],  dir: 2 },
+    { id: 'pm',     name: 'THE PM',         short: 'PM',     color: '#ffbe5c', start: [44, 6],   dir: 1 },
+    { id: 'intern', name: 'THE INTERN',     short: 'INTERN', color: '#4af2b2', start: [44, 53],  dir: 3 }
+  ];
+  var LINES = {
+    start:    'It looks like you are racing. Would you like help?',
+    encircled:'I see you are racing to your doom. Would you like help overthinking the controls?',
+    boxed:    'It looks like you are boxed in. Have you tried not being boxed in?',
+    nearmiss: 'That wall has been there the whole game. Just noting it for the record.',
+    derez:    'Derezzed. Would you like me to file the incident report?',
+    win:      'You win the round. I helped by watching.',
+    intern:   'The Intern rode directly at a wall. Even I cannot help that.',
+    exec:     'The Exec has wandered off the Grid. It is what he does.'
+  };
+  var S = {
+    phase: 'title', // title | run | roundover | over
+    riders: [], round: 1, wins: {}, score: 0, hi: +(localStorage.getItem('lightcycles-hi') || 0),
+    tickMs: 92, acc: 0, lastTs: 0, time: 0, roundT: 0, msg: '', msgT: 0,
+    clippy: { t: 0, line: '', cool: 0, lastDoom: -99, nearLatch: 0 },
+    auto: localStorage.getItem('autofire-lightcycles') === '1',
+    creepT: 6, creepOn: 0, labelT: 0, winner: null
+  };
+  CAST.forEach(function (c) { S.wins[c.id] = 0; });
+
+  var AC = null;
+  function beep(f, d, type, g) {
+    try {
+      AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+      var o = AC.createOscillator(), gn = AC.createGain();
+      o.type = type || 'square'; o.frequency.value = f; gn.gain.value = g || 0.03;
+      o.connect(gn); gn.connect(AC.destination); o.start(); o.stop(AC.currentTime + (d || 0.08));
+    } catch (e) {}
+  }
+
+  function say(key) {
+    if (S.clippy.cool > 0 || S.clippy.t > 0) return;
+    S.clippy.line = LINES[key]; S.clippy.t = 3.6; S.clippy.cool = 13;
+    beep(1180, 0.05, 'square', 0.02);
+  }
+  function areaFrom(x, y, cap) {
+    // flood fill over free cells, generation-stamped; returns reachable count (capped)
+    seenGen++; var q = [idx(x, y)], n = 0; seen[q[0]] = seenGen;
+    while (q.length && n < cap) {
+      var c = q.pop(), cx = c % W, cy = (c / W) | 0; n++;
+      for (var d = 0; d < 4; d++) {
+        var nx = cx + DIRS[d][0], ny = cy + DIRS[d][1];
+        if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+        var ni = idx(nx, ny);
+        if (grid[ni] === 0 && seen[ni] !== seenGen) { seen[ni] = seenGen; q.push(ni); }
+      }
+    }
+    return n;
+  }
+  function runLen(x, y, dir, cap) {
+    var n = 0, cx = x, cy = y;
+    while (n < cap) { cx += DIRS[dir][0]; cy += DIRS[dir][1]; if (blocked(cx, cy)) break; n++; }
+    return n;
+  }
+  function chooseDir(r) {
+    // candidates: straight, left, right (never reverse). Score = open run + reachable area.
+    var opts = [];
+    for (var rel = -1; rel <= 1; rel++) {
+      var d = (r.dir + rel + 4) % 4;
+      var nx = r.x + DIRS[d][0], ny = r.y + DIRS[d][1];
+      if (blocked(nx, ny)) { opts.push({ d: d, score: -1000 }); continue; }
+      var score = runLen(r.x, r.y, d, 42) * 2 + Math.min(areaFrom(nx, ny, 500), 500) * 0.06;
+      if (rel === 0) score += 4; // prefer going straight, all else equal
+      opts.push({ d: d, score: score });
+    }
+    var you = S.riders[0];
+    if (r.id === 'exec' && Math.random() < 0.14) {
+      var ok = opts.filter(function (o) { return o.score > -100; });
+      if (ok.length) return ok[(Math.random() * ok.length) | 0].d;
+    }
+    if (r.id === 'intern') {
+      if (Math.random() < 0.05) return opts[(Math.random() * 3) | 0].d; // honestly wrong, sometimes
+      if (Math.random() < 0.22) {
+        var ok2 = opts.filter(function (o) { return o.score > -100; });
+        if (ok2.length) return ok2[(Math.random() * ok2.length) | 0].d;
+      }
+    }
+    if (r.id === 'pm' && S.creepOn > 0 && you.alive) {
+      opts.forEach(function (o) {
+        var nx = r.x + DIRS[o.d][0], ny = r.y + DIRS[o.d][1];
+        o.score += Math.max(0, 26 - (Math.abs(nx - you.x) + Math.abs(ny - you.y))) * 0.4;
+      });
+    }
+    opts.sort(function (a, b) { return b.score - a.score; });
+    return opts[0].d;
+  }
+  function stepRider(r) {
+    if (!r.alive) return;
+    r.dir = r.nextDir;
+    var nx = r.x + DIRS[r.dir][0], ny = r.y + DIRS[r.dir][1];
+    if (blocked(nx, ny)) { derez(r); return; }
+    r.x = nx; r.y = ny; grid[idx(nx, ny)] = 1; r.trail.push([nx, ny]);
+    if (r.id === 'you') S.score += 1;
+  }
+  function derez(r) {
+    r.alive = false; r.deadT = 0.9;
+    beep(r.id === 'you' ? 140 : 300, 0.25, 'sawtooth', 0.045);
+    if (r.id === 'you') say('derez');
+    else if (r.id === 'intern') say('intern');
+    else if (r.id === 'exec') say('exec');
+    checkRoundEnd();
+  }
+  function aliveRiders() { return S.riders.filter(function (r) { return r.alive; }); }
+  function checkRoundEnd() {
+    var alive = aliveRiders();
+    if (alive.length > 1 || S.phase !== 'run') return;
+    var w = alive[0] || null;
+    if (w) { S.wins[w.id]++; if (w.id === 'you') { S.score += 250; say('win'); } }
+    S.winner = w;
+    var champ = CAST.find(function (c) { return S.wins[c.id] >= 3; });
+    S.phase = champ ? 'over' : 'roundover';
+    S.msgT = 2.6;
+    if (champ) {
+      if (S.score > S.hi) { S.hi = S.score; localStorage.setItem('lightcycles-hi', String(S.hi)); }
+      beep(784, 0.12); setTimeout(function () { beep(988, 0.12); }, 130); setTimeout(function () { beep(1175, 0.22); }, 260);
+    }
+    syncDmd();
+  }
+  function newRound() {
+    grid.fill(0);
+    S.riders = CAST.map(function (c) {
+      var r = { id: c.id, name: c.name, short: c.short, color: c.color, x: c.start[0], y: c.start[1], dir: c.dir, nextDir: c.dir, alive: true, trail: [[c.start[0], c.start[1]]], deadT: 0 };
+      grid[idx(r.x, r.y)] = 1;
+      return r;
+    });
+    S.tickMs = Math.max(58, 92 - (S.round - 1) * 7);
+    S.roundT = 0; S.labelT = 3; S.creepT = 6; S.creepOn = 0;
+    S.phase = 'run';
+    if (S.round === 1) say('start');
+    syncDmd();
+  }
+  function newMatch() { CAST.forEach(function (c) { S.wins[c.id] = 0; }); S.round = 1; S.score = 0; newRound(); }
+  function tick() {
+    S.roundT += S.tickMs / 1000;
+    var pm = S.riders[2];
+    if (S.creepOn > 0) S.creepOn -= S.tickMs / 1000;
+    else { S.creepT -= S.tickMs / 1000; if (S.creepT <= 0) { S.creepOn = 3; S.creepT = 8 + Math.random() * 3; } }
+    for (var i = 0; i < S.riders.length; i++) {
+      var r = S.riders[i];
+      if (!r.alive) continue;
+      if (r.id === 'you' && !S.auto) { /* player's nextDir set by input */ }
+      else r.nextDir = chooseDir(r);
+      stepRider(r);
+      if (r.id === 'pm' && S.creepOn > 0 && r.alive) stepRider(r); // scope creep: double step
+    }
+    // Clippy's encirclement watch: how much Grid can the player still reach?
+    var you = S.riders[0];
+    if (you && you.alive && S.phase === 'run') {
+      var area = areaFrom(you.x, you.y, 400);
+      if (area < 130 && aliveRiders().length > 1 && S.time - S.clippy.lastDoom > 20) {
+        // the doom line outranks whatever Clippy is currently saying: it replaces
+        // the showing line instead of queueing behind it (he interrupts himself;
+        // it is the one moment his timing is almost helpful)
+        S.clippy.line = Math.random() < 0.6 ? LINES.encircled : LINES.boxed;
+        S.clippy.t = 3.6; S.clippy.lastDoom = S.time; beep(1180, 0.05, 'square', 0.02);
+      }
+      // near miss: a foreign wall one cell to either side of the head, and still alive
+      var lx = you.x + DIRS[(you.dir + 3) % 4][0], ly = you.y + DIRS[(you.dir + 3) % 4][1];
+      var rx = you.x + DIRS[(you.dir + 1) % 4][0], ry = you.y + DIRS[(you.dir + 1) % 4][1];
+      if ((blocked(lx, ly) || blocked(rx, ry)) && S.clippy.nearLatch <= 0 && Math.random() < 0.3) { say('nearmiss'); S.clippy.nearLatch = 11; }
+    }
+  }
+  function turn(rel) {
+    var you = S.riders[0];
+    if (!you || !you.alive || S.phase !== 'run') return;
+    var nd = (you.dir + rel + 4) % 4;
+    // no reversing into your own neck: a relative turn is never a reversal, but guard double-turns per tick
+    if (nd !== (you.dir + 2) % 4) you.nextDir = nd;
+  }
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { if (S.phase === 'title' || S.phase === 'over') newMatch(); else if (S.phase === 'roundover' && S.msgT <= 0) { S.round++; newRound(); } return; }
+    if (S.phase !== 'run') return;
+    if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') { turn(-1); e.preventDefault(); }
+    if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') { turn(1); e.preventDefault(); }
+    if (e.key === 'ArrowUp' || e.key === 'ArrowDown') e.preventDefault();
+  });
+  cv.addEventListener('pointerdown', function () {
+    if (S.phase === 'title' || S.phase === 'over') newMatch();
+    else if (S.phase === 'roundover' && S.msgT <= 0) { S.round++; newRound(); }
+  });
+  function drawClippy() {
+    var c = S.clippy; if (c.t <= 0) return;
+    var pop = Math.min(1, (3.6 - c.t) / 0.18 + 0.2), x0 = 18, y0 = 600 - 18;
+    ctx.save(); ctx.globalAlpha = Math.max(0, Math.min(1, pop));
+    // wire figure, eyes on the player's head (Pingball's Clippy, at his commentary desk)
+    ctx.beginPath(); ctx.arc(x0 + 22, y0 - 26, 24, 0, 7); ctx.fillStyle = 'rgba(255,214,90,0.15)'; ctx.fill();
+    ctx.strokeStyle = '#d7e1f5'; ctx.lineWidth = 3.4; ctx.lineCap = 'round';
+    ctx.shadowColor = 'rgba(255,214,90,0.8)'; ctx.shadowBlur = 8;
+    ctx.beginPath(); ctx.moveTo(x0 + 11, y0 - 4); ctx.lineTo(x0 + 11, y0 - 32); ctx.arc(x0 + 22, y0 - 32, 11, Math.PI, 0); ctx.lineTo(x0 + 33, y0 - 16); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x0 + 17.5, y0 - 4); ctx.lineTo(x0 + 17.5, y0 - 28); ctx.arc(x0 + 22.5, y0 - 28, 5, Math.PI, 0); ctx.lineTo(x0 + 27.5, y0 - 18); ctx.stroke();
+    ctx.shadowBlur = 0;
+    var you = S.riders[0];
+    var lx = 0, ly = 0;
+    if (you) { lx = Math.max(-1.3, Math.min(1.3, (you.x * CELL - (x0 + 22)) / 220)); ly = Math.max(-1, Math.min(1.3, (you.y * CELL - (y0 - 36)) / 220)); }
+    [x0 + 16.5, x0 + 27.5].forEach(function (ex) {
+      ctx.beginPath(); ctx.arc(ex, y0 - 36, 3.4, 0, 7); ctx.fillStyle = '#fff'; ctx.fill();
+      ctx.beginPath(); ctx.arc(ex + lx, y0 - 36 + ly, 1.6, 0, 7); ctx.fillStyle = '#16203a'; ctx.fill();
+    });
+    // speech bubble
+    ctx.font = '13.5px system-ui'; 
+    var words = c.line.split(' '), lines = [], cur = '';
+    words.forEach(function (w) { if (ctx.measureText(cur + w).width > 300 && cur) { lines.push(cur); cur = ''; } cur += w + ' '; });
+    if (cur) lines.push(cur);
+    var bw = Math.min(330, Math.max.apply(null, lines.map(function (l) { return ctx.measureText(l).width; })) + 22), bh = lines.length * 18 + 16;
+    var bx = x0 + 52, by = y0 - 26 - bh;
+    ctx.fillStyle = '#f5f0e6'; ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 9); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(bx + 8, by + bh - 12); ctx.lineTo(bx - 6, y0 - 22); ctx.lineTo(bx + 22, by + bh - 2); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#14181f'; ctx.textAlign = 'left';
+    lines.forEach(function (l, i) { ctx.fillText(l, bx + 11, by + 21 + i * 18); });
+    ctx.restore();
+  }
+  function draw() {
+    ctx.fillStyle = '#050914'; ctx.fillRect(0, 0, 880, 600);
+    ctx.strokeStyle = 'rgba(88,140,255,.13)'; ctx.lineWidth = 1;
+    for (var gx = 0; gx <= 880; gx += 40) { ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, 600); ctx.stroke(); }
+    for (var gy = 0; gy <= 600; gy += 40) { ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(880, gy); ctx.stroke(); }
+    ctx.strokeStyle = 'rgba(88,220,255,.5)'; ctx.lineWidth = 2; ctx.strokeRect(1, 1, 878, 598);
+    for (var i = 0; i < S.riders.length; i++) {
+      var r = S.riders[i];
+      ctx.save();
+      ctx.strokeStyle = r.color; ctx.shadowColor = r.color; ctx.shadowBlur = r.alive ? 9 : 0;
+      ctx.globalAlpha = r.alive ? 1 : Math.max(0, r.deadT);
+      ctx.lineWidth = 5; ctx.beginPath();
+      r.trail.forEach(function (p, j) { var px = p[0] * CELL + 5, py = p[1] * CELL + 5; if (j === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py); });
+      ctx.stroke();
+      ctx.lineWidth = 2; ctx.strokeStyle = '#ffffff'; ctx.globalAlpha = (r.alive ? 0.85 : Math.max(0, r.deadT));
+      ctx.beginPath();
+      r.trail.forEach(function (p, j) { var px = p[0] * CELL + 5, py = p[1] * CELL + 5; if (j === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py); });
+      ctx.stroke();
+      ctx.restore();
+      if (r.alive) {
+        ctx.fillStyle = '#fff'; ctx.fillRect(r.x * CELL + 2, r.y * CELL + 2, 6, 6);
+        if (S.labelT > 0) {
+          ctx.fillStyle = r.color; ctx.font = 'bold 11px system-ui'; ctx.textAlign = 'center';
+          ctx.globalAlpha = Math.min(1, S.labelT);
+          ctx.fillText(r.short, r.x * CELL + 5, r.y * CELL - 8);
+          ctx.globalAlpha = 1;
+        }
+      } else if (r.deadT > 0) {
+        ctx.strokeStyle = r.color; ctx.globalAlpha = r.deadT; ctx.lineWidth = 2;
+        var rr = (0.9 - r.deadT) * 46;
+        ctx.beginPath(); ctx.arc(r.x * CELL + 5, r.y * CELL + 5, rr, 0, 7); ctx.stroke();
+        ctx.globalAlpha = 1;
+      }
+    }
+    drawClippy();
+    ctx.textAlign = 'center';
+    if (S.phase === 'title') {
+      ctx.fillStyle = 'rgba(4,6,16,.82)'; ctx.fillRect(0, 0, 880, 600);
+      ctx.fillStyle = '#58dcff'; ctx.font = 'bold 52px system-ui'; ctx.fillText('LIGHT CYCLES', 440, 218);
+      ctx.fillStyle = '#c9d4f2'; ctx.font = '17px system-ui';
+      ctx.fillText('Four riders. Four permanent trails. One of them is the brass.', 440, 262);
+      CAST.forEach(function (c, j) { ctx.fillStyle = c.color; ctx.font = 'bold 16px system-ui'; ctx.fillText('● ' + c.name, 440, 308 + j * 28); });
+      ctx.fillStyle = '#ffcf7d'; ctx.font = 'bold 18px system-ui';
+      ctx.fillText('Press ENTER or tap to ride — first to 3 rounds', 440, 308 + CAST.length * 28 + 30);
+    }
+    if (S.phase === 'roundover') {
+      ctx.fillStyle = 'rgba(4,6,16,.55)'; ctx.fillRect(0, 240, 880, 120);
+      ctx.fillStyle = '#eef3ff'; ctx.font = 'bold 30px system-ui';
+      ctx.fillText(S.winner ? S.winner.name + ' TAKES ROUND ' + S.round : 'ROUND ' + S.round + ' — EVERYBODY DEREZZED', 440, 292);
+      ctx.fillStyle = '#9aa9cc'; ctx.font = '15px system-ui';
+      ctx.fillText(S.msgT > 0 ? '…' : 'Press ENTER for round ' + (S.round + 1), 440, 326);
+    }
+    if (S.phase === 'over') {
+      ctx.fillStyle = 'rgba(4,6,16,.85)'; ctx.fillRect(0, 0, 880, 600);
+      var champ = CAST.find(function (c) { return S.wins[c.id] >= 3; });
+      ctx.fillStyle = champ ? champ.color : '#eef3ff'; ctx.font = 'bold 40px system-ui';
+      ctx.fillText(champ ? champ.name + ' WINS THE GRID' : 'THE GRID WINS', 440, 250);
+      ctx.fillStyle = '#c9d4f2'; ctx.font = '17px system-ui';
+      ctx.fillText('Score ' + S.score + ' · rounds won — ' + CAST.map(function (c) { return c.short + ' ' + S.wins[c.id]; }).join(' · '), 440, 296);
+      ctx.fillStyle = '#ffcf7d'; ctx.font = 'bold 18px system-ui';
+      ctx.fillText('Press ENTER or tap to ride again', 440, 348);
+    }
+  }
+  function syncDmd() {
+    document.getElementById('dmdScore').textContent = String(S.score).padStart(6, '0');
+    document.getElementById('dmdHi').textContent = 'HI ' + String(Math.max(S.hi, S.score)).padStart(6, '0');
+    document.getElementById('dmdRound').textContent = 'ROUND ' + S.round;
+    document.getElementById('dmdMsg').textContent =
+      S.phase === 'title' ? 'PRESS ENTER OR TAP TO RIDE' :
+      S.phase === 'run' ? (S.creepOn > 0 ? 'PM — SCOPE CREEP' : 'RIDE') :
+      S.phase === 'roundover' ? (S.winner ? S.winner.short + ' TAKES THE ROUND' : 'MUTUAL DEREZ') : 'MATCH OVER';
+    document.getElementById('dmdObj').textContent = 'WINS — ' + CAST.map(function (c) {
+      var dots = ''; for (var i = 0; i < 3; i++) dots += S.wins[c.id] > i ? ' ●' : ' ○';
+      return c.short + dots;
+    }).join(' · ');
+  }
+  function frame(ts) {
+    requestAnimationFrame(frame);
+    var dt = Math.min(0.06, (ts - S.lastTs) / 1000 || 0); S.lastTs = ts; S.time += dt;
+    if (S.clippy.t > 0) S.clippy.t -= dt;
+    if (S.clippy.cool > 0) S.clippy.cool -= dt;
+    if (S.clippy.nearLatch > 0) S.clippy.nearLatch -= dt;
+    if (S.labelT > 0) S.labelT -= dt;
+    if (S.msgT > 0) S.msgT -= dt;
+    S.riders.forEach(function (r) { if (!r.alive && r.deadT > 0) r.deadT -= dt; });
+    if (S.phase === 'run') {
+      S.acc += dt * 1000;
+      while (S.acc >= S.tickMs) { S.acc -= S.tickMs; tick(); if (S.phase !== 'run') { S.acc = 0; break; } }
+    }
+    draw();
+    syncDmd();
+  }
+  requestAnimationFrame(frame);
+  // touch + size bar (house pattern)
+  if (window.matchMedia && matchMedia('(pointer: coarse)').matches) document.body.classList.add('touch');
+  function bindHold(id, rel) {
+    var el = document.getElementById(id);
+    el.addEventListener('pointerdown', function (e) { e.preventDefault(); turn(rel); });
+  }
+  bindHold('tLeft', -1); bindHold('tRight', 1);
+  document.getElementById('tStart').addEventListener('pointerdown', function (e) {
+    e.preventDefault();
+    if (S.phase === 'title' || S.phase === 'over') newMatch();
+    else if (S.phase === 'roundover' && S.msgT <= 0) { S.round++; newRound(); }
+  });
+  var SIZES = [[880, 600], [1100, 750], [704, 480]], sizeIx = 0;
+  document.getElementById('btnSize').addEventListener('click', function () {
+    sizeIx = (sizeIx + 1) % SIZES.length;
+    document.getElementById('stage').style.maxWidth = SIZES[sizeIx][0] + 'px';
+    this.textContent = 'SIZE: ' + ['NORMAL', 'LARGE', 'SMALL'][sizeIx];
+  });
+  document.getElementById('btnFull').addEventListener('click', function () {
+    var el = document.getElementById('stage');
+    if (el.requestFullscreen) el.requestFullscreen().catch(function () {});
+  });
+  if (new URLSearchParams(location.search).has('pop')) document.body.classList.add('pop');
+  document.getElementById('btnPop').addEventListener('click', function () {
+    window.open(location.pathname + '?pop=1', '_blank', 'width=960,height=760');
+  });
+  var pill = document.getElementById('autoPill');
+  function syncPill() { pill.textContent = 'AUTO: ' + (S.auto ? 'ON' : 'OFF'); pill.classList.toggle('on', S.auto); }
+  pill.addEventListener('click', function () {
+    S.auto = !S.auto; localStorage.setItem('autofire-lightcycles', S.auto ? '1' : '0'); syncPill();
+  });
+  syncPill(); syncDmd();
+  // audit seam (disclosed, like Pingball's): state, start, force a Clippy line, and a
+  // test box that walls the player in with the game's own trail so the encirclement
+  // watch can be exercised on demand.
+  window.__cycle = {
+    state: function () {
+      return { phase: S.phase, round: S.round, score: S.score, wins: Object.assign({}, S.wins),
+        alive: S.riders.filter(function (r) { return r.alive; }).map(function (r) { return r.id; }),
+        clippy: { shown: S.clippy.t > 0, line: S.clippy.line },
+        area: S.riders[0] && S.riders[0].alive ? areaFrom(S.riders[0].x, S.riders[0].y, 400) : 0,
+        creep: S.creepOn > 0 };
+    },
+    start: function () { newMatch(); },
+    say: function (key) { S.clippy.cool = 0; S.clippy.t = 0; say(key); },
+    testBox: function () {
+      var you = S.riders[0]; if (!you) return false;
+      for (var x = you.x - 3; x <= you.x + 3; x++) for (var y = you.y - 3; y <= you.y + 3; y++) {
+        if (Math.abs(x - you.x) === 3 || Math.abs(y - you.y) === 3) { if (x >= 0 && y >= 0 && x < W && y < H) grid[idx(x, y)] = 1; }
+      }
+      return true;
+    }
+  };
+})();
+</script>
+</body>
+</html>

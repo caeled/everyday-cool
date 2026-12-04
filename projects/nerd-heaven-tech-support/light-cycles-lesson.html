@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Light Cycles: The Trail Is the Decision — Nerd Heaven Tech Support</title>
+<style>
+  :root{ --bg:#040711; --panel:#0a1020; --border:rgba(148,179,255,.18); --text:#eef3ff; --dim:#9aa9cc;
+    --amber:#ffbe5c; --cyan:#58dcff; --mint:#4af2b2; --rose:#ff6083; }
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(900px 500px at 50% -10%,#131c3f 0%,var(--bg) 60%);color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,sans-serif;line-height:1.65}
+  .wrap{max-width:720px;margin:0 auto;padding:18px 16px 44px}
+  .back{display:inline-block;color:var(--cyan);text-decoration:none;font-size:13.5px;margin-bottom:8px}
+  h1{font-size:26px;margin:2px 0 4px;line-height:1.25}
+  h2{font-size:19px;margin:30px 0 8px;color:var(--cyan)}
+  .sub{color:var(--dim);font-size:14.5px;margin:0 0 14px}
+  p, li{color:#d6def5;font-size:15px}
+  ul{padding-left:20px}
+  .play{display:inline-block;background:#0a2e3d;color:var(--cyan);border:1px solid var(--cyan);
+    border-radius:9px;padding:9px 18px;text-decoration:none;font-weight:700;margin:8px 0 4px}
+  .honest{background:var(--panel);border:1px solid rgba(255,190,92,.4);border-radius:11px;padding:13px 17px;margin-top:26px}
+  .honest h2{color:var(--amber);margin-top:2px}
+  footer{color:var(--dim);font-size:12.5px;margin-top:24px}
+  footer a, p a, li a{color:var(--cyan)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="index.html">← Nerd Heaven Tech Support</a>
+  <h1>Light Cycles: the trail is the decision</h1>
+  <p class="sub">The lesson beside <a href="light-cycles.html">Light Cycles</a>. Built in an afternoon gap: Steven was picturing what the Java Young Robot Builders robot would look like on its VR stage, saw Tron light cycles — Tron is his favourite movie — and asked for a variation with the house cast as foils, while Grok was off fixing a bug elsewhere.</p>
+  <a class="play" href="light-cycles.html">▶ Play Light Cycles</a>
+
+  <h2>A light cycle is a commitment with a motor</h2>
+  <p>Every other vehicle in these rooms lets you change your mind. The pinball can be nudged back,
+  the robot can be steered home, the shard can drift and recover. A light cycle lays down a wall
+  everywhere it has ever been, and the wall is load-bearing: it will kill its own rider as happily
+  as anyone else's. The game is therefore not really about steering. It is about *deciding early* —
+  every turn you make is a sentence you write in light across the Grid, and the rest of the round
+  is spent living inside the paragraph. That is why the arena shrinks without a single rule
+  changing: the riders' own history does the shrinking. Encirclement is not something the game
+  does to you. It is the accumulated shape of your choices, arriving.</p>
+  <p>Which makes the honest skill the same one Pingball teaches from the other side. There, the
+  table spends its lights trying to move your eyes off the ball. Here, there is nothing to watch
+  *but* the trails — and the skill is reading them as the future: whose paragraph is closing,
+  whose is still open, and how much Grid your next sentence is going to cost.</p>
+
+  <h2>The cast, as riders</h2>
+  <p>The foils are the Pingball cast, and they ride the way they work. <strong>The Exec</strong>
+  wanders — long confident straights, then a swerve nobody scheduled, which on the Grid reads
+  exactly like his walkthroughs: a line crossing yours at an angle you did not plan for.
+  <strong>The PM</strong> has scope creep: every eight seconds or so he surges for three,
+  riding double steps and cutting toward your side of the arena, because the requirements
+  changed and the deadline didn't. <strong>The Intern</strong> wobbles — keen, random, and
+  occasionally wrong in a way that ends his round early; his zigzag trail is visible in the
+  audit screenshot before you ever read his name tag.</p>
+  <p>And <strong>Clippy</strong> does not ride. Steven's theory, offered as the game was being
+  specced: the MCP must have absorbed an old copy of Office in a sweep — which is how the Grid
+  got a help assistant in the first place. He commentates. When the flood-fill of Grid still
+  reachable from your cycle drops under 130 cells, he pops up in the corner with the line
+  Steven wrote for him: *"I see you are racing to your doom. Would you like help overthinking
+  the controls?"* He has other lines — for near misses, for your derez, for the Intern's —
+  and one rule: he never touches anything. Commentary is the whole of his power, which is
+  also the joke and also, if you think about the original Clippy, simply accurate.</p>
+
+  <div class="honest">
+  <h2>What the audit measured</h2>
+  <ul>
+    <li><strong>Driven through the human path.</strong> Enter starts the match; four riders leave four trails; a real ArrowLeft keypress turned the player's cycle from east to north and rode it into the top wall — derez registered, and the round honestly continued with three riders. The AUTO pill handed the player's cycle to the same steering the cast uses; it survived its check scoring 65. Zero exceptions across both audit passes.</li>
+    <li><strong>The cast does not cheat.</strong> Every rider, including the autopilot, steers by the same two measures over the same grid the player sees: the open run ahead (cells to the nearest wall, capped at 42) and the reachable area beyond each candidate turn (a flood fill, capped at 500). The personalities are preference and noise terms on top of that shared arithmetic — the Exec takes a random non-lethal swerve 14% of ticks, the Intern wobbles 22% and picks blindly, lethally included, 5%, and the PM's creep is two honest steps a tick plus a pull toward the player. Nobody reads your inputs; nobody teleports.</li>
+    <li><strong>The first audit caught Clippy's timing bug.</strong> A disclosed seam (<code>__cycle.testBox()</code>) walls the player in with the game's own trail cells: reachable area collapsed from the 400-cell cap to 0 — but the doom line never fired, because it had queued behind the round-start line's cooldown and a latch marked it as spoken. In a real squeeze that could have cost the flagship line entirely. Fixed before shipping: the doom line now outranks whatever Clippy is saying, replaces it, and keeps its own 20-second spacing. The re-audit watched the real trigger path fire Steven's line word for word and screenshot it mid-pop, the four trails behind it already showing four riding styles.</li>
+    <li><strong>What is not proven:</strong> a full match to three rounds at human length — the audit verified rounds begin, riders fall, and play continues; the first full Grid championship belongs, as always, to Steven's hands. Speed, the 130-cell threshold, and every personality dial are one-line changes on his word.</li>
+  </ul>
+  </div>
+
+  <footer>Light Cycles — a Nerd Heaven original. Designed by Steven Powell; built and audited by Muse. <a href="light-cycles.html">Play it</a> · <a href="index.html">Back to Nerd Heaven</a>.</footer>
+</div>
+</body>
+</html>
