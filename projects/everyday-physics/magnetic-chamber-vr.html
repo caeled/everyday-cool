@@ -1,0 +1,3055 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+<title>Tesla Chamber VR — Volumetric Magnetic Field &amp; Plasma Lab (Meta Quest 3 WebXR)</title>
+<style>
+  :root {
+    --bg: #03060f;
+    --panel: rgba(8, 13, 26, 0.82);
+    --border: rgba(130, 175, 255, 0.22);
+    --border-hi: rgba(94, 224, 255, 0.55);
+    --text: #eef4ff;
+    --dim: #97a9ce;
+    --muted: #65779c;
+    --cyan: #54ddff;
+    --amber: #ffbe5c;
+    --copper: #e29654;
+    --mint: #4af2b2;
+    --rose: #ff6083;
+    --violet: #a78bfa;
+    --mono: ui-monospace, "Cascadia Mono", "SFMono-Regular", Menlo, Consolas, monospace;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, Inter, sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    user-select: none;
+    touch-action: none;
+  }
+
+  #xr-canvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  /* Desktop Overlay HUD (automatically hidden inside WebXR headset sessions) */
+  #desktop-hud {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 20;
+    transition: opacity 0.25s ease;
+  }
+  body.xr-active #desktop-hud {
+    display: none;
+  }
+
+  .card {
+    pointer-events: auto;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    box-shadow: 0 14px 38px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  }
+
+  /* Top-Left Telemetry */
+  .top-left {
+    position: fixed;
+    top: 14px;
+    left: 14px;
+    width: min(390px, calc(100vw - 360px));
+    min-width: 270px;
+    padding: 13px 15px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .brand-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .brand-title {
+    font-size: 15px;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    background: linear-gradient(120deg, #fff1d6 0%, #e8a45e 38%, #54ddff 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .pill {
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 3px 8px;
+    border-radius: 999px;
+    border: 1px solid rgba(84, 221, 255, 0.4);
+    background: rgba(84, 221, 255, 0.12);
+    color: var(--cyan);
+    white-space: nowrap;
+  }
+  .pill.tesla { border-color: rgba(226, 150, 84, 0.55); background: rgba(226, 150, 84, 0.16); color: var(--amber); }
+  .pill.mint { border-color: rgba(74, 242, 178, 0.45); background: rgba(74, 242, 178, 0.14); color: var(--mint); }
+  .pill.rose { border-color: rgba(255, 96, 131, 0.48); background: rgba(255, 96, 131, 0.16); color: var(--rose); }
+
+  .tele-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+  .tele-box {
+    background: rgba(255, 255, 255, 0.035);
+    border: 1px solid rgba(130, 175, 255, 0.12);
+    border-radius: 8px;
+    padding: 6px 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .tele-lbl {
+    font-size: 9px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .tele-val {
+    font-family: var(--mono);
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .desc-line {
+    font-size: 11.5px;
+    line-height: 1.42;
+    color: var(--dim);
+  }
+
+  /* Quest 3 VR / MR Launch Bar (Bottom Center) */
+  .xr-launch-bar {
+    position: fixed;
+    bottom: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    justify-content: center;
+    max-width: calc(100vw - 28px);
+  }
+
+  .xr-btn {
+    appearance: none;
+    border: 1px solid rgba(84, 221, 255, 0.55);
+    background: linear-gradient(135deg, rgba(24, 92, 146, 0.85), rgba(14, 48, 86, 0.92));
+    color: #fff;
+    font-family: var(--sans);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    padding: 10px 18px;
+    border-radius: 10px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    transition: transform 0.14s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+    box-shadow: 0 0 22px rgba(84, 221, 255, 0.22);
+  }
+  .xr-btn:hover:not(:disabled) {
+    transform: translateY(-1px);
+    border-color: #9beeff;
+    box-shadow: 0 0 28px rgba(84, 221, 255, 0.42);
+  }
+  .xr-btn.mr {
+    border-color: rgba(74, 242, 178, 0.55);
+    background: linear-gradient(135deg, rgba(20, 108, 88, 0.85), rgba(12, 54, 48, 0.92));
+    box-shadow: 0 0 20px rgba(74, 242, 178, 0.18);
+  }
+  .xr-btn.mr:hover:not(:disabled) {
+    border-color: #9effd9;
+    box-shadow: 0 0 28px rgba(74, 242, 178, 0.38);
+  }
+  .xr-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    box-shadow: none;
+  }
+  .xr-status {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--dim);
+    padding: 0 6px;
+  }
+
+  /* Right Controls Drawer (Desktop Companion) */
+  .right-drawer {
+    position: fixed;
+    top: 14px;
+    right: 14px;
+    width: 318px;
+    max-height: calc(100vh - 100px);
+    overflow-y: auto;
+    padding: 13px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+  }
+  .right-drawer::-webkit-scrollbar { width: 5px; }
+  .right-drawer::-webkit-scrollbar-thumb { background: rgba(130, 175, 255, 0.25); border-radius: 4px; }
+
+  .sec-title {
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .preset-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  .preset-btn {
+    text-align: left;
+    padding: 8px 9px;
+    border-radius: 9px;
+    border: 1px solid rgba(130, 175, 255, 0.16);
+    background: rgba(255, 255, 255, 0.03);
+    color: var(--text);
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .preset-btn.span-2 { grid-column: 1 / -1; }
+  .preset-btn:hover { border-color: rgba(84, 221, 255, 0.45); background: rgba(84, 221, 255, 0.08); }
+  .preset-btn.active {
+    border-color: var(--cyan);
+    background: rgba(84, 221, 255, 0.15);
+    box-shadow: inset 0 0 0 1px rgba(84, 221, 255, 0.25);
+  }
+  .preset-btn.active.tesla-active {
+    border-color: var(--amber);
+    background: rgba(226, 150, 84, 0.18);
+    box-shadow: inset 0 0 0 1px rgba(255, 190, 92, 0.25);
+  }
+  .p-name { display: block; font-size: 12px; font-weight: 700; }
+  .p-sub { display: block; font-size: 10px; color: var(--dim); margin-top: 2px; }
+
+  .btn-row {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .mini-btn {
+    flex: 1;
+    min-width: 72px;
+    padding: 6px 8px;
+    border-radius: 8px;
+    border: 1px solid rgba(130, 175, 255, 0.2);
+    background: rgba(255, 255, 255, 0.04);
+    color: var(--text);
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.14s ease;
+    text-align: center;
+  }
+  .mini-btn:hover { border-color: rgba(84, 221, 255, 0.5); background: rgba(84, 221, 255, 0.12); }
+  .mini-btn.active { border-color: var(--mint); background: rgba(74, 242, 178, 0.16); color: #dffff3; }
+  .mini-btn.warn { border-color: rgba(255, 190, 92, 0.5); background: rgba(255, 190, 92, 0.14); color: #ffe8c2; }
+
+  .slider-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-bottom: 6px;
+  }
+  .slider-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--dim);
+  }
+  .slider-head .val {
+    font-family: var(--mono);
+    font-weight: 700;
+    color: var(--text);
+  }
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--cyan);
+    cursor: pointer;
+    height: 5px;
+  }
+
+  .hint-box {
+    font-size: 10.5px;
+    line-height: 1.45;
+    color: var(--dim);
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(130, 175, 255, 0.12);
+    border-radius: 9px;
+    padding: 8px 9px;
+  }
+  .hint-box strong { color: var(--text); }
+
+  /* Toast Banner */
+  #toast {
+    position: fixed;
+    top: 16px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-16px);
+    opacity: 0;
+    pointer-events: none;
+    padding: 8px 16px;
+    border-radius: 999px;
+    background: rgba(10, 18, 36, 0.92);
+    border: 1px solid rgba(84, 221, 255, 0.45);
+    color: #e9f8ff;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    transition: opacity 0.22s ease, transform 0.22s ease;
+    z-index: 40;
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  @media (max-width: 820px) {
+    .top-left { display: none; }
+    .right-drawer { width: 268px; max-height: calc(100vh - 115px); }
+  }
+</style>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<canvas id="xr-canvas"></canvas>
+
+<div id="toast">Tesla Chamber Ready</div>
+
+<div id="desktop-hud">
+  <!-- Top-Left Live Telemetry -->
+  <div class="card top-left">
+    <div class="brand-row">
+      <span class="brand-title">Tesla Chamber · VR</span>
+      <span id="hud-badge" class="pill tesla">Tesla Field</span>
+    </div>
+    <div class="tele-grid">
+      <div class="tele-box">
+        <span class="tele-lbl">Peak |B|</span>
+        <span id="hud-peakb" class="tele-val">1.85 T</span>
+      </div>
+      <div class="tele-box">
+        <span class="tele-lbl">Probe |B|</span>
+        <span id="hud-probeb" class="tele-val">0.42 T</span>
+      </div>
+      <div class="tele-box">
+        <span class="tele-lbl">Trapped</span>
+        <span id="hud-trapped" class="tele-val">96%</span>
+      </div>
+    </div>
+    <p id="hud-desc" class="desc-line">
+      Stand inside Tesla's orthogonal polyphase stator coils. Dial Rotation Speed to 0 for a pure sculpted static field, or spin it up to watch 3D magnetic waves sweep through the suspended compass lattice.
+    </p>
+  </div>
+
+  <!-- Right Desktop Companion Controls -->
+  <aside class="card right-drawer">
+    <div>
+      <div class="sec-title"><span>Magnetic Regime</span><span style="color:var(--cyan);">5 Modes</span></div>
+      <div class="preset-grid" id="preset-grid">
+        <button class="preset-btn span-2 active tesla-active" data-preset="tesla">
+          <span class="p-name">⚡ Tesla Static &amp; Rotating Field</span>
+          <span class="p-sub">Orthogonal polyphase coils + 3D compass lattice</span>
+        </button>
+        <button class="preset-btn" data-preset="mirror">
+          <span class="p-name">Magnetic Bottle</span>
+          <span class="p-sub">Twin Biot-Savart coils</span>
+        </button>
+        <button class="preset-btn" data-preset="magnetosphere">
+          <span class="p-name">Magnetosphere</span>
+          <span class="p-sub">Van Allen &amp; 3D Aurora</span>
+        </button>
+        <button class="preset-btn" data-preset="tokamak">
+          <span class="p-name">Tokamak Torus</span>
+          <span class="p-sub">Helical fusion cage</span>
+        </button>
+        <button class="preset-btn" data-preset="reconnection">
+          <span class="p-name">Reconnection</span>
+          <span class="p-sub">X-point flare jets</span>
+        </button>
+      </div>
+    </div>
+
+    <div>
+      <div class="sec-title"><span>Volumetric Layers</span></div>
+      <div class="btn-row">
+        <button id="tog-needles" class="mini-btn active">3D Needles</button>
+        <button id="tog-lines" class="mini-btn active">Field Lines</button>
+        <button id="tog-trails" class="mini-btn active">Trails</button>
+        <button id="tog-glow" class="mini-btn active">Apparatus</button>
+      </div>
+    </div>
+
+    <div>
+      <div class="sec-title"><span>Field Parameters</span></div>
+      <div class="slider-row">
+        <div class="slider-head"><span>Field Strength B₀</span><span id="val-b0" class="val">1.20×</span></div>
+        <input id="sl-b0" type="range" min="0.25" max="2.6" step="0.05" value="1.20" />
+      </div>
+      <div class="slider-row">
+        <div class="slider-head"><span id="lbl-pinch">Core Dipole / Pinch</span><span id="val-pinch" class="val">0.45</span></div>
+        <input id="sl-pinch" type="range" min="0" max="1.2" step="0.02" value="0.45" />
+      </div>
+      <div class="slider-row">
+        <div class="slider-head"><span id="lbl-wind">Field Rotation ω (0 = Static)</span><span id="val-wind" class="val">0.35</span></div>
+        <input id="sl-wind" type="range" min="0" max="2.0" step="0.05" value="0.35" />
+      </div>
+      <div class="slider-row">
+        <div class="slider-head"><span>Plasma Temperature</span><span id="val-temp" class="val">0.95×</span></div>
+        <input id="sl-temp" type="range" min="0.35" max="2.0" step="0.05" value="0.95" />
+      </div>
+    </div>
+
+    <div>
+      <div class="sec-title"><span>Handheld Magnet &amp; Room Scale</span></div>
+      <div class="btn-row" style="margin-bottom:6px;">
+        <button id="btn-hand-mode" class="mini-btn active">Hand: Dipole</button>
+        <button id="btn-flip-pol" class="mini-btn">Flip N↔S</button>
+        <button id="btn-drop-mag" class="mini-btn">Pin Magnet</button>
+      </div>
+      <div class="btn-row" style="margin-bottom:6px;">
+        <button id="btn-scale-table" class="mini-btn">Table 0.6×</button>
+        <button id="btn-scale-room" class="mini-btn active">Room 1.0×</button>
+        <button id="btn-scale-walk" class="mini-btn">Walk-In 1.6×</button>
+      </div>
+      <div class="btn-row">
+        <button id="btn-surge" class="mini-btn warn">⚡ Pulse / Storm</button>
+        <button id="btn-audio" class="mini-btn">🔇 3D Audio</button>
+        <button id="btn-clear-mags" class="mini-btn">Clear Pins</button>
+      </div>
+    </div>
+
+    <div class="hint-box">
+      <strong>Quest 3 VR Controls:</strong><br/>
+      • <strong>Left Hand:</strong> Live 3D Dipole/Coil (bends needles &amp; plasma + haptics!). Trigger = flip N↔S, Grip = pin magnet.<br/>
+      • <strong>Right Hand:</strong> Point at 3D console to click, or aim into space &amp; squeeze Trigger to fire plasma beam.<br/>
+      • <strong>Both Grips:</strong> Grab &amp; scale/move chamber · <strong>B/Y:</strong> Summon console.<br/>
+      • <strong>Desktop:</strong> Drag orbit · <kbd>Shift+Move</kbd> wave 3D magnet · <kbd>Space</kbd> inject · <kbd>W/A/S/D</kbd> walk inside.
+    </div>
+  </aside>
+
+  <!-- Bottom Quest 3 Launch Bar -->
+  <div class="card xr-launch-bar">
+    <button id="btn-enter-vr" class="xr-btn" disabled>🥽 Enter VR Chamber (Quest 3)</button>
+    <button id="btn-enter-mr" class="xr-btn mr" disabled>🌌 Enter Mixed Reality (Passthrough)</button>
+    <span id="xr-status" class="xr-status">Checking WebXR…</span>
+  </div>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+// ============================================================================
+// 1. REGIME CONFIGURATIONS & SIMULATION STATE
+// ============================================================================
+const PRESETS = {
+  tesla: {
+    id: 'tesla',
+    name: 'Tesla Field',
+    badge: 'Tesla Stator',
+    badgeClass: 'tesla',
+    desc: 'Stand inside Tesla’s orthogonal polyphase stator coils. Set Rotation ω = 0 for a pure sculpted static field, or spin it up to watch 3D magnetic waves & Faraday eddy currents sweep around you.',
+    pinchLabel: 'Center Resonator Dipole',
+    windLabel: 'Field Rotation ω (0=Static)',
+    surgeLabel: '⚡ Tesla Surge',
+    bScale: 1.45,
+    bUnit: 'T',
+    defaults: { b0: 1.20, pinch: 0.45, windFlux: 0.35, temp: 0.95, showNeedles: true, showFieldLines: true }
+  },
+  mirror: {
+    id: 'mirror',
+    name: 'Magnetic Bottle',
+    badge: 'Biot-Savart Mirror',
+    badgeClass: '',
+    desc: 'Twin superconducting coils pinch the field into high-|B| throats. Spiraling protons & electrons bounce between mirrors unless they enter the loss cone.',
+    pinchLabel: 'Mirror Throat Pinch',
+    windLabel: 'RF Turbulence',
+    surgeLabel: '⚡ Loss-Cone Pulse',
+    bScale: 0.95,
+    bUnit: 'T',
+    defaults: { b0: 1.15, pinch: 0.76, windFlux: 0.25, temp: 1.0, showNeedles: false, showFieldLines: true }
+  },
+  magnetosphere: {
+    id: 'magnetosphere',
+    name: 'Magnetosphere',
+    badge: 'Van Allen & Aurora',
+    badgeClass: 'mint',
+    desc: 'Earth’s tilted magnetic dipole shields against the solar wind. Particles trapped in Van Allen belts bounce pole-to-pole and ignite 3D emerald/violet auroral curtains.',
+    pinchLabel: 'Dipole Tilt & Moment',
+    windLabel: 'Solar Wind / IMF',
+    surgeLabel: '☀ Solar Storm',
+    bScale: 6.2,
+    bUnit: 'µT',
+    defaults: { b0: 1.10, pinch: 0.55, windFlux: 0.65, temp: 0.95, showNeedles: false, showFieldLines: true }
+  },
+  tokamak: {
+    id: 'tokamak',
+    name: 'Tokamak Torus',
+    badge: 'Fusion Torus',
+    badgeClass: 'tesla',
+    desc: 'Toroidal D-coils plus plasma current twist field lines into a helical magnetic cage. Walk right inside the glowing torus to see the safety-factor twist.',
+    pinchLabel: 'Poloidal Twist (1/q)',
+    windLabel: 'MHD Kink Mode',
+    surgeLabel: '🔥 Trigger ELM',
+    bScale: 2.2,
+    bUnit: 'T',
+    defaults: { b0: 1.25, pinch: 0.62, windFlux: 0.30, temp: 1.05, showNeedles: false, showFieldLines: true }
+  },
+  reconnection: {
+    id: 'reconnection',
+    name: 'Reconnection',
+    badge: 'X-Point Flare',
+    badgeClass: 'rose',
+    desc: 'Antiparallel magnetic field sheets pinch into a white-hot 3D X-point diffusion core, snapping field lines and slingshotting twin plasma exhaust jets outward.',
+    pinchLabel: 'X-Point Pinch Rate',
+    windLabel: 'Inflow E-Field Drive',
+    surgeLabel: '💥 Trigger Flare',
+    bScale: 85.0,
+    bUnit: 'mT',
+    defaults: { b0: 1.05, pinch: 0.72, windFlux: 0.95, temp: 0.95, showNeedles: true, showFieldLines: true }
+  }
+};
+
+const state = {
+  preset: 'tesla',
+  running: true,
+  simSpeed: 1.0,
+  simTime: 0,
+  teslaPhase: 0,
+  b0: 1.20,
+  pinch: 0.45,
+  windFlux: 0.35,
+  temp: 0.95,
+  pitchDeg: 64,
+  targetCount: 400,
+  showFieldLines: true,
+  showNeedles: true,
+  showTrails: true,
+  showApparatus: true,
+  soundEnabled: false,
+  flareBoost: 0,
+  chamberScale: 1.0, // 0.6 table, 1.0 room, 1.6 walk-in
+  // Live hand / desktop probe magnet
+  handMagMode: 'dipole', // 'dipole' | 'coil' | 'probe'
+  handPolarity: 1,
+  handStrength: 1.35,
+  handSimPos: new THREE.Vector3(0, 0, 110),
+  handSimDir: new THREE.Vector3(0, 1, 0),
+  handActive: false,
+  handProbeB: 0,
+  // Telemetry
+  peakB: 1.8,
+  trappedPct: 96,
+  auroraEnergy: 0,
+  escapedCount: 0,
+  // XR state
+  inXR: false,
+  xrMode: null // 'immersive-vr' | 'immersive-ar' | null
+};
+
+const SIM_TO_WORLD_BASE = 0.0072; // 100 sim units = 0.72 meters
+const EARTH_R = 46;
+const MIRROR_COIL_X = 128;
+const MIRROR_COIL_R = 64;
+const TOK_R0 = 124;
+const TOK_A = 46;
+const TESLA_COIL_DIST = 148;
+const TESLA_COIL_R = 96;
+
+// ============================================================================
+// 2. EXACT 3D ELECTROMAGNETIC FIELD ENGINE (ZERO-GC HOT LOOP)
+// ============================================================================
+function buildCoilSegments(cx, cy, cz, ax, ay, az, radius, nSeg = 14) {
+  const alen = Math.hypot(ax, ay, az) || 1;
+  const nx = ax / alen, ny = ay / alen, nz = az / alen;
+  let refx = 0, refy = 1, refz = 0;
+  if (Math.abs(ny) > 0.9) { refx = 1; refy = 0; refz = 0; }
+  let ux = refy * nz - refz * ny;
+  let uy = refz * nx - refx * nz;
+  let uz = refx * ny - refy * nx;
+  const ulen = Math.hypot(ux, uy, uz) || 1;
+  ux /= ulen; uy /= ulen; uz /= ulen;
+  const vx = ny * uz - nz * uy;
+  const vy = nz * ux - nx * uz;
+  const vz = nx * uy - ny * ux;
+
+  const segs = [];
+  const dTheta = (Math.PI * 2) / nSeg;
+  const segLen = radius * dTheta;
+  for (let i = 0; i < nSeg; i++) {
+    const th = (i + 0.5) * dTheta;
+    const ct = Math.cos(th), st = Math.sin(th);
+    const px = cx + radius * (ct * ux + st * vx);
+    const py = cy + radius * (ct * uy + st * vy);
+    const pz = cz + radius * (ct * uz + st * vz);
+    const tx = (-st * ux + ct * vx) * segLen;
+    const ty = (-st * uy + ct * vy) * segLen;
+    const tz = (-st * uz + ct * vz) * segLen;
+    segs.push({ px, py, pz, tx, ty, tz });
+  }
+  return { segs, nx, ny, nz, ux, uy, uz, vx, vy, vz };
+}
+
+const mirrorCoilLeft = buildCoilSegments(-MIRROR_COIL_X, 0, 0, 1, 0, 0, MIRROR_COIL_R, 14);
+const mirrorCoilRight = buildCoilSegments(MIRROR_COIL_X, 0, 0, 1, 0, 0, MIRROR_COIL_R, 14);
+
+// Tesla 2-Phase Orthogonal Helmholtz Stator Coils (X-axis pair & Z-axis pair)
+const teslaCoilXm = buildCoilSegments(-TESLA_COIL_DIST, 0, 0, 1, 0, 0, TESLA_COIL_R, 14);
+const teslaCoilXp = buildCoilSegments( TESLA_COIL_DIST, 0, 0, 1, 0, 0, TESLA_COIL_R, 14);
+const teslaCoilZm = buildCoilSegments(0, 0, -TESLA_COIL_DIST, 0, 0, 1, TESLA_COIL_R, 14);
+const teslaCoilZp = buildCoilSegments(0, 0,  TESLA_COIL_DIST, 0, 0, 1, TESLA_COIL_R, 14);
+
+// User-pinned custom 3D magnets
+const customMagnets = [];
+let nextMagId = 1;
+
+// Reusable dynamic coil buffer for live handheld coil
+let liveHandCoilData = buildCoilSegments(0, 0, 110, 0, 1, 0, 34, 10);
+
+function addBiotSavartCoil(x, y, z, coilObj, coeff, out) {
+  if (Math.abs(coeff) < 1e-3) return;
+  const segs = coilObj.segs;
+  const soft2 = 225; // 15^2 wire softening
+  for (let i = 0; i < segs.length; i++) {
+    const s = segs[i];
+    const rx = x - s.px;
+    const ry = y - s.py;
+    const rz = z - s.pz;
+    const r2 = rx * rx + ry * ry + rz * rz + soft2;
+    const invR3 = coeff / (r2 * Math.sqrt(r2));
+    out.bx += (s.ty * rz - s.tz * ry) * invR3;
+    out.by += (s.tz * rx - s.tx * rz) * invR3;
+    out.bz += (s.tx * ry - s.ty * rx) * invR3;
+  }
+}
+
+function addDipoleField(x, y, z, cx, cy, cz, mx, my, mz, softR, out) {
+  const rx = x - cx;
+  const ry = y - cy;
+  const rz = z - cz;
+  const r2 = rx * rx + ry * ry + rz * rz + softR * softR;
+  const r = Math.sqrt(r2);
+  const invR5 = 1.0 / (r2 * r2 * r);
+  const mdotr = mx * rx + my * ry + mz * rz;
+  out.bx += (3 * mdotr * rx - mx * r2) * invR5;
+  out.by += (3 * mdotr * ry - my * r2) * invR5;
+  out.bz += (3 * mdotr * rz - mz * r2) * invR5;
+}
+
+const _field = { bx: 0, by: 0, bz: 0, ex: 0, ey: 0, ez: 0 };
+
+function evaluateFields(x, y, z, out = _field, includeLiveHand = true) {
+  out.bx = 0; out.by = 0; out.bz = 0;
+  out.ex = 0; out.ey = 0; out.ez = 0;
+
+  const b0 = state.b0;
+  const p = state.pinch;
+  const w = state.windFlux;
+  const boost = state.flareBoost;
+
+  if (state.preset === 'tesla') {
+    // Orthogonal 2-phase Helmholtz stator coils (Static when w === 0, Rotating polyphase when w > 0!)
+    const phase = state.teslaPhase;
+    const cP = Math.cos(phase);
+    const sP = Math.sin(phase);
+    const coilAmp = b0 * (1.0 + boost * 0.75) * 68;
+    addBiotSavartCoil(x, y, z, teslaCoilXm, coilAmp * cP, out);
+    addBiotSavartCoil(x, y, z, teslaCoilXp, coilAmp * cP, out);
+    addBiotSavartCoil(x, y, z, teslaCoilZm, coilAmp * sP, out);
+    addBiotSavartCoil(x, y, z, teslaCoilZp, coilAmp * sP, out);
+
+    // Optional Central Wardenclyffe Resonator Vertical Dipole (controlled by pinch slider)
+    if (p > 0.02) {
+      const mCore = b0 * p * (1.0 + boost * 0.6) * 1.4e5;
+      addDipoleField(x, y, z, 0, 0, 0, 0, mCore, 0, 28, out);
+    }
+
+    // Faraday-induced rotational E-field from dB/dt when polyphase field spins: E = -0.5 * (dB/dt x r)
+    const omega = w * 1.65;
+    if (omega > 0.01) {
+      const dbx = -sP * omega * b0;
+      const dbz =  cP * omega * b0;
+      // Gentle swirling induced eddy E-field inside the room volume
+      const scaleE = 0.0022 * (1.0 + boost * 1.2);
+      out.ex += (-dbz * y) * scaleE;
+      out.ey += (dbz * x - dbx * z) * scaleE;
+      out.ez += (dbx * y) * scaleE;
+    }
+  } else if (state.preset === 'mirror') {
+    const coilCoeff = b0 * (10 + p * 46);
+    const guideB = b0 * (0.58 - p * 0.44);
+    out.bx += guideB;
+    addBiotSavartCoil(x, y, z, mirrorCoilLeft, coilCoeff, out);
+    addBiotSavartCoil(x, y, z, mirrorCoilRight, coilCoeff, out);
+    if (w > 0.05) {
+      const amp = 0.014 * (w + boost);
+      out.ey += amp * Math.sin(state.simTime * 2.1 + x * 0.03);
+      out.ez += amp * Math.cos(state.simTime * 1.7 + y * 0.03);
+    }
+  } else if (state.preset === 'magnetosphere') {
+    const tilt = 0.20 + (p - 0.5) * 0.34;
+    const mMag = b0 * (0.7 + p * 0.65) * 6.8e5;
+    const mx = Math.sin(tilt) * mMag;
+    const my = -Math.cos(tilt) * mMag;
+    addDipoleField(x, y, z, 0, 0, 0, mx, my, 0, 24, out);
+
+    const sw = (w + boost * 1.4);
+    if (sw > 0.01) {
+      out.by += -0.055 * sw * b0;
+      if (x > 25) {
+        const tailEnv = Math.exp(-Math.pow((x - 140) / 130, 2)) * Math.min(1, (x - 25) / 65);
+        out.bx += 0.24 * sw * b0 * Math.tanh(y / 38) * tailEnv;
+      }
+      out.ez += 0.045 * sw;
+    }
+  } else if (state.preset === 'tokamak') {
+    const rho = Math.hypot(x, z);
+    const safeRho = Math.max(rho, 18);
+    const cosPhi = x / safeRho;
+    const sinPhi = z / safeRho;
+
+    const bTor = b0 * 1.35 * (TOK_R0 / safeRho);
+    out.bx += -sinPhi * bTor;
+    out.bz +=  cosPhi * bTor;
+
+    const dr = rho - TOK_R0;
+    const dy = y;
+    const rMinor = Math.hypot(dr, dy);
+    const qInv = 0.22 + p * 0.72;
+    const minorTaper = 1.0 / (1.0 + Math.pow(rMinor / (TOK_A * 1.35), 4));
+    const bPol = b0 * 1.1 * qInv * (rMinor / TOK_A) * minorTaper;
+    if (rMinor > 0.5) {
+      const dRcomp = -dy / rMinor;
+      const dYcomp =  dr / rMinor;
+      out.bx += dRcomp * cosPhi * bPol;
+      out.by += dYcomp * bPol;
+      out.bz += dRcomp * sinPhi * bPol;
+    }
+
+    const mhd = (w + boost * 1.5);
+    if (mhd > 0.02) {
+      const phi = Math.atan2(z, x);
+      const theta = Math.atan2(dy, dr);
+      const phase = 2 * theta - phi - state.simTime * 2.4;
+      const pert = 0.26 * mhd * b0 * Math.exp(-Math.pow((rMinor - TOK_A * 0.65) / 28, 2));
+      out.bx += pert * Math.cos(phase) * cosPhi;
+      out.by += pert * Math.sin(phase);
+      out.bz += pert * Math.cos(phase) * sinPhi;
+      out.ex += 0.05 * mhd * Math.sin(phase) * cosPhi;
+      out.ey += 0.05 * mhd * Math.cos(phase);
+    }
+  } else if (state.preset === 'reconnection') {
+    const ly = 54 - p * 26;
+    const lx = 92 - p * 34;
+    const bSheet = b0 * 1.38;
+    out.bx += bSheet * Math.tanh(y / ly);
+    const recStrength = (0.34 + p * 0.72 + boost * 0.55);
+    out.by += bSheet * recStrength * Math.tanh(x / lx) * Math.exp(-(y * y) / (155 * 155));
+    out.bz += b0 * 0.22;
+
+    const drive = (0.4 + w * 0.95 + boost * 1.8);
+    const xEnv = Math.exp(-(x * x) / (150 * 150) - (y * y) / (105 * 105));
+    out.ez += -0.46 * drive * (0.45 + 0.55 * xEnv);
+    const jetEnv = Math.exp(-(y * y) / (46 * 46)) * (1 - Math.exp(-(x * x) / (26 * 26)));
+    out.ex += Math.sign(x || 1) * 0.28 * drive * jetEnv;
+  }
+
+  // Superimpose user-pinned 3D custom magnets
+  for (let i = 0; i < customMagnets.length; i++) {
+    const m = customMagnets[i];
+    if (m.type === 'dipole') {
+      const s = m.strength * m.polarity * 1.8e5 * b0;
+      addDipoleField(x, y, z, m.x, m.y, m.z, m.dx * s, m.dy * s, m.dz * s, 22, out);
+    } else {
+      const coeff = m.strength * m.polarity * 18 * b0;
+      addBiotSavartCoil(x, y, z, m.coilData, coeff, out);
+    }
+  }
+
+  // Superimpose live 6DoF handheld magnet (Left Quest 3 Controller or Desktop Probe)
+  if (includeLiveHand && state.handActive && state.handMagMode !== 'probe') {
+    const hp = state.handSimPos;
+    const hd = state.handSimDir;
+    if (state.handMagMode === 'dipole') {
+      const s = state.handStrength * state.handPolarity * 1.8e5 * b0;
+      addDipoleField(x, y, z, hp.x, hp.y, hp.z, hd.x * s, hd.y * s, hd.z * s, 24, out);
+    } else if (state.handMagMode === 'coil') {
+      const coeff = state.handStrength * state.handPolarity * 18 * b0;
+      addBiotSavartCoil(x, y, z, liveHandCoilData, coeff, out);
+    }
+  }
+
+  return out;
+}
+
+// ============================================================================
+// 3. AURORA PRECIPITATION & BORIS PLASMA PUSHER
+// ============================================================================
+const AURORA_BINS = 48;
+const auroraNorth = new Float32Array(AURORA_BINS);
+const auroraSouth = new Float32Array(AURORA_BINS);
+
+function depositAurora(x, y, z, energy) {
+  const phi = Math.atan2(z, x);
+  const bin = ((Math.floor(((phi + Math.PI) / (Math.PI * 2)) * AURORA_BINS)) % AURORA_BINS + AURORA_BINS) % AURORA_BINS;
+  const arr = y >= 0 ? auroraNorth : auroraSouth;
+  arr[bin] = Math.min(2.8, arr[bin] + energy);
+  arr[(bin + 1) % AURORA_BINS] = Math.min(2.8, arr[(bin + 1) % AURORA_BINS] + energy * 0.55);
+  arr[(bin - 1 + AURORA_BINS) % AURORA_BINS] = Math.min(2.8, arr[(bin - 1 + AURORA_BINS) % AURORA_BINS] + energy * 0.55);
+  state.auroraEnergy = Math.min(10, state.auroraEnergy + energy * 0.45);
+  if (state.soundEnabled && Math.random() < 0.08) triggerAuroraChime(energy);
+}
+
+const MAX_PARTICLES = 440;
+const TRAIL_LEN = 22;
+let particles = [];
+
+function randn() {
+  let u = 0, v = 0;
+  while (u === 0) u = Math.random();
+  while (v === 0) v = Math.random();
+  return Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
+}
+
+function createParticle(species, x, y, z, vx, vy, vz) {
+  const isProton = species === 'proton';
+  const q = isProton ? 1.0 : -1.0;
+  const m = isProton ? 1.0 : 0.30;
+  const p = {
+    species, q, m, qm: q / m,
+    x, y, z, vx, vy, vz,
+    trapped: true,
+    prevVpar: 0,
+    flash: 0,
+    trailX: new Float32Array(TRAIL_LEN),
+    trailY: new Float32Array(TRAIL_LEN),
+    trailZ: new Float32Array(TRAIL_LEN),
+    trailHead: 0,
+    trailCount: 0
+  };
+  pushTrail(p);
+  return p;
+}
+
+function pushTrail(p) {
+  p.trailX[p.trailHead] = p.x;
+  p.trailY[p.trailHead] = p.y;
+  p.trailZ[p.trailHead] = p.z;
+  p.trailHead = (p.trailHead + 1) % TRAIL_LEN;
+  if (p.trailCount < TRAIL_LEN) p.trailCount++;
+}
+
+function spawnPresetParticle(species, modeOverride = null) {
+  const temp = state.temp;
+  const baseSpeed = (species === 'proton' ? 40 : 62) * temp;
+  const pitchRad = (state.pitchDeg * Math.PI) / 180;
+
+  if (state.preset === 'tesla') {
+    // Distributed glowing ions inside Tesla's polyphase chamber volume
+    const r = 24 + Math.random() * 115;
+    const th = Math.random() * Math.PI * 2;
+    const y = (Math.random() - 0.5) * 145;
+    const x = r * Math.cos(th);
+    const z = r * Math.sin(th);
+    const f = evaluateFields(x, y, z);
+    const bMag = Math.hypot(f.bx, f.by, f.bz) || 1;
+    const bx = f.bx / bMag, by = f.by / bMag, bz = f.bz / bMag;
+    let ux = -by, uy = bx, uz = 0;
+    let ul = Math.hypot(ux, uy, uz);
+    if (ul < 0.01) { ux = 0; uy = 0; uz = 1; ul = 1; }
+    ux /= ul; uy /= ul; uz /= ul;
+    const vx0 = by * uz - bz * uy, vy0 = bz * ux - bx * uz, vz0 = bx * uy - by * ux;
+    const pAngle = 0.85 + (Math.random() - 0.5) * 0.7;
+    const spd = baseSpeed * (0.65 + Math.random() * 0.55);
+    const vPar = spd * Math.cos(pAngle) * (Math.random() < 0.5 ? 1 : -1);
+    const vPerp = spd * Math.sin(pAngle);
+    const gyro = Math.random() * Math.PI * 2;
+    return createParticle(
+      species, x, y, z,
+      bx * vPar + (Math.cos(gyro) * ux + Math.sin(gyro) * vx0) * vPerp,
+      by * vPar + (Math.cos(gyro) * uy + Math.sin(gyro) * vy0) * vPerp,
+      bz * vPar + (Math.cos(gyro) * uz + Math.sin(gyro) * vz0) * vPerp
+    );
+  }
+
+  if (state.preset === 'mirror') {
+    const x = (Math.random() - 0.5) * 145;
+    const r = 4 + Math.random() * 34;
+    const ang = Math.random() * Math.PI * 2;
+    const y = r * Math.cos(ang), z = r * Math.sin(ang);
+    const f = evaluateFields(x, y, z);
+    const bMag = Math.hypot(f.bx, f.by, f.bz) || 1;
+    const bx = f.bx / bMag, by = f.by / bMag, bz = f.bz / bMag;
+    let ux = -by, uy = bx, uz = 0;
+    let ul = Math.hypot(ux, uy, uz);
+    if (ul < 0.01) { ux = 0; uy = 1; uz = 0; ul = 1; }
+    ux /= ul; uy /= ul; uz /= ul;
+    const vx0 = by * uz - bz * uy, vy0 = bz * ux - bx * uz, vz0 = bx * uy - by * ux;
+    const pAngle = modeOverride === 'losscone' ? (0.06 + Math.random() * 0.24) : Math.max(0.12, Math.min(1.48, pitchRad + randn() * 0.22));
+    const spd = baseSpeed * (0.72 + Math.random() * 0.56);
+    const vPar = spd * Math.cos(pAngle) * (Math.random() < 0.5 ? 1 : -1);
+    const vPerp = spd * Math.sin(pAngle);
+    const gyro = Math.random() * Math.PI * 2;
+    return createParticle(
+      species, x, y, z,
+      bx * vPar + (Math.cos(gyro) * ux + Math.sin(gyro) * vx0) * vPerp,
+      by * vPar + (Math.cos(gyro) * uy + Math.sin(gyro) * vy0) * vPerp,
+      bz * vPar + (Math.cos(gyro) * uz + Math.sin(gyro) * vz0) * vPerp
+    );
+  }
+
+  if (state.preset === 'magnetosphere') {
+    const isSW = modeOverride === 'solarwind' || Math.random() < Math.min(0.42, 0.12 + state.windFlux * 0.22);
+    if (isSW) {
+      const x = -255 - Math.random() * 55;
+      const y = (Math.random() - 0.5) * 210;
+      const z = (Math.random() - 0.5) * 150;
+      const swSpd = (66 + state.windFlux * 42) * temp;
+      return createParticle(species, x, y, z, swSpd, randn() * 8, randn() * 8);
+    }
+    const L = EARTH_R * (2.15 + Math.random() * 2.1);
+    const lat = (Math.random() - 0.5) * 0.72;
+    const phi = Math.random() * Math.PI * 2;
+    const r = L * Math.cos(lat) * Math.cos(lat);
+    const x = r * Math.cos(lat) * Math.cos(phi);
+    const y = r * Math.sin(lat);
+    const z = r * Math.cos(lat) * Math.sin(phi);
+    const f = evaluateFields(x, y, z);
+    const bMag = Math.hypot(f.bx, f.by, f.bz) || 1;
+    const bx = f.bx / bMag, by = f.by / bMag, bz = f.bz / bMag;
+    let ux = -bz, uy = 0, uz = bx;
+    let ul = Math.hypot(ux, uy, uz);
+    if (ul < 0.01) { ux = 0; uy = 1; uz = 0; ul = 1; }
+    ux /= ul; uy /= ul; uz /= ul;
+    const vx0 = by * uz - bz * uy, vy0 = bz * ux - bx * uz, vz0 = bx * uy - by * ux;
+    const pAngle = Math.max(0.18, Math.min(1.45, pitchRad + randn() * 0.25));
+    const spd = baseSpeed * (0.85 + Math.random() * 0.5);
+    const vPar = spd * Math.cos(pAngle) * (Math.random() < 0.5 ? 1 : -1);
+    const vPerp = spd * Math.sin(pAngle);
+    const gyro = Math.random() * Math.PI * 2;
+    return createParticle(
+      species, x, y, z,
+      bx * vPar + (Math.cos(gyro) * ux + Math.sin(gyro) * vx0) * vPerp,
+      by * vPar + (Math.cos(gyro) * uy + Math.sin(gyro) * vy0) * vPerp,
+      bz * vPar + (Math.cos(gyro) * uz + Math.sin(gyro) * vz0) * vPerp
+    );
+  }
+
+  if (state.preset === 'tokamak') {
+    const phi = Math.random() * Math.PI * 2;
+    const theta = Math.random() * Math.PI * 2;
+    const rMinor = Math.sqrt(Math.random()) * (TOK_A * 0.72);
+    const rho = TOK_R0 + rMinor * Math.cos(theta);
+    const x = rho * Math.cos(phi), y = rMinor * Math.sin(theta), z = rho * Math.sin(phi);
+    const f = evaluateFields(x, y, z);
+    const bMag = Math.hypot(f.bx, f.by, f.bz) || 1;
+    const bx = f.bx / bMag, by = f.by / bMag, bz = f.bz / bMag;
+    let ux = -by, uy = bx, uz = 0;
+    let ul = Math.hypot(ux, uy, uz);
+    if (ul < 0.01) { ux = 0; uy = 0; uz = 1; ul = 1; }
+    ux /= ul; uy /= ul; uz /= ul;
+    const vx0 = by * uz - bz * uy, vy0 = bz * ux - bx * uz, vz0 = bx * uy - by * ux;
+    const pAngle = Math.max(0.16, Math.min(1.38, pitchRad + randn() * 0.22));
+    const spd = baseSpeed * (0.82 + Math.random() * 0.45);
+    const vPar = spd * Math.cos(pAngle) * (Math.random() < 0.75 ? 1 : -1);
+    const vPerp = spd * Math.sin(pAngle);
+    const gyro = Math.random() * Math.PI * 2;
+    return createParticle(
+      species, x, y, z,
+      bx * vPar + (Math.cos(gyro) * ux + Math.sin(gyro) * vx0) * vPerp,
+      by * vPar + (Math.cos(gyro) * uy + Math.sin(gyro) * vy0) * vPerp,
+      bz * vPar + (Math.cos(gyro) * uz + Math.sin(gyro) * vz0) * vPerp
+    );
+  }
+
+  // Reconnection
+  const fromTopBottom = Math.random() < 0.65;
+  const x = (Math.random() - 0.5) * (fromTopBottom ? 185 : 130);
+  const y = fromTopBottom ? (Math.random() < 0.5 ? 1 : -1) * (58 + Math.random() * 90) : (Math.random() - 0.5) * 70;
+  const z = (Math.random() - 0.5) * 65;
+  const vyIn = -Math.sign(y || 1) * (16 + state.windFlux * 18);
+  return createParticle(species, x, y, z, randn() * baseSpeed * 0.35, vyIn + randn() * baseSpeed * 0.25, randn() * baseSpeed * 0.32);
+}
+
+function seedPlasma(count = state.targetCount) {
+  particles = [];
+  for (let i = 0; i < count; i++) {
+    particles.push(spawnPresetParticle(i % 2 === 0 ? 'proton' : 'electron'));
+  }
+}
+
+function injectPlasmaBeam(simOrigin, simDir, count = 20) {
+  const spd = 115 * state.temp;
+  for (let k = 0; k < count; k++) {
+    const sp = k % 2 === 0 ? 'proton' : 'electron';
+    const np = createParticle(
+      sp,
+      simOrigin.x + (Math.random() - 0.5) * 8,
+      simOrigin.y + (Math.random() - 0.5) * 8,
+      simOrigin.z + (Math.random() - 0.5) * 8,
+      simDir.x * spd + randn() * 11,
+      simDir.y * spd + randn() * 11,
+      simDir.z * spd + randn() * 11
+    );
+    np.flash = 0.85;
+    if (particles.length < MAX_PARTICLES) particles.push(np);
+    else particles[Math.floor(Math.random() * particles.length)] = np;
+  }
+  if (state.soundEnabled) triggerAuroraChime(0.5);
+}
+
+function stepPhysics(dtFrame) {
+  const dtTotal = Math.min(dtFrame, 0.035) * state.simSpeed;
+  if (dtTotal <= 0) return;
+
+  state.simTime += dtTotal;
+  if (state.preset === 'tesla') {
+    state.teslaPhase += dtTotal * state.windFlux * 1.65;
+  }
+  state.flareBoost *= Math.exp(-dtTotal * 0.9);
+
+  // Aurora decay + ambient solar wind excitation
+  const auroraDecay = Math.exp(-dtTotal * 1.45);
+  for (let i = 0; i < AURORA_BINS; i++) {
+    auroraNorth[i] *= auroraDecay;
+    auroraSouth[i] *= auroraDecay;
+  }
+  state.auroraEnergy *= Math.exp(-dtTotal * 0.9);
+  if (state.preset === 'magnetosphere' && state.windFlux > 0.15) {
+    const amb = 0.035 * (state.windFlux + state.flareBoost) * dtTotal * 25;
+    for (let i = 0; i < AURORA_BINS; i++) {
+      const wave = 0.5 + 0.5 * Math.sin(i * 0.55 + state.simTime * 1.6);
+      auroraNorth[i] = Math.max(auroraNorth[i], 0.25 * state.windFlux * wave + amb * 0.15);
+      auroraSouth[i] = Math.max(auroraSouth[i], 0.22 * state.windFlux * (1 - wave * 0.4) + amb * 0.15);
+    }
+  }
+
+  const SUBSTEPS = 3;
+  const dt = dtTotal / SUBSTEPS;
+  const LORENTZ_SCALE = 8.4;
+  let trappedCount = 0;
+
+  for (let i = 0; i < particles.length; i++) {
+    const p = particles[i];
+    if (p.flash > 0) p.flash = Math.max(0, p.flash - dtTotal * 2.2);
+
+    let escaped = false;
+    for (let s = 0; s < SUBSTEPS; s++) {
+      const f = evaluateFields(p.x, p.y, p.z);
+      const qmScaled = p.qm * LORENTZ_SCALE;
+      const halfQmDt = 0.5 * qmScaled * dt;
+
+      const vmx = p.vx + halfQmDt * f.ex * 12;
+      const vmy = p.vy + halfQmDt * f.ey * 12;
+      const vmz = p.vz + halfQmDt * f.ez * 12;
+
+      const tx = halfQmDt * f.bx, ty = halfQmDt * f.by, tz = halfQmDt * f.bz;
+      const t2 = tx * tx + ty * ty + tz * tz;
+      const inv = 2.0 / (1.0 + t2);
+      const sx = tx * inv, sy = ty * inv, sz = tz * inv;
+
+      const vpx = vmx + (vmy * tz - vmz * ty);
+      const vpy = vmy + (vmz * tx - vmx * tz);
+      const vpz = vmz + (vmx * ty - vmy * tx);
+
+      const vplx = vmx + (vpy * sz - vpz * sy);
+      const vply = vmy + (vpz * sx - vpx * sz);
+      const vplz = vmz + (vpx * sy - vpy * sx);
+
+      p.vx = vplx + halfQmDt * f.ex * 12;
+      p.vy = vply + halfQmDt * f.ey * 12;
+      p.vz = vplz + halfQmDt * f.ez * 12;
+
+      const v2 = p.vx * p.vx + p.vy * p.vy + p.vz * p.vz;
+      const maxV = 225 * state.temp;
+      if (v2 > maxV * maxV) {
+        const damp = maxV / Math.sqrt(v2);
+        p.vx *= damp; p.vy *= damp; p.vz *= damp;
+      }
+
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.z += p.vz * dt;
+
+      if (s === SUBSTEPS - 1) {
+        const bMag = Math.hypot(f.bx, f.by, f.bz);
+        if (bMag > 1e-4) {
+          const vPar = (p.vx * f.bx + p.vy * f.by + p.vz * f.bz) / bMag;
+          if (p.prevVpar * vPar < 0 && Math.abs(p.prevVpar) > 6 && bMag > 0.72 * state.b0) {
+            p.flash = Math.min(1, p.flash + 0.8);
+          }
+          p.prevVpar = vPar;
+        }
+      }
+    }
+
+    pushTrail(p);
+
+    const r = Math.hypot(p.x, p.y, p.z);
+    if (state.preset === 'tesla') {
+      p.trapped = r < 185;
+      if (r > 235) escaped = true;
+    } else if (state.preset === 'mirror') {
+      const rho = Math.hypot(p.y, p.z);
+      p.trapped = Math.abs(p.x) < MIRROR_COIL_X + 18 && rho < MIRROR_COIL_R * 1.35;
+      if (Math.abs(p.x) > 300 || rho > 240) escaped = true;
+    } else if (state.preset === 'magnetosphere') {
+      if (r < EARTH_R * 1.14) {
+        const lat = Math.asin(Math.max(-1, Math.min(1, p.y / Math.max(1, r))));
+        if (Math.abs(lat) > 0.72) {
+          const vMag = Math.hypot(p.vx, p.vy, p.vz);
+          depositAurora(p.x, p.y, p.z, 0.4 + (vMag / 120) * 0.45);
+        }
+        Object.assign(p, spawnPresetParticle(p.species));
+        continue;
+      }
+      p.trapped = r < 245 && r > EARTH_R * 1.1;
+      if (r > 340 || p.x > 325) escaped = true;
+    } else if (state.preset === 'tokamak') {
+      const rho = Math.hypot(p.x, p.z);
+      const rMinor = Math.hypot(rho - TOK_R0, p.y);
+      p.trapped = rMinor < TOK_A * 1.15;
+      if (rMinor > TOK_A * 1.72 || r > 310) escaped = true;
+    } else if (state.preset === 'reconnection') {
+      if (Math.abs(p.x) < 38 && Math.abs(p.y) < 26) p.flash = Math.min(1, p.flash + 0.55);
+      p.trapped = Math.abs(p.x) < 195 && Math.abs(p.y) < 135;
+      if (Math.abs(p.x) > 310 || Math.abs(p.y) > 225 || Math.abs(p.z) > 210) escaped = true;
+    }
+
+    if (escaped) {
+      state.escapedCount++;
+      Object.assign(p, spawnPresetParticle(p.species));
+    } else if (p.trapped) {
+      trappedCount++;
+    }
+  }
+
+  const newTrapped = particles.length > 0 ? (trappedCount / particles.length) * 100 : 0;
+  state.trappedPct += (newTrapped - state.trappedPct) * 0.14;
+
+  // Sample Peak |B| & Live Hand Probe |B| (ambient field at hand excluding hand's own self-singularity!)
+  const cfg = PRESETS[state.preset];
+  let refPt = [0, 0, 0];
+  if (state.preset === 'mirror') refPt = [MIRROR_COIL_X, 0, 0];
+  else if (state.preset === 'magnetosphere') refPt = [0, EARTH_R * 1.15, 0];
+  else if (state.preset === 'tokamak') refPt = [TOK_R0 - TOK_A * 0.7, 0, 0];
+  else if (state.preset === 'reconnection') refPt = [0, 105, 0];
+  const fRef = evaluateFields(refPt[0], refPt[1], refPt[2], _field, false);
+  state.peakB = Math.hypot(fRef.bx, fRef.by, fRef.bz) * cfg.bScale;
+
+  const fHand = evaluateFields(state.handSimPos.x, state.handSimPos.y, state.handSimPos.z, _field, false);
+  state.handProbeB = Math.hypot(fHand.bx, fHand.by, fHand.bz) * cfg.bScale;
+
+  updateSpatialAudio();
+}
+
+// ============================================================================
+// 4. SPATIALIZED 3D WEB AUDIO (HRTF CYCLOTRON & TESLA HARMONIC HUM)
+// ============================================================================
+let audioCtx = null, masterGain = null, humOsc1 = null, humOsc2 = null, humFilter = null, panner = null;
+let lastChimeTime = 0;
+
+function initAudio() {
+  if (audioCtx) return;
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return;
+  audioCtx = new AC();
+  masterGain = audioCtx.createGain();
+  masterGain.gain.value = 0.0;
+
+  if (audioCtx.createPanner) {
+    panner = audioCtx.createPanner();
+    panner.panningModel = 'HRTF';
+    panner.distanceModel = 'inverse';
+    panner.refDistance = 1.2;
+    panner.maxDistance = 18;
+    panner.positionX?.setValueAtTime(0, audioCtx.currentTime);
+    panner.positionY?.setValueAtTime(1.38, audioCtx.currentTime);
+    panner.positionZ?.setValueAtTime(0, audioCtx.currentTime);
+    masterGain.connect(panner);
+    panner.connect(audioCtx.destination);
+  } else {
+    masterGain.connect(audioCtx.destination);
+  }
+
+  humFilter = audioCtx.createBiquadFilter();
+  humFilter.type = 'lowpass';
+  humFilter.frequency.value = 260;
+  humFilter.Q.value = 2.6;
+  humFilter.connect(masterGain);
+
+  humOsc1 = audioCtx.createOscillator();
+  humOsc1.type = 'sawtooth';
+  humOsc1.frequency.value = 60;
+
+  humOsc2 = audioCtx.createOscillator();
+  humOsc2.type = 'triangle';
+  humOsc2.frequency.value = 120.4;
+
+  const g1 = audioCtx.createGain(); g1.gain.value = 0.22;
+  const g2 = audioCtx.createGain(); g2.gain.value = 0.16;
+  humOsc1.connect(g1); humOsc2.connect(g2);
+  g1.connect(humFilter); g2.connect(humFilter);
+  humOsc1.start(); humOsc2.start();
+}
+
+function updateSpatialAudio() {
+  if (!audioCtx || !masterGain) return;
+  const now = audioCtx.currentTime;
+  const targetGain = (state.soundEnabled && state.running) ? 0.16 : 0.0;
+  masterGain.gain.setTargetAtTime(targetGain, now, 0.15);
+  if (!state.soundEnabled) return;
+
+  // Tesla mode evokes a pure 60 Hz mains/polyphase harmonic hum; other modes track cyclotron pitch
+  const baseFreq = state.preset === 'tesla'
+    ? 58 + state.windFlux * 16 + state.flareBoost * 42
+    : 52 + state.b0 * 26 + state.flareBoost * 34;
+  humOsc1.frequency.setTargetAtTime(baseFreq, now, 0.10);
+  humOsc2.frequency.setTargetAtTime(baseFreq * (state.preset === 'tesla' ? 2.004 : 1.503), now, 0.10);
+
+  const cutoff = 180 + state.b0 * 115 + state.handProbeB * 18 + state.flareBoost * 280;
+  humFilter.frequency.setTargetAtTime(Math.min(1400, cutoff), now, 0.12);
+}
+
+function triggerAuroraChime(intensity = 0.5) {
+  if (!audioCtx || !state.soundEnabled || !state.running) return;
+  const now = audioCtx.currentTime;
+  if (now - lastChimeTime < 0.26) return;
+  lastChimeTime = now;
+  const notes = [392.0, 440.0, 523.25, 587.33, 659.25, 783.99, 880.0];
+  const freq = notes[Math.floor(Math.random() * notes.length)];
+  const osc = audioCtx.createOscillator();
+  const g = audioCtx.createGain();
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(freq, now);
+  osc.frequency.exponentialRampToValueAtTime(freq * 1.008, now + 1.2);
+  const vol = Math.min(0.11, 0.03 + intensity * 0.06);
+  g.gain.setValueAtTime(0.0001, now);
+  g.gain.linearRampToValueAtTime(vol, now + 0.09);
+  g.gain.exponentialRampToValueAtTime(0.0001, now + 1.35);
+  osc.connect(g); g.connect(masterGain);
+  osc.start(now); osc.stop(now + 1.4);
+}
+
+// ============================================================================
+// 5. THREE.JS SCENE, WARDENCLYFFE OBSERVATORY ROOM & WEBXR RIG
+// ============================================================================
+const canvas = document.getElementById('xr-canvas');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.xr.enabled = true;
+renderer.xr.setReferenceSpaceType('local-floor');
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.12;
+
+const scene = new THREE.Scene();
+const VR_BG_COLOR = new THREE.Color(0x040712);
+scene.background = VR_BG_COLOR;
+scene.fog = new THREE.FogExp2(0x040712, 0.042);
+
+// Locomotion Rig so user can walk/snap-turn comfortably inside the VR chamber
+const playerRig = new THREE.Group();
+playerRig.position.set(0, 0, 2.25);
+scene.add(playerRig);
+
+const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.05, 80);
+camera.position.set(0, 1.56, 0);
+playerRig.add(camera);
+
+const orbitControls = new OrbitControls(camera, renderer.domElement);
+orbitControls.enableDamping = true;
+orbitControls.dampingFactor = 0.07;
+orbitControls.target.set(0, 1.38, -2.25); // relative to playerRig -> world (0, 1.38, 0)
+orbitControls.minDistance = 0.35;
+orbitControls.maxDistance = 7.5;
+
+// Lighting
+scene.add(new THREE.HemisphereLight(0x88b4ff, 0x161224, 0.85));
+const keyLight = new THREE.DirectionalLight(0xfff1dc, 1.25);
+keyLight.position.set(-4, 6, 4);
+scene.add(keyLight);
+const corePointLight = new THREE.PointLight(0x58dcff, 2.2, 8.5, 1.5);
+corePointLight.position.set(0, 1.38, 0);
+scene.add(corePointLight);
+
+// --- WARDENCLYFFE / CONTAINMENT OBSERVATORY ROOM (Hidden in Mixed Reality Passthrough) ---
+const roomGroup = new THREE.Group();
+scene.add(roomGroup);
+
+function buildObservatoryRoom() {
+  // Circular slate laboratory floor
+  const floorGeo = new THREE.CircleGeometry(6.8, 64);
+  const floorMat = new THREE.MeshStandardMaterial({
+    color: 0x090e1c,
+    roughness: 0.72,
+    metalness: 0.32
+  });
+  const floor = new THREE.Mesh(floorGeo, floorMat);
+  floor.rotation.x = -Math.PI / 2;
+  roomGroup.add(floor);
+
+  // Calibrated concentric brass/cyan flux rings on the floor for grounded VR spatial reference
+  const ringRadii = [0.95, 1.85, 2.85, 4.2, 5.8];
+  ringRadii.forEach((r, idx) => {
+    const g = new THREE.RingGeometry(r - 0.012, r + 0.012, 72);
+    const m = new THREE.MeshBasicMaterial({
+      color: idx % 2 === 0 ? 0x3b8ec4 : 0x9c6b3b,
+      transparent: true,
+      opacity: idx === 0 ? 0.55 : 0.28,
+      side: THREE.DoubleSide
+    });
+    const mesh = new THREE.Mesh(g, m);
+    mesh.rotation.x = -Math.PI / 2;
+    mesh.position.y = 0.004;
+    roomGroup.add(mesh);
+  });
+
+  // Radial floor spokes (8 cardinal compass rays)
+  const spokePts = [];
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    spokePts.push(new THREE.Vector3(Math.cos(a) * 0.95, 0.005, Math.sin(a) * 0.95));
+    spokePts.push(new THREE.Vector3(Math.cos(a) * 5.8, 0.005, Math.sin(a) * 5.8));
+  }
+  const spokeGeo = new THREE.BufferGeometry().setFromPoints(spokePts);
+  roomGroup.add(new THREE.LineSegments(spokeGeo, new THREE.LineBasicMaterial({ color: 0x26486e, transparent: true, opacity: 0.35 })));
+
+  // 8 Vertical Wardenclyffe Structural Ribs + Copper Busbars + Overhead Dome Arches
+  const ribMat = new THREE.MeshStandardMaterial({ color: 0x161f36, roughness: 0.55, metalness: 0.65 });
+  const copperMat = new THREE.MeshStandardMaterial({ color: 0xb8733c, roughness: 0.32, metalness: 0.85, emissive: 0x2a1405, emissiveIntensity: 0.4 });
+  const R = 6.2;
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2 + Math.PI / 8;
+    const x = Math.cos(a) * R, z = Math.sin(a) * R;
+    const col = new THREE.Mesh(new THREE.BoxGeometry(0.18, 4.6, 0.28), ribMat);
+    col.position.set(x, 2.3, z);
+    col.lookAt(0, 2.3, 0);
+    roomGroup.add(col);
+
+    // Copper insulator strip
+    const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 4.2, 8), copperMat);
+    bar.position.set(Math.cos(a) * (R - 0.16), 2.2, Math.sin(a) * (R - 0.16));
+    roomGroup.add(bar);
+
+    // Overhead dome arch curving up to skylight oculus
+    const archCurve = new THREE.QuadraticBezierCurve3(
+      new THREE.Vector3(x, 4.5, z),
+      new THREE.Vector3(Math.cos(a) * (R * 0.65), 6.2, Math.sin(a) * (R * 0.65)),
+      new THREE.Vector3(Math.cos(a) * 1.4, 6.6, Math.sin(a) * 1.4)
+    );
+    const arch = new THREE.Mesh(new THREE.TubeGeometry(archCurve, 18, 0.06, 6, false), ribMat);
+    roomGroup.add(arch);
+  }
+
+  // Overhead Oculus Ring & Subtle Starfield above the glass dome
+  const oculus = new THREE.Mesh(
+    new THREE.TorusGeometry(1.4, 0.07, 10, 48),
+    copperMat
+  );
+  oculus.rotation.x = Math.PI / 2;
+  oculus.position.y = 6.6;
+  roomGroup.add(oculus);
+
+  // Subtle ambient stars visible through upper dome
+  const starCount = 450;
+  const starPos = new Float32Array(starCount * 3);
+  for (let i = 0; i < starCount; i++) {
+    const u = Math.random();
+    const phi = Math.random() * Math.PI * 2;
+    const r = 14 + Math.random() * 14;
+    const y = 3.5 + u * r * 0.85;
+    const horiz = Math.sqrt(Math.max(1, r * r - y * y));
+    starPos[i * 3] = Math.cos(phi) * horiz;
+    starPos[i * 3 + 1] = y;
+    starPos[i * 3 + 2] = Math.sin(phi) * horiz;
+  }
+  const starGeo = new THREE.BufferGeometry();
+  starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+  roomGroup.add(new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xb7d4ff, size: 0.09, transparent: true, opacity: 0.65 })));
+}
+buildObservatoryRoom();
+
+// ============================================================================
+// 6. CHAMBER VOLUME GROUP (ALL SIM-SPACE VISUALS LIVE HERE!)
+// ============================================================================
+const chamberGroup = new THREE.Group();
+chamberGroup.position.set(0, 1.38, 0);
+chamberGroup.scale.setScalar(SIM_TO_WORLD_BASE * state.chamberScale);
+scene.add(chamberGroup);
+
+// --- A. REGIME-SPECIFIC 3D APPARATUS MESHES ---
+const apparatusGroup = new THREE.Group();
+chamberGroup.add(apparatusGroup);
+
+const apparatusByPreset = {};
+
+// 1) TESLA STATOR APPARATUS
+{
+  const g = new THREE.Group();
+  const copperMat = new THREE.MeshStandardMaterial({
+    color: 0xd88c48, roughness: 0.28, metalness: 0.88,
+    emissive: 0x3b1a04, emissiveIntensity: 0.5
+  });
+  const glowRingMatX = new THREE.MeshBasicMaterial({ color: 0xffbe5c, transparent: true, opacity: 0.55 });
+  const glowRingMatZ = new THREE.MeshBasicMaterial({ color: 0x54ddff, transparent: true, opacity: 0.55 });
+
+  const makeStatorCoil = (pos, rotY, glowMat) => {
+    const cg = new THREE.Group();
+    cg.position.copy(pos);
+    cg.rotation.y = rotY;
+    // Heavy wound copper torus
+    const mainTorus = new THREE.Mesh(new THREE.TorusGeometry(TESLA_COIL_R, 5.2, 14, 48), copperMat);
+    cg.add(mainTorus);
+    // Secondary winding rib
+    const innerGlow = new THREE.Mesh(new THREE.TorusGeometry(TESLA_COIL_R - 7, 1.8, 8, 48), glowMat);
+    cg.add(innerGlow);
+    return { group: cg, glowMat };
+  };
+
+  const cXm = makeStatorCoil(new THREE.Vector3(-TESLA_COIL_DIST, 0, 0), Math.PI / 2, glowRingMatX);
+  const cXp = makeStatorCoil(new THREE.Vector3( TESLA_COIL_DIST, 0, 0), Math.PI / 2, glowRingMatX);
+  const cZm = makeStatorCoil(new THREE.Vector3(0, 0, -TESLA_COIL_DIST), 0, glowRingMatZ);
+  const cZp = makeStatorCoil(new THREE.Vector3(0, 0,  TESLA_COIL_DIST), 0, glowRingMatZ);
+  g.add(cXm.group, cXp.group, cZm.group, cZp.group);
+
+  // Central translucent Wardenclyffe Brass Resonator Pillar (scales subtly with core dipole pinch)
+  const coreGroup = new THREE.Group();
+  const spire = new THREE.Mesh(
+    new THREE.CylinderGeometry(5.5, 9.5, 58, 20),
+    new THREE.MeshStandardMaterial({ color: 0x9b7248, roughness: 0.32, metalness: 0.85, transparent: true, opacity: 0.72 })
+  );
+  const toroidTop = new THREE.Mesh(
+    new THREE.TorusGeometry(14, 4.2, 12, 32),
+    new THREE.MeshStandardMaterial({ color: 0xdfad6c, roughness: 0.2, metalness: 0.92, emissive: 0x3b2208, emissiveIntensity: 0.45 })
+  );
+  toroidTop.rotation.x = Math.PI / 2;
+  toroidTop.position.y = 32;
+  const corona = new THREE.Mesh(
+    new THREE.SphereGeometry(20, 20, 20),
+    new THREE.MeshBasicMaterial({ color: 0x76c8ff, transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false })
+  );
+  corona.position.y = 32;
+  coreGroup.add(spire, toroidTop, corona);
+  g.add(coreGroup);
+
+  g.userData = { glowRingMatX, glowRingMatZ, coreGroup, corona };
+  apparatusGroup.add(g);
+  apparatusByPreset.tesla = g;
+}
+
+// 2) MAGNETIC MIRROR BOTTLE APPARATUS
+{
+  const g = new THREE.Group();
+  const coilMat = new THREE.MeshStandardMaterial({ color: 0xd89b52, roughness: 0.3, metalness: 0.85, emissive: 0x3a1c06, emissiveIntensity: 0.45 });
+  for (const sx of [-MIRROR_COIL_X, MIRROR_COIL_X]) {
+    const t1 = new THREE.Mesh(new THREE.TorusGeometry(MIRROR_COIL_R, 5.5, 14, 48), coilMat);
+    t1.rotation.y = Math.PI / 2;
+    t1.position.x = sx;
+    const t2 = new THREE.Mesh(new THREE.TorusGeometry(MIRROR_COIL_R * 1.04, 3.0, 10, 48), coilMat);
+    t2.rotation.y = Math.PI / 2;
+    t2.position.x = sx + Math.sign(sx) * 11;
+    const throatGlow = new THREE.Mesh(
+      new THREE.CircleGeometry(MIRROR_COIL_R * 0.92, 32),
+      new THREE.MeshBasicMaterial({ color: 0x58dcff, transparent: true, opacity: 0.16, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false })
+    );
+    throatGlow.rotation.y = Math.PI / 2;
+    throatGlow.position.x = sx;
+    g.add(t1, t2, throatGlow);
+  }
+  // Translucent quartz vacuum chamber cylinder
+  const tube = new THREE.Mesh(
+    new THREE.CylinderGeometry(MIRROR_COIL_R * 1.08, MIRROR_COIL_R * 1.08, MIRROR_COIL_X * 2.4, 32, 1, true),
+    new THREE.MeshBasicMaterial({ color: 0x7cb8ff, transparent: true, opacity: 0.06, side: THREE.DoubleSide, depthWrite: false })
+  );
+  tube.rotation.z = Math.PI / 2;
+  g.add(tube);
+  g.visible = false;
+  apparatusGroup.add(g);
+  apparatusByPreset.mirror = g;
+}
+
+// 3) EARTH MAGNETOSPHERE & TRUE 3D AURORA CURTAINS
+function makeEarthTexture() {
+  const c = document.createElement('canvas');
+  c.width = 512; c.height = 256;
+  const ctx = c.getContext('2d');
+  const grad = ctx.createLinearGradient(0, 0, 0, 256);
+  grad.addColorStop(0, '#c8e4ff');
+  grad.addColorStop(0.13, '#1e5ba8');
+  grad.addColorStop(0.5, '#123e84');
+  grad.addColorStop(0.87, '#1e5ba8');
+  grad.addColorStop(1, '#c8e4ff');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 512, 256);
+  // Stylized emerald/teal continents & swirling clouds
+  ctx.fillStyle = 'rgba(64, 182, 128, 0.55)';
+  const blobs = [[95,95,48,28],[135,148,28,38],[245,88,65,32],[280,140,36,42],[385,95,58,34],[425,165,30,22]];
+  blobs.forEach(([x,y,rx,ry]) => { ctx.beginPath(); ctx.ellipse(x,y,rx,ry,0.2,0,Math.PI*2); ctx.fill(); });
+  ctx.fillStyle = 'rgba(220, 240, 255, 0.24)';
+  for (let i = 0; i < 24; i++) {
+    ctx.beginPath();
+    ctx.ellipse((i * 43) % 512, 42 + ((i * 29) % 172), 28 + (i % 4) * 14, 6, 0.1, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  return new THREE.CanvasTexture(c);
+}
+
+function buildAuroraCurtainMesh() {
+  const verts = new Float32Array((AURORA_BINS + 1) * 2 * 3);
+  const cols = new Float32Array((AURORA_BINS + 1) * 2 * 3);
+  const indices = [];
+  for (let b = 0; b < AURORA_BINS; b++) {
+    const i0 = b * 2, i1 = i0 + 1, i2 = i0 + 2, i3 = i0 + 3;
+    indices.push(i0, i1, i2, i1, i3, i2);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(verts, 3));
+  geo.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+  geo.setIndex(indices);
+  const mat = new THREE.MeshBasicMaterial({
+    vertexColors: true,
+    transparent: true,
+    opacity: 0.88,
+    blending: THREE.AdditiveBlending,
+    side: THREE.DoubleSide,
+    depthWrite: false
+  });
+  const m = new THREE.Mesh(geo, mat);
+  m.frustumCulled = false;
+  return m;
+}
+
+let earthMesh = null, auroraNorthMesh = null, auroraSouthMesh = null;
+{
+  const g = new THREE.Group();
+  earthMesh = new THREE.Mesh(
+    new THREE.SphereGeometry(EARTH_R, 36, 28),
+    new THREE.MeshStandardMaterial({ map: makeEarthTexture(), roughness: 0.62, metalness: 0.12 })
+  );
+  const atmo = new THREE.Mesh(
+    new THREE.SphereGeometry(EARTH_R * 1.12, 28, 22),
+    new THREE.MeshBasicMaterial({ color: 0x4db8ff, transparent: true, opacity: 0.18, blending: THREE.AdditiveBlending, side: THREE.BackSide, depthWrite: false })
+  );
+  auroraNorthMesh = buildAuroraCurtainMesh();
+  auroraSouthMesh = buildAuroraCurtainMesh();
+  g.add(earthMesh, atmo, auroraNorthMesh, auroraSouthMesh);
+  g.visible = false;
+  apparatusGroup.add(g);
+  apparatusByPreset.magnetosphere = g;
+}
+
+function updateAuroraCurtains3D() {
+  if (state.preset !== 'magnetosphere' || !state.showApparatus) return;
+  const tilt = 0.20 + (state.pinch - 0.5) * 0.34;
+  const sinT = Math.sin(tilt), cosT = Math.cos(tilt);
+  const t = state.simTime;
+  const ovalLat = 1.16;
+  const baseR = EARTH_R * 1.04;
+  const cosL = Math.cos(ovalLat);
+
+  for (const hemi of [1, -1]) {
+    const arr = hemi === 1 ? auroraNorth : auroraSouth;
+    const mesh = hemi === 1 ? auroraNorthMesh : auroraSouthMesh;
+    const pos = mesh.geometry.attributes.position.array;
+    const col = mesh.geometry.attributes.color.array;
+    const sinL = Math.sin(ovalLat) * hemi;
+
+    for (let b = 0; b <= AURORA_BINS; b++) {
+      const idx = b % AURORA_BINS;
+      const e = arr[idx];
+      const phi = (idx / AURORA_BINS) * Math.PI * 2 - Math.PI;
+      const ripple = 1.0 + 0.08 * Math.sin(phi * 5 + t * 3.2);
+      const lx = baseR * cosL * Math.cos(phi) * ripple;
+      const ly = baseR * sinL;
+      const lz = baseR * cosL * Math.sin(phi) * ripple;
+
+      const wx0 = lx * cosT - ly * sinT;
+      const wy0 = lx * sinT + ly * cosT;
+      const wz0 = lz;
+      const len0 = Math.hypot(wx0, wy0, wz0) || 1;
+      const h = (8 + Math.min(28, e * 16)) * (0.85 + 0.25 * Math.sin(t * 4.2 + idx * 0.8));
+
+      const vBot = b * 6;
+      const vTop = vBot + 3;
+      pos[vBot] = wx0; pos[vBot + 1] = wy0; pos[vBot + 2] = wz0;
+      pos[vTop] = wx0 + (wx0 / len0) * h;
+      pos[vTop + 1] = wy0 + (wy0 / len0) * h;
+      pos[vTop + 2] = wz0 + (wz0 / len0) * h;
+
+      const glow = Math.min(1.0, e * 0.65);
+      // 557.7nm emerald base -> violet/magenta top
+      col[vBot] = 0.16 * glow; col[vBot + 1] = 1.0 * glow; col[vBot + 2] = 0.62 * glow;
+      col[vTop] = 0.55 * glow * 0.35; col[vTop + 1] = 0.22 * glow * 0.35; col[vTop + 2] = 0.95 * glow * 0.35;
+    }
+    mesh.geometry.attributes.position.needsUpdate = true;
+    mesh.geometry.attributes.color.needsUpdate = true;
+  }
+}
+
+// 4) TOKAMAK FUSION TORUS APPARATUS
+{
+  const g = new THREE.Group();
+  const tfMat = new THREE.MeshStandardMaterial({ color: 0x7096d4, roughness: 0.35, metalness: 0.82, transparent: true, opacity: 0.52 });
+  // Central solenoid column
+  const sol = new THREE.Mesh(new THREE.CylinderGeometry(20, 20, 145, 24), tfMat);
+  g.add(sol);
+
+  // 12 Toroidal D-shaped superconducting field coils
+  for (let c = 0; c < 12; c++) {
+    const phi = (c / 12) * Math.PI * 2;
+    const cp = Math.cos(phi), sp = Math.sin(phi);
+    const pts = [];
+    for (let k = 0; k <= 28; k++) {
+      const th = (k / 28) * Math.PI * 2;
+      const dr = (TOK_A + 15) * (Math.cos(th) - 0.14 * Math.sin(th) * Math.sin(th));
+      const dy = (TOK_A + 20) * 1.12 * Math.sin(th);
+      const rho = TOK_R0 + dr;
+      pts.push(new THREE.Vector3(rho * cp, dy, rho * sp));
+    }
+    const curve = new THREE.CatmullRomCurve3(pts, true);
+    g.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 32, 2.6, 6, true), tfMat));
+  }
+
+  // Soft translucent plasma torus core
+  const plasmaShell = new THREE.Mesh(
+    new THREE.TorusGeometry(TOK_R0, TOK_A * 0.78, 20, 56),
+    new THREE.MeshBasicMaterial({ color: 0xff8c52, transparent: true, opacity: 0.085, blending: THREE.AdditiveBlending, depthWrite: false })
+  );
+  plasmaShell.rotation.x = Math.PI / 2;
+  g.add(plasmaShell);
+
+  g.visible = false;
+  apparatusGroup.add(g);
+  apparatusByPreset.tokamak = g;
+}
+
+// 5) X-POINT MAGNETIC RECONNECTION APPARATUS
+let reconCoreMesh = null, reconJetMesh = null;
+{
+  const g = new THREE.Group();
+  reconCoreMesh = new THREE.Mesh(
+    new THREE.SphereGeometry(26, 22, 18),
+    new THREE.MeshBasicMaterial({ color: 0xffe4b8, transparent: true, opacity: 0.42, blending: THREE.AdditiveBlending, depthWrite: false })
+  );
+  reconJetMesh = new THREE.Mesh(
+    new THREE.CylinderGeometry(8, 28, 340, 18, 1, true),
+    new THREE.MeshBasicMaterial({ color: 0xff8c5a, transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false })
+  );
+  reconJetMesh.rotation.z = Math.PI / 2;
+  g.add(reconCoreMesh, reconJetMesh);
+  g.visible = false;
+  apparatusGroup.add(g);
+  apparatusByPreset.reconnection = g;
+}
+
+// --- B. VOLUMETRIC 3D IRON-FILING / COMPASS NEEDLE LATTICE (1 INSTANCED DRAW CALL!) ---
+function buildNeedleGeometry() {
+  // Tapered double-cone compass needle along +Y (North = coral-amber, South = electric cyan)
+  const r = 1.65, h = 9.5;
+  const segs = 6;
+  const pos = [], col = [];
+  const cNorth = [1.0, 0.44, 0.56]; // Warm North pole tip
+  const cMid   = [0.85, 0.94, 1.0];
+  const cSouth = [0.24, 0.86, 1.0]; // Cool South pole tail
+
+  for (let i = 0; i < segs; i++) {
+    const a0 = (i / segs) * Math.PI * 2;
+    const a1 = ((i + 1) / segs) * Math.PI * 2;
+    const x0 = Math.cos(a0) * r, z0 = Math.sin(a0) * r;
+    const x1 = Math.cos(a1) * r, z1 = Math.sin(a1) * r;
+    // Upper North cone (+Y tip)
+    pos.push(0, h, 0,  x0, 0, z0,  x1, 0, z1);
+    col.push(...cNorth, ...cMid, ...cMid);
+    // Lower South cone (-Y tail)
+    pos.push(0, -h, 0,  x1, 0, z1,  x0, 0, z0);
+    col.push(...cSouth, ...cMid, ...cMid);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  geo.computeVertexNormals();
+  return geo;
+}
+
+const needleLatticePoints = [];
+{
+  const step = 48;
+  for (let ix = -3; ix <= 3; ix++) {
+    for (let iy = -3; iy <= 3; iy++) {
+      for (let iz = -3; iz <= 3; iz++) {
+        const d = Math.hypot(ix, iy, iz);
+        if (d > 3.25) continue;
+        needleLatticePoints.push({ x: ix * step, y: iy * step, z: iz * step });
+      }
+    }
+  }
+}
+
+const needleInstanced = new THREE.InstancedMesh(
+  buildNeedleGeometry(),
+  new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.88 }),
+  needleLatticePoints.length
+);
+needleInstanced.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+needleInstanced.frustumCulled = false;
+chamberGroup.add(needleInstanced);
+
+const _upVec = new THREE.Vector3(0, 1, 0);
+const _dirVec = new THREE.Vector3();
+const _quat = new THREE.Quaternion();
+const _posVec = new THREE.Vector3();
+const _scaleVec = new THREE.Vector3();
+const _mat4 = new THREE.Matrix4();
+
+function updateNeedleLattice() {
+  needleInstanced.visible = state.showNeedles;
+  if (!state.showNeedles) return;
+
+  for (let i = 0; i < needleLatticePoints.length; i++) {
+    const pt = needleLatticePoints[i];
+    // Hide needles inside Earth's solid globe
+    if (state.preset === 'magnetosphere' && Math.hypot(pt.x, pt.y, pt.z) < EARTH_R * 1.28) {
+      _scaleVec.set(0, 0, 0);
+      _mat4.compose(_posVec.set(pt.x, pt.y, pt.z), _quat.identity(), _scaleVec);
+      needleInstanced.setMatrixAt(i, _mat4);
+      continue;
+    }
+    const f = evaluateFields(pt.x, pt.y, pt.z);
+    const bMag = Math.hypot(f.bx, f.by, f.bz);
+    if (bMag < 0.02) {
+      _scaleVec.set(0, 0, 0);
+      _mat4.compose(_posVec.set(pt.x, pt.y, pt.z), _quat.identity(), _scaleVec);
+      needleInstanced.setMatrixAt(i, _mat4);
+      continue;
+    }
+    _dirVec.set(f.bx / bMag, f.by / bMag, f.bz / bMag);
+    _quat.setFromUnitVectors(_upVec, _dirVec);
+    const s = Math.min(1.65, 0.58 + Math.log1p(bMag) * 0.62);
+    _scaleVec.set(s * 0.85, s * 1.25, s * 0.85);
+    _mat4.compose(_posVec.set(pt.x, pt.y, pt.z), _quat, _scaleVec);
+    needleInstanced.setMatrixAt(i, _mat4);
+  }
+  needleInstanced.instanceMatrix.needsUpdate = true;
+}
+
+// --- C. 3D RK2 MAGNETIC FIELD LINES (1 SINGLE LINE-SEGMENTS DRAW CALL WITH FLOWING FLUX PULSES!) ---
+const MAX_FIELD_SEGS = 4800;
+const fieldLinePosArr = new Float32Array(MAX_FIELD_SEGS * 6);
+const fieldLineColArr = new Float32Array(MAX_FIELD_SEGS * 6);
+const fieldLineGeo = new THREE.BufferGeometry();
+fieldLineGeo.setAttribute('position', new THREE.BufferAttribute(fieldLinePosArr, 3));
+fieldLineGeo.setAttribute('color', new THREE.BufferAttribute(fieldLineColArr, 3));
+const fieldLinesMesh = new THREE.LineSegments(
+  fieldLineGeo,
+  new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.72, blending: THREE.AdditiveBlending, depthWrite: false })
+);
+fieldLinesMesh.frustumCulled = false;
+chamberGroup.add(fieldLinesMesh);
+
+let cachedFieldLines = [];
+let fieldLinesDirty = true;
+let lastFieldRebuildMs = 0;
+
+function traceFieldLineRK2(sx, sy, sz, stepLen, maxSteps, dirSign, boundsR = 290) {
+  const pts = [sx, sy, sz];
+  let x = sx, y = sy, z = sz;
+  for (let i = 0; i < maxSteps; i++) {
+    const f1 = evaluateFields(x, y, z);
+    const b1 = Math.hypot(f1.bx, f1.by, f1.bz);
+    if (b1 < 1e-4) break;
+    const k1x = (f1.bx / b1) * dirSign, k1y = (f1.by / b1) * dirSign, k1z = (f1.bz / b1) * dirSign;
+    const f2 = evaluateFields(x + 0.5 * stepLen * k1x, y + 0.5 * stepLen * k1y, z + 0.5 * stepLen * k1z);
+    const b2 = Math.hypot(f2.bx, f2.by, f2.bz);
+    if (b2 < 1e-4) break;
+    x += stepLen * (f2.bx / b2) * dirSign;
+    y += stepLen * (f2.by / b2) * dirSign;
+    z += stepLen * (f2.bz / b2) * dirSign;
+    const r = Math.hypot(x, y, z);
+    if (r > boundsR) break;
+    if (state.preset === 'magnetosphere' && r < EARTH_R * 0.96) { pts.push(x, y, z); break; }
+    pts.push(x, y, z);
+  }
+  return pts;
+}
+
+function traceBidirectional(sx, sy, sz, stepLen, halfSteps, rgb, boundsR = 290) {
+  const back = traceFieldLineRK2(sx, sy, sz, stepLen, halfSteps, -1, boundsR);
+  const fwd = traceFieldLineRK2(sx, sy, sz, stepLen, halfSteps, 1, boundsR);
+  const nBack = back.length / 3, nFwd = fwd.length / 3;
+  const total = (nBack - 1) + nFwd;
+  const coords = new Float32Array(total * 3);
+  let idx = 0;
+  for (let i = nBack - 1; i >= 1; i--) {
+    coords[idx++] = back[i * 3]; coords[idx++] = back[i * 3 + 1]; coords[idx++] = back[i * 3 + 2];
+  }
+  for (let i = 0; i < nFwd; i++) {
+    coords[idx++] = fwd[i * 3]; coords[idx++] = fwd[i * 3 + 1]; coords[idx++] = fwd[i * 3 + 2];
+  }
+  return { coords, count: total, rgb };
+}
+
+function rebuildFieldLines() {
+  cachedFieldLines = [];
+  if (state.preset === 'tesla') {
+    // Seeds across a 3D plane perpendicular to the instantaneous rotating stator direction
+    const cP = Math.cos(state.teslaPhase), sP = Math.sin(state.teslaPhase);
+    const px = -sP, pz = cP; // perpendicular horizontal vector
+    const offsets = [-88, -44, 0, 44, 88];
+    const yRows = [-72, 0, 72];
+    for (const yr of yRows) {
+      for (const off of offsets) {
+        const col = Math.abs(yr) === 0 ? [0.95, 0.72, 0.35] : [0.34, 0.85, 1.0];
+        cachedFieldLines.push(traceBidirectional(px * off, yr, pz * off, 10, 26, col, 245));
+      }
+    }
+  } else if (state.preset === 'mirror') {
+    cachedFieldLines.push(traceBidirectional(0, 0, 0, 9.5, 30, [0.45, 0.92, 1.0], 290));
+    for (const ring of [{ r: 22, n: 6, col: [0.34, 0.86, 1.0] }, { r: 44, n: 8, col: [0.52, 0.64, 1.0] }]) {
+      for (let k = 0; k < ring.n; k++) {
+        const a = (k / ring.n) * Math.PI * 2 + 0.2;
+        cachedFieldLines.push(traceBidirectional(0, Math.cos(a) * ring.r, Math.sin(a) * ring.r, 9.5, 32, ring.col, 295));
+      }
+    }
+  } else if (state.preset === 'magnetosphere') {
+    const shells = [
+      { L: EARTH_R * 2.3, n: 8, col: [0.34, 0.88, 1.0] },
+      { L: EARTH_R * 3.6, n: 10, col: [0.46, 0.66, 1.0] },
+      { L: EARTH_R * 4.7, n: 6, col: [0.64, 0.52, 1.0] }
+    ];
+    for (const sh of shells) {
+      for (let k = 0; k < sh.n; k++) {
+        const phi = (k / sh.n) * Math.PI * 2;
+        cachedFieldLines.push(traceBidirectional(Math.cos(phi) * sh.L, 0, Math.sin(phi) * sh.L, 8.5, 48, sh.col, 310));
+      }
+    }
+  } else if (state.preset === 'tokamak') {
+    for (const [rm, cnt, col] of [[18, 3, [1.0, 0.72, 0.36]], [34, 4, [0.34, 0.86, 1.0]]]) {
+      for (let k = 0; k < cnt; k++) {
+        const th = (k / cnt) * Math.PI * 2;
+        const rho = TOK_R0 + rm * Math.cos(th);
+        const pts = traceFieldLineRK2(rho, rm * Math.sin(th), 0, 9.5, 110, 1, 285);
+        cachedFieldLines.push({ coords: new Float32Array(pts), count: pts.length / 3, rgb: col });
+      }
+    }
+  } else if (state.preset === 'reconnection') {
+    for (const ys of [-110, -72, -40, -18, 18, 40, 72, 110]) {
+      cachedFieldLines.push(traceBidirectional(0, ys, 0, 9.5, 30, [0.34, 0.86, 1.0], 295));
+    }
+    for (const xs of [-125, -76, -34, 34, 76, 125]) {
+      cachedFieldLines.push(traceBidirectional(xs, 0, 0, 9.5, 28, [1.0, 0.54, 0.42], 295));
+    }
+    for (const zs of [-52, 52]) {
+      cachedFieldLines.push(traceBidirectional(0, 42, zs, 10, 24, [0.55, 0.72, 1.0], 285));
+      cachedFieldLines.push(traceBidirectional(0, -42, zs, 10, 24, [0.55, 0.72, 1.0], 285));
+    }
+  }
+
+  // Local field lines sprouting from pinned custom magnets + active handheld magnet
+  for (const m of customMagnets) {
+    for (let k = 0; k < 4; k++) {
+      const a = (k / 4) * Math.PI * 2;
+      cachedFieldLines.push(traceBidirectional(m.x + Math.cos(a) * 22, m.y + Math.sin(a) * 22, m.z, 8.5, 22, [0.3, 0.96, 0.7], 295));
+    }
+  }
+  if (state.handActive && state.handMagMode !== 'probe') {
+    const hp = state.handSimPos;
+    for (let k = 0; k < 4; k++) {
+      const a = (k / 4) * Math.PI * 2;
+      cachedFieldLines.push(traceBidirectional(hp.x + Math.cos(a) * 22, hp.y + Math.sin(a) * 22, hp.z, 8.5, 20, [0.35, 1.0, 0.75], 295));
+    }
+  }
+
+  fieldLinesDirty = false;
+  lastFieldRebuildMs = performance.now();
+}
+
+function updateFieldLinesGeometry() {
+  fieldLinesMesh.visible = state.showFieldLines;
+  if (!state.showFieldLines) return;
+
+  const now = performance.now();
+  const dynamicNeeded = (state.preset === 'tesla' && state.windFlux > 0.01) || (state.handActive && state.handMagMode !== 'probe');
+  if (fieldLinesDirty || (dynamicNeeded && now - lastFieldRebuildMs > 55)) {
+    rebuildFieldLines();
+  }
+
+  const pulsePhase = state.simTime * (state.preset === 'reconnection' ? 3.2 : 1.7);
+  let segIdx = 0;
+
+  for (let li = 0; li < cachedFieldLines.length; li++) {
+    const line = cachedFieldLines[li];
+    const coords = line.coords;
+    const n = line.count;
+    const [br, bg, bb] = line.rgb;
+    if (n < 2) continue;
+
+    const pulsePos = ((pulsePhase * 11 + li * 5.7) % n + n) % n;
+
+    for (let i = 0; i < n - 1; i++) {
+      if (segIdx >= MAX_FIELD_SEGS) break;
+      const pOff = segIdx * 6;
+      const i0 = i * 3, i1 = (i + 1) * 3;
+      fieldLinePosArr[pOff]     = coords[i0];
+      fieldLinePosArr[pOff + 1] = coords[i0 + 1];
+      fieldLinePosArr[pOff + 2] = coords[i0 + 2];
+      fieldLinePosArr[pOff + 3] = coords[i1];
+      fieldLinePosArr[pOff + 4] = coords[i1 + 1];
+      fieldLinePosArr[pOff + 5] = coords[i1 + 2];
+
+      // Subtle traveling light pulse showing +B direction in 3D!
+      let d = Math.abs(i - pulsePos);
+      if (d > n * 0.5) d = n - d;
+      const boost = d < 3.2 ? (1.0 - d / 3.2) * 0.85 : 0.0;
+      const base = 0.42;
+      const r = Math.min(1, br * base + boost * 0.65);
+      const g = Math.min(1, bg * base + boost * 0.82);
+      const b = Math.min(1, bb * base + boost * 0.95);
+
+      fieldLineColArr[pOff]     = r; fieldLineColArr[pOff + 1] = g; fieldLineColArr[pOff + 2] = b;
+      fieldLineColArr[pOff + 3] = r; fieldLineColArr[pOff + 4] = g; fieldLineColArr[pOff + 5] = b;
+      segIdx++;
+    }
+  }
+
+  fieldLineGeo.setDrawRange(0, segIdx * 2);
+  fieldLineGeo.attributes.position.needsUpdate = true;
+  fieldLineGeo.attributes.color.needsUpdate = true;
+}
+
+// --- D. PLASMA PARTICLES & HELICAL TRAILS (2 DRAW CALLS TOTAL!) ---
+const particleGeo = new THREE.IcosahedronGeometry(2.6, 1);
+const particleMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.94, blending: THREE.AdditiveBlending, depthWrite: false });
+const particleInstanced = new THREE.InstancedMesh(particleGeo, particleMat, MAX_PARTICLES);
+particleInstanced.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+particleInstanced.frustumCulled = false;
+chamberGroup.add(particleInstanced);
+
+const MAX_TRAIL_SEGS = MAX_PARTICLES * (TRAIL_LEN - 1);
+const trailPosArr = new Float32Array(MAX_TRAIL_SEGS * 6);
+const trailColArr = new Float32Array(MAX_TRAIL_SEGS * 6);
+const trailGeo = new THREE.BufferGeometry();
+trailGeo.setAttribute('position', new THREE.BufferAttribute(trailPosArr, 3));
+trailGeo.setAttribute('color', new THREE.BufferAttribute(trailColArr, 3));
+const trailsMesh = new THREE.LineSegments(
+  trailGeo,
+  new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.78, blending: THREE.AdditiveBlending, depthWrite: false })
+);
+trailsMesh.frustumCulled = false;
+chamberGroup.add(trailsMesh);
+
+const _tmpColor = new THREE.Color();
+
+function updatePlasmaVisuals() {
+  let segIdx = 0;
+  const count = Math.min(particles.length, MAX_PARTICLES);
+  particleInstanced.count = count;
+
+  for (let i = 0; i < count; i++) {
+    const p = particles[i];
+    const isProton = p.species === 'proton';
+    const sz = (isProton ? 1.15 : 0.85) * (1 + p.flash * 0.65);
+    _mat4.makeTranslation(p.x, p.y, p.z);
+    _mat4.scale(_scaleVec.set(sz, sz, sz));
+    particleInstanced.setMatrixAt(i, _mat4);
+
+    if (p.flash > 0.35) _tmpColor.setRGB(1.0, 0.98, 0.94);
+    else if (isProton) _tmpColor.setRGB(1.0, 0.74, 0.36);
+    else _tmpColor.setRGB(0.35, 0.92, 1.0);
+    particleInstanced.setColorAt(i, _tmpColor);
+
+    if (state.showTrails && p.trailCount > 1) {
+      const tc = p.trailCount;
+      const start = (p.trailHead - tc + TRAIL_LEN) % TRAIL_LEN;
+      for (let k = 0; k < tc - 1; k++) {
+        const a = (start + k) % TRAIL_LEN;
+        const b = (start + k + 1) % TRAIL_LEN;
+        const off = segIdx * 6;
+        trailPosArr[off]     = p.trailX[a]; trailPosArr[off + 1] = p.trailY[a]; trailPosArr[off + 2] = p.trailZ[a];
+        trailPosArr[off + 3] = p.trailX[b]; trailPosArr[off + 4] = p.trailY[b]; trailPosArr[off + 5] = p.trailZ[b];
+
+        const f0 = k / tc;
+        const f1 = (k + 1) / tc;
+        if (isProton) {
+          trailColArr[off] = 1.0 * f0; trailColArr[off + 1] = 0.56 * f0; trailColArr[off + 2] = 0.22 * f0;
+          trailColArr[off + 3] = 1.0 * f1; trailColArr[off + 4] = 0.72 * f1; trailColArr[off + 5] = 0.34 * f1;
+        } else {
+          trailColArr[off] = 0.14 * f0; trailColArr[off + 1] = 0.78 * f0; trailColArr[off + 2] = 1.0 * f0;
+          trailColArr[off + 3] = 0.42 * f1; trailColArr[off + 4] = 0.95 * f1; trailColArr[off + 5] = 1.0 * f1;
+        }
+        segIdx++;
+      }
+    }
+  }
+
+  particleInstanced.instanceMatrix.needsUpdate = true;
+  if (particleInstanced.instanceColor) particleInstanced.instanceColor.needsUpdate = true;
+
+  trailsMesh.visible = state.showTrails;
+  trailGeo.setDrawRange(0, segIdx * 2);
+  trailGeo.attributes.position.needsUpdate = true;
+  trailGeo.attributes.color.needsUpdate = true;
+}
+
+// --- E. USER-PINNED CUSTOM 3D MAGNET MESHES ---
+const pinnedMagGroup = new THREE.Group();
+chamberGroup.add(pinnedMagGroup);
+
+function createDipoleBarMesh(scale = 1.0, polarity = 1) {
+  const g = new THREE.Group();
+  const northMat = new THREE.MeshStandardMaterial({
+    color: polarity > 0 ? 0xff5a7a : 0x3ecaff,
+    emissive: polarity > 0 ? 0x521020 : 0x0a3448,
+    roughness: 0.3, metalness: 0.45
+  });
+  const southMat = new THREE.MeshStandardMaterial({
+    color: polarity > 0 ? 0x3ecaff : 0xff5a7a,
+    emissive: polarity > 0 ? 0x0a3448 : 0x521020,
+    roughness: 0.3, metalness: 0.45
+  });
+  const topHalf = new THREE.Mesh(new THREE.CylinderGeometry(4.5 * scale, 4.5 * scale, 16 * scale, 16), northMat);
+  topHalf.position.y = 8 * scale;
+  const botHalf = new THREE.Mesh(new THREE.CylinderGeometry(4.5 * scale, 4.5 * scale, 16 * scale, 16), southMat);
+  botHalf.position.y = -8 * scale;
+  const collar = new THREE.Mesh(
+    new THREE.TorusGeometry(5.8 * scale, 1.1 * scale, 8, 24),
+    new THREE.MeshBasicMaterial({ color: 0xffffff })
+  );
+  collar.rotation.x = Math.PI / 2;
+  g.add(topHalf, botHalf, collar);
+  g.userData = { northMat, southMat };
+  return g;
+}
+
+function createCurrentCoilMesh(radius = 34, polarity = 1) {
+  const col = polarity > 0 ? 0x4af2b2 : 0xff8a5c;
+  const mesh = new THREE.Mesh(
+    new THREE.TorusGeometry(radius, 3.2, 12, 36),
+    new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.35, roughness: 0.25, metalness: 0.75 })
+  );
+  mesh.rotation.x = Math.PI / 2; // axis along +Y
+  return mesh;
+}
+
+function pinCustomMagnetAt(simPos, simDir, type, polarity, strength) {
+  const d = simDir.clone().normalize();
+  const mag = {
+    id: nextMagId++,
+    type,
+    x: simPos.x, y: simPos.y, z: simPos.z,
+    dx: d.x, dy: d.y, dz: d.z,
+    radius: 34,
+    strength,
+    polarity,
+    coilData: type === 'coil' ? buildCoilSegments(simPos.x, simPos.y, simPos.z, d.x, d.y, d.z, 34, 12) : null
+  };
+  customMagnets.push(mag);
+
+  const mesh = type === 'dipole' ? createDipoleBarMesh(1.0, polarity) : createCurrentCoilMesh(34, polarity);
+  mesh.position.set(mag.x, mag.y, mag.z);
+  mesh.quaternion.setFromUnitVectors(_upVec, d);
+  pinnedMagGroup.add(mesh);
+  fieldLinesDirty = true;
+  showToast(`Pinned ${type === 'dipole' ? '3D Bar Magnet' : 'Current Coil'} #${mag.id}`);
+  if (state.soundEnabled) triggerAuroraChime(0.6);
+}
+
+function clearPinnedMagnets() {
+  customMagnets.length = 0;
+  while (pinnedMagGroup.children.length) pinnedMagGroup.remove(pinnedMagGroup.children[0]);
+  fieldLinesDirty = true;
+  showToast('Cleared pinned magnets');
+}
+
+// ============================================================================
+// 7. DIEGETIC 3D HOLOGRAPHIC CONTROL CONSOLE (WORKS IN VR, MR & DESKTOP!)
+// ============================================================================
+const consoleCanvas = document.createElement('canvas');
+consoleCanvas.width = 1024;
+consoleCanvas.height = 640;
+const cCtx = consoleCanvas.getContext('2d');
+const consoleTexture = new THREE.CanvasTexture(consoleCanvas);
+consoleTexture.colorSpace = THREE.SRGBColorSpace;
+
+const consoleGroup = new THREE.Group();
+consoleGroup.position.set(0, 0.96, 1.38);
+consoleGroup.rotation.x = -0.52; // tilted ergonomically toward user
+scene.add(consoleGroup);
+
+const CONSOLE_W = 0.82;
+const CONSOLE_H = 0.51;
+const consoleScreenMesh = new THREE.Mesh(
+  new THREE.PlaneGeometry(CONSOLE_W, CONSOLE_H),
+  new THREE.MeshBasicMaterial({ map: consoleTexture, transparent: true, opacity: 0.96 })
+);
+consoleGroup.add(consoleScreenMesh);
+
+// Sleek metallic console bezel & pedestal stand (pedestal column hidden in MR if desired, kept subtle)
+const consoleBezel = new THREE.Mesh(
+  new THREE.BoxGeometry(CONSOLE_W + 0.04, CONSOLE_H + 0.04, 0.025),
+  new THREE.MeshStandardMaterial({ color: 0x162038, roughness: 0.4, metalness: 0.8 })
+);
+consoleBezel.position.z = -0.015;
+consoleGroup.add(consoleBezel);
+
+const pedestalLeg = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.032, 0.055, 0.96, 16),
+  new THREE.MeshStandardMaterial({ color: 0x1a2642, roughness: 0.45, metalness: 0.8 })
+);
+pedestalLeg.position.set(0, 0.46, 1.44);
+roomGroup.add(pedestalLeg);
+
+// Define interactive button & slider hitboxes in Console Canvas coordinates (1024x640)
+const consoleWidgets = [
+  // Row 1: 5 Regimes
+  { id: 'preset:tesla',         type: 'btn', x: 24,  y: 112, w: 186, h: 66, label: '⚡ TESLA FIELD', sub: 'Static / Rotating' },
+  { id: 'preset:mirror',        type: 'btn', x: 222, y: 112, w: 186, h: 66, label: 'MIRROR BOTTLE', sub: 'Twin Coils' },
+  { id: 'preset:magnetosphere', type: 'btn', x: 420, y: 112, w: 186, h: 66, label: 'MAGNETOSPHERE', sub: 'Earth & Aurora' },
+  { id: 'preset:tokamak',       type: 'btn', x: 618, y: 112, w: 186, h: 66, label: 'TOKAMAK TORUS', sub: 'Fusion Cage' },
+  { id: 'preset:reconnection',  type: 'btn', x: 816, y: 112, w: 184, h: 66, label: 'RECONNECTION', sub: 'X-Point Flare' },
+
+  // Row 2: Visual Layers & Actions
+  { id: 'tog:needles',  type: 'btn', x: 24,  y: 196, w: 152, h: 56, label: '3D NEEDLES' },
+  { id: 'tog:lines',    type: 'btn', x: 188, y: 196, w: 152, h: 56, label: 'FIELD LINES' },
+  { id: 'tog:trails',   type: 'btn', x: 352, y: 196, w: 152, h: 56, label: 'PLASMA TRAILS' },
+  { id: 'tog:apparatus',type: 'btn', x: 516, y: 196, w: 152, h: 56, label: 'APPARATUS' },
+  { id: 'act:surge',    type: 'btn', x: 682, y: 196, w: 162, h: 56, label: '⚡ SURGE/STORM', accent: 'amber' },
+  { id: 'act:audio',    type: 'btn', x: 856, y: 196, w: 144, h: 56, label: '3D AUDIO' },
+
+  // Row 3 & 4: Sliders (Left Half)
+  { id: 'sl:b0',    type: 'slider', x: 24,  y: 282, w: 465, h: 54, label: 'Field Strength B₀', min: 0.25, max: 2.6, get: () => state.b0, set: v => { state.b0 = v; fieldLinesDirty = true; } },
+  { id: 'sl:pinch', type: 'slider', x: 24,  y: 350, w: 465, h: 54, label: 'Core Dipole / Pinch', min: 0, max: 1.2, get: () => state.pinch, set: v => { state.pinch = v; fieldLinesDirty = true; } },
+  { id: 'sl:wind',  type: 'slider', x: 24,  y: 418, w: 465, h: 54, label: 'Rotation ω (0=Static)', min: 0, max: 2.0, get: () => state.windFlux, set: v => { state.windFlux = v; fieldLinesDirty = true; } },
+  { id: 'sl:temp',  type: 'slider', x: 24,  y: 486, w: 465, h: 54, label: 'Plasma Temperature', min: 0.35, max: 2.0, get: () => state.temp, set: v => { state.temp = v; } },
+
+  // Right Half: Left-Hand Magnetic Tool & Room Scale
+  { id: 'hand:mode',  type: 'btn', x: 516, y: 282, w: 236, h: 60, label: 'L-HAND: DIPOLE' },
+  { id: 'hand:flip',  type: 'btn', x: 764, y: 282, w: 236, h: 60, label: 'FLIP N ↔ S' },
+  { id: 'hand:pin',   type: 'btn', x: 516, y: 356, w: 236, h: 60, label: 'PIN MAGNET HERE' },
+  { id: 'hand:clear', type: 'btn', x: 764, y: 356, w: 236, h: 60, label: 'CLEAR PINS' },
+
+  { id: 'scale:0.6',  type: 'btn', x: 516, y: 432, w: 152, h: 54, label: 'TABLE 0.6×' },
+  { id: 'scale:1.0',  type: 'btn', x: 680, y: 432, w: 152, h: 54, label: 'ROOM 1.0×' },
+  { id: 'scale:1.6',  type: 'btn', x: 844, y: 432, w: 156, h: 54, label: 'WALK-IN 1.6×' },
+
+  { id: 'act:pause',  type: 'btn', x: 516, y: 498, w: 236, h: 52, label: 'PAUSE / PLAY' },
+  { id: 'act:reset',  type: 'btn', x: 764, y: 498, w: 236, h: 52, label: 'RECENTER CHAMBER' }
+];
+
+let hoveredWidgetId = null;
+let lastConsoleDrawMs = 0;
+
+function drawConsoleUI() {
+  const ctx = cCtx;
+  ctx.clearRect(0, 0, 1024, 640);
+
+  // Dark glass panel background
+  ctx.fillStyle = 'rgba(7, 13, 27, 0.94)';
+  ctx.beginPath();
+  ctx.roundRect(4, 4, 1016, 632, 22);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(84, 221, 255, 0.45)';
+  ctx.lineWidth = 3;
+  ctx.stroke();
+
+  // Header Telemetry Strip
+  const cfg = PRESETS[state.preset];
+  ctx.fillStyle = '#eef5ff';
+  ctx.font = '800 28px system-ui, sans-serif';
+  ctx.fillText('TESLA CHAMBER · VOLUMETRIC MAGNETIC LAB', 26, 48);
+
+  ctx.fillStyle = '#54ddff';
+  ctx.font = '700 20px ui-monospace, monospace';
+  const statStr = `PEAK |B|: ${state.peakB.toFixed(2)} ${cfg.bUnit}   ·   HAND PROBE: ${state.handProbeB.toFixed(2)} ${cfg.bUnit}   ·   TRAPPED: ${Math.round(state.trappedPct)}%`;
+  ctx.fillText(statStr, 26, 84);
+
+  // Draw widgets
+  for (const w of consoleWidgets) {
+    const isHover = hoveredWidgetId === w.id;
+    let active = false;
+    let label = w.label;
+
+    if (w.id.startsWith('preset:')) active = state.preset === w.id.split(':')[1];
+    else if (w.id === 'tog:needles') active = state.showNeedles;
+    else if (w.id === 'tog:lines') active = state.showFieldLines;
+    else if (w.id === 'tog:trails') active = state.showTrails;
+    else if (w.id === 'tog:apparatus') active = state.showApparatus;
+    else if (w.id === 'act:audio') { active = state.soundEnabled; label = state.soundEnabled ? '🔊 AUDIO ON' : '🔇 3D AUDIO'; }
+    else if (w.id === 'act:surge') label = cfg.surgeLabel;
+    else if (w.id === 'hand:mode') {
+      active = state.handMagMode !== 'probe';
+      label = state.handMagMode === 'dipole' ? 'L-HAND: DIPOLE' : (state.handMagMode === 'coil' ? 'L-HAND: COIL' : 'L-HAND: PROBE');
+    }
+    else if (w.id === 'hand:flip') label = state.handPolarity > 0 ? 'POLARITY: N↑ S↓' : 'POLARITY: S↑ N↓';
+    else if (w.id === 'scale:0.6') active = Math.abs(state.chamberScale - 0.6) < 0.08;
+    else if (w.id === 'scale:1.0') active = Math.abs(state.chamberScale - 1.0) < 0.08;
+    else if (w.id === 'scale:1.6') active = Math.abs(state.chamberScale - 1.6) < 0.08;
+    else if (w.id === 'act:pause') { active = !state.running; label = state.running ? '⏸ PAUSE SIM' : '▶ RESUME SIM'; }
+    else if (w.id === 'sl:pinch') label = cfg.pinchLabel;
+    else if (w.id === 'sl:wind') label = cfg.windLabel;
+
+    if (w.type === 'btn') {
+      ctx.fillStyle = active
+        ? (w.id === 'preset:tesla' ? 'rgba(226, 150, 84, 0.34)' : 'rgba(84, 221, 255, 0.28)')
+        : (w.accent === 'amber' ? 'rgba(255, 190, 92, 0.18)' : 'rgba(255, 255, 255, 0.06)');
+      ctx.strokeStyle = isHover ? '#ffffff' : (active ? (w.id === 'preset:tesla' ? '#ffbe5c' : '#54ddff') : 'rgba(130, 175, 255, 0.28)');
+      ctx.lineWidth = isHover ? 3 : 2;
+      ctx.beginPath();
+      ctx.roundRect(w.x, w.y, w.w, w.h, 12);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '700 17px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(label, w.x + w.w * 0.5, w.y + (w.sub ? 29 : 36));
+      if (w.sub) {
+        ctx.fillStyle = '#a5bce2';
+        ctx.font = '500 13px system-ui, sans-serif';
+        ctx.fillText(w.sub, w.x + w.w * 0.5, w.y + 51);
+      }
+      ctx.textAlign = 'left';
+    } else if (w.type === 'slider') {
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.05)';
+      ctx.strokeStyle = isHover ? '#ffffff' : 'rgba(130, 175, 255, 0.24)';
+      ctx.lineWidth = isHover ? 2.5 : 1.5;
+      ctx.beginPath();
+      ctx.roundRect(w.x, w.y, w.w, w.h, 11);
+      ctx.fill();
+      ctx.stroke();
+
+      const val = w.get();
+      const t = Math.max(0, Math.min(1, (val - w.min) / (w.max - w.min)));
+      ctx.fillStyle = '#d4e6ff';
+      ctx.font = '600 15px system-ui, sans-serif';
+      ctx.fillText(label, w.x + 14, w.y + 22);
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#54ddff';
+      ctx.font = '700 16px ui-monospace, monospace';
+      ctx.fillText(val.toFixed(2), w.x + w.w - 14, w.y + 22);
+      ctx.textAlign = 'left';
+
+      // Track & Fill
+      const tx = w.x + 14, ty = w.y + 36, tw = w.w - 28;
+      ctx.fillStyle = 'rgba(130, 175, 255, 0.22)';
+      ctx.beginPath(); ctx.roundRect(tx, ty, tw, 8, 4); ctx.fill();
+      ctx.fillStyle = '#54ddff';
+      ctx.beginPath(); ctx.roundRect(tx, ty, tw * t, 8, 4); ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.arc(tx + tw * t, ty + 4, 8, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+
+  // Footer Quest 3 Guide
+  ctx.fillStyle = '#8aa4cf';
+  ctx.font = '600 15px system-ui, sans-serif';
+  ctx.fillText('L-HAND: Move inside field to bend needles & plasma (Trigger=Flip, Grip=Pin)  |  R-HAND: Aim & Trigger to fire plasma', 26, 610);
+
+  consoleTexture.needsUpdate = true;
+  lastConsoleDrawMs = performance.now();
+}
+
+function handleConsoleHit(uv, isDrag = false) {
+  const px = uv.x * 1024;
+  const py = (1 - uv.y) * 640;
+  for (const w of consoleWidgets) {
+    if (px >= w.x && px <= w.x + w.w && py >= w.y && py <= w.y + w.h) {
+      if (w.type === 'slider') {
+        const tx = w.x + 14, tw = w.w - 28;
+        const t = Math.max(0, Math.min(1, (px - tx) / tw));
+        w.set(w.min + t * (w.max - w.min));
+        syncDesktopSliders();
+        drawConsoleUI();
+        return true;
+      } else if (!isDrag) {
+        triggerWidgetAction(w.id);
+        drawConsoleUI();
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+function triggerWidgetAction(id) {
+  if (id.startsWith('preset:')) {
+    applyPreset(id.split(':')[1]);
+  } else if (id === 'tog:needles') {
+    state.showNeedles = !state.showNeedles;
+    syncDesktopButtons();
+  } else if (id === 'tog:lines') {
+    state.showFieldLines = !state.showFieldLines;
+    syncDesktopButtons();
+  } else if (id === 'tog:trails') {
+    state.showTrails = !state.showTrails;
+    syncDesktopButtons();
+  } else if (id === 'tog:apparatus') {
+    state.showApparatus = !state.showApparatus;
+    apparatusGroup.visible = state.showApparatus;
+    syncDesktopButtons();
+  } else if (id === 'act:surge') {
+    triggerSurgeEvent();
+  } else if (id === 'act:audio') {
+    toggleAudio();
+  } else if (id === 'hand:mode') {
+    cycleHandMode();
+  } else if (id === 'hand:flip') {
+    flipHandPolarity();
+  } else if (id === 'hand:pin') {
+    pinCustomMagnetAt(state.handSimPos, state.handSimDir, state.handMagMode === 'coil' ? 'coil' : 'dipole', state.handPolarity, state.handStrength);
+  } else if (id === 'hand:clear') {
+    clearPinnedMagnets();
+  } else if (id.startsWith('scale:')) {
+    setChamberScale(parseFloat(id.split(':')[1]));
+  } else if (id === 'act:pause') {
+    state.running = !state.running;
+    showToast(state.running ? 'Simulation Resumed' : 'Simulation Paused');
+  } else if (id === 'act:reset') {
+    chamberGroup.position.set(0, 1.38, 0);
+    chamberGroup.quaternion.identity();
+    setChamberScale(1.0);
+    showToast('Chamber Recentered');
+  }
+}
+
+// ============================================================================
+// 8. 6DoF QUEST 3 CONTROLLERS (LEFT = MAGNET WAND + HAPTICS, RIGHT = PLASMA GUN + LASER)
+// ============================================================================
+const controllers = [];
+const controllerState = [
+  { connected: false, squeeze: false, trigger: false, handedness: 'left', gamepad: null },
+  { connected: false, squeeze: false, trigger: false, handedness: 'right', gamepad: null }
+];
+
+// Build purpose-built scientific tools mounted directly on controllers!
+function createLeftMagnetTool() {
+  const root = new THREE.Group();
+  const dipoleVis = createDipoleBarMesh(0.0062, 1);
+  dipoleVis.rotation.x = -Math.PI * 0.25; // natural wrist tilt forward
+  const coilVis = createCurrentCoilMesh(0.085, 1);
+  coilVis.rotation.x = Math.PI * 0.25;
+  coilVis.visible = false;
+  const probeRing = new THREE.Mesh(
+    new THREE.TorusGeometry(0.055, 0.004, 10, 28),
+    new THREE.MeshBasicMaterial({ color: 0x4af2b2, transparent: true, opacity: 0.7 })
+  );
+  probeRing.position.z = -0.05;
+  root.add(dipoleVis, coilVis, probeRing);
+  root.userData = { dipoleVis, coilVis, probeRing };
+  return root;
+}
+
+function createRightPlasmaWand() {
+  const root = new THREE.Group();
+  const barrel = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.012, 0.018, 0.14, 14),
+    new THREE.MeshStandardMaterial({ color: 0x263858, roughness: 0.35, metalness: 0.85 })
+  );
+  barrel.rotation.x = Math.PI / 2;
+  barrel.position.z = -0.05;
+  const muzzle = new THREE.Mesh(
+    new THREE.TorusGeometry(0.015, 0.003, 8, 20),
+    new THREE.MeshBasicMaterial({ color: 0x54ddff })
+  );
+  muzzle.position.z = -0.12;
+  // Crisp cyan laser ray for pointing at the 3D console or aiming plasma beams
+  const rayGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, -0.12), new THREE.Vector3(0, 0, -3.5)]);
+  const ray = new THREE.Line(rayGeo, new THREE.LineBasicMaterial({ color: 0x54ddff, transparent: true, opacity: 0.65 }));
+  const reticle = new THREE.Mesh(
+    new THREE.RingGeometry(0.006, 0.011, 20),
+    new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide })
+  );
+  reticle.visible = false;
+  scene.add(reticle);
+  root.add(barrel, muzzle, ray);
+  root.userData = { ray, reticle };
+  return root;
+}
+
+const leftToolMesh = createLeftMagnetTool();
+const rightToolMesh = createRightPlasmaWand();
+
+// Desktop preview dipole (visible only outside XR when hovering/using probe)
+const desktopProbeMesh = createDipoleBarMesh(0.75, 1);
+desktopProbeMesh.visible = false;
+chamberGroup.add(desktopProbeMesh);
+
+const raycaster = new THREE.Raycaster();
+const _tempMatrix = new THREE.Matrix4();
+const _worldPos = new THREE.Vector3();
+const _worldQuat = new THREE.Quaternion();
+const _worldDir = new THREE.Vector3();
+
+// Two-handed chamber grab state
+const twoHandGrab = {
+  active: false,
+  initDist: 1,
+  initScale: 1,
+  initMid: new THREE.Vector3(),
+  initChamberPos: new THREE.Vector3()
+};
+
+function setupXRControllers() {
+  for (let i = 0; i < 2; i++) {
+    const ctrl = renderer.xr.getController(i);
+    playerRig.add(ctrl);
+    controllers.push(ctrl);
+
+    ctrl.addEventListener('connected', (ev) => {
+      const hand = ev.data.handedness || (i === 0 ? 'left' : 'right');
+      controllerState[i].connected = true;
+      controllerState[i].handedness = hand;
+      controllerState[i].gamepad = ev.data.gamepad || null;
+      // Attach the matching physical tool mesh
+      ctrl.clear();
+      if (hand === 'left') {
+        ctrl.add(leftToolMesh);
+        state.handActive = true;
+      } else {
+        ctrl.add(rightToolMesh);
+      }
+    });
+
+    ctrl.addEventListener('disconnected', () => {
+      controllerState[i].connected = false;
+      controllerState[i].gamepad = null;
+      if (controllerState[i].handedness === 'left') state.handActive = false;
+      ctrl.clear();
+    });
+
+    ctrl.addEventListener('selectstart', () => {
+      controllerState[i].trigger = true;
+      const hand = controllerState[i].handedness;
+      if (hand === 'left') {
+        flipHandPolarity();
+        pulseHaptics(i, 0.7, 70);
+      } else {
+        // Right trigger: click 3D console if pointing at it, else fire 3D plasma beam!
+        const hit = raycastConsoleFromController(ctrl);
+        if (hit) {
+          handleConsoleHit(hit.uv, false);
+          pulseHaptics(i, 0.45, 35);
+        } else {
+          firePlasmaFromController(ctrl);
+          pulseHaptics(i, 0.55, 65);
+        }
+      }
+    });
+
+    ctrl.addEventListener('selectend', () => { controllerState[i].trigger = false; });
+
+    ctrl.addEventListener('squeezestart', () => {
+      controllerState[i].squeeze = true;
+      // If both grips squeezed simultaneously -> two-handed grab/scale chamber!
+      if (controllerState[0].squeeze && controllerState[1].squeeze) {
+        const p0 = controllers[0].getWorldPosition(new THREE.Vector3());
+        const p1 = controllers[1].getWorldPosition(new THREE.Vector3());
+        twoHandGrab.active = true;
+        twoHandGrab.initDist = Math.max(0.08, p0.distanceTo(p1));
+        twoHandGrab.initScale = state.chamberScale;
+        twoHandGrab.initMid.copy(p0).add(p1).multiplyScalar(0.5);
+        twoHandGrab.initChamberPos.copy(chamberGroup.position);
+      } else if (controllerState[i].handedness === 'left') {
+        // Single Left Grip: pin permanent 3D magnet right where your hand is!
+        pinCustomMagnetAt(state.handSimPos, state.handSimDir, state.handMagMode === 'coil' ? 'coil' : 'dipole', state.handPolarity, state.handStrength);
+        pulseHaptics(i, 0.8, 90);
+      }
+    });
+
+    ctrl.addEventListener('squeezeend', () => {
+      controllerState[i].squeeze = false;
+      twoHandGrab.active = false;
+    });
+  }
+}
+setupXRControllers();
+
+function pulseHaptics(ctrlIdx, intensity, durationMs) {
+  const gp = controllerState[ctrlIdx]?.gamepad;
+  const act = gp?.hapticActuators?.[0];
+  if (act && act.pulse) {
+    try { act.pulse(Math.max(0, Math.min(1, intensity)), durationMs); } catch (_) {}
+  }
+}
+
+function raycastConsoleFromController(ctrl) {
+  _tempMatrix.identity().extractRotation(ctrl.matrixWorld);
+  raycaster.ray.origin.setFromMatrixPosition(ctrl.matrixWorld);
+  raycaster.ray.direction.set(0, 0, -1).applyMatrix4(_tempMatrix);
+  const hits = raycaster.intersectObject(consoleScreenMesh, false);
+  return hits.length > 0 ? hits[0] : null;
+}
+
+function firePlasmaFromController(ctrl) {
+  ctrl.getWorldPosition(_worldPos);
+  ctrl.getWorldQuaternion(_worldQuat);
+  // Muzzle tip 12cm in front of controller
+  _worldDir.set(0, 0, -1).applyQuaternion(_worldQuat).normalize();
+  const muzzleWorld = _worldPos.clone().addScaledVector(_worldDir, 0.12);
+  const simOrigin = chamberGroup.worldToLocal(muzzleWorld);
+  const invChamberQ = chamberGroup.quaternion.clone().invert();
+  const simDir = _worldDir.clone().applyQuaternion(invChamberQ).normalize();
+  injectPlasmaBeam(simOrigin, simDir, 22);
+}
+
+let snapTurnCooldown = 0;
+let summonCooldown = 0;
+
+function summonConsoleInFrontOfUser() {
+  const headPos = camera.getWorldPosition(new THREE.Vector3());
+  const fwd = camera.getWorldDirection(new THREE.Vector3());
+  fwd.y = 0;
+  if (fwd.lengthSq() < 1e-4) fwd.set(0, 0, -1);
+  fwd.normalize();
+  consoleGroup.position.set(headPos.x + fwd.x * 0.78, Math.max(0.75, headPos.y - 0.56), headPos.z + fwd.z * 0.78);
+  const lookTarget = new THREE.Vector3(headPos.x, consoleGroup.position.y + 0.42, headPos.z);
+  consoleGroup.lookAt(lookTarget);
+}
+
+function updateXRInputs(dt) {
+  if (!state.inXR) return;
+  summonCooldown = Math.max(0, summonCooldown - dt);
+
+  // Update Left-Hand live 3D magnetic dipole/coil pose & Quest 3 haptics
+  let leftIdx = controllerState[0].handedness === 'left' ? 0 : 1;
+  let rightIdx = 1 - leftIdx;
+  const leftCtrl = controllerState[leftIdx].connected ? controllers[leftIdx] : null;
+  const rightCtrl = controllerState[rightIdx].connected ? controllers[rightIdx] : null;
+
+  if (leftCtrl) {
+    leftCtrl.getWorldPosition(_worldPos);
+    leftCtrl.getWorldQuaternion(_worldQuat);
+    // Transform live hand world pose into exact sim-space coordinates!
+    const localPos = chamberGroup.worldToLocal(_worldPos.clone());
+    state.handSimPos.copy(localPos);
+
+    // Local dipole axis aligns with tilted tool +Y axis
+    _worldDir.set(0, 0.707, -0.707).applyQuaternion(_worldQuat).normalize();
+    const invChamberQ = chamberGroup.quaternion.clone().invert();
+    state.handSimDir.copy(_worldDir.applyQuaternion(invChamberQ).normalize());
+    state.handActive = true;
+
+    if (state.handMagMode === 'coil') {
+      liveHandCoilData = buildCoilSegments(
+        state.handSimPos.x, state.handSimPos.y, state.handSimPos.z,
+        state.handSimDir.x, state.handSimDir.y, state.handSimDir.z, 34, 10
+      );
+    }
+
+    // Subtle continuous haptic "Magnetic Field Sense" proportional to ambient |B| at your palm!
+    const cfg = PRESETS[state.preset];
+    const normB = Math.min(1, state.handProbeB / Math.max(0.5, cfg.bScale * 1.4));
+    if (normB > 0.12) {
+      pulseHaptics(leftIdx, normB * 0.24, 30);
+    }
+  }
+
+  // Right-Hand laser console hover + continuous slider drag
+  if (rightCtrl) {
+    const hit = raycastConsoleFromController(rightCtrl);
+    const { reticle } = rightToolMesh.userData;
+    if (hit) {
+      reticle.visible = true;
+      reticle.position.copy(hit.point).addScaledVector(new THREE.Vector3(0, 0, 1).applyQuaternion(consoleGroup.quaternion), 0.004);
+      reticle.quaternion.copy(consoleGroup.quaternion);
+      // Detect hovered widget
+      const px = hit.uv.x * 1024, py = (1 - hit.uv.y) * 640;
+      let newHover = null;
+      for (const w of consoleWidgets) {
+        if (px >= w.x && px <= w.x + w.w && py >= w.y && py <= w.y + w.h) { newHover = w.id; break; }
+      }
+      if (newHover !== hoveredWidgetId) { hoveredWidgetId = newHover; drawConsoleUI(); }
+      if (controllerState[rightIdx].trigger) handleConsoleHit(hit.uv, true);
+    } else {
+      reticle.visible = false;
+      if (hoveredWidgetId !== null) { hoveredWidgetId = null; drawConsoleUI(); }
+    }
+
+    // Right Thumbstick comfortable locomotion (forward/strafe) + discrete 30° snap-turn + B/Y summon console
+    const gp = controllerState[rightIdx].gamepad;
+    if (gp && gp.buttons && gp.buttons[5]?.pressed && summonCooldown <= 0) {
+      summonConsoleInFrontOfUser();
+      pulseHaptics(rightIdx, 0.4, 45);
+      summonCooldown = 0.5;
+    }
+    if (gp && gp.axes && gp.axes.length >= 4) {
+      const sx = gp.axes[2] || 0;
+      const sy = gp.axes[3] || 0;
+      snapTurnCooldown = Math.max(0, snapTurnCooldown - dt);
+      if (Math.abs(sx) > 0.65 && snapTurnCooldown <= 0) {
+        playerRig.rotation.y -= Math.sign(sx) * (Math.PI / 6); // 30° snap turn
+        snapTurnCooldown = 0.28;
+      }
+      if (Math.abs(sy) > 0.18) {
+        const fwd = new THREE.Vector3();
+        camera.getWorldDirection(fwd);
+        fwd.y = 0; fwd.normalize();
+        playerRig.position.addScaledVector(fwd, -sy * dt * 1.45);
+      }
+    }
+  }
+
+  // Two-handed grab to move & scale the entire magnetic volume smoothly in mid-air!
+  if (twoHandGrab.active) {
+    const p0 = controllers[0].getWorldPosition(new THREE.Vector3());
+    const p1 = controllers[1].getWorldPosition(new THREE.Vector3());
+    const dist = Math.max(0.08, p0.distanceTo(p1));
+    const mid = p0.add(p1).multiplyScalar(0.5);
+    const delta = mid.sub(twoHandGrab.initMid);
+    chamberGroup.position.copy(twoHandGrab.initChamberPos).add(delta);
+    const newScale = Math.max(0.45, Math.min(2.0, twoHandGrab.initScale * (dist / twoHandGrab.initDist)));
+    setChamberScale(newScale, false);
+  }
+}
+
+// ============================================================================
+// 9. DESKTOP INTERACTION (3D CONSOLE CLICK/DRAG + WASD WALK + SPACE INJECT)
+// ============================================================================
+const keysDown = new Set();
+window.addEventListener('keydown', (e) => {
+  keysDown.add(e.code);
+  if (e.code === 'Space') {
+    e.preventDefault();
+    const dir = new THREE.Vector3();
+    camera.getWorldDirection(dir);
+    const originWorld = camera.getWorldPosition(new THREE.Vector3()).addScaledVector(dir, 0.5);
+    const simO = chamberGroup.worldToLocal(originWorld);
+    injectPlasmaBeam(simO, dir, 22);
+  }
+});
+window.addEventListener('keyup', (e) => keysDown.delete(e.code));
+
+let desktopConsoleDragging = false;
+const mouseNdc = new THREE.Vector2();
+
+function raycastConsoleFromMouse(ev) {
+  mouseNdc.x = (ev.clientX / window.innerWidth) * 2 - 1;
+  mouseNdc.y = -(ev.clientY / window.innerHeight) * 2 + 1;
+  raycaster.setFromCamera(mouseNdc, camera);
+  const hits = raycaster.intersectObject(consoleScreenMesh, false);
+  return hits.length > 0 ? hits[0] : null;
+}
+
+renderer.domElement.addEventListener('pointerdown', (ev) => {
+  if (state.inXR) return;
+  const hit = raycastConsoleFromMouse(ev);
+  if (hit) {
+    orbitControls.enabled = false;
+    desktopConsoleDragging = true;
+    handleConsoleHit(hit.uv, false);
+  }
+});
+const _probePlane = new THREE.Plane();
+const _probeHit = new THREE.Vector3();
+
+renderer.domElement.addEventListener('pointermove', (ev) => {
+  if (state.inXR) return;
+
+  // Hold Shift + move mouse on desktop to wave the live 3D handheld dipole through the field!
+  if (ev.shiftKey) {
+    mouseNdc.x = (ev.clientX / window.innerWidth) * 2 - 1;
+    mouseNdc.y = -(ev.clientY / window.innerHeight) * 2 + 1;
+    raycaster.setFromCamera(mouseNdc, camera);
+    const camDir = camera.getWorldDirection(new THREE.Vector3());
+    _probePlane.setFromNormalAndCoplanarPoint(camDir.negate(), chamberGroup.position);
+    if (raycaster.ray.intersectPlane(_probePlane, _probeHit)) {
+      const localP = chamberGroup.worldToLocal(_probeHit.clone());
+      state.handSimPos.copy(localP);
+      state.handSimDir.set(0, 1, 0);
+      state.handActive = true;
+      desktopProbeMesh.visible = true;
+      desktopProbeMesh.position.copy(localP);
+      desktopProbeMesh.userData.northMat.color.setHex(state.handPolarity > 0 ? 0xff5a7a : 0x3ecaff);
+      desktopProbeMesh.userData.southMat.color.setHex(state.handPolarity > 0 ? 0x3ecaff : 0xff5a7a);
+      if (state.handMagMode === 'coil') {
+        liveHandCoilData = buildCoilSegments(localP.x, localP.y, localP.z, 0, 1, 0, 34, 10);
+      }
+      fieldLinesDirty = true;
+    }
+    return;
+  } else if (desktopProbeMesh.visible) {
+    desktopProbeMesh.visible = false;
+    state.handActive = false;
+    fieldLinesDirty = true;
+  }
+
+  const hit = raycastConsoleFromMouse(ev);
+  if (desktopConsoleDragging && hit) {
+    handleConsoleHit(hit.uv, true);
+    return;
+  }
+  if (hit) {
+    const px = hit.uv.x * 1024, py = (1 - hit.uv.y) * 640;
+    let nh = null;
+    for (const w of consoleWidgets) {
+      if (px >= w.x && px <= w.x + w.w && py >= w.y && py <= w.y + w.h) { nh = w.id; break; }
+    }
+    if (nh !== hoveredWidgetId) { hoveredWidgetId = nh; drawConsoleUI(); }
+  } else if (hoveredWidgetId !== null) {
+    hoveredWidgetId = null; drawConsoleUI();
+  }
+});
+window.addEventListener('pointerup', () => {
+  if (desktopConsoleDragging) {
+    desktopConsoleDragging = false;
+    orbitControls.enabled = true;
+  }
+});
+
+// ============================================================================
+// 10. ACTIONS, PRESETS & DESKTOP HUD SYNCHRONIZATION
+// ============================================================================
+let toastTimer = null;
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+}
+
+function applyPreset(id) {
+  const cfg = PRESETS[id];
+  if (!cfg) return;
+  state.preset = id;
+  state.b0 = cfg.defaults.b0;
+  state.pinch = cfg.defaults.pinch;
+  state.windFlux = cfg.defaults.windFlux;
+  state.temp = cfg.defaults.temp;
+  state.showNeedles = cfg.defaults.showNeedles;
+  state.showFieldLines = cfg.defaults.showFieldLines;
+  state.flareBoost = 0;
+  auroraNorth.fill(0);
+  auroraSouth.fill(0);
+
+  for (const [k, mesh] of Object.entries(apparatusByPreset)) {
+    mesh.visible = (k === id);
+  }
+  seedPlasma(state.targetCount);
+  fieldLinesDirty = true;
+
+  // Update desktop UI labels & badges
+  const badge = document.getElementById('hud-badge');
+  badge.textContent = cfg.badge;
+  badge.className = 'pill ' + cfg.badgeClass;
+  document.getElementById('hud-desc').textContent = cfg.desc;
+  document.getElementById('lbl-pinch').textContent = cfg.pinchLabel;
+  document.getElementById('lbl-wind').textContent = cfg.windLabel;
+  document.getElementById('btn-surge').textContent = cfg.surgeLabel;
+
+  document.querySelectorAll('#preset-grid .preset-btn').forEach(btn => {
+    const isAct = btn.dataset.preset === id;
+    btn.classList.toggle('active', isAct);
+    btn.classList.toggle('tesla-active', isAct && id === 'tesla');
+  });
+
+  syncDesktopSliders();
+  syncDesktopButtons();
+  drawConsoleUI();
+  showToast(`Loaded ${cfg.name}`);
+}
+
+function triggerSurgeEvent() {
+  state.flareBoost = 1.65;
+  fieldLinesDirty = true;
+  if (state.preset === 'magnetosphere') {
+    for (let i = 0; i < 36; i++) {
+      particles[i % particles.length] = spawnPresetParticle(i % 2 === 0 ? 'proton' : 'electron', 'solarwind');
+    }
+  } else if (state.preset === 'mirror') {
+    for (let i = 0; i < 36; i++) {
+      particles[i % particles.length] = spawnPresetParticle(i % 2 === 0 ? 'proton' : 'electron', 'losscone');
+    }
+  }
+  if (state.soundEnabled) triggerAuroraChime(0.95);
+  showToast(PRESETS[state.preset].surgeLabel + ' Triggered!');
+}
+
+function toggleAudio() {
+  state.soundEnabled = !state.soundEnabled;
+  if (state.soundEnabled) {
+    initAudio();
+    if (audioCtx?.state === 'suspended') audioCtx.resume();
+    triggerAuroraChime(0.5);
+  }
+  syncDesktopButtons();
+  drawConsoleUI();
+}
+
+function cycleHandMode() {
+  const order = ['dipole', 'coil', 'probe'];
+  state.handMagMode = order[(order.indexOf(state.handMagMode) + 1) % order.length];
+  const { dipoleVis, coilVis } = leftToolMesh.userData;
+  dipoleVis.visible = state.handMagMode === 'dipole';
+  coilVis.visible = state.handMagMode === 'coil';
+  fieldLinesDirty = true;
+  syncDesktopButtons();
+  showToast(`Left Hand Tool: ${state.handMagMode.toUpperCase()}`);
+}
+
+function flipHandPolarity() {
+  state.handPolarity *= -1;
+  const { dipoleVis } = leftToolMesh.userData;
+  dipoleVis.userData.northMat.color.setHex(state.handPolarity > 0 ? 0xff5a7a : 0x3ecaff);
+  dipoleVis.userData.southMat.color.setHex(state.handPolarity > 0 ? 0x3ecaff : 0xff5a7a);
+  fieldLinesDirty = true;
+  showToast(`Magnet Polarity Flipped (${state.handPolarity > 0 ? 'N↑ S↓' : 'S↑ N↓'})`);
+}
+
+function setChamberScale(s, announce = true) {
+  state.chamberScale = s;
+  chamberGroup.scale.setScalar(SIM_TO_WORLD_BASE * s);
+  syncDesktopButtons();
+  if (announce) showToast(`Chamber Scale: ${s.toFixed(1)}×`);
+}
+
+function syncDesktopSliders() {
+  document.getElementById('sl-b0').value = state.b0;
+  document.getElementById('val-b0').textContent = state.b0.toFixed(2) + '×';
+  document.getElementById('sl-pinch').value = state.pinch;
+  document.getElementById('val-pinch').textContent = state.pinch.toFixed(2);
+  document.getElementById('sl-wind').value = state.windFlux;
+  document.getElementById('val-wind').textContent = state.windFlux.toFixed(2);
+  document.getElementById('sl-temp').value = state.temp;
+  document.getElementById('val-temp').textContent = state.temp.toFixed(2) + '×';
+}
+
+function syncDesktopButtons() {
+  document.getElementById('tog-needles').classList.toggle('active', state.showNeedles);
+  document.getElementById('tog-lines').classList.toggle('active', state.showFieldLines);
+  document.getElementById('tog-trails').classList.toggle('active', state.showTrails);
+  document.getElementById('tog-glow').classList.toggle('active', state.showApparatus);
+  document.getElementById('btn-audio').textContent = state.soundEnabled ? '🔊 3D Audio' : '🔇 3D Audio';
+  document.getElementById('btn-audio').classList.toggle('active', state.soundEnabled);
+  document.getElementById('btn-hand-mode').textContent =
+    state.handMagMode === 'dipole' ? 'Hand: Dipole' : (state.handMagMode === 'coil' ? 'Hand: Coil' : 'Hand: Probe');
+  document.getElementById('btn-scale-table').classList.toggle('active', Math.abs(state.chamberScale - 0.6) < 0.08);
+  document.getElementById('btn-scale-room').classList.toggle('active', Math.abs(state.chamberScale - 1.0) < 0.08);
+  document.getElementById('btn-scale-walk').classList.toggle('active', Math.abs(state.chamberScale - 1.6) < 0.08);
+}
+
+// Wire desktop controls
+document.querySelectorAll('#preset-grid .preset-btn').forEach(btn => {
+  btn.addEventListener('click', () => applyPreset(btn.dataset.preset));
+});
+document.getElementById('tog-needles').addEventListener('click', () => triggerWidgetAction('tog:needles'));
+document.getElementById('tog-lines').addEventListener('click', () => triggerWidgetAction('tog:lines'));
+document.getElementById('tog-trails').addEventListener('click', () => triggerWidgetAction('tog:trails'));
+document.getElementById('tog-glow').addEventListener('click', () => triggerWidgetAction('tog:apparatus'));
+document.getElementById('btn-surge').addEventListener('click', triggerSurgeEvent);
+document.getElementById('btn-audio').addEventListener('click', toggleAudio);
+document.getElementById('btn-hand-mode').addEventListener('click', cycleHandMode);
+document.getElementById('btn-flip-pol').addEventListener('click', flipHandPolarity);
+document.getElementById('btn-drop-mag').addEventListener('click', () => {
+  // On desktop, pin a dipole slightly offset from center so user immediately sees it bend the field
+  const ang = customMagnets.length * 1.4;
+  pinCustomMagnetAt(new THREE.Vector3(Math.cos(ang) * 78, 0, Math.sin(ang) * 78), new THREE.Vector3(0, 1, 0), state.handMagMode === 'coil' ? 'coil' : 'dipole', state.handPolarity, state.handStrength);
+});
+document.getElementById('btn-clear-mags').addEventListener('click', clearPinnedMagnets);
+document.getElementById('btn-scale-table').addEventListener('click', () => setChamberScale(0.6));
+document.getElementById('btn-scale-room').addEventListener('click', () => setChamberScale(1.0));
+document.getElementById('btn-scale-walk').addEventListener('click', () => setChamberScale(1.6));
+
+document.getElementById('sl-b0').addEventListener('input', (e) => { state.b0 = +e.target.value; fieldLinesDirty = true; syncDesktopSliders(); drawConsoleUI(); });
+document.getElementById('sl-pinch').addEventListener('input', (e) => { state.pinch = +e.target.value; fieldLinesDirty = true; syncDesktopSliders(); drawConsoleUI(); });
+document.getElementById('sl-wind').addEventListener('input', (e) => { state.windFlux = +e.target.value; fieldLinesDirty = true; syncDesktopSliders(); drawConsoleUI(); });
+document.getElementById('sl-temp').addEventListener('input', (e) => { state.temp = +e.target.value; syncDesktopSliders(); drawConsoleUI(); });
+
+// ============================================================================
+// 11. WEBXR SESSION MANAGER (META QUEST 3 VR & COLOR PASSTHROUGH MR)
+// ============================================================================
+const btnVR = document.getElementById('btn-enter-vr');
+const btnMR = document.getElementById('btn-enter-mr');
+const statusEl = document.getElementById('xr-status');
+
+async function detectWebXR() {
+  if (!navigator.xr) {
+    statusEl.textContent = 'Desktop 3D Mode (Open in Quest 3 Browser over HTTPS for VR/MR)';
+    return;
+  }
+  const [vrOk, mrOk] = await Promise.all([
+    navigator.xr.isSessionSupported('immersive-vr').catch(() => false),
+    navigator.xr.isSessionSupported('immersive-ar').catch(() => false)
+  ]);
+  btnVR.disabled = !vrOk;
+  btnMR.disabled = !mrOk;
+  if (vrOk || mrOk) {
+    statusEl.textContent = mrOk ? 'Quest 3 VR & Mixed Reality Ready!' : 'WebXR VR Headset Ready!';
+    statusEl.style.color = '#4af2b2';
+  } else {
+    statusEl.textContent = 'Desktop 3D Preview · Open on Meta Quest 3 for 6DoF VR/MR';
+  }
+}
+detectWebXR();
+
+async function startXR(mode) {
+  if (!navigator.xr) return;
+  try {
+    const session = await navigator.xr.requestSession(mode, {
+      requiredFeatures: ['local-floor'],
+      optionalFeatures: ['bounded-floor', 'hand-tracking']
+    });
+    state.inXR = true;
+    state.xrMode = mode;
+    document.body.classList.add('xr-active');
+
+    // Configure full VR Room vs Quest 3 Color Passthrough Mixed Reality!
+    const isMR = (mode === 'immersive-ar');
+    roomGroup.visible = !isMR;
+    scene.background = isMR ? null : VR_BG_COLOR;
+    scene.fog = isMR ? null : new THREE.FogExp2(0x040712, 0.042);
+    renderer.setClearColor(0x000000, isMR ? 0 : 1);
+
+    // Position player rig cleanly facing the chamber at comfortable viewing distance
+    playerRig.position.set(0, 0, 1.95);
+    playerRig.rotation.set(0, 0, 0);
+    camera.position.set(0, 0, 0);
+
+    session.addEventListener('end', () => {
+      state.inXR = false;
+      state.xrMode = null;
+      state.handActive = false;
+      document.body.classList.remove('xr-active');
+      roomGroup.visible = true;
+      scene.background = VR_BG_COLOR;
+      scene.fog = new THREE.FogExp2(0x040712, 0.042);
+      renderer.setClearColor(0x040712, 1);
+      playerRig.position.set(0, 0, 2.25);
+      camera.position.set(0, 1.56, 0);
+      orbitControls.target.set(0, 1.38, -2.25);
+    });
+
+    await renderer.xr.setSession(session);
+  } catch (err) {
+    showToast('WebXR Launch Error: ' + err.message);
+  }
+}
+
+btnVR.addEventListener('click', () => startXR('immersive-vr'));
+btnMR.addEventListener('click', () => startXR('immersive-ar'));
+
+// ============================================================================
+// 12. MAIN ANIMATION LOOP (72–90 HZ QUEST 3 STEREO + DESKTOP)
+// ============================================================================
+window.addEventListener('resize', () => {
+  if (state.inXR) return;
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+applyPreset('tesla');
+
+let prevTime = performance.now();
+let lastHudMs = 0;
+
+renderer.setAnimationLoop((now) => {
+  const dt = Math.min(0.05, (now - prevTime) * 0.001);
+  prevTime = now;
+
+  if (state.inXR) {
+    updateXRInputs(dt);
+  } else {
+    // Smooth desktop WASD walk-inside motion
+    const moveSpeed = 1.8 * dt;
+    const fwd = new THREE.Vector3();
+    camera.getWorldDirection(fwd);
+    const right = new THREE.Vector3().crossVectors(fwd, THREE.Object3D.DEFAULT_UP).normalize();
+    if (keysDown.has('KeyW')) { camera.position.addScaledVector(fwd, moveSpeed); orbitControls.target.addScaledVector(fwd, moveSpeed); }
+    if (keysDown.has('KeyS')) { camera.position.addScaledVector(fwd, -moveSpeed); orbitControls.target.addScaledVector(fwd, -moveSpeed); }
+    if (keysDown.has('KeyD')) { camera.position.addScaledVector(right, moveSpeed); orbitControls.target.addScaledVector(right, moveSpeed); }
+    if (keysDown.has('KeyA')) { camera.position.addScaledVector(right, -moveSpeed); orbitControls.target.addScaledVector(right, -moveSpeed); }
+    orbitControls.update();
+  }
+
+  if (state.running) {
+    stepPhysics(dt);
+  }
+
+  // Animate apparatus details
+  if (state.preset === 'tesla') {
+    const ud = apparatusByPreset.tesla.userData;
+    const cP = Math.abs(Math.cos(state.teslaPhase));
+    const sP = Math.abs(Math.sin(state.teslaPhase));
+    ud.glowRingMatX.opacity = 0.22 + cP * 0.65;
+    ud.glowRingMatZ.opacity = 0.22 + sP * 0.65;
+    ud.coreGroup.visible = state.pinch > 0.02;
+    const cs = 0.7 + state.pinch * 0.55;
+    ud.coreGroup.scale.set(cs, cs, cs);
+    ud.corona.material.opacity = 0.12 + state.flareBoost * 0.28 + 0.05 * Math.sin(state.simTime * 6);
+  } else if (state.preset === 'magnetosphere') {
+    earthMesh.rotation.y += dt * 0.16;
+    updateAuroraCurtains3D();
+  } else if (state.preset === 'reconnection') {
+    const p = 0.85 + 0.22 * Math.sin(state.simTime * 5.2) + state.flareBoost * 0.5;
+    reconCoreMesh.scale.setScalar(p);
+    reconJetMesh.material.opacity = 0.12 + state.flareBoost * 0.18;
+  }
+
+  // Update 3D volumetric visual layers
+  updateNeedleLattice();
+  updateFieldLinesGeometry();
+  updatePlasmaVisuals();
+
+  // Refresh 3D Console & Desktop HUD telemetry at ~8 Hz (zero frame hitch!)
+  if (now - lastConsoleDrawMs > 125) {
+    drawConsoleUI();
+  }
+  if (!state.inXR && now - lastHudMs > 140) {
+    lastHudMs = now;
+    const cfg = PRESETS[state.preset];
+    document.getElementById('hud-peakb').textContent = `${state.peakB.toFixed(2)} ${cfg.bUnit}`;
+    document.getElementById('hud-probeb').textContent = `${state.handProbeB.toFixed(2)} ${cfg.bUnit}`;
+    document.getElementById('hud-trapped').textContent = `${Math.round(state.trappedPct)}%`;
+  }
+
+  renderer.render(scene, camera);
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+{
+  "commit": null,
+  "files": {
+    "LICENSE": "b905e4d256fe4344267c33fee7695435013df8755dcb3055f9485ffbe7d4e97e",
+    "COLLECTION.md": "235b8baae7f743597c0f1a2380fa5642cf183a13935729919be1e827e1c13a85",
+    "LICENSE-CONTENT.md": "200ae3bc34587bdb4c43b7d5d968168b759015980968356501097769ba0cb092",
+    "README.md": "3548cc48a045b9c3379ede55f54ccd1268a7f65e821c9a8a3fda9abbc5412999",
+    "about.html": "29666421a7768bf0437df51e792dda4538cdcc53d12d7594ae444bbf6d25a239",
+    "everyday-cool-vr-pack.zip": "2fcb98979c9b7dcdb116dfff40aa1a5ff7576debfeb75f86054eea0bf890ee37",
+    "index.html": "d72bd19a5b2a01a1622129a1c4c719ba54f6e6b3834651d747ebbe656a3a7767"
+  },
+  "format": "sha256",
+  "imported": "2026-12-04"
+}

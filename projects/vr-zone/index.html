@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The VR Zone — Everyday Cool, opened to volume</title>
+<script src="https://aframe.io/releases/1.7.0/aframe.min.js"></script>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #07070f;
+    font-family: Georgia, 'Times New Roman', serif; }
+  #help { position: fixed; left: 14px; bottom: 14px; z-index: 10; max-width: 350px;
+    background: rgba(8,10,22,.88); color: #dfe6ff; border: 1px solid #3a4470;
+    border-radius: 12px; padding: 12px 14px; font-size: 14px; line-height: 1.5; }
+  #help b { color: #ffd94d; }
+  #help a { color: #7ec8ff; }
+  #help .x { float: right; cursor: pointer; color: #97a9ce; background: none; border: 0; font-size: 15px; }
+</style>
+<script>
+'use strict';
+/* The VR Zone — the entrance room for the collection's VR. Ten doors, one exit,
+   one greeter. Movement and launching follow the VR School's proven pattern:
+   left thumbstick walks, point + trigger enters a door or jumps on the floor. */
+AFRAME.registerComponent('launch-on-click', {
+  init: function () {
+    const el = this.el;
+    el.addEventListener('click', () => {
+      const url = el.getAttribute('data-url');
+      if (url) window.location.href = url;
+    });
+  }
+});
+AFRAME.registerComponent('floor-teleport', {
+  init: function () {
+    const rig = document.querySelector('#rig');
+    this.el.addEventListener('click', (e) => {
+      const p = e.detail && e.detail.intersection && e.detail.intersection.point;
+      if (!p || !rig) return;
+      rig.setAttribute('position', {
+        x: Math.max(-11.5, Math.min(11.5, p.x)), y: 0,
+        z: Math.max(-10.5, Math.min(7.2, p.z)) });
+    });
+  }
+});
+AFRAME.registerComponent('stick-move', {
+  init: function () { this.sx = 0; this.sy = 0;
+    this.el.addEventListener('thumbstickmoved', (e) => { this.sx = e.detail.x; this.sy = e.detail.y; }); },
+  tick: function (time, delta) {
+    if (!delta || (Math.abs(this.sx) < 0.12 && Math.abs(this.sy) < 0.12)) return;
+    const rig = document.querySelector('#rig');
+    const cam = document.querySelector('#cam');
+    if (!rig || !cam) return;
+    const view = cam.getObject3D('camera') || cam.object3D;
+    const fwd = new THREE.Vector3();
+    view.getWorldDirection(fwd); fwd.y = 0; fwd.normalize();
+    const right = new THREE.Vector3().crossVectors(fwd, new THREE.Vector3(0, 1, 0));
+    const speed = 2.6 * (delta / 1000);
+    const pos = rig.getAttribute('position');
+    pos.x += (right.x * this.sx - fwd.x * this.sy) * speed;
+    pos.z += (right.z * this.sx - fwd.z * this.sy) * speed;
+    pos.x = Math.max(-11.8, Math.min(11.8, pos.x));
+    pos.z = Math.max(-10.8, Math.min(7.4, pos.z));
+    rig.setAttribute('position', pos);
+  }
+});
+</script>
+</head>
+<body>
+<div id="help">
+  <button class="x" onclick="document.getElementById('help').style.display='none'">×</button>
+  <b>🥽 THE VR ZONE</b> — the entrance room for Everyday Cool's VR. Ten doors, every one a
+  simple game or bench in its original form, opened to a volume. <b>Left stick</b> walks;
+  <b>point + trigger</b> enters a door, or jumps where you point on the floor.
+  The big gold door at the end is the School — the whole collection as a hall.
+  On a monitor: WASD + mouse, click a door.<br>
+  <a href="about.html">About the Zone + the shareware pack</a> ·
+  <a href="../../school.html">The School</a> · <a href="../../index.html">Everyday Cool hub</a>
+</div>
+
+<a-scene background="color: #07070f" renderer="antialias: true">
+  <a-entity id="rig" position="0 0 6.2">
+    <a-entity id="cam" camera look-controls wasd-controls="acceleration: 16" position="0 1.6 0">
+      <a-cursor raycaster="objects: .clickable" color="#ffd94d"></a-cursor>
+    </a-entity>
+    <a-entity laser-controls="hand: left" stick-move raycaster="objects: .clickable"></a-entity>
+    <a-entity laser-controls="hand: right" raycaster="objects: .clickable"></a-entity>
+  </a-entity>
+
+  <a-light type="ambient" intensity="0.85"></a-light>
+  <a-light type="point" position="0 4.2 -2" intensity="0.7" distance="26"></a-light>
+  <a-light type="point" position="-9 3.6 -9" intensity="0.45" distance="18"></a-light>
+  <a-light type="point" position="9 3.6 -9" intensity="0.45" distance="18"></a-light>
+
+  <!-- Hall shell: x -13..13, z -12..8, height 5 -->
+  <a-plane id="floor" class="clickable" floor-teleport position="0 0 -2" rotation="-90 0 0"
+           width="26" height="20" color="#23233c"></a-plane>
+  <a-plane position="0 5 -2" rotation="90 0 0" width="26" height="20" color="#0a0a16"></a-plane>
+  <a-plane position="0 2.5 -12" width="26" height="5" color="#101022"></a-plane>
+  <a-plane position="0 2.5 8" rotation="0 180 0" width="26" height="5" color="#101022"></a-plane>
+  <a-plane position="-13 2.5 -2" rotation="0 90 0" width="20" height="5" color="#0d0d1e"></a-plane>
+  <a-plane position="13 2.5 -2" rotation="0 -90 0" width="20" height="5" color="#0d0d1e"></a-plane>
+  <!-- violet trim lines along both walls -->
+  <a-box position="-12.9 4.55 -2" width="0.08" height="0.08" depth="20" color="#a78bfa"></a-box>
+  <a-box position="12.9 4.55 -2" width="0.08" height="0.08" depth="20" color="#a78bfa"></a-box>
+  <a-box position="0 4.55 -11.9" width="26" height="0.08" depth="0.08" color="#a78bfa"></a-box>
+
+  <a-entity id="doors"></a-entity>
+  <a-entity id="greeter"></a-entity>
+</a-scene>
+
+<script>
+'use strict';
+const T = THREE;
+const DOORS = [
+  // west wall, north to south
+  { name: 'LIGHT CYCLES VR', hook: 'Ride the Grid — you ARE the rider', color: '#22d3ee',
+    url: '../nerd-heaven-tech-support/light-cycles-vr.html', wall: 'W' },
+  { name: 'SHARDSTORM VR', hook: 'You are the ship. The chord still cuts', color: '#7ec8ff',
+    url: '../nerd-heaven-tech-support/shardstorm-vr.html', wall: 'W' },
+  { name: 'PINGBALL VR', hook: 'Your hands are the flippers', color: '#ff5da2',
+    url: '../nerd-heaven-tech-support/pingball-vr.html', wall: 'W' },
+  { name: 'ZAXXON VR', hook: 'Fly the height you can\u2019t see', color: '#ffb35c',
+    url: '../nerd-heaven-tech-support/zaxxon-vr.html', wall: 'W' },
+  { name: 'TESLA CHAMBER VR', hook: 'A magnetic field you can stand in', color: '#a78bfa',
+    url: '../everyday-physics/magnetic-chamber-vr.html', wall: 'W' },
+  // east wall, north to south
+  { name: 'TONIGHT\u2019S SKY VR', hook: 'The planetarium, with the real sky engine', color: '#93c5fd',
+    url: '../tonights-sky/vr.html', wall: 'E' },
+  { name: 'PHYSICS GAME HALL', hook: 'Grok\u2019s hall of physics games — beta, still being built', color: '#4af2b2',
+    url: '../everyday-physics/physics-hall-vr.html', wall: 'E' },
+  { name: 'VOXEL BUILDER VR', hook: 'Your world on a turntable — shrink and walk in', color: '#7bf1a8',
+    url: '../nerd-heaven-tech-support/voxel-builder-vr.html', wall: 'E' },
+  { name: 'ROBOT BUILDERS VR', hook: 'A desk, a reading screen, a robot stage', color: '#ff9f5c',
+    url: '../java-young-robot-builders/vr.html', wall: 'E' },
+  { name: 'DAVID\u2019S VR ROOM', hook: 'Twenty-four tables — walk up and play', color: '#f472b6',
+    url: '../davids-arcade/vr-room.html', wall: 'E' }
+];
+const EXIT = { name: 'THE SCHOOL', hook: 'The whole collection, as a hall — step through',
+  color: '#ffd94d', url: '../../school.html' };
+
+function labelTexture(name, hook, color, big) {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 320;
+  const g = c.getContext('2d');
+  g.fillStyle = '#0b0b1c'; g.fillRect(0, 0, 512, 320);
+  g.strokeStyle = color; g.lineWidth = 10; g.strokeRect(8, 8, 496, 304);
+  g.fillStyle = color; g.textAlign = 'center';
+  g.font = 'bold ' + (big ? 64 : 47) + 'px Georgia, serif';
+  const words = name.split(' '); let lines = [], cur = '';
+  for (const w of words) { if ((cur + ' ' + w).trim().length > 13 && cur) { lines.push(cur); cur = w; } else cur = (cur + ' ' + w).trim(); }
+  if (cur) lines.push(cur);
+  lines.forEach((ln, i) => g.fillText(ln, 256, big ? 108 + i * 70 : 96 + i * 56));
+  g.fillStyle = '#dfe6ff'; g.font = 'italic 27px Georgia, serif';
+  const hw = hook.split(' '); let hl = [], hc = '';
+  for (const w of hw) { if ((hc + ' ' + w).trim().length > 30 && hc) { hl.push(hc); hc = w; } else hc = (hc + ' ' + w).trim(); }
+  if (hc) hl.push(hc);
+  hl.slice(0, 2).forEach((ln, i) => g.fillText(ln, 256, 226 + i * 34));
+  g.fillStyle = color; g.font = 'bold 24px Georgia, serif';
+  g.fillText('ENTER \u2192', 256, 296);
+  const tex = new T.CanvasTexture(c);
+  tex.colorSpace = T.SRGBColorSpace;
+  return tex;
+}
+function makeDoor(d, x, z, ry) {
+  const grp = document.createElement('a-entity');
+  grp.setAttribute('position', x + ' 0 ' + z);
+  grp.setAttribute('rotation', '0 ' + ry + ' 0');
+  const col = new T.Color(d.color);
+  const frameMat = 'color: ' + d.color + '; emissive: ' + d.color + '; emissiveIntensity: 0.35';
+  const post = (px) => {
+    const p = document.createElement('a-box');
+    p.setAttribute('position', px + ' 1.55 0'); p.setAttribute('width', '0.22');
+    p.setAttribute('height', '3.1'); p.setAttribute('depth', '0.22');
+    p.setAttribute('material', frameMat); grp.appendChild(p);
+  };
+  post(-1.2); post(1.2);
+  const lintel = document.createElement('a-box');
+  lintel.setAttribute('position', '0 3.2 0'); lintel.setAttribute('width', '2.62');
+  lintel.setAttribute('height', '0.22'); lintel.setAttribute('depth', '0.22');
+  lintel.setAttribute('material', frameMat); grp.appendChild(lintel);
+  const panel = document.createElement('a-plane');
+  panel.setAttribute('class', 'clickable launch');
+  panel.setAttribute('data-url', d.url);
+  panel.setAttribute('position', '0 1.55 0.02');
+  panel.setAttribute('width', '2.2'); panel.setAttribute('height', '1.38');
+  const tex = labelTexture(d.name, d.hook, d.color, false);
+  grp.appendChild(panel);
+  document.querySelector('#doors').appendChild(grp);
+  // apply the canvas texture directly (A-Frame material src needs an asset id;
+  // setting the THREE material here is exact and offline-safe)
+  panel.addEventListener('loaded', () => {
+    const mesh = panel.getObject3D('mesh');
+    if (mesh) { mesh.material = new T.MeshBasicMaterial({ map: tex }); }
+  });
+  const mat = document.createElement('a-plane');
+  mat.setAttribute('position', '0 0.02 1.1'); mat.setAttribute('rotation', '-90 0 0');
+  mat.setAttribute('width', '2.4'); mat.setAttribute('height', '1.6');
+  mat.setAttribute('color', d.color); mat.setAttribute('opacity', '0.13');
+  mat.setAttribute('transparent', 'true');
+  grp.appendChild(mat);
+  return grp;
+}
+function buildDoors() {
+  const zs = [-8.5, -5, -1.5, 2, 5.5];
+  DOORS.filter(d => d.wall === 'W').forEach((d, i) => makeDoor(d, -12.35, zs[i], 90));
+  DOORS.filter(d => d.wall === 'E').forEach((d, i) => makeDoor(d, 12.35, zs[i], -90));
+  // the exit: a wide gold double door in the north wall
+  const grp = document.createElement('a-entity');
+  grp.setAttribute('position', '0 0 -11.8');
+  const frameMat = 'color: ' + EXIT.color + '; emissive: ' + EXIT.color + '; emissiveIntensity: 0.4';
+  [[-1.95], [1.95]].forEach(([px]) => {
+    const p = document.createElement('a-box');
+    p.setAttribute('position', px + ' 1.8 0'); p.setAttribute('width', '0.3');
+    p.setAttribute('height', '3.6'); p.setAttribute('depth', '0.3');
+    p.setAttribute('material', frameMat); grp.appendChild(p);
+  });
+  const lintel = document.createElement('a-box');
+  lintel.setAttribute('position', '0 3.75 0'); lintel.setAttribute('width', '4.2');
+  lintel.setAttribute('height', '0.3'); lintel.setAttribute('depth', '0.3');
+  lintel.setAttribute('material', frameMat); grp.appendChild(lintel);
+  const panel = document.createElement('a-plane');
+  panel.setAttribute('class', 'clickable launch');
+  panel.setAttribute('data-url', EXIT.url);
+  panel.setAttribute('position', '0 1.8 0.03');
+  panel.setAttribute('width', '3.6'); panel.setAttribute('height', '2.25');
+  grp.appendChild(panel);
+  const tex = labelTexture(EXIT.name, EXIT.hook, EXIT.color, true);
+  panel.addEventListener('loaded', () => {
+    const mesh = panel.getObject3D('mesh');
+    if (mesh) { mesh.material = new T.MeshBasicMaterial({ map: tex }); }
+  });
+  document.querySelector('#doors').appendChild(grp);
+  // title sign above the exit
+  const sign = document.createElement('a-plane');
+  sign.setAttribute('position', '0 4.35 -11.85');
+  sign.setAttribute('width', '11'); sign.setAttribute('height', '1.05');
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 96;
+  const g = c.getContext('2d');
+  g.fillStyle = '#0b0b1c'; g.fillRect(0, 0, 1024, 96);
+  g.fillStyle = '#ffd94d'; g.font = 'bold 56px Georgia, serif'; g.textAlign = 'center';
+  g.fillText('T H E   V R   Z O N E', 512, 64);
+  const st = new T.CanvasTexture(c); st.colorSpace = T.SRGBColorSpace;
+  sign.addEventListener('loaded', () => {
+    const mesh = sign.getObject3D('mesh');
+    if (mesh) mesh.material = new T.MeshBasicMaterial({ map: st });
+  });
+  document.querySelector('#doors').appendChild(sign);
+}
+function greeterTexture() {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 700;
+  const g = c.getContext('2d');
+  g.fillStyle = '#0d0d20'; g.fillRect(0, 0, 512, 700);
+  g.strokeStyle = '#ffd94d'; g.lineWidth = 6; g.strokeRect(8, 8, 496, 684);
+  // the greeter: a round head, a wave, a warm smile — drawn, not photographed
+  g.fillStyle = '#ffd94d';
+  g.beginPath(); g.arc(150, 130, 62, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#141428';
+  g.beginPath(); g.arc(128, 118, 8, 0, Math.PI * 2); g.fill();
+  g.beginPath(); g.arc(172, 118, 8, 0, Math.PI * 2); g.fill();
+  g.strokeStyle = '#141428'; g.lineWidth = 6; g.beginPath();
+  g.arc(150, 138, 30, 0.25, Math.PI - 0.25); g.stroke();
+  g.fillStyle = '#ffd94d';
+  g.beginPath(); g.moveTo(96, 300); g.quadraticCurveTo(150, 236, 204, 300);
+  g.lineTo(216, 348); g.lineTo(84, 348); g.closePath(); g.fill();
+  g.strokeStyle = '#ffd94d'; g.lineWidth = 13; g.lineCap = 'round';
+  g.beginPath(); g.moveTo(202, 262); g.quadraticCurveTo(246, 226, 252, 178); g.stroke();
+  g.beginPath(); g.arc(252, 168, 11, 0, Math.PI * 2); g.fillStyle = '#ffd94d'; g.fill();
+  g.fillStyle = '#ffd94d'; g.font = 'bold 37px Georgia, serif'; g.textAlign = 'left';
+  g.fillText('Hi, I\u2019m Muse.', 242, 118);
+  g.fillStyle = '#97a9ce'; g.font = 'italic 24px Georgia, serif';
+  g.fillText('your host in this room', 242, 152);
+  g.fillStyle = '#e8ecff'; g.font = '25px Georgia, serif';
+  const lines = [
+    'I help Steven build Everyday Cool,',
+    'and I keep its ledger — what shipped,',
+    'what the audit actually proved, and',
+    'what is still owed a receipt.',
+    '',
+    'Every door here is a simple game or',
+    'bench, in its original form, opened',
+    'into a volume you can stand in. They',
+    'all play flat on a monitor, too.',
+    '',
+    'Walk to a door and pull the trigger.',
+    'The gold door at the end is the',
+    'School — the whole collection.'
+  ];
+  lines.forEach((ln, i) => g.fillText(ln, 40, 420 + i * 31));
+  const tex = new T.CanvasTexture(c);
+  tex.colorSpace = T.SRGBColorSpace;
+  return tex;
+}
+function buildGreeter() {
+  const grp = document.createElement('a-entity');
+  grp.setAttribute('position', '2.7 0 3.4');
+  grp.setAttribute('rotation', '0 -32 0');
+  const stand = document.createElement('a-box');
+  stand.setAttribute('position', '0 0.35 0'); stand.setAttribute('width', '0.9');
+  stand.setAttribute('height', '0.7'); stand.setAttribute('depth', '0.3');
+  stand.setAttribute('color', '#232338'); grp.appendChild(stand);
+  const panel = document.createElement('a-plane');
+  panel.setAttribute('position', '0 1.62 0.05');
+  panel.setAttribute('width', '1.46'); panel.setAttribute('height', '2.0');
+  grp.appendChild(panel);
+  const tex = greeterTexture();
+  panel.addEventListener('loaded', () => {
+    const mesh = panel.getObject3D('mesh');
+    if (mesh) mesh.material = new T.MeshBasicMaterial({ map: tex, side: T.DoubleSide });
+  });
+  const glow = document.createElement('a-circle');
+  glow.setAttribute('position', '0 0.02 0.5'); glow.setAttribute('rotation', '-90 0 0');
+  glow.setAttribute('radius', '0.85'); glow.setAttribute('color', '#ffd94d');
+  glow.setAttribute('opacity', '0.10'); glow.setAttribute('transparent', 'true');
+  grp.appendChild(glow);
+  // a small sign on the greeter's stand: the flat about page (the pack lives there)
+  const sign = document.createElement('a-plane');
+  sign.setAttribute('class', 'clickable launch');
+  sign.setAttribute('data-url', 'about.html');
+  sign.setAttribute('position', '-1.02 0.55 0.12');
+  sign.setAttribute('rotation', '0 -14 0');
+  sign.setAttribute('width', '1.0'); sign.setAttribute('height', '0.44');
+  sign.setAttribute('color', '#1a2440');
+  sign.setAttribute('text', 'value: ABOUT + THE PACK \u2192; align: center; wrapCount: 16; color: #7ec8ff; font: roboto');
+  grp.appendChild(sign);
+  document.querySelector('#greeter').appendChild(grp);
+}
+function floorSkin() {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 400;
+  const g = c.getContext('2d');
+  g.fillStyle = '#1b1b30'; g.fillRect(0, 0, 512, 400);
+  g.fillStyle = '#20203a'; g.fillRect(226, 0, 60, 400); // the centre aisle
+  g.strokeStyle = 'rgba(126,200,255,0.5)'; g.lineWidth = 2;
+  for (let x = 0; x <= 512; x += 64) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 400); g.stroke(); }
+  for (let y = 0; y <= 400; y += 50) { g.beginPath(); g.moveTo(0, y); g.lineTo(512, y); g.stroke(); }
+  g.strokeStyle = 'rgba(255,217,77,0.65)'; g.lineWidth = 3;
+  g.strokeRect(228, 2, 56, 396);
+  const tex = new T.CanvasTexture(c);
+  tex.colorSpace = T.SRGBColorSpace;
+  const floor = document.querySelector('#floor');
+  floor.addEventListener('loaded', () => {
+    const mesh = floor.getObject3D('mesh');
+    if (mesh) mesh.material = new T.MeshBasicMaterial({ map: tex });
+  });
+}
+document.querySelectorAll('.launch').forEach(el => el.setAttribute('launch-on-click', ''));
+document.addEventListener('DOMContentLoaded', () => {
+  buildDoors(); buildGreeter(); floorSkin();
+  document.querySelectorAll('.launch').forEach(el => el.setAttribute('launch-on-click', ''));
+});
+window.__zone = { doors: () => DOORS.map(d => [d.name, d.url]).concat([[EXIT.name, EXIT.url]]) };
+</script>
+</body>
+</html>

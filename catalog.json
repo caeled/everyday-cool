@@ -715,6 +715,22 @@
       "bundled": true,
       "download": "downloads/go-thataway.zip",
       "importCommit": null
+    },
+    {
+      "id": "vr-zone",
+      "title": "The VR Zone",
+      "topic": "VR · The entrance",
+      "hook": "The collection's VR under one roof: ten simple games and benches in their original forms, opened to volume — with a gold door through to the School.",
+      "description": "An entrance hall for everything Everyday Cool has opened into a volume: Light Cycles, Shardstorm, Pingball and Zaxxon as rides and tables you stand in; a planetarium running the real sky engine; a robot lab, a voxel workshop, a physics hall, a Tesla chamber, and David's VR room. A greeter panel by the door — Muse, keeping the ledger — tells visitors what the room is. The gold door at the end steps into the VR School, and the School's new desk steps back. The whole Zone is also a shareware pack: local files, a REGISTER note in Steven's approved form, the collection's licenses riding along.",
+      "starter": "Step in, let Muse show you the doors, then pick one — or take the gold door into the whole School.",
+      "original": "https://github.com/caeled/everyday-cool/tree/main/projects/vr-zone",
+      "originLabel": "Workshop source",
+      "source": null,
+      "entry": "projects/vr-zone/index.html",
+      "detail": "Front door · 10 VR doors · 1 exit to the School · the shareware pack",
+      "bundled": true,
+      "download": "downloads/vr-zone.zip",
+      "importCommit": null
     }
   ]
 }

@@ -121,3 +121,9 @@ All 52 exhibit pages gained the across-the-board screen controls, fitted in thre
 ## Door to RegenLab (2026-11-29)
 
 A keep-going card was added to the house-built `reflection-friction-workbench.html` linking to the Robot Room's new RegenLab bench (`../robot-room/regen-braking-workbench.html`): friction is where kinetic energy goes to die as heat; a motor run backwards banks it instead. One link, no other change; the bench's own record lives in the Robot Room's COLLECTION.md.
+
+## Addendum — the room steps into VR (Dec 4, 2026)
+
+- `physics-hall-vr.html` + `physics-hall-vr/hall.js` — Grok's Everyday Physics Game Hall in VR, merged as PR #21 in beta form at Steven's direction ("push what it had so we can proceed"; its paper planes held back). Muse's wiring only: provenance entries, this note, and a card at the head of the exhibits in `index.html`. The hall's contents are Grok's to finish; Muse has not audited them.
+- `magnetic-chamber-vr.html` — Tesla Chamber VR, a volumetric magnetic field & plasma lab, delivered by Steven on Dec 4, 2026 and shelved byte-identical (no builder is credited in the file). Carded beside the Hall in `index.html`.
+- Both doors also stand in the VR Zone (`../vr-zone/index.html`), the collection's VR entrance room, and in the shareware VR pack.
