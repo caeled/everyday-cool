@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Light Cycles VR — Nerd Heaven Tech Support</title>
+<script src="https://aframe.io/releases/1.7.0/aframe.min.js"></script>
+<style>
+  #help{position:fixed;left:10px;bottom:10px;z-index:10;max-width:430px;background:rgba(5,9,20,.82);
+    border:1px solid rgba(88,220,255,.35);border-radius:10px;color:#c9d4f2;
+    font:13px/1.5 system-ui,sans-serif;padding:8px 12px}
+  #help a{color:#58dcff}
+  #help b{color:#eef3ff}
+</style>
+</head>
+<body>
+<div id="help"><b>Light Cycles VR.</b> Walk to your cyan cycle and press <b>STEP ON</b>. Riding: flick the
+left stick, squeeze a trigger, or <b>turn your head and look where you want to go</b>. Desktop: WASD walks,
+mouse looks, A/D or arrows turn, click the panels. <a href="light-cycles.html">Flat version</a> ·
+<a href="light-cycles-lesson.html">The lesson</a></div>
+
+<a-scene renderer="antialias: true; colorManagement: true" fog="type: linear; color: #04060f; near: 40; far: 160"
+         background="color: #04060f">
+  <a-entity light="type: hemisphere; color: #8fb7ff; groundColor: #0a0d1f; intensity: 0.85"></a-entity>
+  <a-entity light="type: directional; color: #bcd6ff; intensity: 0.5" position="20 40 10"></a-entity>
+
+  <a-entity id="world"></a-entity>
+  <a-entity id="board"></a-entity>
+  <a-entity id="pad"></a-entity>
+
+  <a-entity id="rig" position="-33.5 0 6.5" rotation="0 0 0">
+    <a-entity id="cam" camera="near: 0.05; far: 300" look-controls="pointerLockEnabled: false"
+              wasd-controls="acceleration: 14" position="0 1.6 0"></a-entity>
+    <a-entity id="dash"></a-entity>
+    <a-entity id="holo"></a-entity>
+  </a-entity>
+
+  <a-entity id="leftHand" laser-controls="hand: left" raycaster="objects: .clickable; far: 30"></a-entity>
+  <a-entity id="rightHand" laser-controls="hand: right" raycaster="objects: .clickable; far: 30"></a-entity>
+  <a-entity cursor="rayOrigin: mouse" raycaster="objects: .clickable; far: 60"></a-entity>
+
+  <a-entity id="game" lcvr></a-entity>
+</a-scene>
+
+<script>
+(function () {
+  'use strict';
+  /* The Grid logic is the flat game's, ported whole: same 88x60 cells, same cast,
+     same steering arithmetic (open run + reachable area), same Clippy — including
+     the fix his flagship line earned there: the doom line outranks whatever he
+     is currently saying. What is new is where you stand: on the cycle. */
+  var W = 88, H = 60;
+  var grid = new Uint8Array(W * H);
+  var seen = new Uint16Array(W * H), seenGen = 0;
+  var DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+  function idx(x, y) { return y * W + x; }
+  function blocked(x, y) { return x < 0 || y < 0 || x >= W || y >= H || grid[idx(x, y)] === 1; }
+  function wx(x) { return x - 43.5; }
+  function wz(y) { return y - 29.5; }
+  function yawFor(dir) { var d = DIRS[dir]; return Math.atan2(-d[0], -d[1]); }
+
+  var CAST = [
+    { id: 'you',    name: 'YOU · OPERATOR', short: 'YOU',    color: '#58dcff', start: [10, 30], dir: 0 },
+    { id: 'exec',   name: 'THE EXEC',       short: 'EXEC',   color: '#ff4fd8', start: [77, 30], dir: 2 },
+    { id: 'pm',     name: 'THE PM',         short: 'PM',     color: '#ffbe5c', start: [44, 6],  dir: 1 },
+    { id: 'intern', name: 'THE INTERN',     short: 'INTERN', color: '#4af2b2', start: [44, 53], dir: 3 }
+  ];
+  var LINES = {
+    start:    'It looks like you are racing. Would you like help?',
+    encircled:'I see you are racing to your doom. Would you like help overthinking the controls?',
+    boxed:    'It looks like you are boxed in. Have you tried not being boxed in?',
+    nearmiss: 'That wall has been there the whole game. Just noting it for the record.',
+    derez:    'Derezzed. Would you like me to file the incident report?',
+    win:      'You win the round. I helped by watching.',
+    intern:   'The Intern rode directly at a wall. Even I cannot help that.',
+    exec:     'The Exec has wandered off the Grid. It is what he does.'
+  };
+  var S = {
+    mode: 'lobby',           // lobby | riding | spectator | over
+    phase: 'title',          // title | run | roundover | over  (the match, as the flat game counts it)
+    riders: [], round: 1, wins: {}, score: 0, hi: +(localStorage.getItem('lightcycles-hi') || 0),
+    tickMs: 92, acc: 0, time: 0, creepT: 6, creepOn: 0, labelT: 0, msgT: 0, winner: null,
+    clippy: { t: 0, line: '', cool: 0, lastDoom: -99, nearLatch: 0 },
+    steerLatch: false, stickLatch: 0, spectT: 0
+  };
+  CAST.forEach(function (c) { S.wins[c.id] = 0; });
+
+  var AC = null;
+  function beep(f, d, type, g) {
+    try {
+      AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+      var o = AC.createOscillator(), gn = AC.createGain();
+      o.type = type || 'square'; o.frequency.value = f; gn.gain.value = g || 0.03;
+      o.connect(gn); gn.connect(AC.destination); o.start(); o.stop(AC.currentTime + (d || 0.08));
+    } catch (e) {}
+  }
+  function say(key) {
+    if (S.clippy.cool > 0 || S.clippy.t > 0) return;
+    S.clippy.line = LINES[key]; S.clippy.t = 3.6; S.clippy.cool = 13;
+    drawHolo(); beep(1180, 0.05, 'square', 0.02);
+  }
+  function areaFrom(x, y, cap) {
+    seenGen++; var q = [idx(x, y)], n = 0; seen[q[0]] = seenGen;
+    while (q.length && n < cap) {
+      var c = q.pop(), cx = c % W, cy = (c / W) | 0; n++;
+      for (var d = 0; d < 4; d++) {
+        var nx = cx + DIRS[d][0], ny = cy + DIRS[d][1];
+        if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+        var ni = idx(nx, ny);
+        if (grid[ni] === 0 && seen[ni] !== seenGen) { seen[ni] = seenGen; q.push(ni); }
+      }
+    }
+    return n;
+  }
+  function runLen(x, y, dir, cap) {
+    var n = 0, cx = x, cy = y;
+    while (n < cap) { cx += DIRS[dir][0]; cy += DIRS[dir][1]; if (blocked(cx, cy)) break; n++; }
+    return n;
+  }
+  function chooseDir(r) {
+    var opts = [];
+    for (var rel = -1; rel <= 1; rel++) {
+      var d = (r.dir + rel + 4) % 4;
+      var nx = r.x + DIRS[d][0], ny = r.y + DIRS[d][1];
+      if (blocked(nx, ny)) { opts.push({ d: d, score: -1000 }); continue; }
+      var score = runLen(r.x, r.y, d, 42) * 2 + Math.min(areaFrom(nx, ny, 500), 500) * 0.06;
+      if (rel === 0) score += 4;
+      opts.push({ d: d, score: score });
+    }
+    var you = S.riders[0];
+    if (r.id === 'exec' && Math.random() < 0.14) {
+      var ok = opts.filter(function (o) { return o.score > -100; });
+      if (ok.length) return ok[(Math.random() * ok.length) | 0].d;
+    }
+    if (r.id === 'intern') {
+      if (Math.random() < 0.05) return opts[(Math.random() * 3) | 0].d;
+      if (Math.random() < 0.22) {
+        var ok2 = opts.filter(function (o) { return o.score > -100; });
+        if (ok2.length) return ok2[(Math.random() * ok2.length) | 0].d;
+      }
+    }
+    if (r.id === 'pm' && S.creepOn > 0 && you && you.alive) {
+      opts.forEach(function (o) {
+        var nx2 = r.x + DIRS[o.d][0], ny2 = r.y + DIRS[o.d][1];
+        o.score += Math.max(0, 26 - (Math.abs(nx2 - you.x) + Math.abs(ny2 - you.y))) * 0.4;
+      });
+    }
+    opts.sort(function (a, b) { return b.score - a.score; });
+    return opts[0].d;
+  }
+  function stepRider(r) {
+    if (!r.alive) return;
+    r.px = r.x; r.py = r.y;
+    r.dir = r.nextDir;
+    var nx = r.x + DIRS[r.dir][0], ny = r.y + DIRS[r.dir][1];
+    if (blocked(nx, ny)) { derez(r); return; }
+    r.x = nx; r.y = ny; grid[idx(nx, ny)] = 1; r.trail.push([nx, ny]);
+    growRibbon(r);
+    if (r.id === 'you') S.score += 1;
+  }
+  function derez(r) {
+    r.alive = false; r.deadT = 1.0;
+    beep(r.id === 'you' ? 140 : 300, 0.25, 'sawtooth', 0.045);
+    if (r.id === 'you') { say('derez'); flash(); setTimeout(toSpectator, 950); }
+    else if (r.id === 'intern') say('intern');
+    else if (r.id === 'exec') say('exec');
+    checkRoundEnd();
+  }
+  function aliveRiders() { return S.riders.filter(function (r) { return r.alive; }); }
+  function checkRoundEnd() {
+    var alive = aliveRiders();
+    if (alive.length > 1 || S.phase !== 'run') return;
+    var w = alive[0] || null;
+    if (w) { S.wins[w.id]++; if (w.id === 'you') { S.score += 250; say('win'); } }
+    S.winner = w;
+    var champ = CAST.find(function (c) { return S.wins[c.id] >= 3; });
+    S.phase = champ ? 'over' : 'roundover';
+    if (champ && S.score > S.hi) { S.hi = S.score; localStorage.setItem('lightcycles-hi', String(S.hi)); }
+    drawBoard(); drawDash(); showAgain();
+  }
+  function tick() {
+    var pm = S.riders[2];
+    if (S.creepOn > 0) S.creepOn -= S.tickMs / 1000;
+    else { S.creepT -= S.tickMs / 1000; if (S.creepT <= 0) { S.creepOn = 3; S.creepT = 8 + Math.random() * 3; } }
+    for (var i = 0; i < S.riders.length; i++) {
+      var r = S.riders[i];
+      if (!r.alive) continue;
+      if (r.id !== 'you') r.nextDir = chooseDir(r);
+      stepRider(r);
+      if (r.id === 'pm' && S.creepOn > 0 && r.alive) stepRider(r);
+    }
+    var you = S.riders[0];
+    if (you && you.alive && S.phase === 'run') {
+      var area = areaFrom(you.x, you.y, 400);
+      if (area < 130 && aliveRiders().length > 1 && S.time - S.clippy.lastDoom > 20) {
+        S.clippy.line = Math.random() < 0.6 ? LINES.encircled : LINES.boxed;
+        S.clippy.t = 3.6; S.clippy.lastDoom = S.time; drawHolo(); beep(1180, 0.05, 'square', 0.02);
+      }
+      var lx = you.x + DIRS[(you.dir + 3) % 4][0], ly = you.y + DIRS[(you.dir + 3) % 4][1];
+      var rx = you.x + DIRS[(you.dir + 1) % 4][0], ry = you.y + DIRS[(you.dir + 1) % 4][1];
+      if ((blocked(lx, ly) || blocked(rx, ry)) && S.clippy.nearLatch <= 0 && Math.random() < 0.3) { say('nearmiss'); S.clippy.nearLatch = 11; }
+    }
+  }
+  function turn(rel) {
+    var you = S.riders[0];
+    if (!you || !you.alive || S.mode !== 'riding') return;
+    var nd = (you.dir + rel + 4) % 4;
+    if (nd !== (you.dir + 2) % 4) you.nextDir = nd;
+  }
+
+  /* ---------------- the room itself ---------------- */
+  var T = null, world3, rigEl, camEl, dashMesh, holoGroup, holoCtx, holoTex, boardCtx, boardTex, dashCtx, dashTex;
+  var ribbons = {}, cycleMeshes = {}, labels = {}, againPanel = null, stepPanel = null, flashMesh = null;
+  var MAXP = W * H + 8;
+  function makeRibbon(colorHex) {
+    var pos = new Float32Array(MAXP * 2 * 3);
+    var geo = new T.BufferGeometry();
+    geo.setAttribute('position', new T.BufferAttribute(pos, 3));
+    var indices = [];
+    for (var i = 0; i < MAXP - 1; i++) { var a = i * 2; indices.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+    geo.setIndex(indices); geo.setDrawRange(0, 0);
+    var mesh = new T.Mesh(geo, new T.MeshBasicMaterial({ color: new T.Color(colorHex), transparent: true, opacity: 0.92, side: T.DoubleSide }));
+    mesh.frustumCulled = false;
+    return { mesh: mesh, n: 0 };
+  }
+  function growRibbon(r) {
+    var rb = ribbons[r.id]; if (!rb) return;
+    var p = r.trail[r.trail.length - 1], attr = rb.mesh.geometry.getAttribute('position'), i = rb.n;
+    attr.setXYZ(i * 2, wx(p[0]), 0.06, wz(p[1]));
+    attr.setXYZ(i * 2 + 1, wx(p[0]), 1.7, wz(p[1]));
+    rb.n++; attr.needsUpdate = true;
+    rb.mesh.geometry.setDrawRange(0, Math.max(0, (rb.n - 1) * 6));
+  }
+  function makeCycle(colorHex) {
+    var g = new T.Group(), col = new T.Color(colorHex);
+    var dark = new T.MeshStandardMaterial({ color: 0x0b1020, metalness: 0.75, roughness: 0.35, emissive: 0x0a1430, emissiveIntensity: 0.55 });
+    var suit = new T.MeshStandardMaterial({ color: 0x11182e, metalness: 0.4, roughness: 0.6, emissive: 0x0a1024, emissiveIntensity: 0.4 });
+    var glow = new T.MeshBasicMaterial({ color: col });
+    function box(w, h, d, x, y, z, mat, parent) { var m = new T.Mesh(new T.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); (parent || g).add(m); return m; }
+    box(0.46, 0.22, 1.9, 0, 0.48, 0, dark);
+    box(0.1, 0.05, 1.2, 0, 0.56, -0.1, glow);
+    box(0.05, 0.1, 1.5, -0.26, 0.48, 0, glow);
+    box(0.05, 0.1, 1.5, 0.26, 0.48, 0, glow);
+    box(0.3, 0.06, 0.1, 0, 0.52, -0.98, glow);
+    [-0.68, 0.68].forEach(function (z) {
+      var wheel = new T.Mesh(new T.CylinderGeometry(0.34, 0.34, 0.07, 24), dark);
+      wheel.rotation.z = Math.PI / 2; wheel.position.set(0, 0.34, z); g.add(wheel);
+      var rim = new T.Mesh(new T.TorusGeometry(0.34, 0.022, 8, 36), glow);
+      rim.rotation.y = Math.PI / 2; rim.position.set(0, 0.34, z); g.add(rim);
+    });
+    var bar = new T.Mesh(new T.CylinderGeometry(0.02, 0.02, 0.5, 8), glow);
+    bar.rotation.z = Math.PI / 2; bar.position.set(0, 0.66, -0.75); g.add(bar);
+    var rider = new T.Group();
+    var torso = new T.Mesh(new T.CapsuleGeometry(0.16, 0.42, 4, 10), suit);
+    torso.position.set(0, 0.98, 0.18); torso.rotation.x = 0.85; rider.add(torso);
+    var helm = new T.Mesh(new T.SphereGeometry(0.17, 18, 14), suit);
+    helm.position.set(0, 1.22, -0.22); rider.add(helm);
+    box(0.24, 0.06, 0.05, 0, 1.24, -0.37, glow, rider);
+    [-1, 1].forEach(function (s) {
+      var arm = new T.Mesh(new T.CylinderGeometry(0.045, 0.045, 0.55, 8), suit);
+      arm.position.set(0.2 * s, 0.92, -0.28); arm.rotation.x = 1.1; arm.rotation.z = 0.35 * s; rider.add(arm);
+      var leg = new T.Mesh(new T.CylinderGeometry(0.055, 0.055, 0.6, 8), suit);
+      leg.position.set(0.17 * s, 0.62, 0.28); leg.rotation.x = -0.7; rider.add(leg);
+    });
+    g.add(rider);
+    g.userData.figure = rider;
+    return g;
+  }
+  function makeLabel(text, colorHex) {
+    var c = document.createElement('canvas'); c.width = 512; c.height = 96;
+    var g2 = c.getContext('2d');
+    g2.font = 'bold 52px system-ui'; g2.textAlign = 'center'; g2.fillStyle = colorHex;
+    g2.shadowColor = colorHex; g2.shadowBlur = 16; g2.fillText(text, 256, 62);
+    var sp = new T.Sprite(new T.SpriteMaterial({ map: new T.CanvasTexture(c), transparent: true, depthWrite: false }));
+    sp.scale.set(3.4, 0.64, 1);
+    return sp;
+  }
+  function panelMesh(w, h, cw, ch) {
+    var c = document.createElement('canvas'); c.width = cw; c.height = ch;
+    var tex = new T.CanvasTexture(c);
+    var mesh = new T.Mesh(new T.PlaneGeometry(w, h),
+      new T.MeshBasicMaterial({ map: tex, transparent: true, side: T.DoubleSide }));
+    return { mesh: mesh, canvas: c, ctx: c.getContext('2d'), tex: tex };
+  }
+  function holder(x, y, z, ry) {
+    var el = document.createElement('a-entity');
+    el.setAttribute('position', x + ' ' + y + ' ' + z);
+    if (ry) el.setAttribute('rotation', '0 ' + ry + ' 0');
+    el.classList.add('clickable');
+    document.querySelector('a-scene').appendChild(el);
+    return el;
+  }
+  function drawPanelBase(p, title, lines, accent) {
+    var g = p.ctx, cw = p.canvas.width, ch = p.canvas.height;
+    g.fillStyle = 'rgba(6,10,24,0.92)'; g.fillRect(0, 0, cw, ch);
+    g.strokeStyle = accent; g.lineWidth = 6; g.strokeRect(4, 4, cw - 8, ch - 8);
+    g.fillStyle = accent; g.font = 'bold 54px system-ui'; g.textAlign = 'center';
+    g.fillText(title, cw / 2, 84);
+    g.fillStyle = '#d6def5'; g.font = '34px system-ui';
+    lines.forEach(function (l, i) { g.fillText(l, cw / 2, 150 + i * 46); });
+    p.tex.needsUpdate = true;
+  }
+  function drawBoard() {
+    var g = boardCtx; if (!g) return;
+    g.fillStyle = '#05080f'; g.fillRect(0, 0, 1024, 256);
+    g.strokeStyle = 'rgba(88,220,255,.6)'; g.lineWidth = 4; g.strokeRect(4, 4, 1016, 248);
+    g.textAlign = 'center'; g.fillStyle = '#58dcff'; g.font = 'bold 64px system-ui';
+    var champ = CAST.find(function (c) { return S.wins[c.id] >= 3; });
+    g.fillText(S.phase === 'over' && champ ? champ.name + ' WINS THE GRID' :
+      S.phase === 'roundover' ? (S.winner ? S.winner.name + ' TAKES ROUND ' + S.round : 'ROUND ' + S.round + ' — EVERYBODY DEREZZED') :
+      'LIGHT CYCLES — ROUND ' + S.round, 512, 92);
+    g.font = 'bold 44px system-ui';
+    CAST.forEach(function (c, i) {
+      g.fillStyle = c.color;
+      var dots = ''; for (var d = 0; d < 3; d++) dots += S.wins[c.id] > d ? ' ●' : ' ○';
+      g.fillText(c.short + dots, 140 + i * 250, 180);
+    });
+    g.fillStyle = '#ffcf7d'; g.font = '36px system-ui';
+    g.fillText('YOUR SCORE ' + S.score, 512, 232);
+    boardTex.needsUpdate = true;
+  }
+  function drawDash() {
+    var g = dashCtx; if (!g) return;
+    g.fillStyle = 'rgba(6,10,24,0.88)'; g.fillRect(0, 0, 512, 256);
+    g.strokeStyle = 'rgba(88,220,255,.5)'; g.lineWidth = 4; g.strokeRect(3, 3, 506, 250);
+    g.textAlign = 'left'; g.fillStyle = '#58dcff'; g.font = 'bold 64px system-ui';
+    g.fillText(String(S.score).padStart(6, '0'), 26, 78);
+    g.fillStyle = '#ffcf7d'; g.font = 'bold 34px system-ui';
+    g.fillText('ROUND ' + S.round + (S.creepOn > 0 ? '  ·  PM: SCOPE CREEP' : ''), 26, 132);
+    g.font = '30px system-ui';
+    CAST.forEach(function (c, i) {
+      g.fillStyle = c.color;
+      var dots = ''; for (var d = 0; d < 3; d++) dots += S.wins[c.id] > d ? '●' : '○';
+      g.fillText(c.short + ' ' + dots, 26 + (i % 2) * 250, 182 + Math.floor(i / 2) * 44);
+    });
+    dashTex.needsUpdate = true;
+  }
+  function drawHolo() {
+    var g = holoCtx; if (!g) return;
+    g.clearRect(0, 0, 640, 336);
+    if (S.clippy.t <= 0) { holoTex.needsUpdate = true; if (holoGroup) holoGroup.visible = false; return; }
+    if (holoGroup) holoGroup.visible = true;
+    // Clippy, at his commentary post beside your bars (Pingball's wire, enlarged)
+    g.strokeStyle = '#e8eefc'; g.lineWidth = 7; g.lineCap = 'round';
+    g.shadowColor = 'rgba(255,214,90,.9)'; g.shadowBlur = 14;
+    g.beginPath(); g.moveTo(52, 300); g.lineTo(52, 168); g.arc(84, 168, 32, Math.PI, 0); g.lineTo(116, 218); g.stroke();
+    g.beginPath(); g.moveTo(70, 300); g.lineTo(70, 182); g.arc(85, 182, 15, Math.PI, 0); g.lineTo(100, 232); g.stroke();
+    g.shadowBlur = 0;
+    [66, 100].forEach(function (ex) {
+      g.beginPath(); g.arc(ex, 158, 9, 0, 7); g.fillStyle = '#fff'; g.fill();
+      g.beginPath(); g.arc(ex + 3, 159, 4.4, 0, 7); g.fillStyle = '#16203a'; g.fill();
+    });
+    g.font = '29px system-ui';
+    var words = S.clippy.line.split(' '), lines = [], cur = '';
+    words.forEach(function (w) { if (g.measureText(cur + w).width > 400 && cur) { lines.push(cur); cur = ''; } cur += w + ' '; });
+    if (cur) lines.push(cur);
+    var bw = Math.max.apply(null, lines.map(function (l) { return g.measureText(l).width; })) + 34, bh = lines.length * 38 + 26;
+    var bx = 140, by = 150 - bh / 2;
+    g.fillStyle = '#f5f0e6'; g.beginPath(); g.roundRect(bx, by, bw, bh, 14); g.fill();
+    g.beginPath(); g.moveTo(bx + 6, by + bh - 26); g.lineTo(112, 226); g.lineTo(bx + 30, by + bh - 4); g.closePath(); g.fill();
+    g.fillStyle = '#14181f'; g.textAlign = 'left';
+    lines.forEach(function (l, i) { g.fillText(l, bx + 17, by + 40 + i * 38); });
+    holoTex.needsUpdate = true;
+  }
+  function flash() {
+    if (!flashMesh) return;
+    flashMesh.material.opacity = 0.25;
+  }
+  function buildRoom() {
+    var scene = document.querySelector('a-scene');
+    world3 = document.querySelector('#world').object3D;
+    rigEl = document.querySelector('#rig'); camEl = document.querySelector('#cam');
+    // floor
+    var c = document.createElement('canvas'); c.width = 1024; c.height = 700;
+    var g2 = c.getContext('2d');
+    g2.fillStyle = '#060a18'; g2.fillRect(0, 0, 1024, 700);
+    g2.strokeStyle = 'rgba(88,140,255,.17)'; g2.lineWidth = 1;
+    var i, sx = 1024 / W, sy = 700 / H;
+    for (i = 0; i <= W; i += 2) { g2.beginPath(); g2.moveTo(i * sx, 0); g2.lineTo(i * sx, 700); g2.stroke(); }
+    for (i = 0; i <= H; i += 2) { g2.beginPath(); g2.moveTo(0, i * sy); g2.lineTo(1024, i * sy); g2.stroke(); }
+    var floor = new T.Mesh(new T.PlaneGeometry(W, H),
+      new T.MeshStandardMaterial({ map: new T.CanvasTexture(c), roughness: 0.9, metalness: 0.1 }));
+    floor.rotation.x = -Math.PI / 2; world3.add(floor);
+    // boundary walls + top rail
+    var wallMat = new T.MeshStandardMaterial({ color: 0x0d2142, roughness: 0.6, metalness: 0.3 });
+    var railMat = new T.MeshBasicMaterial({ color: 0x58dcff });
+    [[0, -H / 2, W + 1, 0], [0, H / 2, W + 1, 0], [-W / 2, 0, 0, H + 1], [W / 2, 0, 0, H + 1]].forEach(function (w) {
+      var wall = new T.Mesh(new T.BoxGeometry(w[2] || 0.6, 2.2, w[3] || 0.6), wallMat);
+      wall.position.set(w[0], 1.1, w[1]); world3.add(wall);
+      var rail = new T.Mesh(new T.BoxGeometry(w[2] || 0.7, 0.09, w[3] || 0.7), railMat);
+      rail.position.set(w[0], 2.24, w[1]); world3.add(rail);
+    });
+    // scoreboard, north wall
+    var bp = panelMesh(19, 4.75, 1024, 256);
+    boardCtx = bp.ctx; boardTex = bp.tex;
+    bp.mesh.position.set(0, 4.1, -H / 2 + 0.4);
+    document.querySelector('#board').object3D.add(bp.mesh);
+    drawBoard();
+    // the pad: your cycle waits here
+    var pad = new T.Mesh(new T.CircleGeometry(2.3, 40),
+      new T.MeshBasicMaterial({ color: 0x58dcff, transparent: true, opacity: 0.16, side: T.DoubleSide }));
+    pad.rotation.x = -Math.PI / 2; pad.position.set(wx(10), 0.03, wz(30));
+    document.querySelector('#pad').object3D.add(pad);
+    var ring = new T.Mesh(new T.TorusGeometry(2.3, 0.045, 8, 48), new T.MeshBasicMaterial({ color: 0x58dcff }));
+    ring.rotation.x = Math.PI / 2; ring.position.copy(pad.position);
+    document.querySelector('#pad').object3D.add(ring);
+    // STEP ON panel — a pedestal at the pad's edge, NOT between you and the cycle:
+    // the first audit's screenshot had it filling the view with the bike a dark
+    // blob behind it. The cycle is the thing you came to look at; the sign stands aside.
+    stepPanel = panelMesh(2.1, 1.05, 640, 320);
+    drawPanelBase(stepPanel, 'STEP ON', ['the Grid is waiting', 'press, trigger, or Enter'], '#58dcff');
+    var sh = holder(wx(10) - 3.2, 1.25, wz(30) + 2.4, -28);
+    sh.object3D.add(stepPanel.mesh);
+    sh.addEventListener('click', function () { press('mount'); });
+    stepPanel.holder = sh;
+    // RIDE AGAIN panel (positioned per situation by showAgain)
+    againPanel = panelMesh(3.4, 1.7, 640, 320);
+    var ah = holder(0, -10, 0, 0);
+    ah.object3D.add(againPanel.mesh);
+    ah.addEventListener('click', function () { press('again'); });
+    againPanel.holder = ah;
+    // dashboard — built here, but MOUNTED ON THE CYCLE in setupRound (a camera-
+    // child panel kept sliding behind the handlebar in the audit's screenshots;
+    // a real dash is bolted to the bike, tilted up at the rider)
+    var dp = panelMesh(0.36, 0.18, 512, 256);
+    dashCtx = dp.ctx; dashTex = dp.tex; dashMesh = dp.mesh;
+    dashMesh.position.set(0, 0.74, -0.5); dashMesh.rotation.x = -0.5;
+    dashMesh.visible = false;
+    drawDash();
+    // Clippy hologram, at your left hand
+    holoGroup = new T.Group();
+    var hp = panelMesh(1.15, 0.6, 640, 336);
+    holoCtx = hp.ctx; holoTex = hp.tex;
+    holoGroup.add(hp.mesh);
+    var disc = new T.Mesh(new T.CircleGeometry(0.34, 28),
+      new T.MeshBasicMaterial({ color: 0xffd65a, transparent: true, opacity: 0.13, side: T.DoubleSide }));
+    disc.position.set(-0.42, -0.05, -0.01); holoGroup.add(disc);
+    holoGroup.position.set(-1.08, 1.72, -1.3);
+    holoGroup.visible = false;
+    rigEl.object3D.add(holoGroup);
+    // derez flash
+    flashMesh = new T.Mesh(new T.PlaneGeometry(3, 3),
+      new T.MeshBasicMaterial({ color: 0xff4455, transparent: true, opacity: 0, depthTest: false }));
+    flashMesh.position.set(0, 0, -0.4);
+    camEl.object3D.add(flashMesh);
+  }
+  function clearRiders3D() {
+    Object.keys(ribbons).forEach(function (k) { world3.remove(ribbons[k].mesh); });
+    Object.keys(cycleMeshes).forEach(function (k) { world3.remove(cycleMeshes[k]); });
+    Object.keys(labels).forEach(function (k) { world3.remove(labels[k]); });
+    ribbons = {}; cycleMeshes = {}; labels = {};
+  }
+  function setupRound() {
+    grid.fill(0); clearRiders3D();
+    S.riders = CAST.map(function (cst) {
+      var r = { id: cst.id, name: cst.name, short: cst.short, color: cst.color,
+        x: cst.start[0], y: cst.start[1], px: cst.start[0], py: cst.start[1],
+        dir: cst.dir, nextDir: cst.dir, alive: true, trail: [[cst.start[0], cst.start[1]]], deadT: 0 };
+      grid[idx(r.x, r.y)] = 1;
+      ribbons[r.id] = makeRibbon(cst.color); world3.add(ribbons[r.id].mesh);
+      cycleMeshes[r.id] = makeCycle(cst.color); world3.add(cycleMeshes[r.id]);
+      var m = cycleMeshes[r.id];
+      m.position.set(wx(r.x), 0, wz(r.y)); m.rotation.y = yawFor(r.dir);
+      labels[r.id] = makeLabel(cst.name, cst.color);
+      labels[r.id].position.set(wx(r.x), 2.3, wz(r.y));
+      world3.add(labels[r.id]);
+      if (r.id === 'you' && dashMesh) m.add(dashMesh);
+      growRibbon(r);
+      return r;
+    });
+    S.tickMs = Math.max(58, 92 - (S.round - 1) * 7);
+    S.acc = 0; S.labelT = 4; S.creepT = 6; S.creepOn = 0; S.winner = null;
+    S.phase = 'run'; S.live = false;
+    toLobby();
+    drawBoard(); drawDash();
+  }
+  function newMatch() {
+    CAST.forEach(function (c) { S.wins[c.id] = 0; });
+    S.round = 1; S.score = 0;
+    setupRound();
+  }
+  function toLobby() {
+    S.mode = 'lobby';
+    rigEl.setAttribute('position', (wx(10)) + ' 0 ' + (wz(30) + 6));
+    rigEl.setAttribute('rotation', '0 0 0');
+    camEl.setAttribute('position', '0 1.6 0');
+    camEl.setAttribute('wasd-controls', 'enabled', true);
+    if (dashMesh) dashMesh.visible = false;
+    if (stepPanel) stepPanel.holder.setAttribute('visible', true);
+    if (againPanel) againPanel.holder.setAttribute('position', '0 -10 0');
+    var fig = cycleMeshes.you && cycleMeshes.you.userData.figure;
+    if (fig) fig.visible = true;
+  }
+  function mount() {
+    if (S.mode !== 'lobby') return;
+    S.mode = 'riding'; S.live = true; S.steerArmed = false;
+    camEl.setAttribute('wasd-controls', 'enabled', false);
+    camEl.setAttribute('position', '0 1.02 0.02');
+    if (dashMesh) dashMesh.visible = true;
+    if (stepPanel) stepPanel.holder.setAttribute('visible', false);
+    var fig = cycleMeshes.you && cycleMeshes.you.userData.figure;
+    if (fig) fig.visible = false;   // you ARE the rider now
+    if (S.round === 1 && S.score === 0) say('start');
+    drawDash();
+  }
+  function toSpectator() {
+    S.mode = 'spectator';
+    rigEl.setAttribute('position', '0 13 27');
+    rigEl.setAttribute('rotation', '0 0 0');
+    camEl.setAttribute('position', '0 1.6 0');
+    if (dashMesh) dashMesh.visible = false;
+    if (S.phase === 'roundover' || S.phase === 'over') showAgain();
+  }
+  function showAgain() {
+    if (!againPanel) return;
+    var over = S.phase === 'over';
+    drawPanelBase(againPanel, over ? 'MATCH OVER' : 'ROUND ' + S.round + ' DONE',
+      [S.winner ? S.winner.name + (over ? ' wins the Grid' : ' takes it') : 'everybody derezzed',
+       over ? 'press to ride a new match' : 'press for round ' + (S.round + 1)], '#ffcf7d');
+    if (S.mode === 'riding') {
+      var you = S.riders[0];
+      var d = DIRS[you.dir];
+      againPanel.holder.setAttribute('position', (wx(you.x) + d[0] * 3.2) + ' 1.7 ' + (wz(you.y) + d[1] * 3.2));
+      againPanel.holder.setAttribute('rotation', '0 ' + ((yawFor(you.dir) * 180 / Math.PI) + 180) + ' 0');
+    } else {
+      againPanel.holder.setAttribute('position', '0 14.6 23.5');
+      againPanel.holder.setAttribute('rotation', '0 0 0');
+    }
+  }
+  function press(id) {
+    if (id === 'mount') mount();
+    else if (id === 'again') {
+      if (S.phase === 'over') newMatch();
+      else if (S.phase === 'roundover') { S.round++; setupRound(); }
+    }
+  }
+  function contextPress() {
+    if (S.mode === 'lobby') mount();
+    else if (S.phase === 'roundover' || S.phase === 'over') press('again');
+  }
+  /* ---------------- per-frame ---------------- */
+  var camDirV = null, headLatch = false;
+  function angLerp(a, b, t) {
+    var d = (b - a) % (Math.PI * 2);
+    if (d > Math.PI) d -= Math.PI * 2;
+    if (d < -Math.PI) d += Math.PI * 2;
+    return a + d * Math.min(1, t);
+  }
+  function frame(dt) {
+    if (!dt) return;
+    S.time += dt;
+    if (S.clippy.t > 0) { S.clippy.t -= dt; if (S.clippy.t <= 0) drawHolo(); }
+    if (S.clippy.cool > 0) S.clippy.cool -= dt;
+    if (S.clippy.nearLatch > 0) S.clippy.nearLatch -= dt;
+    if (S.labelT > 0) S.labelT -= dt;
+    if (flashMesh && flashMesh.material.opacity > 0) flashMesh.material.opacity = Math.max(0, flashMesh.material.opacity - dt * 1.4);
+    S.riders.forEach(function (r) { if (!r.alive && r.deadT > 0) r.deadT -= dt; });
+    if (S.live && S.phase === 'run') {
+      S.acc += dt * 1000;
+      while (S.acc >= S.tickMs) { S.acc -= S.tickMs; tick(); if (S.phase !== 'run') { S.acc = 0; break; } }
+    }
+    var frac = S.tickMs ? Math.min(1, S.acc / S.tickMs) : 0;
+    S.riders.forEach(function (r) {
+      var m = cycleMeshes[r.id]; if (!m) return;
+      var ix = wx(r.px) + (wx(r.x) - wx(r.px)) * frac;
+      var iz = wz(r.py) + (wz(r.y) - wz(r.py)) * frac;
+      m.position.set(ix, 0, iz);
+      m.rotation.y = angLerp(m.rotation.y, yawFor(r.dir), dt * 9);
+      m.visible = r.alive || r.deadT > 0;
+      if (!r.alive && ribbons[r.id]) ribbons[r.id].mesh.material.opacity = Math.max(0, r.deadT) * 0.92;
+      var lb = labels[r.id];
+      if (lb) { lb.position.set(ix, 2.3, iz); lb.material.opacity = Math.max(0, Math.min(1, S.labelT)); lb.visible = S.labelT > 0 && r.alive; }
+      if (r.id === 'you' && S.mode === 'riding') {
+        rigEl.object3D.position.set(ix, 0, iz);
+        rigEl.object3D.rotation.y = angLerp(rigEl.object3D.rotation.y, yawFor(r.dir), dt * 9);
+        if (cycleMeshes.you) { cycleMeshes.you.position.set(ix, 0, iz); cycleMeshes.you.rotation.y = rigEl.object3D.rotation.y; }
+      }
+    });
+    pollControls(dt);
+  }
+  function pollControls(dt) {
+    var you = S.riders[0];
+    // Quest thumbsticks + triggers, polled (A-Frame hands also fire triggerdown)
+    var gps = navigator.getGamepads ? navigator.getGamepads() : [];
+    for (var i = 0; i < gps.length; i++) {
+      var gp = gps[i]; if (!gp) continue;
+      if (S.mode === 'riding' && gp.axes.length >= 2) {
+        var ax = gp.axes[0];
+        if (S.stickLatch <= 0) {
+          if (ax < -0.6) { turn(-1); S.stickLatch = 0.28; }
+          else if (ax > 0.6) { turn(1); S.stickLatch = 0.28; }
+        }
+      }
+      if (S.mode === 'lobby' && gp.axes.length >= 4) {
+        var f = -gp.axes[1], s = gp.axes[0];
+        if (Math.abs(f) > 0.15 || Math.abs(s) > 0.15) {
+          if (!camDirV) camDirV = new T.Vector3();
+          camEl.object3D.getWorldDirection(camDirV);
+          var fl = Math.hypot(camDirV.x, camDirV.z) || 1;
+          var fx = camDirV.x / fl, fz = camDirV.z / fl;      // where you are looking, flattened
+          var mx = (fx * f + -fz * s) * dt * 3.2;
+          var mz = (fz * f + fx * s) * dt * 3.2;
+          var p = rigEl.object3D.position;
+          p.x = Math.max(-W / 2 + 1, Math.min(W / 2 - 1, p.x + mx));
+          p.z = Math.max(-H / 2 + 1, Math.min(H / 2 - 1, p.z + mz));
+        }
+      }
+    }
+    if (S.stickLatch > 0) S.stickLatch -= dt;
+    // look-steer: turn your head past ~28 degrees from the bike's nose and the
+    // cycle follows your eyes. Measured in the only frame that cannot lie: the
+    // head's yaw INSIDE the rig. (The first build measured the camera's world
+    // direction against the grid heading, and the rig's own turn animation lagged
+    // a fraction behind the grid — so every honest turn read as "the rider is
+    // looking hard the other way" and the bike politely turned itself back. The
+    // audit caught it reversing a keypress turn within a tick.) Steering arms
+    // only once your view has first come within ~20 degrees of the nose: you
+    // step onto the cycle facing its side, and the bike must not turn while you
+    // are still turning yourself around to face forward.
+    if (S.mode === 'riding' && you && you.alive && camEl) {
+      var hy = camEl.object3D.rotation.y;
+      // a glance is not a turn: the head must HOLD past the line for a beat
+      // (0.22s) before the bike follows — otherwise you could never look at
+      // your own trail without steering into it
+      var side = hy > 0.49 ? -1 : hy < -0.49 ? 1 : 0;
+      if (side !== 0 && side === S.steerSide) S.steerDwell += dt; else S.steerDwell = 0;
+      S.steerSide = side;
+      if (!S.steerArmed) { if (Math.abs(hy) < 0.35) S.steerArmed = true; }
+      else if (!headLatch && side !== 0 && S.steerDwell >= 0.22) { turn(side); headLatch = true; S.steerDwell = 0; }
+      else if (Math.abs(hy) < 0.2) headLatch = false;
+    }
+  }
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { contextPress(); return; }
+    if (S.mode !== 'riding') return;
+    if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') { turn(-1); e.preventDefault(); }
+    if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') { turn(1); e.preventDefault(); }
+  });
+  AFRAME.registerComponent('lcvr', {
+    init: function () {
+      T = AFRAME.THREE;
+      buildRoom();
+      newMatch();
+      ['leftHand', 'rightHand'].forEach(function (id) {
+        var h = document.getElementById(id);
+        if (h) h.addEventListener('triggerdown', contextPress);
+      });
+    },
+    tick: function (t, dtms) { frame(Math.min(0.06, dtms / 1000 || 0)); }
+  });
+  // audit seam, the flat game's disclosed hooks in VR dress
+  window.__lcvr = {
+    state: function () {
+      var you = S.riders[0];
+      return { mode: S.mode, phase: S.phase, round: S.round, score: S.score, wins: Object.assign({}, S.wins),
+        alive: S.riders.filter(function (r) { return r.alive; }).map(function (r) { return r.id; }),
+        you: you ? [you.x, you.y, you.dir, you.nextDir] : null,
+        clippy: { shown: S.clippy.t > 0, line: S.clippy.line },
+        area: you && you.alive ? areaFrom(you.x, you.y, 400) : 0 };
+    },
+    press: press,
+    start: function () { newMatch(); },
+    say: function (key) { S.clippy.cool = 0; S.clippy.t = 0; say(key); },
+    testBox: function () {
+      var you = S.riders[0]; if (!you) return false;
+      for (var x = you.x - 3; x <= you.x + 3; x++) for (var y = you.y - 3; y <= you.y + 3; y++) {
+        if (Math.abs(x - you.x) === 3 || Math.abs(y - you.y) === 3) { if (x >= 0 && y >= 0 && x < W && y < H) grid[idx(x, y)] = 1; }
+      }
+      return true;
+    }
+  };
+})();
+</script>
+</body>
+</html>

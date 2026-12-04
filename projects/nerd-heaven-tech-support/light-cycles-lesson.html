@@ -64,6 +64,27 @@
   and one rule: he never touches anything. Commentary is the whole of his power, which is
   also the joke and also, if you think about the original Clippy, simply accurate.</p>
 
+  <h2>The same geometry, stood up — the VR Grid</h2>
+  <p>An hour after the flat game shipped, Steven issued the intentional challenge: the same
+  game in VR — walk up to your cycle, step on, and *be* on it. <a href="light-cycles-vr.html">Light
+  Cycles VR</a> is that build. Nothing about the geometry changed: the same 88-by-60 grid, the
+  same cast steering by the same arithmetic, the same Clippy under the same rule. What changed
+  is where the student stands. On the flat page, a right angle is something you press. On the
+  Grid it is something you *do with your neck* — the headline control is look-steering: turn
+  your head past about twenty-eight degrees from the bike's nose, hold it there for a beat,
+  and the cycle turns the way you are looking. Area stops being a number and becomes the walls
+  you can see closing. Steven named it before he ever rode it: *"It is still teaching
+  geometry, you know. But in a very impactful way."* The Java Young Robot Builders robot drew
+  its turns on a screen; this is that lesson with the student sitting in the drawing.</p>
+  <p>The ritual is his spec, kept literal: you spawn on the Grid floor, your cycle waits on a
+  glowing pad with its rider figure aboard, a pedestal sign beside it — STEP ON — and the round
+  does not start until you are on the bike. Derez and you are lifted to a gantry to watch the
+  cast finish your round without you, which is its own small lesson in consequences. The
+  controls are three-deep, because the interesting question was his too: flick the left stick,
+  squeeze either trigger, or look where you want to go. A dashboard bolted to the tank carries
+  the score; Clippy rides at your left hand as a hologram, close enough to read, still not
+  allowed to touch anything.</p>
+
   <div class="honest">
   <h2>What the audit measured</h2>
   <ul>
@@ -71,6 +92,8 @@
     <li><strong>The cast does not cheat.</strong> Every rider, including the autopilot, steers by the same two measures over the same grid the player sees: the open run ahead (cells to the nearest wall, capped at 42) and the reachable area beyond each candidate turn (a flood fill, capped at 500). The personalities are preference and noise terms on top of that shared arithmetic — the Exec takes a random non-lethal swerve 14% of ticks, the Intern wobbles 22% and picks blindly, lethally included, 5%, and the PM's creep is two honest steps a tick plus a pull toward the player. Nobody reads your inputs; nobody teleports.</li>
     <li><strong>The first audit caught Clippy's timing bug.</strong> A disclosed seam (<code>__cycle.testBox()</code>) walls the player in with the game's own trail cells: reachable area collapsed from the 400-cell cap to 0 — but the doom line never fired, because it had queued behind the round-start line's cooldown and a latch marked it as spoken. In a real squeeze that could have cost the flagship line entirely. Fixed before shipping: the doom line now outranks whatever Clippy is saying, replaces it, and keeps its own 20-second spacing. The re-audit watched the real trigger path fire Steven's line word for word and screenshot it mid-pop, the four trails behind it already showing four riding styles.</li>
     <li><strong>What is not proven:</strong> a full match to three rounds at human length — the audit verified rounds begin, riders fall, and play continues; the first full Grid championship belongs, as always, to Steven's hands. Speed, the 130-cell threshold, and every personality dial are one-line changes on his word.</li>
+    <li><strong>The VR audit (desktop path, headset pending).</strong> The room was driven headlessly through the same flow a rider takes: spawn in the lobby (the cycle sighted on its pad, rider aboard, pedestal sign standing aside after the first screenshot caught it blocking the bike), mount, ride, turn, derez, spectate. It caught two control faults no diagram would have. First, look-steering measured the camera's *world* direction — which a camera reports backwards — against the grid heading, and the bike turned itself south the moment the audit stepped on. Then, corrected, it measured the world direction honestly but the rig's turn animation lagged the grid by a fraction of a second, so every legitimate turn read as "looking hard the other way" and the bike reversed a real keypress turn within a tick. The shipped steering reads the head's yaw *inside the rig* — the one frame that cannot lie — arms only once you have faced forward, and asks for a 0.22-second hold past the line, because a glance at your own trail must not be a turn. Verified after the fix: a keypress turn north *held* (17,28 → 17,22, still north), a held look right produced a right turn, a wall derez lifted the rider to the gantry, and the doom line fired through the real trigger with Clippy's hologram up. The framing took three screenshot rounds of its own: the sign moved off the bike, the handlebar stopped being a plank, the dashboard got bolted to the tank where a dash belongs.</li>
+    <li><strong>What VR cannot be audited from this bench:</strong> the headset itself. WebXR presence, Quest thumbsticks and triggers, and whether look-steering feels like riding or like arguing — those receipts exist only on Steven's Quest 3, and the lesson will be corrected by what he reports, the way every lesson here is.</li>
   </ul>
   </div>
 
