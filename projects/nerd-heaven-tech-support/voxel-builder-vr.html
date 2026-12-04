@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Voxel Builder in VR: your block world sits on a workbench like a toy diorama. Build with laser pointers, then press Shrink Me and walk around inside it at real size. Same world and save slot as the flat Voxel Builder.">
+<title>Block Workshop — Voxel Builder VR · Nerd Heaven · Everyday Cool</title>
+<script src="https://aframe.io/releases/1.7.0/aframe.min.js"></script>
+<!-- The rules (place, break, faces, save code) come from voxel-builder.html's own <script id="vx-core">,
+     fetched at load, so the VR room and the flat page always share one engine and one save slot. -->
+<script src="voxel-vr/voxel-vr.js"></script>
+<style>
+  body { margin: 0; font-family: Arial, Helvetica, sans-serif; background: #140d08; }
+  #help { position: fixed; left: 12px; bottom: 12px; z-index: 10; color: #fff6e6; background: rgba(33,22,13,.88); border: 1px solid #c99a52; border-radius: 10px; padding: 8px 12px; font-size: 13.5px; line-height: 1.45; max-width: 680px; }
+  #help b { color: #ffbe5c; }
+  #help a { color: #ffd27a; }
+  #boot { position: fixed; left: 50%; top: 40%; transform: translate(-50%, -50%); z-index: 11; color: #ffd27a; background: rgba(33,22,13,.92); border: 1px solid #c99a52; border-radius: 12px; padding: 14px 20px; font-size: 17px; max-width: 560px; text-align: center; }
+  #boot.err { color: #ffb0a0; }
+  /* No headset, no Enter-VR button: on a desktop that button would only go fullscreen. */
+  body.no-xr .a-enter-vr, body.no-xr .a-enter-ar { display: none !important; }
+</style>
+</head>
+<body class="no-xr">
+<script>
+  if (navigator.xr && navigator.xr.isSessionSupported) navigator.xr.isSessionSupported('immersive-vr').then(ok => { if (ok) document.body.classList.remove('no-xr'); }).catch(() => {});
+</script>
+<div id="boot">Opening the Block Workshop…</div>
+<div id="help"><b>Block Workshop · Voxel Builder VR</b> — for Flynn and David.
+  Headset: right trigger places, left trigger breaks, squeeze a grip and swing to spin the table, <b>A</b> shrinks you onto the block you point at. Tiny: left stick walks, right stick forward = teleport, sideways = snap turn.
+  Desktop: click places, right-click breaks, drag to look, WASD walk, 1–0 blocks, Q/E spin, G shrink/grow, Z undo, N night.
+  Same world as the <a href="voxel-builder.html">flat Voxel Builder</a> · <a href="../../school.html">VR School</a></div>
+<a-scene background="color: #140d08" light="defaultLightsEnabled: false" renderer="antialias: true; colorManagement: true; foveationLevel: 1"
+         vr-mode-ui="enabled: true" keyboard-shortcuts="enterVR: false" loading-screen="dotsColor: #ffbe5c; backgroundColor: #140d08"
+         cursor="rayOrigin: mouse; fuse: false" raycaster="objects: .clickable; far: 2000">
+  <!-- You start south of the workbench, facing north toward the big window. -->
+  <a-entity id="rig" position="0 0 0.75">
+    <a-entity id="cam" camera="near: 0.02; far: 1500" look-controls="pointerLockEnabled: false" position="0 1.6 0"></a-entity>
+    <a-entity id="hand-left" laser-controls="hand: left" raycaster="objects: .clickable; far: 40"></a-entity>
+    <a-entity id="hand-right" laser-controls="hand: right" raycaster="objects: .clickable; far: 40"></a-entity>
+  </a-entity>
+  <!-- The whole workshop lives in this one entity: "Shrink me" grows it 22x around you. -->
+  <a-entity id="workshop" voxel-workshop></a-entity>
+</a-scene>
+</body>
+</html>
