@@ -123,12 +123,14 @@ document.addEventListener('DOMContentLoaded', () => {
   the dome lets go of its glass and becomes the night. On a Quest, the lower face button is the
   Forest, the upper is the Night, and the thumbstick click comes home to the Church.
   Both are cathedrals in themselves; the Church is the default, and it is one press away.
-  And the pad has three more letters that are doors, not dissolves: <b>V — the Sistine Chapel</b>,
+  And the pad has four more letters that are doors, not dissolves: <b>V — the Sistine Chapel</b>,
   to the Vatican's own virtual tour of the Sistine; <b>N — Notre Dame</b>, to Columbia
   University's 360° panorama tour of Notre-Dame de Paris — the cathedral as she stood before
-  the fire, photographed for the Mapping Gothic project; and <b>P — St. Patrick's</b>, to
+  the fire, photographed for the Mapping Gothic project; <b>P — St. Patrick's</b>, to
   Google Street View inside St. Patrick's Cathedral, New York — you land in the nave,
-  looking toward the rose window. No copies here could honour any of them.
+  looking toward the rose window; and <b>S — Sagrada</b>, to Street View inside Gaudí's
+  Sagrada Família in Barcelona — the church built as a forest, its columns branching
+  like trees. No copies here could honour any of them.
   Your browser's back button brings you home to St. Paul's.<br>
   <a href="index.html">← The entry form</a> · <a href="../vr-zone/index.html">The VR Zone</a>
 </div>
@@ -1113,9 +1115,10 @@ const BUTTONS = [
   { id: 'm-church', u: 0.205, v: 0.71, w: 0.27, h: 0.105, font: 23, label: () => 'A · CHURCH' },
   { id: 'm-forest', u: 0.50, v: 0.71, w: 0.27, h: 0.105, font: 23, label: () => 'B · FOREST' },
   { id: 'm-night',  u: 0.795, v: 0.71, w: 0.27, h: 0.105, font: 23, label: () => 'C · NIGHT' },
-  { id: 'm-vatican', u: 0.185, v: 0.855, w: 0.31, h: 0.105, font: 17, label: () => 'V · SISTINE CHAPEL →' },
-  { id: 'm-notredame', u: 0.50, v: 0.855, w: 0.31, h: 0.105, font: 17, label: () => 'N · NOTRE DAME →' },
-  { id: 'm-patricks', u: 0.815, v: 0.855, w: 0.31, h: 0.105, font: 17, label: () => "P · ST. PATRICK'S →" },
+  { id: 'm-vatican', u: 0.125, v: 0.855, w: 0.23, h: 0.105, font: 14, label: () => 'V · SISTINE →' },
+  { id: 'm-notredame', u: 0.375, v: 0.855, w: 0.23, h: 0.105, font: 14, label: () => 'N · NOTRE DAME →' },
+  { id: 'm-patricks', u: 0.625, v: 0.855, w: 0.23, h: 0.105, font: 14, label: () => "P · ST. PATRICK'S →" },
+  { id: 'm-sagrada', u: 0.875, v: 0.855, w: 0.23, h: 0.105, font: 14, label: () => 'S · SAGRADA →' },
 ];
 function kindLine() {
   return { none: 'NO STREAM — THE QUIET ROOM', fb: 'THE SERVICE — FACEBOOK\u2019S PLAYER',
@@ -1186,6 +1189,7 @@ function press(id) {
   if (id === 'm-vatican') { window.location.href = 'https://www.vatican.va/various/cappelle/sistina_vr/index.html'; return; }
   if (id === 'm-notredame') { window.location.href = 'https://mcid.mcah.columbia.edu/media/panos/pano-tours/Paris-Notre-Dame/'; return; }
   if (id === 'm-patricks') { window.location.href = 'https://www.google.com/maps/@40.7586633,-73.976175,0a,73.7y,90t/data=!3m4!1e1!3m2!1sCIHM0ogKEICAgIDEg5Sa4AE!2e10?source=apiv3'; return; }
+  if (id === 'm-sagrada') { window.location.href = 'https://www.google.com/maps/@41.403370585026764,2.1745721038720482,3a,75y,293.48h,75t/data=!3m6!1e1!3m4!1sXDtIb1mTfJoIX6NYm27fUA!2e0!7i13312!8i6656'; return; }
   if (id === 'zone') { window.location.href = '../vr-zone/index.html'; return; }
   if (id === 'screen') {
     S.screenOn = !S.screenOn;
@@ -1344,6 +1348,7 @@ window.addEventListener('keydown', (e) => {
   else if (k === 'v' && window.__cath) window.__cath.press('m-vatican');
   else if (k === 'n' && window.__cath) window.__cath.press('m-notredame');
   else if (k === 'p' && window.__cath) window.__cath.press('m-patricks');
+  else if (k === 's' && window.__cath) window.__cath.press('m-sagrada');
 });
 /* the engine: layers move at their own pace — the forest takes its time */
 buildForest();

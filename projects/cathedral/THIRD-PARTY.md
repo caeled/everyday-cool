@@ -32,6 +32,12 @@ never copied:
   itself (pano CIHM0ogKEICAgIDEg5Sa4AE) — the link was walked and verified in
   Google Maps on Dec 5, 2026: it opens in the nave, looking west toward the
   rose window.
+- **S — Sagrada:** Google Street View inside the Basilica of the Sagrada
+  Família, Barcelona, linked at a nave panorama (pano XDtIb1mTfJoIX6NYm27fUA)
+  — walked and verified in Google Maps on Dec 5, 2026: it opens among the
+  branching columns, with the stained glass light on the floor. Muse's pick,
+  at Steven's invitation ("Pick your church kids"): Gaudí built this church
+  as a forest, which is also what this room's second mode does.
 
 Everything else in this project — the glass, the room, the code — is the
 project's own work, drawn from St. Paul's Church's iconographic record.
