@@ -1,0 +1,385 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Map Room VR — stand on the map · Everyday Cool</title>
+<script src="https://aframe.io/releases/1.7.0/aframe.min.js"></script>
+<script>
+'use strict';
+/* Walking: the current house pattern (VR School, corrected 2026-12-05) — direction read from
+   the scene's active camera, whose getWorldDirection IS the look direction in 2D and XR alike.
+   No entity-group reads, no negation. */
+AFRAME.registerComponent('stick-move', {
+  init: function () { this.sx = 0; this.sy = 0;
+    this.el.addEventListener('thumbstickmoved', (e) => { this.sx = e.detail.x; this.sy = e.detail.y; }); },
+  tick: function (time, delta) {
+    if (!delta || (Math.abs(this.sx) < 0.12 && Math.abs(this.sy) < 0.12)) return;
+    const rig = document.querySelector('#rig');
+    const sceneCam = document.querySelector('a-scene').camera;
+    if (!rig || !sceneCam) return;
+    const fwd = new THREE.Vector3();
+    sceneCam.getWorldDirection(fwd); fwd.y = 0; fwd.normalize();
+    const right = new THREE.Vector3().crossVectors(fwd, new THREE.Vector3(0, 1, 0));
+    const speed = 2.6 * (delta / 1000);
+    const pos = rig.getAttribute('position');
+    pos.x += (right.x * this.sx - fwd.x * this.sy) * speed;
+    pos.z += (right.z * this.sx - fwd.z * this.sy) * speed;
+    pos.x = Math.max(-13.2, Math.min(13.2, pos.x));
+    pos.z = Math.max(-13.2, Math.min(13.2, pos.z));
+    rig.setAttribute('position', pos);
+  }
+});
+AFRAME.registerComponent('floor-teleport', {
+  init: function () {
+    this.el.addEventListener('click', (e) => {
+      const p = e.detail && e.detail.intersection && e.detail.intersection.point;
+      if (!p) return;
+      const rig = document.querySelector('#rig');
+      const pos = rig.getAttribute('position');
+      rig.setAttribute('position', { x: Math.max(-13.2, Math.min(13.2, p.x)), y: pos.y,
+                                     z: Math.max(-13.2, Math.min(13.2, p.z)) });
+    });
+  }
+});
+/* Panels answer to clicks, and — the Pingball VR lesson, 2026-12-05 — to a trigger pull whose
+   own raycaster names the panel, so a headset trigger always lands. */
+document.addEventListener('DOMContentLoaded', () => {
+  document.querySelectorAll('[data-press]').forEach(el => {
+    el.addEventListener('click', () => window.__mapvr && window.__mapvr.press(el.getAttribute('data-press')));
+  });
+  document.querySelectorAll('.launch').forEach(el => {
+    el.addEventListener('click', () => { window.location.href = el.getAttribute('data-url'); });
+  });
+  ['#hand-l', '#hand-r'].forEach(sel => {
+    const h = document.querySelector(sel);
+    if (!h) return;
+    h.addEventListener('triggerdown', () => {
+      const rc = h.components && h.components.raycaster;
+      const hit = rc && rc.intersectedEls && rc.intersectedEls[0];
+      if (!hit) return;
+      if (hit.classList.contains('launch')) { window.location.href = hit.getAttribute('data-url'); return; }
+      const id = hit.getAttribute('data-press');
+      if (id && window.__mapvr) window.__mapvr.press(id);
+    });
+  });
+});
+</script>
+<style>
+  body { margin: 0; font-family: system-ui, sans-serif; background: #060a08; }
+  #help { position: fixed; left: 12px; bottom: 12px; z-index: 10; color: #e8f2e8;
+          background: rgba(8,18,12,.86); border: 1px solid #3f7a4e; border-radius: 10px;
+          padding: 8px 12px; font-size: 14px; line-height: 1.45; max-width: 600px; }
+  #help a { color: #ffd94d; }
+  #help .x { float: right; background: none; border: none; color: #9fc4a8; font-size: 16px; cursor: pointer; }
+</style>
+</head>
+<body>
+<div id="help">
+  <button class="x" onclick="document.getElementById('help').style.display='none'">×</button>
+  <b>🗺️ THE MAP ROOM · VR</b> — the holodeck version. You are standing <i>on</i> the map:
+  a floor of real map tiles, north up, centred wherever the console says. <b>Left stick</b> walks
+  the map; <b>point + trigger</b> works the console, or jumps where you point on the floor.
+  The console (southeast corner) sets the place, the zoom, and the layer — and its
+  <b>LAND</b> button drops you down into the satellite picture of the spot under your feet.
+  The map needs the internet for its tiles. On a monitor: WASD + mouse, click the console.<br>
+  <a href="index.html">The flat Map Room</a> · <a href="../vr-zone/index.html">← The VR Zone</a>
+</div>
+
+<a-scene background="color: #060a08" renderer="antialias: true">
+  <a-entity id="rig" position="0 0 10.6">
+    <a-entity id="cam" camera look-controls wasd-controls="acceleration: 15" position="0 1.6 0">
+      <a-cursor raycaster="objects: .clickable" color="#ffd94d"></a-cursor>
+    </a-entity>
+    <a-entity id="hand-l" laser-controls="hand: left" stick-move raycaster="objects: .clickable"></a-entity>
+    <a-entity id="hand-r" laser-controls="hand: right" raycaster="objects: .clickable"></a-entity>
+  </a-entity>
+
+  <a-light type="ambient" intensity="0.95"></a-light>
+  <a-light type="point" position="0 6.5 0" intensity="0.55" distance="40"></a-light>
+
+  <!-- the map floor (canvas texture, drawn by the script) -->
+  <a-plane id="mapfloor" class="clickable" floor-teleport position="0 0 0" rotation="-90 0 0"
+           width="26" height="26" color="#10240f"></a-plane>
+  <!-- room shell: low dark walls beyond the map's edge -->
+  <a-plane position="0 2 -14.2" width="29.4" height="4" color="#0a140d"></a-plane>
+  <a-plane position="0 2 14.2" rotation="0 180 0" width="29.4" height="4" color="#0a140d"></a-plane>
+  <a-plane position="-14.2 2 0" rotation="0 90 0" width="29.4" height="4" color="#0a140d"></a-plane>
+  <a-plane position="14.2 2 0" rotation="0 -90 0" width="29.4" height="4" color="#0a140d"></a-plane>
+  <a-plane position="0 4 0" rotation="90 0 0" width="29.4" height="29.4" color="#050805"></a-plane>
+  <!-- a gold frame around the map, holodeck style -->
+  <a-box position="0 0.03 -13.1" width="26.4" height="0.06" depth="0.18" color="#c9a227"></a-box>
+  <a-box position="0 0.03 13.1" width="26.4" height="0.06" depth="0.18" color="#c9a227"></a-box>
+  <a-box position="-13.1 0.03 0" width="0.18" height="0.06" depth="26.4" color="#c9a227"></a-box>
+  <a-box position="13.1 0.03 0" width="0.18" height="0.06" depth="26.4" color="#c9a227"></a-box>
+
+  <!-- your marker ring: it sits under your feet, on the map -->
+  <a-ring id="yo
+...[truncated 13502 chars]ring" position="0 0.02 10.6" rotation="-90 0 0" radius-inner="0.32" radius-outer="0.42"
+          color="#ffd94d" material="transparent: true; opacity: 0.9"></a-ring>
+
+  <!-- the console, southeast corner, angled to meet you -->
+  <a-entity id="console" position="8.6 0 9.8" rotation="0 -38 0">
+    <a-box position="0 0.5 0" width="2.3" height="1" depth="0.28" color="#12291a"></a-box>
+    <a-plane id="conpanel" position="0 1.28 -0.06" rotation="-16 0 0" width="2.2" height="1.375" color="#0a1a10"></a-plane>
+  </a-entity>
+
+  <!-- console buttons (positions computed by the script from the console transform) -->
+  <a-entity id="buttons"></a-entity>
+
+  <!-- the way back: a gold-framed panel on the south wall -->
+  <a-entity position="-5.5 0 13.9" rotation="0 180 0">
+    <a-box position="0 1.8 0" width="3" height="3" depth="0.18" color="#ffd94d"
+           material="emissive: #ffd94d; emissiveIntensity: 0.25"></a-box>
+    <a-plane class="clickable launch" data-url="../vr-zone/index.html" position="0 1.8 0.12"
+             width="2.7" height="2.1" color="#14213d"></a-plane>
+    <a-text value="← THE VR ZONE" position="0 2.45 0.14" align="center" width="5.4" color="#ffd94d"></a-text>
+    <a-text value="every room a door back" position="0 1.25 0.14" align="center" width="3.4" color="#cfe3ff"></a-text>
+  </a-entity>
+  <a-text value="THE MAP ROOM" position="0 3.4 -14.05" align="center" width="17" color="#7ee2a0"></a-text>
+  <a-text value="N ↑" position="0 0.6 -13.6" align="center" width="6" color="#ffd94d"></a-text>
+</a-scene>
+
+<script>
+'use strict';
+(function () {
+  const T = THREE;
+  const FLOOR = 26, CANVAS = 2048, TILE = 256;
+  const S = {
+    lat: 41.2849, lon: -84.3583, zoom: 13, layer: 'map',
+    landed: false, saved: null, tilesDrawn: 0, tilesPending: 0
+  };
+  const PRESETS = {
+    defiance:  { lat: 41.2849, lon: -84.3583, zoom: 13, label: 'DEFIANCE, OHIO' },
+    vanwert:   { lat: 40.8695, lon: -84.5482, zoom: 14, label: 'VAN WERT, OHIO' },
+    canyon:    { lat: 36.1069, lon: -112.1124, zoom: 12, label: 'GRAND CANYON' },
+    cape:      { lat: 28.3968, lon: -80.6043, zoom: 13, label: 'CAPE CANAVERAL' },
+    falls:     { lat: 43.0962, lon: -79.0377, zoom: 14, label: 'NIAGARA FALLS' }
+  };
+  let placeLabel = 'DEFIANCE, OHIO';
+
+  const lon2tx = (lon, z) => (lon + 180) / 360 * Math.pow(2, z);
+  const lat2ty = (lat, z) => { const r = lat * Math.PI / 180;
+    return (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * Math.pow(2, z); };
+  const tx2lon = (x, z) => x / Math.pow(2, z) * 360 - 180;
+  const ty2lat = (y, z) => { const n = Math.PI - 2 * Math.PI * y / Math.pow(2, z);
+    return 180 / Math.PI * Math.atan(0.5 * (Math.exp(n) - Math.exp(-n))); };
+  const tileGroundM = (lat, z) => 40075016.686 * Math.cos(lat * Math.PI / 180) / Math.pow(2, z);
+  const tilesAcross = () => S.landed ? 3 : 8;
+  function spanM() { return tilesAcross() * tileGroundM(S.lat, S.zoom); }
+  function youLatLon() {
+    const rig = document.querySelector('#rig');
+    const p = rig.getAttribute('position');
+    const z = S.zoom, fx = lon2tx(S.lon, z), fy = lat2ty(S.lat, z), n = tilesAcross();
+    const txp = fx + (p.x / FLOOR) * n, typ = fy + (p.z / FLOOR) * n;
+    return { lat: ty2lat(typ, z), lon: tx2lon(txp, z) };
+  }
+  function tileURL(z, x, y) {
+    if (S.layer === 'sat')
+      return 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/' + z + '/' + y + '/' + x;
+    return 'https://tile.openstreetmap.org/' + z + '/' + x + '/' + y + '.png';
+  }
+
+  const mapCanvas = document.createElement('canvas'); mapCanvas.width = CANVAS; mapCanvas.height = CANVAS;
+  const mg = mapCanvas.getContext('2d');
+  const mapTex = new T.CanvasTexture(mapCanvas); mapTex.colorSpace = T.SRGBColorSpace;
+  mapTex.anisotropy = 4;
+  let renderGen = 0;
+
+  function renderMap() {
+    const gen = ++renderGen;
+    const z = S.zoom, n = tilesAcross();
+    const fx = lon2tx(S.lon, z), fy = lat2ty(S.lat, z);
+    const x0 = fx - n / 2, y0 = fy - n / 2;
+    mg.fillStyle = '#0d1f0d'; mg.fillRect(0, 0, CANVAS, CANVAS);
+    mg.strokeStyle = 'rgba(126,226,160,0.25)'; mg.lineWidth = 2;
+    for (let i = 0; i <= n; i++) {
+      mg.beginPath(); mg.moveTo(i * CANVAS / n, 0); mg.lineTo(i * CANVAS / n, CANVAS); mg.stroke();
+      mg.beginPath(); mg.moveTo(0, i * CANVAS / n); mg.lineTo(CANVAS, i * CANVAS / n); mg.stroke();
+    }
+    S.tilesDrawn = 0; S.tilesPending = n * n;
+    const maxT = Math.pow(2, z);
+    for (let ix = 0; ix < n; ix++) for (let iy = 0; iy < n; iy++) {
+      const tx = Math.floor(x0) + ix, ty = Math.floor(y0) + iy;
+      const dx = (tx - x0) * (CANVAS / n), dy = (ty - y0) * (CANVAS / n), dw = CANVAS / n;
+      if (tx < 0 || ty < 0 || tx >= maxT || ty >= maxT) { S.tilesPending--; continue; }
+      const img = new Image(); img.crossOrigin = 'anonymous';
+      img.onload = () => { if (gen !== renderGen) return;
+        mg.drawImage(img, dx, dy, dw, dw); S.tilesDrawn++; S.tilesPending--; finish(); };
+      img.onerror = () => { if (gen !== renderGen) return; S.tilesPending--; finish(); };
+      img.src = tileURL(z, tx, ty);
+    }
+    finish();
+    function finish() { if (gen === renderGen && S.tilesPending <= 0) { drawOverlays(); mapTex.needsUpdate = true; drawConsole(); } }
+  }
+  function drawOverlays() {
+    // centre marker + scale bar + attribution, drawn over the tiles
+    mg.strokeStyle = '#ffd94d'; mg.lineWidth = 5;
+    mg.beginPath(); mg.arc(CANVAS / 2, CANVAS / 2, 26, 0, Math.PI * 2); mg.stroke();
+    mg.beginPath(); mg.moveTo(CANVAS / 2 - 44, CANVAS / 2); mg.lineTo(CANVAS / 2 + 44, CANVAS / 2); mg.stroke();
+    mg.beginPath(); mg.moveTo(CANVAS / 2, CANVAS / 2 - 44); mg.lineTo(CANVAS / 2, CANVAS / 2 + 44); mg.stroke();
+    const span = spanM();
+    const targets = [10000, 5000, 2000, 1000, 500, 200, 100, 50, 20, 10];
+    const barM = targets.find(v => v <= span / 3) || 10;
+    const barPx = barM / span * CANVAS;
+    mg.fillStyle = 'rgba(0,0,0,0.55)'; mg.fillRect(36, CANVAS - 96, barPx + 28, 62);
+    mg.fillStyle = '#ffd94d'; mg.fillRect(50, CANVAS - 66, barPx, 10);
+    mg.font = 'bold 30px system-ui, sans-serif'; mg.textAlign = 'left';
+    mg.fillText(barM >= 1000 ? (barM / 1000) + ' km' : barM + ' m', 50, CANVAS - 76 + 4 - 34);
+    mg.font = '24px system-ui, sans-serif'; mg.fillStyle = 'rgba(255,255,255,0.85)'; mg.textAlign = 'right';
+    mg.fillText(S.layer === 'sat' ? 'Imagery © Esri, Maxar, Earthstar Geographics'
+                                  : '© OpenStreetMap contributors', CANVAS - 30, CANVAS - 24);
+    mg.textAlign = 'left'; mg.fillStyle = '#ffd94d'; mg.font = 'bold 34px system-ui, sans-serif';
+    mg.fillText('N ↑', 40, 56);
+  }
+
+  /* ---- the console ---- */
+  const conCanvas = document.createElement('canvas'); conCanvas.width = 1024; conCanvas.height = 640;
+  const cg = conCanvas.getContext('2d');
+  const conTex = new T.CanvasTexture(conCanvas); conTex.colorSpace = T.SRGBColorSpace;
+  const BUTTONS = [
+    { id: 'defiance', label: 'DEFIANCE', x: 24, y: 118, w: 232, h: 74 },
+    { id: 'vanwert', label: 'VAN WERT', x: 272, y: 118, w: 232, h: 74 },
+    { id: 'canyon', label: 'GRAND CANYON', x: 520, y: 118, w: 232, h: 74 },
+    { id: 'cape', label: 'CAPE CANAVERAL', x: 768, y: 118, w: 232, h: 74 },
+    { id: 'falls', label: 'NIAGARA FALLS', x: 24, y: 208, w: 232, h: 74 },
+    { id: 'recenter', label: 'CENTRE ON ME', x: 272, y: 208, w: 232, h: 74 },
+    { id: 'zoomin', label: 'ZOOM +', x: 520, y: 208, w: 232, h: 74 },
+    { id: 'zoomout', label: 'ZOOM −', x: 768, y: 208, w: 232, h: 74 },
+    { id: 'layer', label: 'SATELLITE', x: 24, y: 470, w: 300, h: 96 },
+    { id: 'land', label: '▼ LAND HERE', x: 356, y: 470, w: 320, h: 96 },
+    { id: 'zone', label: '← THE VR ZONE', x: 708, y: 470, w: 292, h: 96 }
+  ];
+  function drawConsole() {
+    cg.fillStyle = '#0a1a10'; cg.fillRect(0, 0, 1024, 640);
+    cg.strokeStyle = '#3f7a4e'; cg.lineWidth = 6; cg.strokeRect(6, 6, 1012, 628);
+    cg.fillStyle = '#7ee2a0'; cg.font = 'bold 44px system-ui, sans-serif'; cg.textAlign = 'center';
+    cg.fillText('🗺 THE MAP ROOM', 512, 62);
+    cg.fillStyle = '#e8f2e8'; cg.font = '30px system-ui, sans-serif';
+    const you = youLatLon();
+    cg.fillText(placeLabel + '  ·  zoom ' + S.zoom + '  ·  ' + (S.layer === 'sat' ? 'SATELLITE' : 'MAP'), 512, 102);
+    BUTTONS.forEach(b => {
+      const active = (b.id === 'layer' && S.layer === 'sat') || (b.id === 'land' && S.landed);
+      cg.fillStyle = b.id === 'land' ? '#7a5410' : active ? '#1d5c33' : '#14301d';
+      cg.fillRect(b.x, b.y, b.w, b.h);
+      cg.strokeStyle = b.id === 'land' ? '#ffd94d' : '#3f7a4e'; cg.lineWidth = 3; cg.strokeRect(b.x, b.y, b.w, b.h);
+      cg.fillStyle = '#ffffff'; cg.font = 'bold ' + (b.w > 260 ? 30 : 26) + 'px system-ui, sans-serif';
+      cg.fillText(b.id === 'layer' ? (S.layer === 'sat' ? 'MAP' : 'SATELLITE')
+                  : b.id === 'land' ? (S.landed ? '▲ TAKE OFF' : '▼ LAND HERE') : b.label,
+                  b.x + b.w / 2, b.y + b.h / 2 + 10);
+    });
+    cg.fillStyle = '#cfe8d4'; cg.font = '27px system-ui, sans-serif'; cg.textAlign = 'left';
+    const span = spanM();
+    cg.fillText('This room spans ' + (span >= 1000 ? (span / 1000).toFixed(2) + ' km' : Math.round(span) + ' m') + ' of ground.', 40, 330);
+    cg.fillText('Centre: ' + S.lat.toFixed(4) + ', ' + S.lon.toFixed(4), 40, 372);
+    cg.fillStyle = '#ffd94d';
+    cg.fillText('You are standing at: ' + you.lat.toFixed(4) + ', ' + you.lon.toFixed(4), 40, 414);
+    cg.fillStyle = '#9fc4a8'; cg.font = '24px system-ui, sans-serif';
+    cg.fillText(S.landed ? 'Landed: down in the satellite picture of where you stood.'
+                         : 'LAND takes you down into the satellite picture of the spot under your feet.', 40, 452 - 24);
+    conTex.needsUpdate = true;
+  }
+  /* button planes placed on the console panel's face */
+  function buildButtons() {
+    const holder = document.querySelector('#buttons');
+    const con = document.querySelector('#console');
+    const panel = document.querySelector('#conpanel');
+    con.object3D.updateMatrixWorld(true);
+    const pm = panel.getObject3D('mesh') || panel.object3D;
+    BUTTONS.forEach(b => {
+      const u = (b.x + b.w / 2) / 1024 - 0.5, v = 0.5 - (b.y + b.h / 2) / 640;
+      const local = new T.Vector3(u * 2.2, 1.28 + v * 1.375, 0.035);
+      const p = document.createElement('a-plane');
+      p.setAttribute('class', 'clickable'); p.setAttribute('data-press', b.id);
+      p.setAttribute('width', (b.w / 1024 * 2.2).toFixed(3)); p.setAttribute('height', (b.h / 640 * 1.375).toFixed(3));
+      p.setAttribute('material', 'transparent: true; opacity: 0');
+      const wp = pm.localToWorld(local.clone());
+      p.setAttribute('position', wp.x.toFixed(3) + ' ' + wp.y.toFixed(3) + ' ' + wp.z.toFixed(3));
+      holder.appendChild(p);
+      p.addEventListener('loaded', () => {
+        const q = new T.Quaternion();
+        pm.getWorldQuaternion(q);
+        p.object3D.quaternion.copy(q);
+      });
+    });
+  }
+
+  function setPlace(lat, lon, zoom, label) {
+    S.lat = lat; S.lon = lon; if (zoom) S.zoom = zoom;
+    if (label) placeLabel = label;
+    S.landed = false; S.saved = null;
+    document.querySelector('#cam').setAttribute('position', '0 1.6 0');
+    renderMap(); drawConsole();
+  }
+  function land() {
+    if (S.landed) { takeOff(); return; }
+    S.saved = { lat: S.lat, lon: S.lon, zoom: S.zoom, layer: S.layer, label: placeLabel };
+    const you = youLatLon();
+    S.lat = you.lat; S.lon = you.lon; S.zoom = 18; S.layer = 'sat'; S.landed = true;
+    placeLabel = 'LANDED — ' + you.lat.toFixed(4) + ', ' + you.lon.toFixed(4);
+    const rig = document.querySelector('#rig');
+    rig.setAttribute('position', { x: 0, y: 0, z: 0 });
+    document.querySelector('#cam').setAttribute('position', '0 0.55 0');
+    renderMap(); drawConsole();
+  }
+  function takeOff() {
+    if (!S.saved) return;
+    const sv = S.saved;
+    S.lat = sv.lat; S.lon = sv.lon; S.zoom = sv.zoom; S.layer = sv.layer; placeLabel = sv.label;
+    S.landed = false; S.saved = null;
+    document.querySelector('#cam').setAttribute('position', '0 1.6 0');
+    renderMap(); drawConsole();
+  }
+  function press(id) {
+    if (PRESETS[id]) { const p = PRESETS[id]; setPlace(p.lat, p.lon, p.zoom, p.label); return; }
+    if (id === 'recenter') { const y = youLatLon(); S.lat = y.lat; S.lon = y.lon; placeLabel = 'WHERE YOU STAND'; renderMap(); drawConsole(); return; }
+    if (id === 'zoomin') { S.zoom = Math.min(18, S.zoom + 1); renderMap(); drawConsole(); return; }
+    if (id === 'zoomout') { S.zoom = Math.max(3, S.zoom - 1); renderMap(); drawConsole(); return; }
+    if (id === 'layer') { S.layer = S.layer === 'map' ? 'sat' : 'map'; renderMap(); drawConsole(); return; }
+    if (id === 'land') { land(); return; }
+    if (id === 'zone') { window.location.href = '../vr-zone/index.html'; return; }
+  }
+
+  window.__mapvr = {
+    state: () => ({ lat: S.lat, lon: S.lon, zoom: S.zoom, layer: S.layer, landed: S.landed,
+                     label: placeLabel, tilesDrawn: S.tilesDrawn, tilesPending: S.tilesPending,
+                     spanM: Math.round(spanM()), you: youLatLon() }),
+    setPlace, setZoom: (z) => { S.zoom = z; renderMap(); drawConsole(); },
+    setLayer: (l) => { S.layer = l; renderMap(); drawConsole(); },
+    land, takeoff: takeOff, press
+  };
+
+  function boot() {
+    const floor = document.querySelector('#mapfloor');
+    const fm = floor.getObject3D('mesh');
+    if (fm) { fm.material = new T.MeshBasicMaterial({ map: mapTex }); }
+    const panel = document.querySelector('#conpanel');
+    const cm = panel.getObject3D('mesh');
+    if (cm) { cm.material = new T.MeshBasicMaterial({ map: conTex }); }
+    buildButtons();
+    renderMap(); drawConsole();
+    setInterval(() => {
+      const rig = document.querySelector('#rig');
+      const p = rig.getAttribute('position');
+      const ring = document.querySelector('#yoring');
+      ring.setAttribute('position', { x: p.x, y: 0.02, z: p.z });
+      drawConsole();
+    }, 900);
+  }
+  /* Boot when the floor and panel meshes exist — not on the scene's 'loaded' event, which
+     lags or never fires in some browsers while the room is already standing. */
+  (function tryBoot() {
+    let ready = false;
+    try {
+      const floor = document.querySelector('#mapfloor');
+      const panel = document.querySelector('#conpanel');
+      ready = !!(floor && panel && floor.getObject3D && panel.getObject3D &&
+                 floor.getObject3D('mesh') && panel.getObject3D('mesh'));
+    } catch (e) { ready = false; }
+    if (ready) { boot(); return; }
+    setTimeout(tryBoot, 250);
+  })();
+})();
+</script>
+</body>
+</html>
