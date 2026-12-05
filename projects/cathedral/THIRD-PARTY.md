@@ -27,6 +27,11 @@ never copied:
   photographed 2008–2011 under the *Mapping Gothic* project (Stephen Murray
   and Andrew Tallon, Andrew W. Mellon Foundation), so the tour shows the
   cathedral as she stood before the 2019 fire.
+- **P — St. Patrick's:** Google Street View's indoor tour of St. Patrick's
+  Cathedral, New York (the "St Patrick's Tour"), linked at the nave panorama
+  itself (pano CIHM0ogKEICAgIDEg5Sa4AE) — the link was walked and verified in
+  Google Maps on Dec 5, 2026: it opens in the nave, looking west toward the
+  rose window.
 
 Everything else in this project — the glass, the room, the code — is the
 project's own work, drawn from St. Paul's Church's iconographic record.
