@@ -38,15 +38,22 @@ AFRAME.registerComponent('stick-move', {
 /* One activation path for mouse, trigger, and SPACEBAR (desktop preview) — delegated,
    because the console buttons are built by script after this runs. */
 document.addEventListener('DOMContentLoaded', () => {
-  window.__actT = 0; let lastActEl = null;
-  const activate = (el, point) => {
+  window.__actT = 0; let lastActEl = null, lastActSrc = '';
+  const activate = (el, point, src) => {
     if (!el) return;
-    /* one controller pull reaches this room by two event paths at once — the hand's
-       'triggerdown' and the laser cursor's 'click' — and a toggle counted twice is a
-       toggle that never happened. One pull, one press. */
+    /* one controller pull reaches this room by two event paths — and not at the same
+       moment: the hand's 'triggerdown' fires when the trigger is pressed, the laser
+       cursor's 'click' when it is RELEASED. A toggle counted at both ends of a hold
+       plays only while you hold it. So the pair is counted by gesture, not by clock:
+       a click that follows a triggerdown on the same panel is that pull's release
+       half, however long the hold; the same pairing in the other order, and any
+       same-path repeat, is swallowed inside 400 ms. One pull, one press. */
     const nowA = performance.now();
-    if (el === lastActEl && nowA - window.__actT < 400) return;
-    lastActEl = el; window.__actT = nowA;
+    if (el === lastActEl) {
+      if (src === 'click' && lastActSrc === 'trigger') { lastActSrc = 'click'; return; }
+      if (nowA - window.__actT < 400) return;
+    }
+    lastActEl = el; lastActSrc = src || ''; window.__actT = nowA;
     if (el.classList && el.classList.contains('launch')) { window.location.href = el.getAttribute('data-url'); return; }
     const id = el.getAttribute && el.getAttribute('data-press');
     if (id && window.__cath) { window.__cath.press(id); return; }
@@ -62,7 +69,7 @@ document.addEventListener('DOMContentLoaded', () => {
   };
   document.addEventListener('click', (e) => {
     const el = e.target && e.target.closest ? e.target.closest('[data-press], .launch') : null;
-    if (el && el.closest('a-scene')) activate(el);
+    if (el && el.closest('a-scene')) activate(el, null, 'click');
   });
   ['#hand-l', '#hand-r'].forEach(sel => {
     const h = document.querySelector(sel);
@@ -71,7 +78,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const rc = h.components && h.components.raycaster;
       if (!rc) return;
       rc.checkIntersections();
-      activate(rc.intersectedEls && rc.intersectedEls[0]);
+      activate(rc.intersectedEls && rc.intersectedEls[0], null, 'trigger');
     });
   });
   window.addEventListener('keydown', (e) => {
@@ -84,7 +91,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!hit) return;
     e.preventDefault();
     const pt = rc.intersections && rc.intersections[0] && rc.intersections[0].point;
-    activate(hit, pt);
+    activate(hit, pt, 'space');
   });
 });
 </script>
