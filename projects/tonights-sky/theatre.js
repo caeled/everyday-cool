@@ -772,12 +772,18 @@
     wrap(c, T && T.active ? T.caption : (T && T.done ? 'The tour is over. Change the place or time and start it again.' : 'Press START TOUR and the console will show you what is up in this sky: it points at each thing, puts its real picture on the dome and tells you about it' + (speechOK() ? ' out loud.' : '.') + ' If the Sun is up, the tour turns the daylight off for you, the way a real planetarium can.'), 70, y + 60, W - 140, 50, Math.max(1, Math.floor((1185 - y - 40) / 50)));
   }
   function pageShows(c, ui, W) {
+    txt(c, 27, '#a78bfa', '800'); c.fillText('SHARED SESSION — ONE SKY, EVERY HEADSET', 40, 388);
+    var sbw = (W - 80 - 2 * 12) / 3;
+    ui.button(40, 404, sbw, 76, 'PRESENT', function () { sesSetMode('present'); }, { id: 'ses:present', size: 29, on: SES.mode === 'present', color: '#9fe3b0' });
+    ui.button(40 + (sbw + 12), 404, sbw, 76, 'FOLLOW', function () { sesSetMode('follow'); }, { id: 'ses:follow', size: 29, on: SES.mode === 'follow', color: '#9fd8ff' });
+    ui.button(40 + 2 * (sbw + 12), 404, sbw, 76, 'OFF', function () { sesSetMode('off'); }, { id: 'ses:off', size: 29, on: SES.mode === 'off' });
+    txt(c, 23, '#8fa6cc', '600'); c.fillText(sesStatusLine(), 40, 506);
     var shows = player ? player.shows : [], bw = (W - 80 - 2 * 12) / 3;
     shows.forEach(function (s, i) {
       var col = i % 3, row = Math.floor(i / 3);
-      ui.button(40 + col * (bw + 12), 364 + row * 112, bw, 100, s.title + '\n' + (s.mine ? 'loaded from your computer' : s.byline), function () { player.select(s.id); }, { id: 'show:' + s.id, size: 28, on: player.selected === s.id, color: '#c9a7ff' });
+      ui.button(40 + col * (bw + 12), 514 + row * 112, bw, 100, s.title + '\n' + (s.mine ? 'loaded from your computer' : s.byline), function () { player.select(s.id); }, { id: 'show:' + s.id, size: 28, on: player.selected === s.id, color: '#c9a7ff' });
     });
-    var y = 364 + Math.ceil(Math.max(shows.length, 1) / 3) * 112 + 6, b3 = (W - 80 - 3 * 12) / 4, st = player ? player.state : 'idle';
+    var y = 514 + Math.ceil(Math.max(shows.length, 1) / 3) * 112 + 6, b3 = (W - 80 - 3 * 12) / 4, st = player ? player.state : 'idle';
     ui.button(40, y, b3, 100, st === 'playing' ? '▶ PLAYING' : '▶ PLAY', function () { player.play(); }, { id: 'show:play', size: 34, on: st === 'playing', color: '#9fe3b0' });
     ui.button(40 + (b3 + 12), y, b3, 100, st === 'paused' ? 'RESUME' : '❚❚ PAUSE', function () { player.pause(); }, { id: 'show:pause', size: 34, on: st === 'paused' });
     ui.button(40 + 2 * (b3 + 12), y, b3, 100, '■ STOP', function () { player.stop(); }, { id: 'show:stop', size: 34 });
@@ -971,6 +977,92 @@
   }
   function closePicIfNotZoomed() { if (!S.zoomed) { picState.key = 'none'; refresh(); } }
 
+  /* ================= shared sessions (wiring added 2026-12-04, Steven's order) =================
+     The Save Agent pattern: the console's state is a small JSON document.
+     Served by the Planetarium Session Server (projects/vr-zone/session-server.py),
+     one headset PRESENTs — it saves its state to /state/planetarium whenever
+     it changes — and every other headset FOLLOWs: it polls and applies.
+     Each dome renders its own sky from the same engine; only the state
+     travels. Inert when no session server answers (e.g. the public site). */
+  var SES = { mode: 'off', name: 'planetarium', id: 'h' + Math.random().toString(36).slice(2, 9), seq: 0, status: 'off', started: false };
+  function sesUrl() { return location.origin + '/state/' + SES.name; }
+  function sesFactor(rate) {
+    if (!rate) return 1;
+    if (rate.mode === 'custom') return rate.custom;
+    if (rate.mode === 'stop') return 0;
+    if (rate.mode === 'real') return 1;
+    if (rate.mode === 'hour') return 3600 * rate.dir;
+    if (rate.mode === 'day') return 4 * 86400 * rate.dir;
+    if (rate.mode === 'year') return 4 * 365.25 * 86400 * rate.dir;
+    if (rate.mode === 'century') return 100 * 365.25 * 86400 * rate.dir;
+    return 1;
+  }
+  function sesSnapshot() {
+    var playing = player && (player.state === 'playing' || player.state === 'paused');
+    return {
+      v: 1, by: SES.id, at: Date.now(), showOnly: !!playing,
+      place: { id: S.place.id, name: S.place.name, lat: S.lat, lon: S.lon, tz: S.tz },
+      t: S.t, rate: { mode: S.rate.mode, dir: S.rate.dir, custom: S.rate.custom },
+      layers: JSON.parse(JSON.stringify(S.layers)),
+      survey: { on: S.survey.on, id: S.survey.id, gain: S.survey.gain },
+      spot: (S.spot && S.spot.id) ? S.spot.id : null,
+      show: player ? { selected: player.selected, state: player.state, speed: player.speed } : null
+    };
+  }
+  function sesApply(st) {
+    if (!st || st.by === SES.id) return;
+    var show = st.show;
+    if (show && player) {
+      if (show.selected && player.selected !== show.selected && (show.state === 'playing' || show.state === 'paused')) player.select(show.selected);
+      if (show.speed) player.speed = show.speed;
+      if (show.state === 'playing' && player.state !== 'playing') player.play();
+      else if (show.state === 'paused' && player.state === 'playing') player.pause();
+      else if ((show.state === 'idle' || show.state === 'ended') && (player.state === 'playing' || player.state === 'paused')) player.stop();
+      if (st.showOnly) { refresh(); return; }
+    }
+    if (st.place) {
+      if (st.place.id === 'custom') { if (S.place.id !== 'custom' || Math.abs(S.lat - st.place.lat) > 1e-9 || Math.abs(S.lon - st.place.lon) > 1e-9) setLatLon(st.place.lat, st.place.lon); }
+      else if (S.place.id !== st.place.id && !setPlace(st.place.id)) setLatLon(st.place.lat, st.place.lon);
+    }
+    if (typeof st.t === 'number' && st.rate) {
+      S.rate.mode = st.rate.mode; S.rate.dir = st.rate.dir; S.rate.custom = st.rate.custom;
+      setTime(st.t + (Date.now() - (st.at || Date.now())) * sesFactor(st.rate));
+    }
+    if (st.layers) for (var k in st.layers) S.layers[k] = st.layers[k];
+    if (st.survey) {
+      if (S.survey.id !== st.survey.id) S.survey.id = st.survey.id;
+      if (S.survey.on !== st.survey.on) setRealSky(st.survey.on);
+      S.survey.gain = st.survey.gain;
+    }
+    var want = st.spot || null, have = (S.spot && S.spot.id) ? S.spot.id : null;
+    if (want !== have) { if (want) openSpot(want); else closeSpot(); }
+    refresh();
+  }
+  function sesTick() {
+    if (SES.mode === 'present') {
+      fetch(sesUrl(), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(sesSnapshot()) })
+        .then(function (r) { SES.status = r.ok ? 'presenting' : 'error'; }, function () { SES.status = 'noserver'; });
+    } else if (SES.mode === 'follow') {
+      fetch(sesUrl()).then(function (r) { return r.ok ? r.json() : null; }, function () { return null; })
+        .then(function (rec) {
+          if (!rec || !rec.state) { SES.status = 'waiting'; return; }
+          SES.status = 'following';
+          if (rec.seq !== SES.seq) { SES.seq = rec.seq; sesApply(rec.state); }
+        });
+    }
+  }
+  function sesSetMode(m) {
+    SES.mode = m; SES.status = m === 'off' ? 'off' : 'starting';
+    if (!SES.started) { SES.started = true; setInterval(sesTick, 1300); }
+    if (m === 'present') sesTick();
+    if (window.Theatre) window.Theatre.sessionStatus = SES.status;
+  }
+  function sesStatusLine() {
+    if (SES.mode === 'off') return 'Serve this theatre from the session server (the Dream Room has it) — then one headset presents, the others follow.';
+    if (SES.mode === 'present') return SES.status === 'noserver' ? 'No session server answered at this address. Run session-server.py and open the theatre from it.' : 'You are presenting: your place, time, layers, spotlight and shows drive every following dome.';
+    return SES.status === 'following' ? 'You are following the presenter. Your console will move with theirs; press OFF to take it back.' : 'You are following — waiting for the presenter\u2019s first save\u2026';
+  }
+
   /* ================= the A-Frame component ================= */
   AFRAME.registerComponent('planetarium-theatre', {
     init: function () {
@@ -1005,6 +1097,7 @@
     hasButton: function (id) { return consoleUI.hits.some(function (h) { return h.id === id; }); },
     buttons: function () { return consoleUI.hits.map(function (h) { return h.id; }); },
     tab: function (t) { S.tab = t; consoleUI.render(); },
+    session: { mode: function () { return SES.mode; }, set: sesSetMode, snapshot: sesSnapshot, apply: sesApply, status: function () { return SES.status; } },
     setPlace: setPlace, setLatLon: setLatLon, setTime: setTime, wallToMs: wallToMs, wallParts: wallParts, timeTrip: timeTrip,
     domeStar: function (hr) { update(); starGroup.updateMatrixWorld(true); var v = new THREE.Vector3().fromArray(starByHR[hr].v).applyMatrix4(starGroup.matrixWorld); return roomAltAz(v); },
     domeBody: function (name) { update(); var o = name === 'Moon' ? moonMesh : name === 'Sun' ? sunSprite : bodySprites[name]; return roomAltAz(o.position.clone()); },

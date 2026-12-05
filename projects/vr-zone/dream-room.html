@@ -290,6 +290,81 @@ function buildRoom() {
   }), false);
   sgrp.appendChild(sPanel);
   root.appendChild(sgrp);
+  // THE DOWNLOAD TERMINAL — the session server, on the west wall
+  // (Steven's order, 2026-12-04: "Put a download terminal for the server
+  // app and directions how it might be used into the dream room.")
+  const tgrp = document.createElement('a-entity');
+  tgrp.setAttribute('position', '-5.25 0 -0.8');
+  tgrp.setAttribute('rotation', '0 90 0');
+  const tPost = document.createElement('a-box');
+  tPost.setAttribute('position', '0 0.55 0'); tPost.setAttribute('width', '0.5');
+  tPost.setAttribute('height', '1.1'); tPost.setAttribute('depth', '0.4');
+  tPost.setAttribute('material', 'color: #141428; roughness: 0.6; metalness: 0.4');
+  tgrp.appendChild(tPost);
+  const tScreen = document.createElement('a-plane');
+  tScreen.setAttribute('class', 'clickable launch');
+  tScreen.setAttribute('data-url', 'session-server.zip');
+  tScreen.setAttribute('position', '0 1.62 0.12');
+  tScreen.setAttribute('rotation', '-14 0 0');
+  tScreen.setAttribute('width', '1.06'); tScreen.setAttribute('height', '1.32');
+  skin(tScreen, canvasTex(512, 640, (g) => {
+    g.fillStyle = '#0a1410'; g.fillRect(0, 0, 512, 640);
+    g.strokeStyle = '#7ee2a8'; g.lineWidth = 8; g.strokeRect(8, 8, 496, 624);
+    g.fillStyle = '#7ee2a8'; g.font = 'bold 40px ui-monospace, monospace'; g.textAlign = 'center';
+    g.fillText('SESSION', 256, 66); g.fillText('SERVER', 256, 112);
+    g.font = '24px ui-monospace, monospace'; g.fillStyle = '#cfe8d8'; g.textAlign = 'left';
+    const L = ['Share one planetarium sky', 'between headsets on your', 'own network.', '',
+      '> run it inside the pack', '> open the theatre from it', '> one headset presents', '> the others follow', '',
+      'Python 3. Nothing to install.'];
+    L.forEach((s, i) => g.fillText(s, 44, 176 + i * 34));
+    g.fillStyle = '#123524'; g.fillRect(28, 524, 456, 84);
+    g.strokeStyle = '#7ee2a8'; g.lineWidth = 4; g.strokeRect(28, 524, 456, 84);
+    g.fillStyle = '#a8f0c4'; g.font = 'bold 27px ui-monospace, monospace'; g.textAlign = 'center';
+    g.fillText('TAP TO DOWNLOAD', 256, 560);
+    g.font = '21px ui-monospace, monospace';
+    g.fillText('session-server.zip', 256, 592);
+  }), false);
+  tgrp.appendChild(tScreen);
+  root.appendChild(tgrp);
+
+  // THE DIRECTIONS PLAQUE — beside the terminal, on the west wall
+  const dirPlaque = document.createElement('a-plane');
+  dirPlaque.setAttribute('position', '-5.9 1.7 -2.9');
+  dirPlaque.setAttribute('rotation', '0 90 0');
+  dirPlaque.setAttribute('width', '1.7'); dirPlaque.setAttribute('height', '2.12');
+  skin(dirPlaque, canvasTex(512, 640, (g) => {
+    g.fillStyle = '#101020'; g.fillRect(0, 0, 512, 640);
+    g.strokeStyle = '#8f86c9'; g.lineWidth = 6; g.strokeRect(8, 8, 496, 624);
+    g.fillStyle = '#dfe6ff'; g.font = 'bold 30px Georgia, serif'; g.textAlign = 'center';
+    g.fillText('HOW IT MIGHT BE USED', 256, 52);
+    g.font = '21.5px Georgia, serif'; g.textAlign = 'left';
+    const steps = [
+      '1 · Download the server from the',
+      '     terminal beside this plaque, and',
+      '     unzip it into the VR pack folder.',
+      '     (In the pack it already lives in',
+      '     projects/vr-zone/.)',
+      '2 · Run it:  python session-server.py',
+      '     It serves the pack on your home',
+      '     network, on port 8920.',
+      '3 · On each headset, open the address',
+      '     it prints, and enter the',
+      '     Planetarium Theatre from there.',
+      '4 · In the console, SHOWS tab: one',
+      '     person presses PRESENT, the',
+      '     others press FOLLOW.',
+      '5 · The presenter\u2019s place, time, layers,',
+      '     spotlight and shows now drive',
+      '     every dome. Each person still',
+      '     looks where they like.',
+      '',
+      'A planetarium is a shared sky.',
+      'This is the sharing, at home scale.'
+    ];
+    steps.forEach((s, i) => g.fillText(s, 34, 102 + i * 25.5));
+  }), false);
+  root.appendChild(dirPlaque);
+
   // the room's name, quietly, on the north wall above the table
   const sign = document.createElement('a-plane');
   sign.setAttribute('position', '0 3.0 -4.9');
@@ -314,7 +389,7 @@ function buildRoom() {
   document.querySelectorAll('.launch').forEach(el => el.setAttribute('launch-on-click', ''));
 }
 document.addEventListener('DOMContentLoaded', buildRoom);
-window.__dream = { doors: () => [['THE VR ZONE', 'index.html'], ['THE PLANETARIUM THEATRE', '../tonights-sky/theatre.html']], exhibits: () => ['on-call-console'] };
+window.__dream = { doors: () => [['THE VR ZONE', 'index.html'], ['THE PLANETARIUM THEATRE', '../tonights-sky/theatre.html']], exhibits: () => ['on-call-console'], downloads: () => [['SESSION SERVER', 'session-server.zip']] };
 </script>
 </body>
 </html>
