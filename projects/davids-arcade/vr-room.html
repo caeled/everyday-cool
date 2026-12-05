@@ -60,7 +60,9 @@
       const rig = document.querySelector('#rig');
       const cam = document.querySelector('#cam');
       const fwd = new THREE.Vector3();
-      cam.object3D.getWorldDirection(fwd); fwd.multiplyScalar(-1); // the entity Group's +Z points behind the view
+      const sceneCam = document.querySelector('a-scene').camera;
+      if (!sceneCam) return;
+      sceneCam.getWorldDirection(fwd);
       fwd.y = 0; fwd.normalize();
       const right = new THREE.Vector3().crossVectors(fwd, new THREE.Vector3(0, 1, 0));
       const speed = 2.2 * (delta / 1000);

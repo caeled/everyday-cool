@@ -1562,13 +1562,15 @@
     const cam2 = V3(); camEl.object3D.getWorldPosition(cam2);
     r.position.x += cam.x - cam2.x; r.position.z += cam.z - cam2.z;
   }
-  /* Walking with the left stick: VR School's stick-move, with the 2026-12-04 fix — the camera
-     entity's Group +Z points behind the view, so the direction is negated below. */
+  /* Walking with the left stick: VR School's stick-move. Direction comes from the scene's
+     active camera (three writes the XR pose onto it); the camera entity's Group never
+     receives the pose in VR — reading it mirrored the walk (fixed 2026-12-05). */
   function stickMove(sx, sy, delta) {
     if (!sx && !sy) return;
     const fwd = new THREE.Vector3();
-    const view = camEl.getObject3D('camera') || camEl.object3D;
-    view.getWorldDirection(fwd); fwd.multiplyScalar(-1);
+    const sceneCam = sceneEl.camera;
+    if (!sceneCam) return;
+    sceneCam.getWorldDirection(fwd);
     fwd.y = 0; fwd.normalize();
     const right = new THREE.Vector3().crossVectors(fwd, new THREE.Vector3(0, 1, 0));
     const speed = 2.6 * (delta / 1000);

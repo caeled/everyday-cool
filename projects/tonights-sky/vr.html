@@ -15,9 +15,11 @@
 <script src="satpass.js"></script>
 <script src="radio.js"></script>
 <script>
-/* Movement: identical to the VR School (school.html). The camera ENTITY's object3D is a Group whose
-   getWorldDirection points +Z — behind the view — so the vector is negated below and left-stick
-   forward walks forward. (The negation was missing until 2026-12-04; the walk was mirrored.) */
+/* Movement: identical to the VR School (school.html). Direction comes from the scene's active
+   camera — a THREE.Camera's getWorldDirection IS the look direction, and three's WebXR manager
+   writes the headset pose onto that camera object each frame. Reading the camera ENTITY's
+   object3D instead gives a Group whose orientation never receives the pose in VR; that was the
+   mirrored-walk bug (fixed across all walking rooms 2026-12-05). */
 AFRAME.registerComponent('stick-move', {
   init: function () {
     this.sx = 0; this.sy = 0;
@@ -28,8 +30,9 @@ AFRAME.registerComponent('stick-move', {
     const rig = document.querySelector('#rig');
     const cam = document.querySelector('#cam');
     const fwd = new THREE.Vector3();
-    const view = cam.getObject3D('camera') || cam.object3D;
-    view.getWorldDirection(fwd); fwd.multiplyScalar(-1);
+    const sceneCam = document.querySelector('a-scene').camera;
+    if (!sceneCam) return;
+    sceneCam.getWorldDirection(fwd);
     fwd.y = 0; fwd.normalize();
     const right = new THREE.Vector3().crossVectors(fwd, new THREE.Vector3(0, 1, 0));
     const speed = 2.6 * (delta / 1000);
