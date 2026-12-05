@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Cathedral — entry</title>
+<style>
+  body { margin: 0; font-family: Georgia, 'Times New Roman', serif; background: #0b0d16; color: #e9e4d8;
+         min-height: 100vh; display: flex; align-items: flex-start; justify-content: center; }
+  .wrap { max-width: 640px; width: 92%; padding: 34px 0 60px; }
+  h1 { font-size: 34px; margin: 6px 0 2px; color: #f3d98b; letter-spacing: 1px; }
+  .sub { color: #b9c2d8; font-style: italic; margin-bottom: 22px; }
+  .verse { border-left: 3px solid #a33b3b; padding: 6px 14px; color: #d8cfb8; margin: 18px 0 26px;
+           background: rgba(255,255,255,0.03); }
+  .verse b { color: #f3d98b; }
+  label { display: block; font-size: 15px; color: #cfd6e8; margin: 16px 0 6px; }
+  input[type="url"] { width: 100%; box-sizing: border-box; padding: 11px 12px; font-size: 15px;
+    border-radius: 8px; border: 1px solid #4a5578; background: #131828; color: #eef; }
+  .kind { min-height: 22px; font-size: 14px; color: #9fd8a8; margin-top: 8px; }
+  .kind.warn { color: #e8b4b4; }
+  button.enter { margin-top: 18px; width: 100%; padding: 14px; font-size: 18px; font-family: inherit;
+    background: #7a1f1f; color: #ffe9b0; border: 1px solid #c8a24a; border-radius: 10px; cursor: pointer; }
+  button.enter:hover { background: #932828; }
+  .silence { display: block; text-align: center; margin-top: 14px; color: #b9c2d8; }
+  .saved { margin-top: 26px; border-top: 1px solid #2a3350; padding-top: 14px; font-size: 14px; }
+  .saved a { color: #f3d98b; cursor: pointer; text-decoration: underline; }
+  .saved .row { margin: 7px 0; color: #aab4cc; word-break: break-all; }
+  .note { font-size: 13.5px; color: #8e99b5; line-height: 1.55; margin-top: 26px; }
+  .note b { color: #cfd6e8; }
+  select { width: 100%; box-sizing: border-box; padding: 11px 12px; font-size: 15px; font-family: inherit;
+    border-radius: 8px; border: 1px solid #4a5578; background: #131828; color: #eef; }
+  #dropZone { margin-top: 18px; border: 1.5px dashed #4a5578; border-radius: 10px; padding: 14px 16px;
+    font-size: 14px; color: #aab4cc; line-height: 1.5; }
+  #dropZone.over { border-color: #c8a24a; background: rgba(200,162,74,0.08); color: #e9e4d8; }
+  #dropZone a { color: #f3d98b; cursor: pointer; text-decoration: underline; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>⛪ THE CATHEDRAL</h1>
+  <div class="sub">A round nave walled in stained glass, under a glass dome. Built to sit in.</div>
+
+  <div class="verse">“Thy word is a lamp unto my feet, and a light unto my path.”<br><b>— Psalm 119:105, King James</b></div>
+
+  <form id="entryForm">
+    <label for="svcSelect">Recent services — pick one, or paste a link below:</label>
+    <select id="svcSelect"><option value="">— the list is loading —</option></select>
+    <label for="streamUrl">Paste the stream link — this Sunday's service, live or one to revisit:</label>
+    <input type="url" id="streamUrl" placeholder="https://www.facebook.com/… or a direct audio / video link" autocomplete="off">
+    <div class="kind" id="kindLine"></div>
+    <button type="submit" class="enter">Enter the Cathedral</button>
+  </form>
+
+  <div id="dropZone">Drop your own services file here to fill the list — one service per line,
+    <i>Label | link</i> — or <a id="pickFile">choose the file</a>. It stays in this browser;
+    nothing is uploaded.</div>
+  <p style="margin:12px 0 0"><button type="button" id="editListBtn"
+    style="background:#241a10;color:#f3d98b;border:1px solid #8a6d2f;border-radius:8px;padding:7px 14px;font:inherit;cursor:pointer">
+    ✎ Edit the list right here</button></p>
+  <div id="listEditor" style="display:none;margin-top:10px">
+    <textarea id="listText" rows="9" spellcheck="false"
+      style="width:100%;box-sizing:border-box;background:#0b0e1a;color:#e9e4d8;border:1px solid #3a4560;border-radius:8px;padding:10px 12px;font:14px/1.5 ui-monospace,Menlo,Consolas,monospace"></textarea>
+    <p style="margin:8px 0 0">
+      <button type="button" id="saveListBtn"
+        style="background:#8a6d2f;color:#fff8e6;border:none;border-radius:8px;padding:8px 16px;font:inherit;cursor:pointer">Save the list</button>
+      <button type="button" id="clearListBtn"
+        style="background:none;color:#b9c2d8;border:1px solid #3a4560;border-radius:8px;padding:8px 14px;font:inherit;cursor:pointer">Forget my copy</button>
+      <span class="saved-note" id="editNote"></span>
+    </p>
+    <div class="saved-note">One service per line: <i>Label | link</i>. Lines starting with # are notes.
+    Saving keeps your copy in this browser only — the site's own list is the same file, and Muse can
+    update it for every device whenever you hand over yours.</div>
+  </div>
+  <input type="file" id="svcFile" accept=".txt,.text,text/plain" style="display:none">
+  <a class="silence" href="cathedral.html">Or enter in silence — just the glass →</a>
+
+  <div class="saved" id="savedBox" style="display:none">
+    <div><b>Kept on this device</b> (stream links are awkward to fetch twice):</div>
+    <div class="row" id="savedLive"></div>
+    <div class="row" id="savedOld"></div>
+  </div>
+
+  <div class="note">
+    <p><b>How the sound works, plainly.</b> A <b>direct audio link</b> (a radio stream, an mp3) fills the
+    dome itself — no screen, just the sound in the glass, with the room's own echo on it.
+    A <b>direct video file</b> plays on the small screen in the nave, sound and all.
+    A <b>Facebook link</b> — live or an older service — plays in Facebook's own little player in the
+    corner of your view: their player, their rules, ordinary stereo. The audio of an older stream is
+    the easy case; a recording can be paused from its own player, and a direct file from the console
+    in the room.</p>
+    <p><b>No headset needed to test it.</b> The room opens flat, right in this browser:
+    WASD and the mouse move you, Space presses what you're looking at, and the console's
+    three rooms are on the keyboard — <b>A</b> the Church, <b>B</b> the Forest (the walls
+    dissolve; the glass stands between the redwoods and the service floats above the
+    clearing), <b>C</b> the Night Sky — and <b>V</b> is a door to the Vatican's own Sistine
+    Chapel tour. Try the change of rooms here first; the headset
+    will be waiting when you're ready.</p>
+    <p><b>The glass is St. Paul's own.</b> The room's windows are the sanctuary windows of
+    St. Paul's, Defiance, drawn from the church's iconography record and set in a circle: the
+    Resurrection Morning, Christ in Glory, the Woman at the Well, the Good Shepherd, Suffer the
+    Little Children, the Good Samaritan, the Light of the World, the Guardian Angel, and the
+    Laborers in the Vineyard — with Moses and the stair glass by the door, the church's entrance
+    shields on the door itself, and the cross and flame at the dome's crown.</p>
+    <p>The room itself keeps nothing and sends nothing. The kept links above live only in this browser.</p>
+  </div>
+</div>
+
+<script>
+  function classify(u) {
+    if (!u) return { kind: '', msg: '' };
+    const s = u.trim();
+    if (/facebook\.com|fb\.watch/i.test(s)) return { kind: 'fb', msg: 'A Facebook stream — live or recorded. It will play in Facebook\u2019s small player in the corner of the room.' };
+    if (/youtube\.com|youtu\.be/i.test(s)) return { kind: 'yt', msg: 'A YouTube video. It will play in YouTube\u2019s small player in the corner of the room.' };
+    if (/\.m3u8(\?|#|$)/i.test(s)) return { kind: 'video', msg: 'A streaming video (HLS). It will play on the screen in the nave, where the browser supports it.' };
+    if (/\.(mp4|webm|mov|m4v)(\?|#|$)/i.test(s)) return { kind: 'video', msg: 'A direct video file. It will play on the screen in the nave, sound and all.' };
+    if (/\.(mp3|aac|ogg|oga|opus|wav|m4a|flac)(\?|#|$)/i.test(s) || /\/(stream|listen|radio|icecast|shoutcast)\b/i.test(s) || /:\d+\/;?$/.test(s))
+      return { kind: 'audio', msg: 'A direct audio stream. No screen — the sound itself fills the dome.' };
+    if (/^https?:\/\//i.test(s)) return { kind: 'unknown', msg: 'A link, but not one the room recognises. It will still try it in the corner player.', warn: true };
+    return { kind: '', msg: 'That does not look like a link yet.', warn: true };
+  }
+  const input = document.getElementById('streamUrl');
+  const kindLine = document.getElementById('kindLine');
+  function refresh() {
+    const c = classify(input.value);
+    kindLine.textContent = c.msg;
+    kindLine.className = 'kind' + (c.warn ? ' warn' : '');
+    return c;
+  }
+  input.addEventListener('input', refresh);
+
+  function enter(url) {
+    const c = classify(url);
+    if (url && c.kind) {
+      try {
+        if (c.kind === 'fb' || c.kind === 'video' || c.kind === 'audio' || c.kind === 'yt') {
+          const prev = localStorage.getItem('cathedral-stream');
+          if (prev && prev !== url) localStorage.setItem('cathedral-stream-old', prev);
+          localStorage.setItem('cathedral-stream', url);
+        }
+      } catch (e) {}
+      window.location.href = 'cathedral.html?stream=' + encodeURIComponent(url);
+    } else if (url) {
+      window.location.href = 'cathedral.html?stream=' + encodeURIComponent(url);
+    } else {
+      window.location.href = 'cathedral.html';
+    }
+  }
+  document.getElementById('entryForm').addEventListener('submit', (e) => { e.preventDefault(); enter(input.value.trim()); });
+
+  /* ---- the services list: the site's services.txt, plus a file you drop here ---- */
+  const svcSelect = document.getElementById('svcSelect');
+  function parseServices(text) {
+    const out = [];
+    (text || '').split(/\r?\n/).forEach(line => {
+      const s = line.trim();
+      if (!s || s.startsWith('#')) return;
+      const bar = s.indexOf('|');
+      let label = '', url = '';
+      if (bar >= 0) { label = s.slice(0, bar).trim(); url = s.slice(bar + 1).trim(); }
+      else { url = s; }
+      const m = url.match(/https?:\/\/\S+/);
+      if (!m) return;
+      url = m[0];
+      if (!label) label = url;
+      out.push({ label, url });
+    });
+    return out;
+  }
+  function renderServices(list) {
+    const seen = new Set(); const merged = [];
+    list.forEach(it => { if (!seen.has(it.url)) { seen.add(it.url); merged.push(it); } });
+    svcSelect.innerHTML = '';
+    const top = document.createElement('option');
+    top.value = ''; top.textContent = merged.length ? '— choose a service —' : '— the list is empty —';
+    svcSelect.appendChild(top);
+    merged.forEach(it => {
+      const o = document.createElement('option');
+      o.value = it.url; o.textContent = it.label;
+      svcSelect.appendChild(o);
+    });
+    return merged;
+  }
+  let siteServices = [], myServices = [], siteText = '';
+  try { myServices = parseServices(localStorage.getItem('cathedral-services-text') || ''); } catch (e) {}
+  renderServices(siteServices.concat(myServices));
+  fetch('services.txt').then(r => r.ok ? r.text() : '').then(text => {
+    siteText = text;
+    siteServices = parseServices(text);
+    renderServices(siteServices.concat(myServices));
+  }).catch(() => {});
+  svcSelect.addEventListener('change', () => {
+    if (svcSelect.value) { input.value = svcSelect.value; refresh(); input.focus(); }
+  });
+  const dz = document.getElementById('dropZone');
+  const fileInput = document.getElementById('svcFile');
+  document.getElementById('pickFile').addEventListener('click', () => fileInput.click());
+  function takeFile(f) {
+    if (!f) return;
+    f.text().then(text => {
+      myServices = parseServices(text);
+      try { localStorage.setItem('cathedral-services-text', text); } catch (e) {}
+      renderServices(siteServices.concat(myServices));
+      dz.firstChild.textContent = 'Your list is loaded (' + myServices.length + ' services) — it will be here next time too. Drop a newer file any time. ';
+    });
+  }
+  fileInput.addEventListener('change', () => takeFile(fileInput.files[0]));
+  ['dragover', 'dragenter'].forEach(ev => dz.addEventListener(ev, (e) => { e.preventDefault(); dz.classList.add('over'); }));
+  ['dragleave', 'drop'].forEach(ev => dz.addEventListener(ev, (e) => { e.preventDefault(); dz.classList.remove('over'); }));
+  dz.addEventListener('drop', (e) => takeFile(e.dataTransfer.files && e.dataTransfer.files[0]));
+
+  /* ---- or just edit the list in place: it is a plain text file, and it is yours ---- */
+  const editor = document.getElementById('listEditor');
+  const listText = document.getElementById('listText');
+  const editNote = document.getElementById('editNote');
+  function myRawText() {
+    try { return localStorage.getItem('cathedral-services-text') || ''; } catch (e) { return ''; }
+  }
+  document.getElementById('editListBtn').addEventListener('click', () => {
+    const raw = myRawText();
+    listText.value = raw || siteServices.map(it => it.label + ' | ' + it.url).join('\n');
+    editor.style.display = editor.style.display === 'none' ? 'block' : 'none';
+    if (editor.style.display === 'block') listText.focus();
+  });
+  document.getElementById('saveListBtn').addEventListener('click', () => {
+    myServices = parseServices(listText.value);
+    try { localStorage.setItem('cathedral-services-text', listText.value); } catch (e) {}
+    renderServices(siteServices.concat(myServices));
+    editNote.textContent = ' Saved — ' + myServices.length + ' services in your copy of the list.';
+  });
+  document.getElementById('clearListBtn').addEventListener('click', () => {
+    try { localStorage.removeItem('cathedral-services-text'); } catch (e) {}
+    myServices = [];
+    renderServices(siteServices);
+    listText.value = siteServices.map(it => it.label + ' | ' + it.url).join('\n');
+    editNote.textContent = ' Your copy is forgotten — the dropdown is back to the site list.';
+  });
+
+  try {
+    const cur = localStorage.getItem('cathedral-stream');
+    const old = localStorage.getItem('cathedral-stream-old');
+    if (cur || old) {
+      document.getElementById('savedBox').style.display = 'block';
+      if (cur) {
+        if (!input.value) input.value = cur;
+        document.getElementById('savedLive').innerHTML = 'Your service link: <a id="useCur"></a>';
+        const a = document.getElementById('useCur'); a.textContent = cur; a.addEventListener('click', () => enter(cur));
+      }
+      if (old) {
+        document.getElementById('savedOld').innerHTML = 'One to revisit: <a id="useOld"></a>';
+        const a = document.getElementById('useOld'); a.textContent = old; a.addEventListener('click', () => enter(old));
+      }
+      refresh();
+    }
+  } catch (e) {}
+</script>
+</body>
+</html>

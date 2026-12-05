@@ -1,0 +1,31 @@
+# The Cathedral — services list (beta list from Steven, 2026-12-05).
+# One service per line:  Label | link
+# A bare link on its own line works too; the label is yours to write.
+# Lines starting with # are notes, like these. Newest at the top.
+# Two of the links Steven sent point at the same service (Nov 29) — one is kept.
+# The other labels are plain on purpose: Facebook keeps the exact dates
+# behind its login wall. Rename them in this file as you please.
+Most recent service | https://www.facebook.com/share/v/151RHQ81ZXx/
+Sunday, November 29, 2026 | https://www.facebook.com/share/v/19zN5erjzb/
+Sunday service | https://www.facebook.com/share/v/19Fnegg2ZJ/
+Sunday service | https://www.facebook.com/share/v/1EHUcoTxwu/
+#
+# — From Steven's own archive at caeled.geekgalaxy.com (services he saved
+#   before Facebook deleted them). These are direct video files, so the room
+#   plays them itself — no Facebook player involved.
+August 9, 2026 | https://caeled.geekgalaxy.com/web/stpauls/August%209%202026.mp4
+August 2, 2026 | https://caeled.geekgalaxy.com/web/stpauls/August%202%202026.mp4
+July 26, 2026 | https://caeled.geekgalaxy.com/web/stpauls/July%2026%202026.mp4
+July 19, 2026 | https://caeled.geekgalaxy.com/web/stpauls/July%2019%202026.mp4
+July 12, 2026 | https://caeled.geekgalaxy.com/web/stpauls/July%2012%202026.mp4
+June 21, 2026 — 4th Sunday after Pentecost | https://caeled.geekgalaxy.com/web/stpauls/June%2021st%202026%20_%204th%20Sunday%20after%20Pentecost-1080p.mp4
+June 14, 2026 — 3rd Sunday after Pentecost | https://caeled.geekgalaxy.com/web/stpauls/June%2014%202026%203d%20Sunday%20after%20Pentecost.mp4
+June 7, 2026 — 2nd Sunday after Pentecost | https://caeled.geekgalaxy.com/web/stpauls/June%207%202026%202nd%20Sunday%20After%20Pentecost.mp4
+May 31, 2026 | https://caeled.geekgalaxy.com/web/stpauls/May%2031%202026.mp4
+#
+# — From Rome: the Pope's own voice, from Vatican News by way of Cathivo's
+#   index (cathivo.com/catholic-news/audio). Direct audio files — in the
+#   Direct audio files from the Vatican's own media server.
+From Rome — General Audience, Dec 2, 2026 | https://media.vaticannews.va/media2/audio/s1/2026/12/02/10/139377505_F139377505.mp3
+From Rome — Pray with the Pope, December | https://media.vaticannews.va/media2/audio/s1/2026/12/01/15/139376748_F139376748.mp3
+From Rome — Holy Mass Homily, Nov 29, 2026 | https://media.vaticannews.va/media2/audio/s1/2026/11/29/17/139374489_F139374489.mp3

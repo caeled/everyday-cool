@@ -17,7 +17,7 @@
 </style>
 <script>
 'use strict';
-/* The VR Zone — the entrance room for the collection's VR. Eleven doors, one exit,
+/* The VR Zone — the entrance room for the collection's VR. Thirteen doors, one exit,
    one greeter. Movement and launching follow the VR School's proven pattern:
    left thumbstick walks, point + trigger enters a door or jumps on the floor. */
 AFRAME.registerComponent('launch-on-click', {
@@ -68,7 +68,7 @@ AFRAME.registerComponent('stick-move', {
 <body>
 <div id="help">
   <button class="x" onclick="document.getElementById('help').style.display='none'">×</button>
-  <b>🥽 THE VR ZONE</b> — the entrance room for Everyday Cool's VR. Twelve doors, every one a
+  <b>🥽 THE VR ZONE</b> — the entrance room for Everyday Cool's VR. Thirteen doors, every one a
   simple game or bench in its original form, opened to a volume. <b>Left stick</b> walks;
   <b>point + trigger</b> enters a door, or jumps where you point on the floor.
   The big gold door at the end is the School — the whole collection as a hall. The quiet door
@@ -138,6 +138,7 @@ const DOORS = [
 ];
 const DREAM = { name: 'THE DREAM ROOM', hook: 'One table. The first exhibit. The quiet room.', color: '#b7a6ff', url: 'dream-room.html' };
 const MAPDOOR = { name: 'THE MAP ROOM VR', hook: 'Stand ON the map — and land in it', color: '#7ee2a0', url: '../map-room/map-vr.html' };
+const CATH = { name: 'THE CATHEDRAL', hook: 'St. Paul\u2019s glass, in the round — bring a service', color: '#f3d98b', url: '../cathedral/index.html' };
 const EXIT = { name: 'THE SCHOOL', hook: 'The whole collection, as a hall — step through',
   color: '#ffd94d', url: '../../school.html' };
 
@@ -236,6 +237,8 @@ function buildDoors() {
   makeDoor(DREAM, -4.5, 7.7, 180);
   // the map room: the other south door — the holodeck floor
   makeDoor(MAPDOOR, 4.5, 7.7, 180);
+  // the cathedral: on the north wall, west of the gold exit — glass-white and gold
+  makeDoor(CATH, -8, -11.55, 0);
   // title sign above the exit
   const sign = document.createElement('a-plane');
   sign.setAttribute('position', '0 4.35 -11.85');
@@ -353,7 +356,7 @@ document.addEventListener('DOMContentLoaded', () => {
   buildDoors(); buildGreeter(); floorSkin();
   document.querySelectorAll('.launch').forEach(el => el.setAttribute('launch-on-click', ''));
 });
-window.__zone = { doors: () => DOORS.map(d => [d.name, d.url]).concat([[EXIT.name, EXIT.url], [DREAM.name, DREAM.url], [MAPDOOR.name, MAPDOOR.url]]) };
+window.__zone = { doors: () => DOORS.map(d => [d.name, d.url]).concat([[EXIT.name, EXIT.url], [DREAM.name, DREAM.url], [MAPDOOR.name, MAPDOOR.url], [CATH.name, CATH.url]]) };
 </script>
 </body>
 </html>

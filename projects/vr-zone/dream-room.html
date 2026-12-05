@@ -73,7 +73,8 @@ AFRAME.registerComponent('stick-move', {
   <b>🌙 THE DREAM ROOM</b> — the quiet room off the VR Zone. One table, and on it the
   first exhibit: the On-Call Console, the room Steven imagined from the operator's
   side of the glass. <b>Left stick</b> walks; <b>point + trigger</b> takes the door
-  behind you back to the Zone. On a monitor: WASD + mouse, click the door.<br>
+  behind you back to the Zone. The brass door on the east wall is the Planetarium Theatre;
+  the glass door on the north wall is the Cathedral. On a monitor: WASD + mouse, click a door.<br>
   <a href="index.html">The VR Zone</a> · <a href="about.html">About the Zone + the pack</a> ·
   <a href="../../school.html">The School</a>
 </div>
@@ -291,6 +292,46 @@ function buildRoom() {
   }), false);
   sgrp.appendChild(sPanel);
   root.appendChild(sgrp);
+  // THE GLASS DOOR — the Cathedral, on the north wall beside the table
+  // (Steven's order, 2026-12-05: "put cathedral in the dream room." The door
+  // leads to the Cathedral's entry form — that room's front door, where the
+  // stream link is pasted before stepping in.)
+  const cgrp = document.createElement('a-entity');
+  cgrp.setAttribute('position', '-3.6 0 -4.85');
+  const cFrameMat = 'color: #f3d98b; emissive: #f3d98b; emissiveIntensity: 0.35';
+  [-1.2, 1.2].forEach((px) => {
+    const p3 = document.createElement('a-box');
+    p3.setAttribute('position', px + ' 1.55 0'); p3.setAttribute('width', '0.22');
+    p3.setAttribute('height', '3.1'); p3.setAttribute('depth', '0.22');
+    p3.setAttribute('material', cFrameMat); cgrp.appendChild(p3);
+  });
+  const cLintel = document.createElement('a-box');
+  cLintel.setAttribute('position', '0 3.2 0'); cLintel.setAttribute('width', '2.62');
+  cLintel.setAttribute('height', '0.22'); cLintel.setAttribute('depth', '0.22');
+  cLintel.setAttribute('material', cFrameMat); cgrp.appendChild(cLintel);
+  const cPanel = document.createElement('a-plane');
+  cPanel.setAttribute('class', 'clickable launch');
+  cPanel.setAttribute('data-url', '../cathedral/index.html');
+  cPanel.setAttribute('position', '0 1.55 0.02');
+  cPanel.setAttribute('width', '2.2'); cPanel.setAttribute('height', '1.38');
+  skin(cPanel, canvasTex(512, 320, (g) => {
+    const cols = ['#7a1622', '#2a5fb0', '#1e6b4a', '#d9a521', '#7a4a9e'];
+    for (let i = 0; i < 8; i++) for (let j = 0; j < 5; j++) {
+      g.fillStyle = cols[(i + j) % 5]; g.globalAlpha = 0.85;
+      g.fillRect(i * 64 + 3, j * 64 + 3, 58, 58);
+    }
+    g.globalAlpha = 1;
+    g.fillStyle = 'rgba(8,8,18,0.82)'; g.fillRect(28, 52, 456, 216);
+    g.strokeStyle = '#f3d98b'; g.lineWidth = 6; g.strokeRect(28, 52, 456, 216);
+    g.fillStyle = '#f3d98b'; g.font = 'bold 46px Georgia, serif'; g.textAlign = 'center';
+    g.fillText('THE', 256, 116); g.fillText('CATHEDRAL', 256, 172);
+    g.fillStyle = '#dfe6ff'; g.font = 'italic 25px Georgia, serif';
+    g.fillText('St. Paul\u2019s glass, in the round', 256, 222);
+    g.fillStyle = '#f3d98b'; g.font = 'bold 24px Georgia, serif';
+    g.fillText('ENTER \u2192', 256, 296);
+  }), false);
+  cgrp.appendChild(cPanel);
+  root.appendChild(cgrp);
   // THE DOWNLOAD TERMINAL — the session server, on the west wall
   // (Steven's order, 2026-12-04: "Put a download terminal for the server
   // app and directions how it might be used into the dream room.")
@@ -390,7 +431,7 @@ function buildRoom() {
   document.querySelectorAll('.launch').forEach(el => el.setAttribute('launch-on-click', ''));
 }
 document.addEventListener('DOMContentLoaded', buildRoom);
-window.__dream = { doors: () => [['THE VR ZONE', 'index.html'], ['THE PLANETARIUM THEATRE', '../tonights-sky/theatre.html']], exhibits: () => ['on-call-console'], downloads: () => [['SESSION SERVER', 'session-server.zip']] };
+window.__dream = { doors: () => [['THE VR ZONE', 'index.html'], ['THE PLANETARIUM THEATRE', '../tonights-sky/theatre.html'], ['THE CATHEDRAL', '../cathedral/index.html']], exhibits: () => ['on-call-console'], downloads: () => [['SESSION SERVER', 'session-server.zip']] };
 </script>
 </body>
 </html>

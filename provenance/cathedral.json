@@ -1,0 +1,14 @@
+{
+  "commit": null,
+  "files": {
+    "LICENSE": "b905e4d256fe4344267c33fee7695435013df8755dcb3055f9485ffbe7d4e97e",
+    "COLLECTION.md": "59b47058c4ba6470aa8d95cdf3549ed0b657dd3c9e6dea726e5f491f8226521d",
+    "LICENSE-CONTENT.md": "200ae3bc34587bdb4c43b7d5d968168b759015980968356501097769ba0cb092",
+    "README.md": "3b1017aee41400cbbb777f6f24b6ee4d59772e0e675cbdcd85c2986b70a6fb20",
+    "cathedral.html": "f13df3cf7a80eed2a5592a18f1cd219d6fe33220c9c4276a06f77ef02d5cb334",
+    "index.html": "e7df7a8d1be928d8cda5c7118dba4d46d31c3ca61fb0eb596fde9488d8ff81a9",
+    "services.txt": "ef0868b4c772b1a1f3b3c8acfa0b3d7cd218fe4dfe39213222685230ee781aba"
+  },
+  "format": "sha256",
+  "imported": "2026-12-05"
+}

@@ -1,0 +1,1353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Cathedral — St. Paul's glass, in the round</title>
+<script src="https://aframe.io/releases/1.7.0/aframe.min.js"></script>
+<script>
+/* Walking (the house pattern, settled 2026-12-05): in VR the headset pose lives on the
+   scene's THREE.Camera — read the look direction from it, never from the camera entity. */
+AFRAME.registerComponent('stick-move', {
+  tick: function () {
+    const rig = this.el;
+    let gp = null;
+    const sess = this.el.sceneEl.renderer.xr.getSession && this.el.sceneEl.renderer.xr.getSession();
+    if (sess) { for (const s of sess.inputSources) { if (s.handedness === 'left' && s.gamepad) gp = s.gamepad; } }
+    if (!gp && navigator.getGamepads) { for (const g of navigator.getGamepads()) { if (g && g.connected) { gp = g; break; } } }
+    if (!gp || !gp.axes) return;
+    const sx = Math.abs(gp.axes[2] || 0) > Math.abs(gp.axes[0] || 0) ? gp.axes[2] : (gp.axes[0] || 0);
+    const sy = Math.abs(gp.axes[3] || 0) > Math.abs(gp.axes[1] || 0) ? gp.axes[3] : (gp.axes[1] || 0);
+    if (Math.abs(sx) < 0.14 && Math.abs(sy) < 0.14) return;
+    const cam = this.el.sceneEl.camera;
+    if (!cam) return;
+    const fwd = new THREE.Vector3();
+    cam.getWorldDirection(fwd); fwd.y = 0;
+    if (fwd.lengthSq() < 1e-6) return;
+    fwd.normalize();
+    const right = new THREE.Vector3().crossVectors(fwd, new THREE.Vector3(0, 1, 0)).negate();
+    const pos = rig.getAttribute('position');
+    const sp = 0.055;
+    let nx = pos.x + (fwd.x * -sy + right.x * sx) * sp * 3;
+    let nz = pos.z + (fwd.z * -sy + right.z * sx) * sp * 3;
+    const r = Math.hypot(nx, nz);
+    if (r > 9.6) { nx *= 9.6 / r; nz *= 9.6 / r; }
+    rig.setAttribute('position', { x: nx, y: pos.y, z: nz });
+  }
+});
+/* One activation path for mouse, trigger, and SPACEBAR (desktop preview) — delegated,
+   because the console buttons are built by script after this runs. */
+document.addEventListener('DOMContentLoaded', () => {
+  const activate = (el, point) => {
+    if (!el) return;
+    if (el.classList && el.classList.contains('launch')) { window.location.href = el.getAttribute('data-url'); return; }
+    const id = el.getAttribute && el.getAttribute('data-press');
+    if (id && window.__cath) { window.__cath.press(id); return; }
+    if (el.id === 'navefloor' && point) {
+      const rig = document.querySelector('#rig');
+      const pos = rig.getAttribute('position');
+      let nx = Math.max(-10.2, Math.min(10.2, point.x)), nz = Math.max(-10.2, Math.min(10.2, point.z));
+      const r = Math.hypot(nx, nz); if (r > 9.6) { nx *= 9.6 / r; nz *= 9.6 / r; }
+      rig.setAttribute('position', { x: nx, y: pos.y, z: nz });
+      return;
+    }
+    el.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+  };
+  document.addEventListener('click', (e) => {
+    const el = e.target && e.target.closest ? e.target.closest('[data-press], .launch') : null;
+    if (el && el.closest('a-scene')) activate(el);
+  });
+  ['#hand-l', '#hand-r'].forEach(sel => {
+    const h = document.querySelector(sel);
+    if (!h) return;
+    h.addEventListener('triggerdown', () => {
+      const rc = h.components && h.components.raycaster;
+      if (!rc) return;
+      rc.checkIntersections();
+      activate(rc.intersectedEls && rc.intersectedEls[0]);
+    });
+  });
+  window.addEventListener('keydown', (e) => {
+    if (e.code !== 'Space' || e.repeat) return;
+    const cur = document.querySelector('a-cursor');
+    const rc = cur && cur.components && cur.components.raycaster;
+    if (!rc) return;
+    rc.checkIntersections();
+    const hit = rc.intersectedEls && rc.intersectedEls[0];
+    if (!hit) return;
+    e.preventDefault();
+    const pt = rc.intersections && rc.intersections[0] && rc.intersections[0].point;
+    activate(hit, pt);
+  });
+});
+</script>
+<style>
+  body { margin: 0; font-family: Georgia, serif; background: #07080f; }
+  #help { position: fixed; left: 12px; bottom: 12px; z-index: 10; color: #e9e4d8;
+          background: rgba(10,10,20,.88); border: 1px solid #8a6d2f; border-radius: 10px;
+          padding: 8px 12px; font-size: 14px; line-height: 1.45; max-width: 620px; }
+  #help a { color: #f3d98b; }
+  #help .x { float: right; background: none; border: none; color: #b9c2d8; font-size: 16px; cursor: pointer; }
+  #pip { position: fixed; right: 12px; bottom: 12px; z-index: 9; width: 340px; height: 191px;
+         border: 2px solid #c8a24a; border-radius: 8px; background: #000; display: none; }
+</style>
+</head>
+<body>
+<div id="help">
+  <button class="x" onclick="document.getElementById('help').style.display='none'">×</button>
+  <b>⛪ THE CATHEDRAL</b> — a round nave walled in stained glass: the windows of St. Paul's,
+  Defiance, drawn from the church's own iconography record and set in a circle — the
+  Resurrection Morning ahead of you, the left-wall windows down the west side, the right-wall
+  windows up the east, Moses and the stair glass by the door, and the church's entrance
+  shields on the door itself. The dome's crown carries the cross and flame.
+  <b>Left stick</b> walks; <b>point + trigger</b> works the console by the door; on a monitor,
+  WASD + mouse, and <b>Space</b> presses what you are looking at.<br>
+  The console is also a touch pad with three rooms in it: <b>A — the Church</b> (as you find it),
+  <b>B — the Forest</b>: the walls dissolve away and you are sitting in a redwood forest, the glass
+  standing between the trees and the service floating above the clearing, its sound coming down
+  from the canopy — which is where the speakers are in the real church, too. <b>C — the Night Sky</b>:
+  the dome lets go of its glass and becomes the night. On a Quest, the lower face button is the
+  Forest, the upper is the Night, and the thumbstick click comes home to the Church.
+  Both are cathedrals in themselves; the Church is the default, and it is one press away.
+  And the pad has a fourth letter: <b>V — the Sistine Chapel</b>, a door rather than a dissolve —
+  it takes you to the Vatican's own virtual tour of the Sistine, which no copy here could honour.
+  Your browser's back button brings you home to St. Paul's.<br>
+  <a href="index.html">← The entry form</a> · <a href="../vr-zone/index.html">The VR Zone</a>
+</div>
+<iframe id="pip" title="The stream, in its own player" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
+
+<a-scene background="color: #07080f" renderer="antialias: true">
+  <a-entity id="rig" position="0 0 7.6" stick-move>
+    <a-entity id="cam" camera look-controls wasd-controls="acceleration: 12" position="0 1.6 0">
+      <a-cursor raycaster="objects: .clickable; far: 30" color="#f3d98b"></a-cursor>
+    </a-entity>
+    <a-entity id="hand-l" laser-controls="hand: left" raycaster="objects: .clickable; far: 30"></a-entity>
+    <a-entity id="hand-r" laser-controls="hand: right" raycaster="objects: .clickable; far: 30"></a-entity>
+  </a-entity>
+
+  <a-light type="ambient" intensity="0.85"></a-light>
+  <a-light type="point" position="0 9 0" intensity="0.7" distance="34" color="#ffe6b8"></a-light>
+
+  <a-circle id="navefloor" class="clickable" position="0 0 0" rotation="-90 0 0" radius="11"></a-circle>
+  <a-cylinder id="navewall" position="0 3.4 0" radius="11.2" height="6.8" open-ended="true"
+              material="side: back; color: #11131f"></a-cylinder>
+  <a-entity id="panels"></a-entity>
+  <a-entity id="pews"></a-entity>
+  <a-entity id="forest"></a-entity>
+  <a-sphere id="dome" position="0 1.57 0" radius="12.36" phi-start="0" phi-length="360"
+            theta-start="0" theta-length="65" material="side: back"></a-sphere>
+  <a-circle id="oculus" position="0 13.15 0" rotation="90 0 0" radius="1.6"></a-circle>
+
+  <!-- the screen, on its stand under the great window -->
+  <a-entity id="screenG" position="0 0 -7.6">
+    <a-box position="-1.55 1.1 0" width="0.09" height="2.2" depth="0.09" color="#2c2016"></a-box>
+    <a-box position="1.55 1.1 0" width="0.09" height="2.2" depth="0.09" color="#2c2016"></a-box>
+    <a-plane id="screen" position="0 2.45 0" width="3.4" height="1.9"></a-plane>
+  </a-entity>
+
+  <!-- the console, one pedestal by the door -->
+  <a-entity id="console" position="2.9 0 5.6" rotation="0 -55 0">
+    <a-box position="0 0.55 0" width="0.9" height="1.1" depth="0.5" color="#241a10"></a-box>
+    <a-plane id="conpanel" position="0 1.32 0.28" rotation="-16 0 0" width="2.2" height="1.375" color="#140f08"></a-plane>
+  </a-entity>
+  <a-entity id="buttons"></a-entity>
+
+  <!-- the door home, on the south wall, wearing the church's entrance shields -->
+  <a-entity id="door" position="0 0 10.9" rotation="0 180 0">
+    <a-plane id="doorpane" class="clickable launch" data-url="../vr-zone/index.html" position="0 2.1 0"
+             width="1.7" height="3.4" color="#3a2c14"></a-plane>
+    <a-text value="THE VR ZONE" position="0 4.1 0" align="center" width="5" color="#f3d98b"></a-text>
+  </a-entity>
+</a-scene>
+
+<script>
+/* ============ THE CATHEDRAL — St. Paul's glass in the round, and the stream you brought ============ */
+const qs = new URLSearchParams(location.search);
+const STREAM = qs.get('stream') || '';
+function classify(u) {
+  if (!u) return 'none';
+  if (/facebook\.com|fb\.watch/i.test(u)) return 'fb';
+  if (/youtube\.com|youtu\.be/i.test(u)) return 'yt';
+  if (/\.m3u8(\?|#|$)/i.test(u)) return 'video';
+  if (/\.(mp4|webm|mov|m4v)(\?|#|$)/i.test(u)) return 'video';
+  if (/\.(mp3|aac|ogg|oga|opus|wav|m4a|flac)(\?|#|$)/i.test(u) || /\/(stream|listen|radio|icecast|shoutcast)\b/i.test(u) || /:\d+\/;?$/.test(u)) return 'audio';
+  return 'unknown';
+}
+const KIND = classify(STREAM);
+const S = { playing: false, volume: 0.9, screenOn: true, media: null, ac: null, gain: null, echoOn: false };
+
+function rng(seed) { let t = seed >>> 0; return () => { t = (t * 1664525 + 1013904223) >>> 0; return t / 4294967296; }; }
+const JEWELS = ['#7a1622','#a33b3b','#1d3f8f','#2a5fb0','#7a4a9e','#1e6b4a','#c8891a','#d9a521','#274e13','#5b2a86','#8f2d56','#14586e'];
+function canvasTex(w, h, draw) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  draw(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+function paneField(x, w, h, seed, cols, rows, bright) {
+  const R = rng(seed);
+  x.fillStyle = '#101018'; x.fillRect(0, 0, w, h);
+  const cw = w / cols, ch = h / rows;
+  for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) {
+    x.fillStyle = JEWELS[Math.floor(R() * JEWELS.length)];
+    x.globalAlpha = (bright ? 0.82 : 0.66) + R() * 0.3;
+    x.fillRect(i * cw + 2.5, j * ch + 2.5, cw - 5, ch - 5);
+    x.globalAlpha = 0.16; x.fillStyle = '#ffffff';
+    x.fillRect(i * cw + 2.5, j * ch + 2.5, cw - 5, (ch - 5) / 2.6);
+    x.globalAlpha = 1;
+  }
+  x.strokeStyle = '#0a0a10'; x.lineWidth = 3;
+  for (let i = 0; i <= cols; i++) { x.beginPath(); x.moveTo(i * cw, 0); x.lineTo(i * cw, h); x.stroke(); }
+  for (let j = 0; j <= rows; j++) { x.beginPath(); x.moveTo(0, j * ch); x.lineTo(w, j * ch); x.stroke(); }
+}
+function medallion(x, cx, cy, r) {
+  const g = x.createRadialGradient(cx, cy, r * 0.1, cx, cy, r);
+  g.addColorStop(0, '#ffe9a8'); g.addColorStop(0.6, '#e8b93e'); g.addColorStop(1, '#9a7414');
+  x.fillStyle = g; x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.fill();
+  x.strokeStyle = '#0a0a10'; x.lineWidth = 6; x.stroke();
+  x.strokeStyle = '#7a1622'; x.lineWidth = 3;
+  x.beginPath(); x.arc(cx, cy, r * 0.82, 0, Math.PI * 2); x.stroke();
+}
+function drawCrossFlame(x, cx, cy, s) {
+  x.fillStyle = '#151312';
+  x.fillRect(cx - s * 0.09, cy - s * 0.62, s * 0.18, s * 1.24);
+  x.fillRect(cx - s * 0.34, cy - s * 0.28, s * 0.68, s * 0.17);
+  x.fillStyle = '#c2261b';
+  const flame = (fx, dir) => {
+    x.beginPath();
+    x.moveTo(fx, cy + s * 0.62);
+    x.bezierCurveTo(fx + dir * s * 0.30, cy + s * 0.30, fx + dir * s * 0.10, cy - s * 0.05, fx + dir * s * 0.26, cy - s * 0.42);
+    x.bezierCurveTo(fx + dir * s * 0.36, cy - s * 0.05, fx + dir * s * 0.34, cy + s * 0.34, fx + dir * s * 0.16, cy + s * 0.62);
+    x.closePath(); x.fill();
+  };
+  flame(cx - s * 0.02, -1); flame(cx + s * 0.02, 1);
+}
+/* ---- figure helpers: bold shapes and lead lines, the way glass is actually drawn ---- */
+function halo(x, cx, cy, r) {
+  x.strokeStyle = '#e8b93e'; x.lineWidth = 5;
+  x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.stroke();
+  x.fillStyle = 'rgba(232,185,62,0.25)';
+  x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.fill();
+}
+function head(x, cx, cy, r, skin, hair) {
+  x.fillStyle = skin || '#e8c39a';
+  x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.fill();
+  x.strokeStyle = '#0a0a10'; x.lineWidth = 3; x.stroke();
+  if (hair) { x.fillStyle = hair; x.beginPath(); x.arc(cx, cy - r * 0.25, r * 0.95, Math.PI * 1.05, Math.PI * 1.95); x.fill(); }
+}
+function robe(x, cx, baseY, hgt, wid, col, mantle) {
+  x.fillStyle = col;
+  x.beginPath();
+  x.moveTo(cx - wid * 0.28, baseY - hgt);
+  x.quadraticCurveTo(cx, baseY - hgt * 1.06, cx + wid * 0.28, baseY - hgt);
+  x.lineTo(cx + wid / 2, baseY);
+  x.quadraticCurveTo(cx, baseY + 6, cx - wid / 2, baseY);
+  x.closePath(); x.fill();
+  x.strokeStyle = '#0a0a10'; x.lineWidth = 3.5; x.stroke();
+  if (mantle) {
+    x.fillStyle = mantle; x.globalAlpha = 0.9;
+    x.beginPath();
+    x.moveTo(cx - wid * 0.28, baseY - hgt);
+    x.quadraticCurveTo(cx + wid * 0.1, baseY - hgt * 0.6, cx + wid / 2, baseY);
+    x.lineTo(cx + wid * 0.18, baseY);
+    x.quadraticCurveTo(cx + wid * 0.05, baseY - hgt * 0.55, cx - wid * 0.05, baseY - hgt * 0.96);
+    x.closePath(); x.fill(); x.globalAlpha = 1;
+  }
+}
+function figure(x, cx, baseY, s, col, opts) {
+  opts = opts || {};
+  robe(x, cx, baseY, s, s * 0.52, col, opts.mantle);
+  head(x, cx, baseY - s - s * 0.10, s * 0.115, opts.skin, opts.hair === undefined ? '#4a3220' : opts.hair);
+  if (opts.halo) halo(x, cx, baseY - s - s * 0.10, s * 0.17);
+  if (opts.staff) {
+    x.strokeStyle = '#6b4a1f'; x.lineWidth = 6;
+    const sx = cx + (opts.staffSide || 1) * s * 0.34;
+    x.beginPath(); x.moveTo(sx, baseY - s * 1.06); x.lineTo(sx, baseY + 2); x.stroke();
+    x.beginPath(); x.arc(sx + (opts.staffSide || 1) * s * 0.07, baseY - s * 1.06, s * 0.075, Math.PI * 0.9, Math.PI * 1.9); x.stroke();
+  }
+  if (opts.armUp) {
+    x.strokeStyle = col; x.lineWidth = s * 0.09; x.lineCap = 'round';
+    x.beginPath(); x.moveTo(cx + s * 0.16, baseY - s * 0.82);
+    x.lineTo(cx + s * 0.40, baseY - s * 1.12); x.stroke(); x.lineCap = 'butt';
+  }
+  if (opts.armOut) {
+    x.strokeStyle = col; x.lineWidth = s * 0.09; x.lineCap = 'round';
+    x.beginPath(); x.moveTo(cx - s * 0.16, baseY - s * 0.80); x.lineTo(cx - s * 0.42, baseY - s * 0.62); x.stroke();
+    x.beginPath(); x.moveTo(cx + s * 0.16, baseY - s * 0.80); x.lineTo(cx + s * 0.42, baseY - s * 0.62); x.stroke();
+    x.lineCap = 'butt';
+  }
+}
+function wings(x, cx, cy, s, col) {
+  x.fillStyle = col || '#f4ecd8';
+  [-1, 1].forEach(d => {
+    x.beginPath();
+    x.moveTo(cx + d * s * 0.10, cy);
+    x.quadraticCurveTo(cx + d * s * 0.85, cy - s * 0.62, cx + d * s * 0.95, cy + s * 0.18);
+    x.quadraticCurveTo(cx + d * s * 0.55, cy + s * 0.10, cx + d * s * 0.42, cy + s * 0.34);
+    x.quadraticCurveTo(cx + d * s * 0.22, cy + s * 0.12, cx + d * s * 0.10, cy + s * 0.22);
+    x.closePath(); x.fill();
+    x.strokeStyle = '#0a0a10'; x.lineWidth = 3; x.stroke();
+  });
+}
+function tree(x, cx, baseY, s, col, trunk) {
+  x.fillStyle = trunk || '#3a2a16';
+  x.fillRect(cx - s * 0.05, baseY - s * 0.4, s * 0.1, s * 0.4);
+  x.fillStyle = col;
+  [[0, -0.72, 0.42], [-0.3, -0.5, 0.3], [0.3, -0.52, 0.32], [0, -0.38, 0.36]].forEach(c => {
+    x.beginPath(); x.arc(cx + c[0] * s, baseY + c[1] * s, c[2] * s, 0, Math.PI * 2); x.fill();
+  });
+  x.strokeStyle = 'rgba(10,10,16,0.55)'; x.lineWidth = 3;
+  [[0, -0.72, 0.42], [-0.3, -0.5, 0.3], [0.3, -0.52, 0.32]].forEach(c => {
+    x.beginPath(); x.arc(cx + c[0] * s, baseY + c[1] * s, c[2] * s, 0, Math.PI * 2); x.stroke();
+  });
+}
+function sheep(x, cx, baseY, s) {
+  x.fillStyle = '#efe9dc';
+  x.beginPath(); x.ellipse(cx, baseY - s * 0.16, s * 0.30, s * 0.17, 0, 0, Math.PI * 2); x.fill();
+  x.strokeStyle = '#0a0a10'; x.lineWidth = 3; x.stroke();
+  x.fillStyle = '#2b2b33';
+  x.beginPath(); x.ellipse(cx + s * 0.30, baseY - s * 0.20, s * 0.085, s * 0.11, 0.4, 0, Math.PI * 2); x.fill();
+  x.strokeStyle = '#2b2b33'; x.lineWidth = 4;
+  x.beginPath(); x.moveTo(cx - s * 0.16, baseY - s * 0.05); x.lineTo(cx - s * 0.16, baseY); x.stroke();
+  x.beginPath(); x.moveTo(cx + s * 0.14, baseY - s * 0.05); x.lineTo(cx + s * 0.14, baseY); x.stroke();
+}
+function wrapText(x, text, cx, y, maxW, lh, font) {
+  x.font = font; x.textAlign = 'center';
+  const words = text.split(' '); let line = '', yy = y;
+  for (const wd of words) {
+    const t = line ? line + ' ' + wd : wd;
+    if (x.measureText(t).width > maxW && line) { x.fillText(line, cx, yy); yy += lh; line = wd; }
+    else line = t;
+  }
+  if (line) x.fillText(line, cx, yy);
+  return yy;
+}
+</script>
+
+<script>
+/* ============ the windows of St. Paul's, drawn as glass ============
+   Scenes follow the church's iconography record (Steven's document, 2026-12-05):
+   the same windows, in the sanctuary's own order, set in a circle. */
+const GY = 560; /* the ground line inside a standard panel */
+function skyWash(x, w, top, mid, bot) {
+  const g = x.createLinearGradient(0, 30, 0, GY);
+  g.addColorStop(0, top); g.addColorStop(0.55, mid); g.addColorStop(1, bot);
+  x.fillStyle = g; x.globalAlpha = 0.88; x.fillRect(30, 30, w - 60, GY - 30); x.globalAlpha = 1;
+}
+function rose(x, cx, cy, r) {
+  x.fillStyle = '#e8b93e'; x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.fill();
+  x.strokeStyle = '#0a0a10'; x.lineWidth = 4; x.stroke();
+  for (let i = 0; i < 10; i++) {
+    const a = i / 10 * Math.PI * 2;
+    x.fillStyle = i % 2 ? '#a33b3b' : '#2a5fb0';
+    x.beginPath(); x.arc(cx + Math.cos(a) * r * 0.58, cy + Math.sin(a) * r * 0.58, r * 0.30, 0, Math.PI * 2); x.fill();
+    x.strokeStyle = '#0a0a10'; x.lineWidth = 3; x.stroke();
+  }
+  x.fillStyle = '#f4ecd8'; x.beginPath(); x.arc(cx, cy, r * 0.20, 0, Math.PI * 2); x.fill();
+  x.strokeStyle = '#0a0a10'; x.stroke();
+}
+function quatrefoil(x, cx, cy, r) {
+  x.fillStyle = '#e8b93e';
+  [[0, -0.42], [0.42, 0], [0, 0.42], [-0.42, 0]].forEach(p => {
+    x.beginPath(); x.arc(cx + p[0] * r * 1.4, cy + p[1] * r * 1.4, r * 0.62, 0, Math.PI * 2); x.fill();
+  });
+  x.strokeStyle = '#0a0a10'; x.lineWidth = 3.5;
+  [[0, -0.42], [0.42, 0], [0, 0.42], [-0.42, 0]].forEach(p => {
+    x.beginPath(); x.arc(cx + p[0] * r * 1.4, cy + p[1] * r * 1.4, r * 0.62, 0, Math.PI * 2); x.stroke();
+  });
+  x.fillStyle = '#7a1622'; x.beginPath(); x.arc(cx, cy, r * 0.30, 0, Math.PI * 2); x.fill(); x.stroke();
+}
+function clouds(x, w, yBase, seed) {
+  const R = rng(seed);
+  x.fillStyle = 'rgba(244,236,216,0.92)';
+  for (let i = 0; i < 9; i++) {
+    x.beginPath();
+    x.ellipse(50 + R() * (w - 100), yBase - R() * 46, 44 + R() * 52, 17 + R() * 15, 0, 0, Math.PI * 2);
+    x.fill();
+  }
+}
+const SCENES = {
+  resurrection(x, w, h) {
+    skyWash(x, w, '#1d3f8f', '#7a4a9e', '#e8b93e');
+    rose(x, w / 2, 118, 60);
+    /* cypress, for mourning — left; the tree of life — right */
+    x.fillStyle = '#122b18';
+    x.beginPath(); x.moveTo(52, GY); x.lineTo(74, GY - 300); x.lineTo(96, GY); x.closePath(); x.fill();
+    x.strokeStyle = '#0a0a10'; x.lineWidth = 3; x.stroke();
+    tree(x, w - 58, GY, 120, '#2e7d32');
+    /* the tomb: a dark mouth, with light coming out of it */
+    x.fillStyle = '#0a0a12';
+    x.beginPath(); x.moveTo(96, GY); x.lineTo(96, GY - 150); x.quadraticCurveTo(150, GY - 205, 204, GY - 150); x.lineTo(204, GY); x.closePath(); x.fill();
+    x.strokeStyle = '#e8b93e'; x.lineWidth = 4; x.stroke();
+    const g = x.createRadialGradient(150, GY - 70, 4, 150, GY - 70, 90);
+    g.addColorStop(0, 'rgba(255,240,190,0.85)'); g.addColorStop(1, 'rgba(255,240,190,0)');
+    x.fillStyle = g; x.fillRect(55, GY - 200, 200, 200);
+    /* the stone, rolled away, and the angel seated on it, pointing up */
+    x.fillStyle = '#9aa0ae'; x.beginPath(); x.arc(268, GY - 34, 40, 0, Math.PI * 2); x.fill();
+    x.strokeStyle = '#0a0a10'; x.lineWidth = 3.5; x.stroke();
+    wings(x, 268, GY - 118, 74);
+    figure(x, 268, GY - 62, 82, '#f4ecd8', { halo: true, armUp: true, hair: '#e8b93e' });
+    /* the three Marys: one kneeling in red, two standing in wonder */
+    figure(x, 356, GY, 128, '#31517d', {});
+    figure(x, 452, GY, 128, '#5b2a86', {});
+    robe(x, 404, GY, 84, 66, '#a31621');
+    head(x, 404, GY - 84 - 10, 10, '#e8c39a', '#2b2b33');
+  },
+  ascension(x, w, h) {
+    skyWash(x, w, '#5b2a86', '#2a5fb0', '#59331a');
+    quatrefoil(x, w / 2, 104, 40);
+    x.strokeStyle = 'rgba(232,185,62,0.75)'; x.lineWidth = 5;
+    for (let i = -3; i <= 3; i++) { x.beginPath(); x.moveTo(w / 2 + i * 26, 190); x.lineTo(w / 2 + i * 62, GY - 120); x.stroke(); }
+    clouds(x, w, GY - 8, 5);
+    figure(x, w / 2, GY - 66, 178, '#f4ecd8', { halo: true, mantle: '#d9a521', armOut: true, hair: '#4a3220' });
+    clouds(x, w, GY - 52, 9);
+  },
+  well(x, w, h) {
+    skyWash(x, w, '#14586e', '#2a5fb0', '#7a5a2a');
+    x.fillStyle = '#8a7a5c'; x.fillRect(52, 150, w - 104, 190);
+    x.strokeStyle = 'rgba(10,10,16,0.5)'; x.lineWidth = 3;
+    for (let yy = 180; yy < 340; yy += 40) { x.beginPath(); x.moveTo(52, yy); x.lineTo(w - 52, yy); x.stroke(); }
+    x.strokeStyle = '#1e6b4a'; x.lineWidth = 4;
+    x.beginPath(); x.moveTo(40, 120); x.quadraticCurveTo(w / 2, 60, w - 40, 130); x.stroke();
+    x.fillStyle = '#2e7d32';
+    [[90, 105], [180, 84], [280, 80], [380, 92], [440, 112]].forEach(p => {
+      x.beginPath(); x.ellipse(p[0], p[1], 17, 9, 0.6, 0, Math.PI * 2); x.fill();
+    });
+    /* the well itself */
+    x.fillStyle = '#6e6a60'; x.fillRect(w / 2 - 62, GY - 74, 124, 74);
+    x.strokeStyle = '#0a0a10'; x.lineWidth = 3.5; x.strokeRect(w / 2 - 62, GY - 74, 124, 74);
+    x.fillStyle = '#3a3630'; x.fillRect(w / 2 - 70, GY - 84, 140, 13);
+    x.fillStyle = '#5a4632'; x.fillRect(w / 2 - 58, GY - 178, 10, 96); x.fillRect(w / 2 + 48, GY - 178, 10, 96);
+    x.beginPath(); x.moveTo(w / 2 - 78, GY - 172); x.lineTo(w / 2, GY - 216); x.lineTo(w / 2 + 78, GY - 172); x.closePath();
+    x.fillStyle = '#7a4a21'; x.fill(); x.strokeStyle = '#0a0a10'; x.stroke();
+    figure(x, 138, GY, 138, '#a31621', { halo: true, mantle: '#1d3f8f', armOut: true });
+    figure(x, 386, GY, 146, '#7a4a9e', { hair: '#151312' });
+    x.fillStyle = '#8a4a1f';
+    x.beginPath(); x.ellipse(352, GY - 66, 13, 20, 0.2, 0, Math.PI * 2); x.fill();
+    x.strokeStyle = '#0a0a10'; x.lineWidth = 3; x.stroke();
+  },
+  shepherd(x, w, h) {
+    skyWash(x, w, '#14586e', '#1e6b4a', '#59331a');
+    x.fillStyle = '#6e5a40'; x.fillRect(44, 128, w - 88, 60);
+    x.fillStyle = '#8a6a34';
+    for (let i = 0; i < 12; i++) x.fillRect(48 + i * 36, 122, 20, 72);
+    x.fillStyle = '#7d7468'; x.fillRect(44, 330, w - 88, 26);
+    x.fillStyle = '#5a4632'; x.fillRect(w / 2 - 84, 190, 12, GY - 190); x.fillRect(w / 2 + 72, 190, 12, GY - 190);
+    x.fillRect(w / 2 - 90, 190, 180, 11);
+    figure(x, w / 2, GY, 172, '#efe9dc', { halo: true, mantle: '#8a5a2a', staff: true, staffSide: 1 });
+    x.fillStyle = '#efe9dc';
+    x.beginPath(); x.ellipse(w / 2 - 20, GY - 128, 25, 15, -0.3, 0, Math.PI * 2); x.fill();
+    x.strokeStyle = '#0a0a10'; x.lineWidth = 3; x.stroke();
+    x.fillStyle = '#2b2b33'; x.beginPath(); x.arc(w / 2 - 42, GY - 134, 7.5, 0, Math.PI * 2); x.fill();
+    sheep(x, 118, GY, 58);
+    sheep(x, 398, GY, 58);
+  },
+  children(x, w, h) {
+    skyWash(x, w, '#1e6b4a', '#2a5fb0', '#7a5a2a');
+    tree(x, w / 2, 330, 300, '#2e7d32');
+    figure(x, w / 2, GY, 158, '#a31621', { halo: true });
+    x.fillStyle = '#f4ecd8';
+    x.beginPath(); x.ellipse(w / 2 - 8, GY - 84, 26, 13, -0.25, 0, Math.PI * 2); x.fill();
+    x.strokeStyle = '#0a0a10'; x.lineWidth = 3; x.stroke();
+    head(x, w / 2 + 14, GY - 94, 9, '#e8c39a', '#4a3220');
+    figure(x, w / 2 + 112, GY, 84, '#d9a521', { hair: '#151312' });
+    robe(x, w / 2 - 108, GY, 56, 48, '#31517d');
+    head(x, w / 2 - 108, GY - 56 - 8, 9, '#caa27e', '#151312');
+  },
+  samaritan(x, w, h) {
+    skyWash(x, w, '#59331a', '#7a5a2a', '#31517d');
+    x.strokeStyle = '#c9b18a'; x.lineWidth = 26; x.lineCap = 'round';
+    x.beginPath(); x.moveTo(w - 70, 90); x.quadraticCurveTo(w - 160, 260, w - 120, 380);
+    x.quadraticCurveTo(w - 90, 470, w - 190, GY - 40); x.stroke(); x.lineCap = 'butt';
+    figure(x, w - 118, 268, 52, '#6e6a60', {});
+    figure(x, w - 160, 218, 52, '#454552', {});
+    /* the fallen man */
+    x.fillStyle = '#caa27e';
+    x.beginPath(); x.ellipse(168, GY - 14, 62, 17, 0, 0, Math.PI * 2); x.fill();
+    x.strokeStyle = '#0a0a10'; x.lineWidth = 3; x.stroke();
+    head(x, 96, GY - 16, 12, '#caa27e', '#151312');
+    /* the Samaritan, bending over him in his red cloak */
+    figure(x, 292, GY, 138, '#efe9dc', { mantle: '#a31621', armOut: true, hair: '#151312' });
+    x.fillStyle = '#f4ecd8'; x.fillRect(262, GY - 168, 60, 15);
+    x.strokeStyle = '#0a0a10'; x.lineWidth = 3; x.strokeRect(262, GY - 168, 60, 15);
+    /* his donkey, waiting */
+    x.fillStyle = '#7d7468';
+    x.beginPath(); x.ellipse(428, GY - 52, 42, 22, 0, 0, Math.PI * 2); x.fill();
+    x.strokeStyle = '#0a0a10'; x.lineWidth = 3; x.stroke();
+    x.beginPath(); x.ellipse(466, GY - 82, 11, 19, 0.7, 0, Math.PI * 2); x.fill();
+    x.strokeStyle = '#7d7468'; x.lineWidth = 6;
+    [404, 424, 440, 456].forEach(lx => { x.beginPath(); x.moveTo(lx, GY - 36); x.lineTo(lx, GY); x.stroke(); });
+  },
+  light(x, w, h) {
+    skyWash(x, w, '#1d3f8f', '#274e13', '#2b2118');
+    /* the door: heavy planks, vines at its foot, and no handle on the outside */
+    x.fillStyle = '#4a3220';
+    x.beginPath(); x.moveTo(w / 2 - 78, GY); x.lineTo(w / 2 - 78, 190);
+    x.quadraticCurveTo(w / 2, 118, w / 2 + 78, 190); x.lineTo(w / 2 + 78, GY); x.closePath(); x.fill();
+    x.strokeStyle = '#0a0a10'; x.lineWidth = 4; x.stroke();
+    x.strokeStyle = 'rgba(0,0,0,0.6)'; x.lineWidth = 3;
+    [-46, -16, 16, 46].forEach(dx => { x.beginPath(); x.moveTo(w / 2 + dx, 168); x.lineTo(w / 2 + dx, GY); x.stroke(); });
+    x.fillStyle = '#1c1c22'; x.fillRect(w / 2 - 80, 300, 160, 10); x.fillRect(w / 2 - 80, 440, 160, 10);
+    x.strokeStyle = '#1e6b4a'; x.lineWidth = 4;
+    x.beginPath(); x.moveTo(w / 2 - 84, GY); x.quadraticCurveTo(w / 2 - 40, GY - 66, w / 2 - 78, GY - 120); x.stroke();
+    x.beginPath(); x.moveTo(w / 2 + 84, GY); x.quadraticCurveTo(w / 2 + 46, GY - 52, w / 2 + 80, GY - 96); x.stroke();
+    figure(x, 148, GY, 158, '#a31621', { halo: true, mantle: '#1d3f8f', staff: true, staffSide: -1, armUp: true });
+    /* the lantern in his hand */
+    const g = x.createRadialGradient(112, GY - 96, 2, 112, GY - 96, 44);
+    g.addColorStop(0, 'rgba(255,230,150,0.95)'); g.addColorStop(1, 'rgba(255,230,150,0)');
+    x.fillStyle = g; x.fillRect(64, GY - 144, 96, 96);
+    x.fillStyle = '#e8b93e'; x.fillRect(104, GY - 108, 16, 22);
+    x.strokeStyle = '#0a0a10'; x.lineWidth = 3; x.strokeRect(104, GY - 108, 16, 22);
+  },
+  guardian(x, w, h) {
+    skyWash(x, w, '#14586e', '#2a5fb0', '#59331a');
+    wings(x, w / 2, GY - 190, 185, '#f4ecd8');
+    figure(x, w / 2, GY - 24, 178, '#2a7d8f', { halo: true, armOut: true, hair: '#e8b93e' });
+    figure(x, 196, GY, 80, '#d9a521', { hair: '#4a3220' });
+    figure(x, 306, GY, 72, '#a33b3b', { hair: '#151312' });
+    x.fillStyle = '#e86a92';
+    [[168, GY - 8], [222, GY - 5], [284, GY - 9], [330, GY - 6]].forEach(p => {
+      x.beginPath(); x.arc(p[0], p[1], 5, 0, Math.PI * 2); x.fill();
+    });
+    /* the precipice, close beside them */
+    x.fillStyle = '#14161f';
+    x.beginPath(); x.moveTo(w - 150, GY); x.lineTo(w - 28, GY); x.lineTo(w - 28, GY + 4); x.lineTo(w - 190, GY + 4); x.closePath(); x.fill();
+    x.beginPath(); x.moveTo(w - 150, GY); x.lineTo(w - 28, GY); x.lineTo(w - 28, 768); x.lineTo(w - 190, 768); x.closePath();
+    x.fillStyle = 'rgba(10,10,16,0.85)'; x.fill();
+  },
+  laborers(x, w, h) {
+    skyWash(x, w, '#2a5fb0', '#1e6b4a', '#7a5a2a');
+    tree(x, 150, 400, 260, '#2e7d32');
+    quatrefoil(x, 400, 108, 34);
+    /* the householder's villa */
+    x.fillStyle = '#9a8a70'; x.fillRect(392, 168, 76, 56);
+    x.fillStyle = '#7a3b21';
+    x.beginPath(); x.moveTo(384, 168); x.lineTo(430, 138); x.lineTo(476, 168); x.closePath(); x.fill();
+    x.fillStyle = '#ffe9a8'; x.fillRect(420, 188, 18, 22);
+    x.strokeStyle = '#1e6b4a'; x.lineWidth = 4;
+    [0, 1, 2].forEach(rI => {
+      x.beginPath(); x.moveTo(40, GY - 12 - rI * 22);
+      x.quadraticCurveTo(w / 2, GY - 34 - rI * 22, w - 40, GY - 12 - rI * 22); x.stroke();
+    });
+    figure(x, 168, GY, 164, '#f4ecd8', { halo: true, mantle: '#2a5fb0', staff: true, staffSide: 1 });
+    figure(x, 292, GY, 132, '#8a6a34', {});
+    figure(x, 366, GY, 124, '#6b5136', { hair: '#151312' });
+    figure(x, 434, GY, 116, '#59503e', {});
+  },
+  moses(x, w, h) {
+    skyWash(x, w, '#2a5fb0', '#7a4a9e', '#274e13');
+    tree(x, 66, 260, 190, '#274e13');
+    x.fillStyle = '#4a5a34';
+    x.beginPath(); x.moveTo(30, GY); x.quadraticCurveTo(160, GY - 90, 300, GY); x.closePath(); x.fill();
+    x.beginPath(); x.moveTo(220, GY); x.quadraticCurveTo(360, GY - 70, 482, GY); x.closePath(); x.fill();
+    figure(x, w / 2, GY, 178, '#1e6b4a', { halo: true, mantle: '#a31621' });
+    /* the silver beard */
+    x.fillStyle = '#d8d8de';
+    x.beginPath(); x.moveTo(w / 2 - 15, GY - 190); x.lineTo(w / 2 + 15, GY - 190); x.lineTo(w / 2, GY - 128); x.closePath(); x.fill();
+    /* the tablets of the Law, I–V and VI–X */
+    x.fillStyle = '#8f96a3';
+    [-46, 4].forEach(dx => {
+      x.beginPath();
+      x.moveTo(w / 2 + dx, GY - 128); x.lineTo(w / 2 + dx, GY - 66);
+      x.lineTo(w / 2 + dx + 42, GY - 66); x.lineTo(w / 2 + dx + 42, GY - 128);
+      x.quadraticCurveTo(w / 2 + dx + 21, GY - 146, w / 2 + dx, GY - 128);
+      x.closePath(); x.fill();
+      x.strokeStyle = '#0a0a10'; x.lineWidth = 3; x.stroke();
+    });
+    x.fillStyle = '#26262e'; x.font = 'bold 17px Georgia'; x.textAlign = 'center';
+    x.fillText('I – V', w / 2 - 25, GY - 92);
+    x.fillText('VI – X', w / 2 + 25, GY - 92);
+  },
+  stairs(x, w, h) {
+    /* the Ascension Stairs suite: no figures at all — light, colour, and order */
+    const bands = ['#1e6b4a', '#2e7d32', '#c8891a', '#274e13', '#d9a521', '#1e6b4a', '#7a1622', '#2e7d32'];
+    bands.forEach((col, i) => {
+      x.fillStyle = col; x.globalAlpha = 0.85;
+      x.fillRect(44 + i * 53, 120, 40, GY - 120);
+      x.globalAlpha = 1;
+      x.strokeStyle = '#0a0a10'; x.lineWidth = 3; x.strokeRect(44 + i * 53, 120, 40, GY - 120);
+    });
+    quatrefoil(x, w / 2, 92, 36);
+    x.strokeStyle = '#c8a24a'; x.lineWidth = 3.5;
+    x.beginPath(); x.moveTo(44, GY + 14); x.lineTo(w - 44, GY + 14); x.stroke();
+    const R = rng(31);
+    x.fillStyle = '#e8b93e';
+    for (let i = 0; i < 14; i++) { x.beginPath(); x.arc(56 + i * 29, GY + 34, 4.5, 0, Math.PI * 2); x.fill(); }
+  },
+};
+</script>
+
+<script>
+/* ============ the panels, the door, and the room's fittings ============ */
+function whenMesh(el, fn, n) {
+  const mesh = el.getObject3D && el.getObject3D('mesh');
+  if (mesh) { fn(mesh); return; }
+  if ((n || 0) < 50) setTimeout(() => whenMesh(el, fn, (n || 0) + 1), 150);
+}
+const PANELS = [
+  { ang: 0,   scene: 'resurrection', great: true, name: 'THE RESURRECTION MORNING', ref: 'MARK 16 · MATTHEW 28', line: '“He is not here: for he is risen.”', ded: 'PETER KETTENRING AND WIFE' },
+  { ang: 36,  scene: 'samaritan', name: 'THE GOOD SAMARITAN', ref: 'LUKE 10:25–37', ded: 'THE WATKINS FAMILIES' },
+  { ang: 72,  scene: 'light', name: 'THE LIGHT OF THE WORLD', ref: 'REVELATION 3:20', line: '“Behold, I stand at the door, and knock.”' },
+  { ang: 108, scene: 'guardian', name: 'THE GUARDIAN ANGEL', ref: 'PSALM 91:11–12' },
+  { ang: 144, scene: 'laborers', name: 'LABORERS IN THE VINEYARD', ref: 'MATTHEW 20:1–16', ded: 'CHARLES E. SLOCUM AND WIFE' },
+  { ang: 162, scene: 'moses', small: true, name: 'MOSES AND THE LAW', ref: 'EXODUS 32 · 34', ded: 'IN MEMORY OF CHRISTIAN HARLEY' },
+  { ang: 198, scene: 'stairs', small: true, name: 'THE ASCENSION STAIRS', ref: 'PSALMS 120–134' },
+  { ang: 216, scene: 'ascension', name: 'CHRIST IN GLORY', ref: 'ACTS 1:9–11', ded: 'IN MEMORIAM' },
+  { ang: 252, scene: 'well', name: 'THE WOMAN AT THE WELL', ref: 'JOHN 4:1–42' },
+  { ang: 288, scene: 'shepherd', name: 'THE GOOD SHEPHERD', ref: 'JOHN 10:1–18', line: '“I am the good shepherd.”', ded: 'CHARLES V. PILLET AND WIFE' },
+  { ang: 324, scene: 'children', name: 'SUFFER THE LITTLE CHILDREN', ref: 'MARK 10:13–16' },
+];
+function panelTexture(spec, seed) {
+  const W = spec.great ? 640 : 512, H = spec.great ? 800 : 768;
+  return canvasTex(W, H, (x, w, h) => {
+    paneField(x, w, h, seed, spec.great ? 10 : 8, 12, false);
+    x.save();
+    x.beginPath();
+    x.moveTo(28, h); x.lineTo(28, 190); x.quadraticCurveTo(28, 40, w / 2, 26);
+    x.quadraticCurveTo(w - 28, 40, w - 28, 190); x.lineTo(w - 28, h); x.closePath();
+    x.clip();
+    SCENES[spec.scene](x, w, h);
+    x.restore();
+    /* darken outside the arch so the panel reads as a window set in the wall */
+    x.fillStyle = '#0d0f18';
+    x.beginPath(); x.rect(0, 0, w, h);
+    x.moveTo(28, h); x.lineTo(28, 190); x.quadraticCurveTo(28, 40, w / 2, 26);
+    x.quadraticCurveTo(w - 28, 40, w - 28, 190); x.lineTo(w - 28, h); x.closePath();
+    x.fill('evenodd');
+    x.strokeStyle = '#c8a24a'; x.lineWidth = 5;
+    x.beginPath(); x.moveTo(28, h); x.lineTo(28, 190); x.quadraticCurveTo(28, 40, w / 2, 26);
+    x.quadraticCurveTo(w - 28, 40, w - 28, 190); x.lineTo(w - 28, h); x.stroke();
+    /* the name scroll, as the real windows carry theirs */
+    const sy = h - 132;
+    x.fillStyle = 'rgba(10,10,16,0.88)'; x.fillRect(40, sy, w - 80, 96);
+    x.strokeStyle = '#c8a24a'; x.lineWidth = 3; x.strokeRect(40, sy, w - 80, 96);
+    x.fillStyle = '#f3d98b'; x.textAlign = 'center';
+    x.font = 'bold ' + (spec.name.length > 24 ? 21 : 24) + 'px Georgia';
+    x.fillText(spec.name, w / 2, sy + 32);
+    x.fillStyle = '#e9e4d8'; x.font = spec.line ? 'italic 18px Georgia' : '19px Georgia';
+    x.fillText(spec.line || spec.ref, w / 2, sy + 58);
+    x.fillStyle = '#9aa4bd'; x.font = '15px Georgia';
+    x.fillText(spec.line ? spec.ref + (spec.ded ? '  ·  ' + spec.ded : '') : (spec.ded || ''), w / 2, sy + 82);
+  });
+}
+function buildPanels() {
+  const holder = document.querySelector('#panels');
+  PANELS.forEach((p, i) => {
+    const el = document.createElement('a-plane');
+    const a = p.ang * Math.PI / 180;
+    const r = 10.55;
+    el.setAttribute('position', { x: Math.sin(a) * r, y: 3.15, z: -Math.cos(a) * r });
+    el.setAttribute('rotation', { x: 0, y: -p.ang, z: 0 });
+    el.setAttribute('width', p.great ? 5.4 : (p.small ? 3.4 : 4.1));
+    el.setAttribute('height', p.great ? 6.3 : (p.small ? 5.2 : 6.15));
+    holder.appendChild(el);
+    whenMesh(el, (mesh) => {
+      mesh.material = new THREE.MeshBasicMaterial({ map: panelTexture(p, 7700 + i * 131) });
+    });
+  });
+  /* the door wears the church's entrance shields: the cross of 1840–1940, the log
+     cabin, the circuit rider, and the open Bible with the sword */
+  whenMesh(document.querySelector('#doorpane'), (mesh) => {
+    mesh.material = new THREE.MeshBasicMaterial({
+      map: canvasTex(512, 1024, (x, w, h) => {
+        x.fillStyle = '#8a5a10'; x.fillRect(0, 0, w, h);
+        const R = rng(55);
+        x.globalAlpha = 0.5;
+        for (let i = 0; i < 16; i++) for (let j = 0; j < 32; j++) {
+          x.fillStyle = (i + j) % 2 ? '#c8891a' : '#a86f12';
+          x.save(); x.translate(i * 32 + 16, j * 32 + 16); x.rotate(Math.PI / 4);
+          x.fillRect(-13, -13, 26, 26); x.restore();
+        }
+        x.globalAlpha = 1;
+        x.fillStyle = 'rgba(244,236,216,0.92)';
+        x.beginPath(); x.arc(w / 2, 92, 62, Math.PI, 0); x.fill();
+        x.strokeStyle = '#7a1622'; x.lineWidth = 5; x.stroke();
+        x.strokeStyle = '#7a1622';
+        for (let i = 0; i < 7; i++) { const a = Math.PI + i * Math.PI / 6; x.beginPath(); x.moveTo(w / 2, 92); x.lineTo(w / 2 + Math.cos(a) * 58, 92 + Math.sin(a) * 58); x.stroke(); }
+        const shield = (cy, drawFn, label) => {
+          x.fillStyle = '#7a1622';
+          x.beginPath();
+          x.moveTo(w / 2 - 62, cy - 66); x.lineTo(w / 2 + 62, cy - 66); x.lineTo(w / 2 + 62, cy + 26);
+          x.quadraticCurveTo(w / 2 + 40, cy + 78, w / 2, cy + 92);
+          x.quadraticCurveTo(w / 2 - 40, cy + 78, w / 2 - 62, cy + 26);
+          x.closePath(); x.fill();
+          x.strokeStyle = '#e8b93e'; x.lineWidth = 4; x.stroke();
+          drawFn(x, w / 2, cy);
+          x.fillStyle = '#f4ecd8'; x.font = 'bold 19px Georgia'; x.textAlign = 'center';
+          x.fillText(label, w / 2, cy + 128);
+        };
+        shield(268, (x, cx, cy) => {
+          x.fillStyle = '#e8b93e';
+          x.fillRect(cx - 6, cy - 46, 12, 66); x.fillRect(cx - 24, cy - 28, 48, 10);
+          x.font = 'bold 21px Georgia'; x.textAlign = 'center'; x.fillStyle = '#f4ecd8';
+          x.fillText('1840', cx - 44, cy + 62); x.fillText('1940', cx + 44, cy + 62);
+        }, 'THE CENTENNIAL');
+        shield(478, (x, cx, cy) => {
+          x.fillStyle = '#e8c39a'; x.fillRect(cx - 34, cy - 12, 68, 34);
+          x.fillStyle = '#5a4632';
+          x.beginPath(); x.moveTo(cx - 42, cy - 12); x.lineTo(cx, cy - 38); x.lineTo(cx + 42, cy - 12); x.closePath(); x.fill();
+          x.fillStyle = '#26262e'; x.fillRect(cx - 6, cy + 2, 13, 20);
+          x.strokeStyle = 'rgba(220,220,230,0.8)'; x.lineWidth = 3;
+          x.beginPath(); x.moveTo(cx + 20, cy - 30); x.quadraticCurveTo(cx + 26, cy - 46, cx + 18, cy - 54); x.stroke();
+        }, 'THE FIRST CABIN');
+        shield(688, (x, cx, cy) => {
+          x.fillStyle = '#f4ecd8';
+          x.beginPath(); x.ellipse(cx - 2, cy + 2, 30, 13, 0, 0, Math.PI * 2); x.fill();
+          x.beginPath(); x.ellipse(cx + 28, cy - 12, 8, 12, 0.7, 0, Math.PI * 2); x.fill();
+          x.strokeStyle = '#f4ecd8'; x.lineWidth = 5;
+          [-22, -8, 12, 24].forEach(dx => { x.beginPath(); x.moveTo(cx + dx, cy + 10); x.lineTo(cx + dx - 2, cy + 26); x.stroke(); });
+          x.fillStyle = '#26262e';
+          x.fillRect(cx - 12, cy - 26, 9, 16);
+          x.beginPath(); x.ellipse(cx - 8, cy - 28, 11, 4, 0, 0, Math.PI * 2); x.fill();
+          x.fillStyle = '#e8b93e'; x.beginPath(); x.arc(cx + 40, cy - 44, 11, 0, Math.PI * 2); x.fill();
+        }, 'THE CIRCUIT RIDER');
+        shield(898, (x, cx, cy) => {
+          x.fillStyle = '#f4ecd8';
+          x.beginPath(); x.moveTo(cx, cy - 30); x.lineTo(cx + 30, cy - 38); x.lineTo(cx + 30, cy + 22); x.lineTo(cx, cy + 12); x.closePath(); x.fill();
+          x.beginPath(); x.moveTo(cx, cy - 30); x.lineTo(cx - 30, cy - 38); x.lineTo(cx - 30, cy + 22); x.lineTo(cx, cy + 12); x.closePath(); x.fill();
+          x.strokeStyle = '#0a0a10'; x.lineWidth = 3; x.stroke();
+          x.fillStyle = '#b9c2d8'; x.fillRect(cx - 3, cy - 52, 6, 66);
+          x.fillStyle = '#e8b93e'; x.fillRect(cx - 9, cy + 12, 18, 6);
+        }, 'THE WORD AND THE SWORD');
+      })
+    });
+  });
+}
+function buildFittings() {
+  whenMesh(document.querySelector('#dome'), (domeMesh) => {
+    domeMesh.material = new THREE.MeshBasicMaterial({ side: THREE.BackSide,
+      map: canvasTex(2048, 1024, (x, w, h) => {
+        paneField(x, w, h, 4242, 32, 10, true);
+        const R = rng(99);
+        x.strokeStyle = 'rgba(10,10,16,0.9)'; x.lineWidth = 10;
+        for (let i = 0; i <= 16; i++) { const gx = i * w / 16; x.beginPath(); x.moveTo(gx, 0); x.lineTo(w / 2 + (gx - w / 2) * 0.06, h); x.stroke(); }
+        const g = x.createLinearGradient(0, 0, 0, h * 0.4);
+        g.addColorStop(0, 'rgba(255,236,170,0.95)'); g.addColorStop(1, 'rgba(255,236,170,0)');
+        x.fillStyle = g; x.fillRect(0, 0, w, h * 0.4);
+        for (let i = 0; i < 90; i++) {
+          x.fillStyle = JEWELS[Math.floor(R() * JEWELS.length)]; x.globalAlpha = 0.5;
+          x.beginPath(); x.arc(R() * w, R() * h * 0.55, 8 + R() * 22, 0, Math.PI * 2); x.fill();
+        }
+        x.globalAlpha = 1;
+      })
+    });
+  });
+  whenMesh(document.querySelector('#oculus'), (oc) => {
+    oc.material = new THREE.MeshBasicMaterial({
+      map: canvasTex(512, 512, (x, w, h) => {
+        x.clearRect(0, 0, w, h);
+        medallion(x, w / 2, h / 2, 240);
+        drawCrossFlame(x, w / 2, h / 2, 300);
+      }), transparent: true
+    });
+  });
+  whenMesh(document.querySelector('#navefloor'), (fl) => {
+    fl.material = new THREE.MeshBasicMaterial({
+      map: canvasTex(1024, 1024, (x, w, h) => {
+        x.fillStyle = '#171a26'; x.fillRect(0, 0, w, h);
+        const R = rng(7);
+        x.strokeStyle = 'rgba(0,0,0,0.5)'; x.lineWidth = 3;
+        for (let rI = 1; rI <= 6; rI++) { x.beginPath(); x.arc(w / 2, h / 2, rI * 82, 0, Math.PI * 2); x.stroke(); }
+        for (let i = 0; i < 500; i++) { x.fillStyle = 'rgba(255,255,255,0.03)'; x.fillRect(R() * w, R() * h, 3, 3); }
+        const pool = (cx, cy, rw, rh, col, a) => {
+          const g = x.createRadialGradient(cx, cy, 4, cx, cy, rw);
+          g.addColorStop(0, col); g.addColorStop(1, 'rgba(0,0,0,0)');
+          x.globalAlpha = a; x.fillStyle = g;
+          x.save(); x.translate(cx, cy); x.scale(1, rh / rw); x.translate(-cx, -cy);
+          x.beginPath(); x.arc(cx, cy, rw, 0, Math.PI * 2); x.fill(); x.restore(); x.globalAlpha = 1;
+        };
+        pool(w / 2, h / 2, 300, 300, '#e8b93e', 0.42);
+        pool(w / 2, h / 2 - 130, 120, 300, '#a33b3b', 0.46);
+        pool(w / 2, h / 2 + 130, 120, 300, '#2a5fb0', 0.42);
+        pool(w / 2 - 40, h / 2, 300, 95, '#7a4a9e', 0.38);
+        pool(w / 2 + 40, h / 2, 300, 95, '#1e6b4a', 0.38);
+        x.fillStyle = '#8a6d2f'; x.font = 'bold 26px Georgia'; x.textAlign = 'center';
+        x.fillText('SOLI DEO GLORIA', w / 2, h - 40);
+      })
+    });
+  });
+  const band = document.createElement('a-cylinder');
+  band.setAttribute('id', 'cornice');
+  band.setAttribute('position', { x: 0, y: 6.75, z: 0 });
+  band.setAttribute('radius', 11.15); band.setAttribute('height', 0.28);
+  band.setAttribute('open-ended', true);
+  band.setAttribute('material', { side: 'back', color: '#8a6d2f' });
+  document.querySelector('a-scene').appendChild(band);
+  const pews = document.querySelector('#pews');
+  [-3.6, 3.6].forEach(px => {
+    [-0.6, -2.5, -4.4].forEach(pz => {
+      const g = document.createElement('a-entity');
+      g.setAttribute('position', { x: px, y: 0, z: pz });
+      const seat = document.createElement('a-box');
+      seat.setAttribute('position', { x: 0, y: 0.48, z: 0 });
+      seat.setAttribute('width', 3.9); seat.setAttribute('height', 0.09); seat.setAttribute('depth', 0.5);
+      seat.setAttribute('color', '#4a3220'); g.appendChild(seat);
+      const back = document.createElement('a-box');
+      back.setAttribute('position', { x: 0, y: 0.82, z: 0.32 });
+      back.setAttribute('width', 3.9); back.setAttribute('height', 0.85); back.setAttribute('depth', 0.08);
+      back.setAttribute('color', '#3c2817'); g.appendChild(back);
+      [-1.85, 1.85].forEach(ex => {
+        const end = document.createElement('a-box');
+        end.setAttribute('position', { x: ex, y: 0.45, z: 0.05 });
+        end.setAttribute('width', 0.1); end.setAttribute('height', 0.9); end.setAttribute('depth', 0.62);
+        end.setAttribute('color', '#33220f'); g.appendChild(end);
+      });
+      pews.appendChild(g);
+    });
+  });
+}
+</script>
+
+<script>
+/* ============ the touch pad's other two cathedrals: the Forest and the Night ============
+   Steven's deeper idea (2026-12-05): a touch pad that strips the building away in layers —
+   the walls dissolve, and you are sitting in a redwood forest with the glass scattered
+   between the trees, the service floating above the clearing, its sound coming down
+   from the canopy. And a second that turns the dome into the night sky.
+   A / B / C on a keyboard; the face buttons on a Quest controller; buttons on the console.
+   The Church is the default, and one press home from anywhere. */
+const MODE = { mode: 'church', cur: { church: 1, forest: 0, amb: 0.85, pt: 0.7 },
+               tgt: { church: 1, forest: 0, amb: 0.85, pt: 0.7 }, domeNight: false };
+const TARGETS = {
+  church: { church: 1, forest: 0, amb: 0.85, pt: 0.7 },
+  forest: { church: 0, forest: 1, amb: 0.55, pt: 0.5 },
+  night:  { church: 1, forest: 0, amb: 0.45, pt: 0.22 },
+};
+let panelPoses = null;   /* per panel: home pose + forest pose */
+let nightTex = null, glassTex = null;
+function barkTexture() {
+  return canvasTex(256, 512, (x, w, h) => {
+    x.fillStyle = '#5a3a26'; x.fillRect(0, 0, w, h);
+    const R = rng(808);
+    for (let i = 0; i < 210; i++) {
+      x.strokeStyle = ['#6e4a2f', '#472b18', '#7d5636', '#3a2412'][Math.floor(R() * 4)];
+      x.lineWidth = 1.5 + R() * 3.5;
+      const bx = R() * w;
+      x.beginPath(); x.moveTo(bx, -10);
+      x.bezierCurveTo(bx + (R() * 22 - 11), h * 0.33, bx + (R() * 22 - 11), h * 0.66, bx + (R() * 16 - 8), h + 10);
+      x.stroke();
+    }
+  });
+}
+function buildForest() {
+  const holder = document.querySelector('#forest');
+  const R = rng(20261205);
+  const bark = barkTexture();
+  bark.wrapS = bark.wrapT = THREE.RepeatWrapping;
+  const trunkMat = new THREE.MeshBasicMaterial({ map: bark, transparent: true });
+  const canopyMats = ['#16281b', '#1b3320', '#12241a'].map(c => new THREE.MeshBasicMaterial({ color: c, transparent: true, flatShading: true }));
+  const groundMat = new THREE.MeshBasicMaterial({ transparent: true, map: canvasTex(1024, 1024, (x, w, h) => {
+    x.fillStyle = '#1c2a1a'; x.fillRect(0, 0, w, h);
+    const RR = rng(414);
+    for (let i = 0; i < 5200; i++) {
+      x.fillStyle = ['#24351f', '#2e4423', '#16220f', '#3d2f1a', '#4a3a22'][Math.floor(RR() * 5)];
+      x.globalAlpha = 0.25 + RR() * 0.5;
+      x.beginPath(); x.arc(RR() * w, RR() * h, 1 + RR() * 4, 0, Math.PI * 2); x.fill();
+    }
+    x.globalAlpha = 1;
+    const g = x.createRadialGradient(w/2, h/2, 10, w/2, h/2, 190);
+    g.addColorStop(0, 'rgba(232,201,120,0.35)'); g.addColorStop(1, 'rgba(232,201,120,0)');
+    x.fillStyle = g; x.fillRect(0, 0, w, h);
+  }) });
+  const ground = document.createElement('a-circle');
+  ground.setAttribute('radius', 62); ground.setAttribute('rotation', '-90 0 0');
+  ground.setAttribute('position', '0 -0.02 0');
+  holder.appendChild(ground);
+  whenMesh(ground, (m) => { m.material = groundMat; });
+  const addTrunk = (px, pz, rB, rT, hgt) => {
+    const t = document.createElement('a-cylinder');
+    t.setAttribute('position', { x: px, y: hgt / 2, z: pz });
+    t.setAttribute('radius-bottom', rB); t.setAttribute('radius-top', rT);
+    t.setAttribute('height', hgt); t.setAttribute('radial-segments', 10);
+    holder.appendChild(t);
+    whenMesh(t, (m) => { m.material = trunkMat; });
+    for (let k = 0; k < 3; k++) {
+      const b = document.createElement('a-icosahedron');
+      const bx = px + (R() - 0.5) * rB * 3.4, bz = pz + (R() - 0.5) * rB * 3.4;
+      b.setAttribute('position', { x: bx, y: hgt * (0.82 + R() * 0.22), z: bz });
+      b.setAttribute('radius', rB * (2.6 + R() * 2.2));
+      holder.appendChild(b);
+      const cm = canopyMats[Math.floor(R() * 3)];
+      whenMesh(b, (m) => { m.material = cm; });
+    }
+  };
+  /* the grove: rings of redwoods standing out into the fog */
+  for (let i = 0; i < 110; i++) {
+    const a = R() * Math.PI * 2;
+    const rad = 14.5 + Math.pow(R(), 1.35) * 44;
+    const px = Math.sin(a) * rad, pz = -Math.cos(a) * rad;
+    const s = 0.7 + R() * 1.5;
+    addTrunk(px, pz, 0.85 * s, 0.5 * s, (24 + R() * 20) * (0.8 + s * 0.25));
+  }
+  /* the giant: one old sequoia north of the clearing, behind the floating screen */
+  addTrunk(0, -36, 4.6, 2.9, 58);
+  addTrunk(-19, -27, 1.9, 1.1, 44);
+  addTrunk(21, -25, 1.6, 0.95, 40);
+  /* and one of its stumps, close enough to sit by */
+  const stump = document.createElement('a-cylinder');
+  stump.setAttribute('position', { x: 7.4, y: 0.55, z: -5.5 });
+  stump.setAttribute('radius-bottom', 3.15); stump.setAttribute('radius-top', 3.0);
+  stump.setAttribute('height', 1.1); stump.setAttribute('radial-segments', 18);
+  holder.appendChild(stump);
+  whenMesh(stump, (m) => { m.material = trunkMat; });
+  const stumpTop = document.createElement('a-circle');
+  stumpTop.setAttribute('position', { x: 7.4, y: 1.11, z: -5.5 });
+  stumpTop.setAttribute('rotation', '-90 0 0'); stumpTop.setAttribute('radius', 3.0);
+  holder.appendChild(stumpTop);
+  whenMesh(stumpTop, (m) => {
+    m.material = new THREE.MeshBasicMaterial({ transparent: true, map: canvasTex(512, 512, (x, w, h) => {
+      x.fillStyle = '#a87f52'; x.fillRect(0, 0, w, h);
+      const RR = rng(23);
+      for (let rI = 12; rI < 250; rI += 5 + RR() * 7) {
+        x.strokeStyle = RR() > 0.5 ? 'rgba(90,58,32,0.55)' : 'rgba(70,44,22,0.5)';
+        x.lineWidth = 1.6 + RR() * 2.2;
+        x.beginPath(); x.arc(w/2, h/2, rI, 0, Math.PI * 2); x.stroke();
+      }
+    }) });
+  });
+  /* fallen logs for benches */
+  [[-4.6, -1.5, 78], [4.9, -2.6, -64], [-3.9, 3.4, 12]].forEach(L => {
+    const log = document.createElement('a-cylinder');
+    log.setAttribute('position', { x: L[0], y: 0.42, z: L[1] });
+    log.setAttribute('rotation', { x: 0, y: L[2], z: 90 });
+    log.setAttribute('radius-bottom', 0.42); log.setAttribute('radius-top', 0.42);
+    log.setAttribute('height', 3.6); log.setAttribute('radial-segments', 9);
+    holder.appendChild(log);
+    whenMesh(log, (m) => { m.material = trunkMat; });
+  });
+  /* light shafts through the canopy */
+  const shaftMat = new THREE.MeshBasicMaterial({ color: '#ffe9a8', transparent: true, opacity: 0,
+    blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+  [[-6, -14, 18], [5, -20, -14], [12, 6, 24], [-13, 2, -20]].forEach(sh => {
+    const p = document.createElement('a-plane');
+    p.setAttribute('position', { x: sh[0], y: 13, z: sh[1] });
+    p.setAttribute('rotation', { x: 0, y: sh[2], z: 16 });
+    p.setAttribute('width', 3.2); p.setAttribute('height', 27);
+    holder.appendChild(p);
+    whenMesh(p, (m) => { m.material = shaftMat; m.userData.shaft = true; });
+  });
+  holder.setAttribute('visible', false);
+  /* where each window stands when the walls are gone: scattered between the trees */
+  const panels = document.querySelectorAll('#panels > a-plane');
+  panelPoses = [];
+  panels.forEach((p, i) => {
+    const home = { pos: { ...p.getAttribute('position') }, rot: { ...p.getAttribute('rotation') } };
+    const a = (i / panels.length) * Math.PI * 2 + 0.35 + (R() - 0.5) * 0.3;
+    const rad = 14.5 + (i % 4) * 4.2 + R() * 2.5;
+    panelPoses.push({ home,
+      forest: { pos: { x: Math.sin(a) * rad, y: home.pos.y, z: -Math.cos(a) * rad },
+                rot: { x: -3, y: -(a * 180 / Math.PI), z: 0 } } });
+  });
+}
+function buildNight() {
+  nightTex = canvasTex(2048, 1024, (x, w, h) => {
+    const g = x.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, '#04060f'); g.addColorStop(0.6, '#081026'); g.addColorStop(1, '#0d1836');
+    x.fillStyle = g; x.fillRect(0, 0, w, h);
+    const R = rng(1207);
+    /* the Milky Way: a soft diagonal river of faint stars */
+    x.save(); x.translate(w * 0.5, h * 0.42); x.rotate(-0.42);
+    for (let i = 0; i < 2600; i++) {
+      const mx = (R() - 0.5) * w * 1.2, my = (R() - 0.5) * 150 * (0.4 + R() * 0.6);
+      x.fillStyle = 'rgba(200,214,255,' + (0.05 + R() * 0.20) + ')';
+      x.beginPath(); x.arc(mx, my, 0.8 + R() * 1.4, 0, Math.PI * 2); x.fill();
+    }
+    x.restore();
+    for (let i = 0; i < 1500; i++) {
+      const sx = R() * w, sy = Math.pow(R(), 1.3) * h;
+      const b = 0.35 + R() * 0.65, r = R() > 0.985 ? 2.4 : (R() > 0.9 ? 1.7 : 1.1);
+      x.fillStyle = 'rgba(235,240,255,' + b + ')';
+      x.beginPath(); x.arc(sx, sy, r, 0, Math.PI * 2); x.fill();
+      if (r > 2) { x.fillRect(sx - 6, sy - 0.7, 12, 1.4); x.fillRect(sx - 0.7, sy - 6, 1.4, 12); }
+    }
+    /* the moon */
+    const mg = x.createRadialGradient(w * 0.78, h * 0.2, 8, w * 0.78, h * 0.2, 120);
+    mg.addColorStop(0, 'rgba(240,244,255,0.9)'); mg.addColorStop(0.25, 'rgba(200,214,255,0.28)'); mg.addColorStop(1, 'rgba(200,214,255,0)');
+    x.fillStyle = mg; x.fillRect(w * 0.78 - 130, h * 0.2 - 130, 260, 260);
+    x.fillStyle = '#eef2ff'; x.beginPath(); x.arc(w * 0.78, h * 0.2, 30, 0, Math.PI * 2); x.fill();
+    x.fillStyle = 'rgba(160,175,205,0.5)';
+    [[-8, -4, 6], [10, 8, 4.5], [2, -12, 3.5]].forEach(c => {
+      x.beginPath(); x.arc(w * 0.78 + c[0], h * 0.2 + c[1], c[2], 0, Math.PI * 2); x.fill();
+    });
+  });
+}
+</script>
+
+<script>
+/* ============ the stream, the screen, and the console ============ */
+const pip = document.getElementById('pip');
+function hostOf(u) { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return ''; } }
+function screenNote(title, lines) {
+  const scr = document.querySelector('#screen');
+  whenMesh(scr, (mesh) => {
+    mesh.material = new THREE.MeshBasicMaterial({
+      map: canvasTex(1024, 576, (x, w, h) => {
+        paneField(x, w, h, 31337, 14, 8, false);
+        x.fillStyle = 'rgba(8,8,16,0.78)'; x.fillRect(90, 120, w - 180, h - 240);
+        x.strokeStyle = '#c8a24a'; x.lineWidth = 4; x.strokeRect(90, 120, w - 180, h - 240);
+        x.fillStyle = '#f3d98b'; x.font = 'bold 44px Georgia'; x.textAlign = 'center';
+        x.fillText(title, w / 2, 205);
+        x.fillStyle = '#e9e4d8'; let yy = 268;
+        lines.forEach(ln => { yy = wrapText(x, ln, w / 2, yy, w - 260, 40, '27px Georgia') + 52; });
+      })
+    });
+  });
+}
+function corsProbe(url) {
+  return fetch(url, { mode: 'cors', method: 'GET', headers: { Range: 'bytes=0-1' } })
+    .then(r => { if (r.body) r.body.cancel(); return true; })
+    .catch(() => false);
+}
+function wireWash(el) {
+  /* the stone-room echo, only when the stream grants CORS and the graph is safe */
+  try {
+    const AC = new (window.AudioContext || window.webkitAudioContext)();
+    const src = AC.createMediaElementSource(el);
+    const master = AC.createGain(); master.gain.value = S.volume;
+    /* the sound hangs in the room where the mode says it lives: the screen in the
+       Church, the canopy in the Forest, the crown of the dome at Night */
+    const pan = AC.createPanner();
+    pan.panningModel = 'HRTF'; pan.distanceModel = 'inverse';
+    pan.refDistance = 8; pan.maxDistance = 220;
+    pan.positionX.value = 0; pan.positionY.value = 2.6; pan.positionZ.value = -7.6;
+    src.connect(master); master.connect(pan); pan.connect(AC.destination);
+    const delay = AC.createDelay(1); delay.delayTime.value = 0.17;
+    const fb = AC.createGain(); fb.gain.value = 0.24;
+    const wet = AC.createGain(); wet.gain.value = 0.20;
+    master.connect(delay); delay.connect(fb); fb.connect(delay); delay.connect(wet); wet.connect(pan);
+    S.ac = AC; S.gain = master; S.panner = pan; S.echoOn = true;
+  } catch (e) { S.echoOn = false; }
+}
+function setVolume(v) {
+  S.volume = Math.max(0, Math.min(1, v));
+  if (S.gain) S.gain.gain.value = S.volume;
+  else if (S.media) S.media.volume = S.volume;
+  drawConsole();
+}
+async function setupMedia() {
+  if (KIND === 'none') {
+    screenNote('IN SILENCE', ['No stream was brought in.', 'The glass, and the quiet, are the whole service.', '“Be still, and know that I am God.” — Psalm 46:10']);
+    return;
+  }
+  if (KIND === 'fb') {
+    pip.src = 'https://www.facebook.com/plugins/video.php?href=' + encodeURIComponent(STREAM) + '&show_text=false';
+    pip.style.display = 'block';
+    screenNote('THE SERVICE', ['This stream is Facebook\u2019s, so it plays in', 'Facebook\u2019s own small player — look to the', 'corner of your view. Its sound is with you', 'in the room; its own buttons pause it.']);
+    return;
+  }
+  if (KIND === 'yt') {
+    const m = STREAM.match(/(?:v=|youtu\.be\/|embed\/)([\w-]{6,})/);
+    if (m) { pip.src = 'https://www.youtube-nocookie.com/embed/' + m[1] + '?rel=0'; pip.style.display = 'block'; }
+    screenNote('THE SERVICE', ['This video is YouTube\u2019s, so it plays in', 'its own small player — look to the corner', 'of your view. Its own buttons pause it.']);
+    return;
+  }
+  if (KIND === 'unknown') {
+    pip.src = STREAM; pip.style.display = 'block';
+    screenNote('THE SERVICE', ['The room could not place this kind of link,', 'so it plays in the corner window if the site', 'allows it. A direct audio or video link', 'plays properly in the room itself.']);
+    return;
+  }
+  /* audio or video: a direct stream. Probe CORS, then choose the honest route. */
+  const cors = await corsProbe(STREAM);
+  const el = document.createElement(KIND === 'video' ? 'video' : 'audio');
+  el.preload = 'auto'; el.playsInline = true; el.volume = S.volume;
+  if (cors) el.crossOrigin = 'anonymous';
+  el.src = STREAM;
+  el.style.display = 'none';
+  document.body.appendChild(el);
+  S.media = el;
+  el.addEventListener('play', () => { S.playing = true; drawConsole(); });
+  el.addEventListener('pause', () => { S.playing = false; drawConsole(); });
+  if (KIND === 'audio') {
+    screenNote('THE SERVICE, IN THE DOME', ['The sound of ' + (hostOf(STREAM) || 'the stream'), 'fills this room. There is nothing to watch —', 'the glass is what there is to see.', 'The console by the door plays and pauses it.']);
+  } else if (cors) {
+    el.addEventListener('canplay', () => {
+      whenMesh(document.querySelector('#screen'), (mesh) => {
+        const vt = new THREE.VideoTexture(el);
+        vt.colorSpace = THREE.SRGBColorSpace;
+        mesh.material = new THREE.MeshBasicMaterial({ map: vt });
+      });
+    }, { once: true });
+    screenNote('THE SERVICE', ['The picture is coming…']);
+  } else {
+    pip.src = STREAM; pip.style.display = 'block';
+    screenNote('THE SERVICE', ['This video\u2019s home would not let the room', 'carry its picture, so it plays in the corner', 'window with its own controls — the sound', 'is with you in the room either way.']);
+  }
+  if (cors) wireWash(el);
+}
+/* --- the console --- */
+let conCtx = null, conTex = null;
+const BUTTONS = [
+  { id: 'play',   u: 0.50, v: 0.315, w: 0.52, h: 0.115, label: () => S.playing ? '❚❚  PAUSE' : '▶  PLAY' },
+  { id: 'voldn',  u: 0.28, v: 0.46, w: 0.30, h: 0.10, label: () => 'VOLUME −' },
+  { id: 'volup',  u: 0.72, v: 0.46, w: 0.30, h: 0.10, label: () => 'VOLUME +' },
+  { id: 'screen', u: 0.28, v: 0.585, w: 0.30, h: 0.10, label: () => 'SCREEN' },
+  { id: 'zone',   u: 0.72, v: 0.585, w: 0.30, h: 0.10, label: () => 'THE ZONE' },
+  { id: 'm-church', u: 0.205, v: 0.71, w: 0.27, h: 0.105, font: 23, label: () => 'A · CHURCH' },
+  { id: 'm-forest', u: 0.50, v: 0.71, w: 0.27, h: 0.105, font: 23, label: () => 'B · FOREST' },
+  { id: 'm-night',  u: 0.795, v: 0.71, w: 0.27, h: 0.105, font: 23, label: () => 'C · NIGHT' },
+  { id: 'm-vatican', u: 0.50, v: 0.855, w: 0.86, h: 0.105, font: 23, label: () => 'V · THE SISTINE CHAPEL →' },
+];
+function kindLine() {
+  return { none: 'NO STREAM — THE QUIET ROOM', fb: 'THE SERVICE — FACEBOOK\u2019S PLAYER',
+           yt: 'THE SERVICE — YOUTUBE\u2019S PLAYER', audio: 'THE SERVICE — SOUND IN THE DOME',
+           video: 'THE SERVICE — ON THE SCREEN', unknown: 'THE SERVICE — THE CORNER WINDOW' }[KIND];
+}
+function drawConsole() {
+  if (!conCtx) return;
+  const x = conCtx, W = 1024, H = 640;
+  x.fillStyle = '#140f08'; x.fillRect(0, 0, W, H);
+  x.strokeStyle = '#c8a24a'; x.lineWidth = 5; x.strokeRect(14, 14, W - 28, H - 28);
+  x.fillStyle = '#f3d98b'; x.font = 'bold 38px Georgia'; x.textAlign = 'center';
+  x.fillText('⛪ THE CONSOLE', W / 2, 64);
+  x.fillStyle = '#e9e4d8'; x.font = '26px Georgia';
+  x.fillText(kindLine(), W / 2, 108);
+  x.font = 'italic 23px Georgia'; x.fillStyle = '#b9c2d8';
+  const modeNow = window.__modeState ? window.__modeState().mode : 'church';
+  const status = modeNow === 'forest' ? 'The Forest — the glass among the trees, the sound in the canopy.'
+    : modeNow === 'night' ? 'The Night Sky — the dome is open to the stars.'
+    : KIND === 'none' ? 'Sit anywhere. The glass is the service.'
+    : (KIND === 'fb' || KIND === 'yt' || KIND === 'unknown') ? 'Playing in the corner window — its own buttons pause it.'
+    : S.playing ? 'Playing.' : 'Paused — press PLAY.';
+  x.fillText(status, W / 2, 142);
+  x.fillStyle = '#8a6d2f'; x.fillRect(312, 156, 400, 8);
+  x.fillStyle = '#e8b93e'; x.fillRect(312, 156, 400 * S.volume, 8);
+  BUTTONS.forEach(b => {
+    const bx = (b.u - b.w / 2) * W, by = (1 - b.v - b.h / 2) * H, bw = b.w * W, bh = b.h * H;
+    const active = b.id === 'm-' + modeNow;
+    x.fillStyle = active ? '#5a4310' : '#2b1d0e'; x.fillRect(bx, by, bw, bh);
+    x.strokeStyle = active ? '#ffe9a8' : '#c8a24a'; x.lineWidth = active ? 5 : 3; x.strokeRect(bx, by, bw, bh);
+    x.fillStyle = '#ffe9b0'; x.font = 'bold ' + (b.font || 30) + 'px Georgia';
+    x.fillText(b.label(), bx + bw / 2, by + bh / 2 + (b.font ? 9 : 11));
+  });
+  if (conTex) conTex.needsUpdate = true;
+}
+function buildButtons() {
+  const panel = document.querySelector('#conpanel');
+  const mesh = panel.getObject3D('mesh');
+  if (!mesh) return false;
+  mesh.updateWorldMatrix(true, false);
+  const holder = document.querySelector('#buttons');
+  BUTTONS.forEach(b => {
+    const hit = document.createElement('a-plane');
+    hit.setAttribute('class', 'clickable');
+    hit.setAttribute('data-press', b.id);
+    hit.setAttribute('width', b.w * 2.2); hit.setAttribute('height', b.h * 1.375);
+    hit.setAttribute('material', { transparent: true, opacity: 0 });
+    const local = new THREE.Vector3((b.u - 0.5) * 2.2, (b.v - 0.5) * 1.375, 0.012);
+    const world = mesh.localToWorld(local.clone());
+    hit.setAttribute('position', { x: world.x, y: world.y, z: world.z });
+    holder.appendChild(hit);
+    const q = new THREE.Quaternion();
+    mesh.getWorldQuaternion(q);
+    hit.object3D.quaternion.copy(q);
+  });
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 640;
+  conCtx = c.getContext('2d');
+  conTex = new THREE.CanvasTexture(c); conTex.colorSpace = THREE.SRGBColorSpace;
+  mesh.material = new THREE.MeshBasicMaterial({ map: conTex });
+  drawConsole();
+  return true;
+}
+function press(id) {
+  if (id === 'm-church' || id === 'm-forest' || id === 'm-night') {
+    if (window.__setMode) window.__setMode(id.slice(2));
+    return;
+  }
+  if (id === 'm-vatican') { window.location.href = 'https://www.vatican.va/various/cappelle/sistina_vr/index.html'; return; }
+  if (id === 'zone') { window.location.href = '../vr-zone/index.html'; return; }
+  if (id === 'screen') {
+    S.screenOn = !S.screenOn;
+    document.querySelector('#screenG').setAttribute('visible', S.screenOn);
+    if (KIND === 'fb' || KIND === 'yt' || KIND === 'unknown') pip.style.display = S.screenOn ? 'block' : 'none';
+    return;
+  }
+  if (id === 'voldn') { setVolume(S.volume - 0.15); return; }
+  if (id === 'volup') { setVolume(S.volume + 0.15); return; }
+  if (id === 'play') {
+    if (S.media) {
+      if (S.ac && S.ac.state === 'suspended') S.ac.resume();
+      if (S.media.paused) { const p = S.media.play(); if (p) p.catch(() => {}); }
+      else S.media.pause();
+    } else if (KIND === 'fb' || KIND === 'yt' || KIND === 'unknown') {
+      S.screenOn = !S.screenOn;
+      pip.style.display = S.screenOn ? 'block' : 'none';
+    }
+    drawConsole();
+  }
+}
+window.__cath = {
+  state: () => ({ kind: KIND, playing: S.playing, volume: S.volume, screenOn: S.screenOn, echo: S.echoOn, hasStream: !!STREAM,
+                  ...(window.__modeState ? window.__modeState() : {}) }),
+  press,
+};
+/* boot: poll for the panel mesh — never gate the room on a scene 'loaded' event */
+buildPanels();
+buildFittings();
+setupMedia();
+(function tryBoot(n) {
+  let ok = false;
+  try { ok = buildButtons(); } catch (e) { ok = false; }
+  if (!ok && n < 40) setTimeout(() => tryBoot(n + 1), 150);
+})(0);
+</script>
+<script>
+/* ============ the dissolve engine, and the ways in ============ */
+let churchMatList = null, forestMatList = null, appliedNight = false, lastFog = -1;
+function collectMats(rootSel, skip) {
+  const out = [];
+  document.querySelectorAll(rootSel).forEach(el => {
+    const m = el.getObject3D && el.getObject3D('mesh');
+    if (m && m.material && !out.includes(m.material) && !(skip && skip(m))) out.push(m.material);
+  });
+  return out;
+}
+function getChurchMats() {
+  if (churchMatList) return churchMatList;
+  const list = [];
+  ['#navewall', '#dome', '#navefloor', '#cornice'].forEach(sel => {
+    const el = document.querySelector(sel);
+    const m = el && el.getObject3D && el.getObject3D('mesh');
+    if (m && m.material) list.push(m.material);
+  });
+  list.push(...collectMats('#pews a-box'));
+  list.push(...collectMats('#screenG a-box'));
+  if (list.length >= 12) {
+    list.forEach(m => { m.transparent = true; });
+    churchMatList = list;
+  }
+  return list;
+}
+function getForestMats() {
+  if (forestMatList) return forestMatList;
+  const list = collectMats('#forest a-circle, #forest a-cylinder, #forest a-icosahedron, #forest a-plane');
+  if (list.length > 100) {
+    list.forEach(m => { m.transparent = true; });
+    forestMatList = list;
+  }
+  return list;
+}
+function ease(t) { return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; }
+function applyModes() {
+  const c = MODE.cur, e = ease(c.forest);
+  const cm = getChurchMats();
+  cm.forEach(m => { m.opacity = c.church; });
+  ['#navewall', '#dome', '#navefloor', '#cornice', '#pews'].forEach(sel => {
+    const el = document.querySelector(sel);
+    if (el) el.setAttribute('visible', c.church > 0.02);
+  });
+  const forestEl = document.querySelector('#forest');
+  forestEl.setAttribute('visible', c.forest > 0.01);
+  getForestMats().forEach(m => { m.opacity = c.forest; });
+  document.querySelectorAll('#forest a-plane').forEach(p => {
+    const m = p.getObject3D && p.getObject3D('mesh');
+    if (m && m.material) m.material.opacity = 0.10 * c.forest;
+  });
+  if (panelPoses) {
+    const panels = document.querySelectorAll('#panels > a-plane');
+    panels.forEach((p, i) => {
+      const pose = panelPoses[i]; if (!pose) return;
+      const hp = pose.home.pos, fp = pose.forest.pos;
+      p.setAttribute('position', {
+        x: hp.x + (fp.x - hp.x) * e, y: hp.y + (fp.y - hp.y) * e, z: hp.z + (fp.z - hp.z) * e });
+      const hr = pose.home.rot, fr = pose.forest.rot;
+      p.setAttribute('rotation', {
+        x: (hr.x || 0) + ((fr.x || 0) - (hr.x || 0)) * e,
+        y: hr.y + (fr.y - hr.y) * e, z: 0 });
+    });
+  }
+  const sg = document.querySelector('#screenG');
+  if (sg) sg.setAttribute('position', { x: 0, y: 4.6 * e, z: -7.6 + (-13.5 + 7.6) * e });
+  const scr = document.querySelector('#screen');
+  if (scr) { const s = 1 + 1.7 * e; scr.setAttribute('scale', { x: s, y: s, z: 1 }); }
+  const scene = document.querySelector('a-scene');
+  const dens = 0.03 * c.forest;
+  if (Math.abs(dens - lastFog) > 0.001) {
+    lastFog = dens;
+    scene.setAttribute('fog', { type: 'exp2', color: '#0b1512', density: dens });
+  }
+  const amb = document.querySelector('a-light[type="ambient"]');
+  const pt = document.querySelector('a-light[type="point"]');
+  if (amb) amb.setAttribute('intensity', c.amb);
+  if (pt) pt.setAttribute('intensity', c.pt);
+  /* the dome's two faces: glass by day, the night sky on request */
+  if (MODE.domeNight !== appliedNight) {
+    const domeEl = document.querySelector('#dome');
+    const dm = domeEl && domeEl.getObject3D && domeEl.getObject3D('mesh');
+    if (dm && dm.material && dm.material.map) {
+      if (!glassTex) glassTex = dm.material.map;
+      dm.material.map = MODE.domeNight ? nightTex : glassTex;
+      dm.material.needsUpdate = true;
+      appliedNight = MODE.domeNight;
+    }
+  }
+}
+function setMode(m) {
+  if (!TARGETS[m]) return;
+  MODE.mode = m;
+  MODE.tgt = { ...TARGETS[m] };
+  MODE.domeNight = (m === 'night');
+  if (S.panner && S.ac) {
+    const P = m === 'forest' ? [0, 17, -3] : (m === 'night' ? [0, 11, 0] : [0, 2.6, -7.6]);
+    const t = S.ac.currentTime;
+    try {
+      S.panner.positionX.setTargetAtTime(P[0], t, 0.8);
+      S.panner.positionY.setTargetAtTime(P[1], t, 0.8);
+      S.panner.positionZ.setTargetAtTime(P[2], t, 0.8);
+    } catch (e) {}
+  }
+  if (window.drawConsole) drawConsole();
+}
+window.__setMode = setMode;
+window.__modeState = () => ({ mode: MODE.mode, forestT: +MODE.cur.forest.toFixed(2),
+  churchT: +MODE.cur.church.toFixed(2), domeNight: MODE.domeNight });
+/* keyboard: A the Church, B the Forest, C the Night, V the Sistine door */
+window.addEventListener('keydown', (e) => {
+  const k = (e.key || '').toLowerCase();
+  if (k === 'a') setMode('church');
+  else if (k === 'b') setMode('forest');
+  else if (k === 'c') setMode('night');
+  else if (k === 'v' && window.__cath) window.__cath.press('m-vatican');
+});
+/* the engine: layers move at their own pace — the forest takes its time */
+buildForest();
+buildNight();
+let lastTick = Date.now();
+const prevBtns = {};
+setInterval(() => {
+  const now = Date.now();
+  const dt = Math.min(200, now - lastTick) / 1000;
+  lastTick = now;
+  const c = MODE.cur, t = MODE.tgt;
+  let moving = false;
+  [['forest', dt / 4.5], ['church', dt / 3.0], ['amb', dt / 2.0], ['pt', dt / 2.0]].forEach(([k, step]) => {
+    const d = t[k] - c[k];
+    if (Math.abs(d) > 0.002) { c[k] += Math.sign(d) * Math.min(step, Math.abs(d)); moving = true; }
+    else c[k] = t[k];
+  });
+  if (moving || MODE.domeNight !== appliedNight) applyModes();
+  /* Quest face buttons, polled: lower = the Forest, upper = the Night, stick click = home */
+  try {
+    const pads = [];
+    const sess = document.querySelector('a-scene').renderer.xr.getSession &&
+                 document.querySelector('a-scene').renderer.xr.getSession();
+    if (sess) sess.inputSources.forEach(s2 => { if (s2.gamepad) pads.push(s2.gamepad); });
+    if (navigator.getGamepads) navigator.getGamepads().forEach(g => { if (g && g.connected) pads.push(g); });
+    pads.forEach((g, gi) => {
+      [3, 4, 5].forEach(bi => {
+        const key = gi + ':' + bi;
+        const down = !!(g.buttons[bi] && g.buttons[bi].pressed);
+        if (down && !prevBtns[key]) {
+          if (bi === 4) setMode(MODE.mode === 'forest' ? 'church' : 'forest');
+          else if (bi === 5) setMode(MODE.mode === 'night' ? 'church' : 'night');
+          else if (bi === 3) setMode('church');
+        }
+        prevBtns[key] = down;
+      });
+    });
+  } catch (e) {}
+}, 50);
+</script>
+</body>
+</html>
+

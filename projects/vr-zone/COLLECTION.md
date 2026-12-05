@@ -71,3 +71,11 @@ Steven, walking the rooms in a headset: "forward takes you back, back on the sti
 ## Addendum — the twelfth door: the Map Room VR (2026-12-05)
 
 Steven's idea, ordered the same morning (see the map-room project's own record for the room and its audit). The Zone's south wall gained a second door beside the Dream Room: THE MAP ROOM VR, green, hook "Stand ON the map — and land in it", at (4.5, 7.7) facing the room; `__zone.doors()` now returns thirteen targets (twelve doors + the School exit). The help text and `about.html` counts went eleven doors -> twelve, and `about.html` gained the Map Room card (step in / the flat room). The pack gained `projects/map-room/map-vr.html`, so the door resolves inside the pack as well as on the site. Files: `index.html`, `about.html`, `everyday-cool-vr-pack.zip` (regenerated), `COLLECTION.md`.
+
+## Addendum — the thirteenth door: the Cathedral (2026-12-05)
+
+At Steven's order the Zone gained a thirteenth door: THE CATHEDRAL, on the north wall west of the gold exit (glass-white and gold, `CATH` in `index.html`), leading to the Cathedral's entry form (`../cathedral/index.html`) — the form is that room's front door, since the stream link is pasted there before entering. `__zone.doors()` now returns 14 targets; the help text and `about.html` counts went twelve → thirteen doors, and `about.html` gained the Cathedral card. The Cathedral's own door returns to the Zone, per the path rule. Its full record lives in `projects/cathedral/COLLECTION.md`. Files: `index.html`, `about.html`, `COLLECTION.md`.
+
+## Addendum — the Dream Room's glass door (2026-12-05)
+
+At Steven's order ("put cathedral in the dream room"), `dream-room.html` gained a third door: the Cathedral, gold-framed with a stained-glass label, on the north wall beside the table — the Planetarium Theatre keeps the east wall, the Zone door the south. It leads to the Cathedral's entry form, and `__dream.doors()` now returns three doors. Files: `dream-room.html`, `COLLECTION.md`.

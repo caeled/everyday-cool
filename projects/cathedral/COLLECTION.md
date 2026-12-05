@@ -1,0 +1,107 @@
+# The Cathedral — collection record
+
+Built 2026-12-05 at Steven's order. He asked whether a room walled in stained glass
+could play just the audio of a church's Facebook stream; the honest answer shaped the
+build: Facebook audio cannot be extracted (their player, their segments, CORS), so a
+Facebook stream plays in Facebook's own corner player inside the room, while a direct
+audio stream gets the full treatment — sound in the dome, with a stone-room echo when
+the stream's CORS allows the Web Audio graph, plain playback when it does not, and
+never silence for the sake of the effect. Steven's orders on top: a flat entry form
+("copy paste then entry into room"), the name **Cathedral**, Methodist iconography,
+and the glass carrying King James words.
+
+**The glass became St. Paul's own.** Mid-build Steven handed over the church's
+iconography record — a document describing all twelve of St. Paul's glass works — and
+the room was rebuilt around it: the nine sanctuary windows in their own order around
+the round nave, the Resurrection Morning as the great window (rose at its apex, the
+angel on the stone, the three Marys, cypress against the tree of life), Moses and the
+Law and the Ascension Stairs suite flanking the door, and the Heritage & Covenant
+entrance shields drawn on the door itself. Dedications from the record ride in the
+windows' name scrolls where the record gives them plainly. The dome keeps the cross
+and flame at its crown, per Steven's Methodist call; two windows carry their KJV lines
+("He is not here: for he is risen." — the Resurrection Morning; "Behold, I stand at
+the door, and knock." — the Light of the World; "I am the good shepherd." — the Good
+Shepherd).
+
+**The services list is Steven's design.** He asked first for a lookup that would scan
+for the last four services; the Facebook connector cannot read the Page (403,
+PROFILE_NOT_ACCESSIBLE), and he supplied the better mechanism himself: a file he can
+drop. `services.txt` (seeded with his beta list — five links, four services; two links
+pointed at the same Nov 29 service, one kept) feeds the dropdown; the form also takes
+a dropped file, kept in the browser. Exact dates for three of the four sit behind
+Facebook's login wall, so their labels are plain, and the file says so.
+
+**Defects the bench caught, in the order it caught them:** (1) two script blocks lost
+their opening tags in chunked writes — found by counting tags, not by the page, which
+would have shown the code as text; (2) elements' meshes form a beat after the elements
+— every material assignment now waits through `whenMesh`, the Map Room's poll lesson
+applied from the start; (3) the dome's replacement material dropped the markup's
+BackSide and the dome rendered nothing — proven by painting it red; (4) the wall
+panels' rotation formula (`ang + 180`) faced the great window away from the room and
+the side windows askew — the correct form is `rotation.y = -ang`, and the audit now
+asserts every panel's facing (all read 1.000). The audit (headless local mirror,
+exception capture on) drives the human paths: console PLAY from the stance by raycast,
+a delegated click, Space aimed at the SCREEN button, the stick walk along the look
+(1.000), a direct-audio service playing and pausing with the echo wired, and Steven's
+own St. Paul's link arriving as the Facebook player. All green.
+
+Files: `index.html` (the entry form), `cathedral.html` (the room), `services.txt`
+(the services list), `README.md`, `COLLECTION.md`, `LICENSE`, `LICENSE-CONTENT.md`.
+
+Open receipt: Steven entering with his church's real stream — tomorrow's service,
+live or an older one — in the headset or on the desktop. The bench has proven
+everything a bench can; the room is his to sit in.
+
+## Addendum — the touch pad's other two cathedrals (2026-12-05, later)
+
+Steven's deeper idea, given as the room was finishing: "can you have a small touch pad
+that allows you to strip away layers causes the walks the building to slowly dissolve
+instead of a building you are sitting in a redwood forest with the glass scattered
+between the trees… one that just turns the dome into the night sky. Can be simple abc
+on keyboard and the buttons on a quest controller… Default should be the church… But
+both options are cathedrals in and of themselves."
+
+Built as ordered. The console is the touch pad; its third row is **A · CHURCH /
+B · FOREST / C · NIGHT** (the same letters on a keyboard; on a Quest, the lower face
+button is the Forest, the upper is the Night, the thumbstick click comes home).
+**The Forest:** the walls, dome, cornice, pews and floor fade over ~4.5 seconds while
+110+ redwoods fade in around a clearing — trunks out to 58 m in exponential fog for
+depth, one old sequoia (trunk 4.6 m at the base, 58 m tall) north of the clearing and
+one of its stumps at the clearing's edge, light shafts through the canopy, fallen logs
+for benches. The eleven windows fly out and stand between the trees; the screen lifts
+off its stand, grows, and floats above the clearing; and with a direct (CORS-granting)
+stream the sound's position rises into the canopy — Steven's own note: that is where
+the speakers are in the real church anyway. **The Night:** the dome's material swaps
+its glass for a seeded night sky (Milky Way, 1,500 stars, a moon) and the room's light
+dims; the glass stays lit on the walls. The Church is the default state and one press
+away from either. The dissolve is a state lerp, so every path (church→forest,
+forest→night, night→church) runs through the same machinery.
+
+Also at his order the same hour: the Dream Room gained a glass door to the Cathedral
+on its north wall, and the entry form now says plainly that the room opens flat in a
+browser — WASD, Space, A/B/C — so the change of rooms can be tested before a headset.
+
+## Postscript — the bench verdict and the last three additions (2026-12-05)
+
+The full bench audit (scenarios A–D) is green: the Forest resolves at forestT 0.98 with
+117 trunks standing, the great window's panel 9.2 m from its wall pose among the trees,
+the screen floating at the clearing, fog at 0.029; the C key brings the Night and the A
+key comes home, zero page exceptions throughout. One check — the door's texture — read
+false in that run and landed at 8.0 s on a targeted recheck: a mesh-timing race under
+load, the known class, not a defect in the door.
+
+Three additions followed at Steven's word the same afternoon. The services list is
+**editable in place** on the entry form (an "Edit the list right here" button opens the
+list as text; saving keeps his copy in his browser — verified on the bench: 5 options,
+edit, 6, forget, 5). The list itself grew twice: **nine services from Steven's own
+archive** at caeled.geekgalaxy.com/web/stpauls (MP4s he saved before Facebook deleted
+them — direct files, verified video/mp4 with range support; his server sends no CORS
+header, so they play in the corner window until it does), and **three "From Rome"
+recordings** — Pope Leo XIV's Dec 2 general audience, Pray with the Pope for December,
+and the Nov 29 homily — direct MP3s from the Vatican's media server, found through
+Cathivo's index (cathivo.com/catholic-news/audio). And the touch pad gained its fourth
+letter: **V — the Sistine Chapel**, a door to the Vatican's own virtual tour
+(vatican.va/various/cappelle/sistina_vr) rather than a dissolve, at Steven's word:
+"Our touch pad disolves needs a V." Verified on the bench: pressing V issues the
+request to the Vatican's tour, zero exceptions. The Cathedral is also the Dream Room's
+third door (north wall, beside the table) and the VR Zone's thirteenth.

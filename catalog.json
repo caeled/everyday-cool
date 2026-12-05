@@ -731,6 +731,22 @@
       "bundled": true,
       "download": "downloads/vr-zone.zip",
       "importCommit": null
+    },
+    {
+      "id": "cathedral",
+      "title": "The Cathedral",
+      "topic": "Worship · VR",
+      "hook": "St. Paul's glass, in the round — bring a service",
+      "description": "A round nave walled in stained glass under a glass dome: the sanctuary windows of St. Paul's, Defiance, drawn from the church's own iconography record and set in a circle — the Resurrection Morning, the Good Shepherd, the Light of the World, and their companions, with Moses and the stair glass by a door that wears the church's entrance shields. An entry form takes a pasted stream link: a church Facebook service (live, or an older one to revisit) plays in the room's corner player, a direct audio stream fills the dome itself, and a dropdown of recent services is fed by a plain list file anyone can keep. Or enter in silence, and sit with the glass.",
+      "starter": "Paste last Sunday's service link on the entry form — or pick it from the dropdown — and step in.",
+      "original": "https://github.com/caeled/everyday-cool/tree/main/projects/cathedral",
+      "originLabel": "Workshop source",
+      "source": null,
+      "entry": "projects/cathedral/index.html",
+      "detail": "Entry form · services list · the glass of St. Paul's · a stream in the dome",
+      "bundled": true,
+      "importCommit": null,
+      "download": "downloads/cathedral.zip"
     }
   ]
 }
