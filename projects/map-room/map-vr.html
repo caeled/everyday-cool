@@ -42,26 +42,52 @@ AFRAME.registerComponent('floor-teleport', {
     });
   }
 });
-/* Panels answer to clicks, and — the Pingball VR lesson, 2026-12-05 — to a trigger pull whose
-   own raycaster names the panel, so a headset trigger always lands. */
+/* One activation path for every pointer the room has — mouse click, headset trigger, and
+   (Steven's ask, 2026-12-05) the SPACEBAR for previewing in a desktop browser: look at a
+   panel, press Space, it fires. Clicks are DELEGATED at document level, because the console
+   buttons are built by script after this runs — binding to the buttons directly raced their
+   creation and could leave a preview with no way to click at all. */
 document.addEventListener('DOMContentLoaded', () => {
-  document.querySelectorAll('[data-press]').forEach(el => {
-    el.addEventListener('click', () => window.__mapvr && window.__mapvr.press(el.getAttribute('data-press')));
-  });
-  document.querySelectorAll('.launch').forEach(el => {
-    el.addEventListener('click', () => { window.location.href = el.getAttribute('data-url'); });
+  const activate = (el, point) => {
+    if (!el) return;
+    if (el.classList && el.classList.contains('launch')) { window.location.href = el.getAttribute('data-url'); return; }
+    const id = el.getAttribute && el.getAttribute('data-press');
+    if (id && window.__mapvr) { window.__mapvr.press(id); return; }
+    if (el.id === 'mapfloor' && point) {
+      const rig = document.querySelector('#rig');
+      const pos = rig.getAttribute('position');
+      rig.setAttribute('position', { x: Math.max(-13.2, Math.min(13.2, point.x)), y: pos.y,
+                                     z: Math.max(-13.2, Math.min(13.2, point.z)) });
+      return;
+    }
+    /* anything else with its own click listener (the pack copy's house panel, say) */
+    el.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+  };
+  document.addEventListener('click', (e) => {
+    const el = e.target && e.target.closest ? e.target.closest('[data-press], .launch') : null;
+    if (el && el.closest('a-scene')) activate(el);
   });
   ['#hand-l', '#hand-r'].forEach(sel => {
     const h = document.querySelector(sel);
     if (!h) return;
     h.addEventListener('triggerdown', () => {
       const rc = h.components && h.components.raycaster;
-      const hit = rc && rc.intersectedEls && rc.intersectedEls[0];
-      if (!hit) return;
-      if (hit.classList.contains('launch')) { window.location.href = hit.getAttribute('data-url'); return; }
-      const id = hit.getAttribute('data-press');
-      if (id && window.__mapvr) window.__mapvr.press(id);
+      if (!rc) return;
+      rc.checkIntersections();
+      activate(rc.intersectedEls && rc.intersectedEls[0]);
     });
+  });
+  window.addEventListener('keydown', (e) => {
+    if (e.code !== 'Space' || e.repeat) return;
+    const cur = document.querySelector('a-cursor');
+    const rc = cur && cur.components && cur.components.raycaster;
+    if (!rc) return;
+    rc.checkIntersections();
+    const hit = rc.intersectedEls && rc.intersectedEls[0];
+    if (!hit) return;
+    e.preventDefault();
+    const pt = rc.intersections && rc.intersections[0] && rc.intersections[0].point;
+    activate(hit, pt);
   });
 });
 </script>
@@ -84,7 +110,8 @@ document.addEventListener('DOMContentLoaded', () => {
   <b>worlds</b>: Earth, Mars, and the Moon, three surfaces we have been mapping for decades.
   Its <b>LAND</b> button drops you down into the closest picture of the spot under your feet —
   satellite imagery on Earth, the closest mosaic look the maps allow on Mars and the Moon.
-  The maps need the internet for their tiles. On a monitor: WASD + mouse, click the console.<br>
+  The maps need the internet for their tiles. On a monitor: WASD + mouse — centre a button in
+  view and press <b>Space</b> (or click) to work the console.<br>
   <a href="index.html">The flat Map Room</a> · <a href="../vr-zone/index.html">← The VR Zone</a>
 </div>
 
@@ -120,7 +147,10 @@ document.addEventListener('DOMContentLoaded', () => {
           color="#ffd94d" material="transparent: true; opacity: 0.9"></a-ring>
 
   <!-- the console, southeast corner, angled to meet you -->
-  <a-entity id="console" position="8.6 0 9.8" rotation="0 -38 0">
+  <!-- the console faces the room centre (northwest), where the player walks the map;
+       an earlier -38 yaw faced it into the south wall, and its buttons' faces turned
+       away from the room with it — corrected 2026-12-05. -->
+  <a-entity id="console" position="8.6 0 9.8" rotation="0 -139 0">
     <a-box position="0 0.5 0" width="2.3" height="1" depth="0.28" color="#12291a"></a-box>
     <a-plane id="conpanel" position="0 1.28 -0.06" rotation="-16 0 0" width="2.2" height="1.375" color="#0a1a10"></a-plane>
   </a-entity>
