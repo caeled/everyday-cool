@@ -835,19 +835,19 @@ function buildForest() {
   const R = rng(20261205);
   const bark = barkTexture();
   bark.wrapS = bark.wrapT = THREE.RepeatWrapping;
-  const trunkMat = new THREE.MeshBasicMaterial({ map: bark, transparent: true });
+  const trunkMat = new THREE.MeshBasicMaterial({ map: bark, transparent: true, color: 0x5f5044 });
   const canopyMats = ['#16281b', '#1b3320', '#12241a'].map(c => new THREE.MeshBasicMaterial({ color: c, transparent: true, flatShading: true }));
   const groundMat = new THREE.MeshBasicMaterial({ transparent: true, map: canvasTex(1024, 1024, (x, w, h) => {
     x.fillStyle = '#1c2a1a'; x.fillRect(0, 0, w, h);
     const RR = rng(414);
     for (let i = 0; i < 5200; i++) {
-      x.fillStyle = ['#24351f', '#2e4423', '#16220f', '#3d2f1a', '#4a3a22'][Math.floor(RR() * 5)];
+      x.fillStyle = ['#1a2814', '#22331b', '#121e0c', '#2c2314', '#332818'][Math.floor(RR() * 5)];
       x.globalAlpha = 0.25 + RR() * 0.5;
       x.beginPath(); x.arc(RR() * w, RR() * h, 1 + RR() * 4, 0, Math.PI * 2); x.fill();
     }
     x.globalAlpha = 1;
     const g = x.createRadialGradient(w/2, h/2, 10, w/2, h/2, 190);
-    g.addColorStop(0, 'rgba(232,201,120,0.35)'); g.addColorStop(1, 'rgba(232,201,120,0)');
+    g.addColorStop(0, 'rgba(232,201,120,0.16)'); g.addColorStop(1, 'rgba(232,201,120,0)');
     x.fillStyle = g; x.fillRect(0, 0, w, h);
   }) });
   const ground = document.createElement('a-circle');
@@ -862,28 +862,18 @@ function buildForest() {
     t.setAttribute('height', hgt); t.setAttribute('radial-segments', 10);
     holder.appendChild(t);
     whenMesh(t, (m) => { m.material = trunkMat; });
-    for (let k = 0; k < 3; k++) {
-      const b = document.createElement('a-icosahedron');
-      const bx = px + (R() - 0.5) * rB * 3.4, bz = pz + (R() - 0.5) * rB * 3.4;
-      b.setAttribute('position', { x: bx, y: hgt * (0.82 + R() * 0.22), z: bz });
-      b.setAttribute('radius', rB * (2.6 + R() * 2.2));
-      holder.appendChild(b);
-      const cm = canopyMats[Math.floor(R() * 3)];
-      whenMesh(b, (m) => { m.material = cm; });
-    }
+    /* no built canopy: the photograph's own canopy closes overhead */
   };
-  /* the grove: rings of redwoods standing out into the fog */
-  for (let i = 0; i < 110; i++) {
+  /* the near grove: a few dozen real trunks' worth of foreground, standing
+     between the clearing and the photograph — silhouettes and parallax, not
+     a wall. The photograph carries the forest beyond them. */
+  for (let i = 0; i < 18; i++) {
     const a = R() * Math.PI * 2;
-    const rad = 14.5 + Math.pow(R(), 1.35) * 44;
+    const rad = 20 + Math.pow(R(), 1.2) * 14;
     const px = Math.sin(a) * rad, pz = -Math.cos(a) * rad;
     const s = 0.7 + R() * 1.5;
-    addTrunk(px, pz, 0.85 * s, 0.5 * s, (24 + R() * 20) * (0.8 + s * 0.25));
+    addTrunk(px, pz, 0.55 * s, 0.34 * s, (30 + R() * 18) * (0.8 + s * 0.25));
   }
-  /* the giant: one old sequoia north of the clearing, behind the floating screen */
-  addTrunk(0, -36, 4.6, 2.9, 58);
-  addTrunk(-19, -27, 1.9, 1.1, 44);
-  addTrunk(21, -25, 1.6, 0.95, 40);
   /* and one of its stumps, close enough to sit by */
   const stump = document.createElement('a-cylinder');
   stump.setAttribute('position', { x: 7.4, y: 0.55, z: -5.5 });
@@ -926,6 +916,25 @@ function buildForest() {
     p.setAttribute('width', 3.2); p.setAttribute('height', 27);
     holder.appendChild(p);
     whenMesh(p, (m) => { m.material = shaftMat; m.userData.shaft = true; });
+  });
+  /* THE REAL GROVE — a 360° photograph taken inside the Navarro River
+     redwoods (Bob Dass, CC BY 2.0, via Wikimedia Commons — THIRD-PARTY.md).
+     It wraps the clearing at r 70 with its horizon at eye level; the room's
+     own ground disc covers the photo's lower band, so the turnout the
+     photographer stood in — a parked car, a cone, the road — never shows.
+     Only the grove stands: real trunks, real canopy, real light. */
+  const pano = document.createElement('a-sphere');
+  pano.setAttribute('radius', 70);
+  pano.setAttribute('position', '0 1.6 0');
+  pano.setAttribute('rotation', '0 118 0');
+  holder.appendChild(pano);
+  whenMesh(pano, (m) => {
+    m.geometry = new THREE.SphereGeometry(70, 64, 32);
+    const tex = new THREE.TextureLoader().load('forest-pano.jpg');
+    tex.colorSpace = THREE.SRGBColorSpace;
+    m.material = new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide,
+      transparent: true, fog: false, color: 0xaebfae });
+    forestMatList = null; /* recollect, with the grove in the list */
   });
   holder.setAttribute('visible', false);
   /* where each window stands when the walls are gone: scattered between the trees */
@@ -1220,7 +1229,7 @@ function getChurchMats() {
 }
 function getForestMats() {
   if (forestMatList) return forestMatList;
-  const list = collectMats('#forest a-circle, #forest a-cylinder, #forest a-icosahedron, #forest a-plane');
+  const list = collectMats('#forest a-circle, #forest a-cylinder, #forest a-icosahedron, #forest a-plane, #forest a-sphere');
   if (list.length > 100) {
     list.forEach(m => { m.transparent = true; });
     forestMatList = list;

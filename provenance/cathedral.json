@@ -2,12 +2,14 @@
   "commit": null,
   "files": {
     "LICENSE": "b905e4d256fe4344267c33fee7695435013df8755dcb3055f9485ffbe7d4e97e",
-    "COLLECTION.md": "59b47058c4ba6470aa8d95cdf3549ed0b657dd3c9e6dea726e5f491f8226521d",
+    "COLLECTION.md": "7df08c4f1b5d800061b7226052d00c8c4f9966d846e2273555044ea05927dc3a",
     "LICENSE-CONTENT.md": "200ae3bc34587bdb4c43b7d5d968168b759015980968356501097769ba0cb092",
     "README.md": "3b1017aee41400cbbb777f6f24b6ee4d59772e0e675cbdcd85c2986b70a6fb20",
-    "cathedral.html": "f13df3cf7a80eed2a5592a18f1cd219d6fe33220c9c4276a06f77ef02d5cb334",
-    "index.html": "e7df7a8d1be928d8cda5c7118dba4d46d31c3ca61fb0eb596fde9488d8ff81a9",
-    "services.txt": "ef0868b4c772b1a1f3b3c8acfa0b3d7cd218fe4dfe39213222685230ee781aba"
+    "cathedral.html": "5320a52822983e55ff17f6cb14dd0c74fc2cdb2cf5c23873b39c0beb2e67002b",
+    "index.html": "8652d0fba2df8465b58ddcb9c208ad12609db8da7464a4fb4784c203755f28fb",
+    "services.txt": "ef0868b4c772b1a1f3b3c8acfa0b3d7cd218fe4dfe39213222685230ee781aba",
+    "THIRD-PARTY.md": "527b5d3dd2389e810c12834a46b22a066b210fc28bbe7207ce0f734e2991b253",
+    "forest-pano.jpg": "3e31d20488ba5c29f31ee76cef52fca43f3d51fac2c261e2dc8e7e8fa0181af5"
   },
   "format": "sha256",
   "imported": "2026-12-05"

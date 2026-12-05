@@ -105,3 +105,23 @@ letter: **V — the Sistine Chapel**, a door to the Vatican's own virtual tour
 "Our touch pad disolves needs a V." Verified on the bench: pressing V issues the
 request to the Vatican's tour, zero exceptions. The Cathedral is also the Dream Room's
 third door (north wall, beside the table) and the VR Zone's thirteenth.
+
+## Addendum — the Forest, made real; and the poster (2026-12-05, evening)
+
+Steven's verdict on the first Forest: the building is fine, "but can the forest look
+real." It could not, procedurally — so the Forest is now a **photograph**: a 360°
+equirectangular shot inside the Navarro River Redwoods (Bob Dass, CC BY 2.0, via
+Wikimedia Commons; `forest-pano.jpg`, credited in `THIRD-PARTY.md`), wrapped at r 70
+with its horizon at eye level. The room's own ground disc covers the photo's lowest
+band, so the turnout the photographer stood in never shows; the built grove was thinned
+from 110 trunks to 18 dark foreground silhouettes (20–34 m out) for parallax, the built
+canopy and the giant sequoia were removed — the photograph's own canopy and giants
+carry it now. A hilltop-vista panorama (Hiouchi) was downloaded, viewed, and rejected:
+you would have sat above the forest, not in it. Bench: forest state 0.98–0.99, zero
+exceptions, screenshot-verified across three passes. (The scenario-D grove census in
+the bench audit counted built trunks; the photograph carries the grove now.)
+
+The same evening, at Steven's word, his **Sermon** — written in the chat the hour the
+room shipped, corrected by him at 16:46 — stands as a poster above the entry form,
+verbatim: "That, Dear Catholic Church (original 'all' meaning) is how you bring the
+youth back into Church… Go to them."
