@@ -18,7 +18,7 @@
 <div id="help">
   <button class="x" onclick="document.getElementById('help').style.display='none'" aria-label="Close help">✕</button>
   <b>🛩️ ZAXXON VR</b> — the original, opened to volume. You ride behind your ship down the fortress
-  trench. <b>Left stick</b> flies it (sideways, climb, dive); <b>triggers</b> fire; squeeze or Enter starts.<br>
+  trench. <b>Left stick</b> flies it (sideways, climb, dive); <b>triggers</b> fire — and a trigger pull starts the run; Enter starts on a keyboard.<br>
   <b>Desktop:</b> WASD / arrows fly, Space fires, Enter starts.<br>
   Thread the glowing gaps in the walls. Shoot fuel drums or run dry. And fly the way 1982 taught:
   <b>your altitude is your shadow</b> — the dash altimeter is the only other witness.
@@ -44,8 +44,8 @@
       <a-entity id="flash" geometry="primitive: plane; width: 4; height: 3"
         material="color: #ff2a2a; transparent: true; opacity: 0; side: double" position="0 0 -0.4"></a-entity>
     </a-camera>
-    <a-entity id="handL" laser-controls="hand: left" raycaster="objects: .clickable; far: 8"></a-entity>
-    <a-entity id="handR" laser-controls="hand: right" raycaster="objects: .clickable; far: 8"></a-entity>
+    <a-entity id="handL" laser-controls="hand: left" raycaster="objects: .clickable; far: 30"></a-entity>
+    <a-entity id="handR" laser-controls="hand: right" raycaster="objects: .clickable; far: 30"></a-entity>
   </a-entity>
 </a-scene>
 
@@ -261,8 +261,8 @@ function drawDash() {
   // message
   c.textAlign = 'center'; c.fillStyle = '#ffd76a'; c.font = '700 25px Verdana';
   const m = (W2.msgT > 0 && W2.msg) ? W2.msg :
-    W2.phase === 'title' ? 'SQUEEZE OR ENTER TO FLY' :
-    W2.phase === 'down' ? 'SHIP DOWN — SQUEEZE TO RETRY' : '';
+    W2.phase === 'title' ? 'PULL THE TRIGGER TO FLY' :
+    W2.phase === 'down' ? 'SHIP DOWN — TRIGGER TO RETRY' : '';
   if (m) c.fillText(m, 300, 130);
   // the shadow reminder: separation drawn as two ticks
   c.fillStyle = '#8fb8e8'; c.font = '700 19px Verdana';
@@ -270,7 +270,7 @@ function drawDash() {
   dashPanel.tex.needsUpdate = true;
 }
 function buildStartPanel() {
-  const p = panelMesh(1.7, 0.62, 640, 232);
+  const p = panelMesh(2.1, 0.77, 640, 232);
   const c = p.ctx;
   c.fillStyle = 'rgba(9,16,38,0.92)'; c.fillRect(0, 0, 640, 232);
   c.strokeStyle = '#58d6ff'; c.lineWidth = 5; c.strokeRect(4, 4, 632, 224);
@@ -282,8 +282,8 @@ function buildStartPanel() {
   c.fillText('thread the gaps · shoot the drums · mind your shadow', 320, 192);
   p.tex.needsUpdate = true;
   const ent = document.createElement('a-entity');
-  ent.setAttribute('position', '0 3.6 -9');
-  ent.setAttribute('geometry', 'primitive: plane; width: 1.7; height: 0.62');
+  ent.setAttribute('position', '0 2.9 -6.5');
+  ent.setAttribute('geometry', 'primitive: plane; width: 2.1; height: 0.77');
   ent.setAttribute('material', { src: p.canvas, transparent: true, side: 'double' });
   ent.classList.add('clickable');
   ent.addEventListener('click', () => press('start'));
@@ -299,7 +299,7 @@ function buildExitPanel() {
   c.fillText('\u2190 THE VR ZONE', 320, 118);
   p.tex.needsUpdate = true;
   const ent = document.createElement('a-entity');
-  ent.setAttribute('position', '0 2.72 -9');
+  ent.setAttribute('position', '0 1.95 -6.5');
   ent.setAttribute('geometry', 'primitive: plane; width: 1.4; height: 0.42');
   ent.setAttribute('material', { src: p.canvas, transparent: true, side: 'double' });
   ent.classList.add('clickable');
@@ -342,7 +342,7 @@ addEventListener('keyup', (e) => { keys[e.code] = false; });
 const trigLatch = { L: false, R: false }, sqLatch = { L: false, R: false };
 for (const side of ['L', 'R']) {
   const ent = document.getElementById(side === 'L' ? 'handL' : 'handR');
-  ent.addEventListener('triggerdown', () => { trigLatch[side] = true; fire(); });
+  ent.addEventListener('triggerdown', () => { trigLatch[side] = true; if (W2.phase !== 'run') press('start'); else fire(); });
   ent.addEventListener('triggerup', () => { trigLatch[side] = false; });
   ent.addEventListener('gripdown', () => { sqLatch[side] = true; press('start'); });
   ent.addEventListener('gripup', () => { sqLatch[side] = false; });
