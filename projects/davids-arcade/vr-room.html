@@ -109,6 +109,14 @@
   <a-text value="Walk with the LEFT THUMBSTICK.&#10;Point at a table screen and pull the trigger to play that game.&#10;Point at the floor and pull the trigger to jump there.&#10;Use the browser Back button to return to the room."
           position="0 1.55 2.88" rotation="0 180 0" align="center" width="4.2" color="#e8ecff"></a-text>
 
+  <!-- EXIT: back to the VR Zone (Steven's path rule, 2026-12-04) -->
+  <a-entity position="0 0 4.55">
+    <a-plane class="clickable launch" data-url="../vr-zone/index.html" position="0 1.7 0" rotation="0 180 0"
+             width="2.4" height="0.8" color="#a78bfa"
+             text="value: ← The VR Zone; align: center; wrapCount: 20; color: #101018; font: roboto"></a-plane>
+    <a-text value="back to the entrance hall" position="0 1.02 0" rotation="0 180 0" align="center" width="3.4" color="#cfd6ff"></a-text>
+  </a-entity>
+
   <!-- TABLES -->
   
     <a-entity position="-6.25 0 -2.2">

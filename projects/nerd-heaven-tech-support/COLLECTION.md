@@ -824,3 +824,7 @@ Grok's build, merged as PR #19 (`voxel-builder-vr.html` + `voxel-vr/voxel-vr.js`
 ## Addendum 8 — Zaxxon VR (Dec 4, 2026)
 
 `zaxxon-vr.html`, built by Muse at Steven's order ("Do Zaxxon") — the 1982 original in its original form, opened to a volume: fortress trench, one glowing gap per wall, turrets, fuel drums as the only pump (2.2/s, Shadowline's measured drain), the camera riding behind the ship because the game is read off its shadow. The full record — the seam audit (threaded wall +250, missed wall fatal, low drum shot refuelled), the fog that ate the trench and was removed, the dash proven by triangle count and photographed with the bench camera pitched — is the closing section of `shadowline-lesson.html`. Wiring: NH `index.html` Shadowline section, `shadowline.html` footer, a Dad's Arcade VR-shelf card in root `arcade.html`. NH service worker v108 → v109.
+
+## Addendum — doors home (2026-12-04 evening, Steven's path rule)
+
+Every NH VR room now carries a door back to the VR Zone (`../vr-zone/index.html`): `light-cycles-vr.html` gained an exit pedestal on the pad's north side; `shardstorm-vr.html` an exit panel mirrored across from the mode panel; `pingball-vr.html` an exit panel on the wall behind the player (turn around to leave); `zaxxon-vr.html` an exit panel under the start panel. Grok's Voxel Builder VR exit door was retargeted from the School to the Zone (`voxel-vr/voxel-vr.js`: goSchool target + door lettering). Service worker `nerd-heaven-v110`. Bench seams unchanged; the exits ride each game's existing panel/click machinery.

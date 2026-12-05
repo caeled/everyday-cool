@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Dream Room — one table, the first exhibit</title>
+<script src="https://aframe.io/releases/1.7.0/aframe.min.js"></script>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0a0a18;
+    font-family: Georgia, 'Times New Roman', serif; }
+  #help { position: fixed; left: 14px; bottom: 14px; z-index: 10; max-width: 350px;
+    background: rgba(8,10,22,.88); color: #dfe6ff; border: 1px solid #3a4470;
+    border-radius: 12px; padding: 12px 14px; font-size: 14px; line-height: 1.5; }
+  #help b { color: #b7a6ff; }
+  #help a { color: #7ec8ff; }
+  #help .x { float: right; cursor: pointer; color: #97a9ce; background: none; border: 0; font-size: 15px; }
+</style>
+<script>
+'use strict';
+/* The Dream Room — a side room off the VR Zone (Steven's idea, 2026-12-04:
+   "a dream room in our VR entry for the games, with one table in it — this,
+   or images of the console"). One table; on it, the On-Call Console as the
+   first exhibit. The door behind you returns to the Zone; the Zone carries
+   the door back to the School. Movement follows the Zone's proven pattern. */
+AFRAME.registerComponent('launch-on-click', {
+  init: function () {
+    const el = this.el;
+    el.addEventListener('click', () => {
+      const url = el.getAttribute('data-url');
+      if (url) window.location.href = url;
+    });
+  }
+});
+AFRAME.registerComponent('floor-teleport', {
+  init: function () {
+    const rig = document.querySelector('#rig');
+    this.el.addEventListener('click', (e) => {
+      const p = e.detail && e.detail.intersection && e.detail.intersection.point;
+      if (!p || !rig) return;
+      rig.setAttribute('position', {
+        x: Math.max(-5.4, Math.min(5.4, p.x)), y: 0,
+        z: Math.max(-4.4, Math.min(4.4, p.z)) });
+    });
+  }
+});
+AFRAME.registerComponent('stick-move', {
+  init: function () { this.sx = 0; this.sy = 0;
+    this.el.addEventListener('thumbstickmoved', (e) => { this.sx = e.detail.x; this.sy = e.detail.y; }); },
+  tick: function (time, delta) {
+    if (!delta || (Math.abs(this.sx) < 0.12 && Math.abs(this.sy) < 0.12)) return;
+    const rig = document.querySelector('#rig');
+    const cam = document.querySelector('#cam');
+    if (!rig || !cam) return;
+    const view = cam.getObject3D('camera') || cam.object3D;
+    const fwd = new THREE.Vector3();
+    view.getWorldDirection(fwd); fwd.y = 0; fwd.normalize();
+    const right = new THREE.Vector3().crossVectors(fwd, new THREE.Vector3(0, 1, 0));
+    const speed = 2.2 * (delta / 1000);
+    const pos = rig.getAttribute('position');
+    pos.x += (right.x * this.sx - fwd.x * this.sy) * speed;
+    pos.z += (right.z * this.sx - fwd.z * this.sy) * speed;
+    pos.x = Math.max(-5.6, Math.min(5.6, pos.x));
+    pos.z = Math.max(-4.6, Math.min(4.6, pos.z));
+    rig.setAttribute('position', pos);
+  }
+});
+</script>
+</head>
+<body>
+<div id="help">
+  <button class="x" onclick="document.getElementById('help').style.display='none'">×</button>
+  <b>🌙 THE DREAM ROOM</b> — the quiet room off the VR Zone. One table, and on it the
+  first exhibit: the On-Call Console, the room Steven imagined from the operator's
+  side of the glass. <b>Left stick</b> walks; <b>point + trigger</b> takes the door
+  behind you back to the Zone. On a monitor: WASD + mouse, click the door.<br>
+  <a href="index.html">The VR Zone</a> · <a href="about.html">About the Zone + the pack</a> ·
+  <a href="../../school.html">The School</a>
+</div>
+
+<a-scene background="color: #0a0a18" renderer="antialias: true">
+  <a-entity id="rig" position="0 0 3.4">
+    <a-entity id="cam" camera look-controls wasd-controls="acceleration: 14" position="0 1.6 0">
+      <a-cursor raycaster="objects: .clickable" color="#b7a6ff"></a-cursor>
+    </a-entity>
+    <a-entity laser-controls="hand: left" stick-move raycaster="objects: .clickable"></a-entity>
+    <a-entity laser-controls="hand: right" raycaster="objects: .clickable"></a-entity>
+  </a-entity>
+
+  <a-light type="ambient" intensity="0.55"></a-light>
+  <a-light type="point" position="0 2.6 -0.8" intensity="0.85" distance="9" color="#bcd2ff"></a-light>
+
+  <!-- Room shell: x -6..6, z -5..5, height 3.6 -->
+  <a-plane id="floor" class="clickable" floor-teleport position="0 0 0" rotation="-90 0 0"
+           width="12" height="10" color="#191930"></a-plane>
+  <a-plane id="ceiling" position="0 3.6 0" rotation="90 0 0" width="12" height="10" color="#0a0a18"></a-plane>
+  <a-plane position="0 1.8 -5" width="12" height="3.6" color="#12122a"></a-plane>
+  <a-plane position="0 1.8 5" rotation="0 180 0" width="12" height="3.6" color="#12122a"></a-plane>
+  <a-plane position="-6 1.8 0" rotation="0 90 0" width="10" height="3.6" color="#0e0e22"></a-plane>
+  <a-plane position="6 1.8 0" rotation="0 -90 0" width="10" height="3.6" color="#0e0e22"></a-plane>
+  <a-circle position="0 0.01 -0.8" rotation="-90 0 0" radius="2.3" color="#23234a"></a-circle>
+
+  <a-entity id="room"></a-entity>
+</a-scene>
+
+<script>
+'use strict';
+const T = THREE;
+function canvasTex(w, h, draw) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  draw(c.getContext('2d'), w, h);
+  const tex = new T.CanvasTexture(c);
+  tex.colorSpace = T.SRGBColorSpace;
+  return tex;
+}
+function skin(el, tex, dbl) {
+  el.addEventListener('loaded', () => {
+    const mesh = el.getObject3D('mesh');
+    if (mesh) mesh.material = new T.MeshBasicMaterial(dbl ? { map: tex, side: T.DoubleSide } : { map: tex });
+  });
+}
+/* The exhibit: a picture of the On-Call Console, drawn as it stood the night
+   it first answered a real ping — Steven's receipt, framed. */
+function consoleTexture() {
+  return canvasTex(1024, 600, (g) => {
+    g.fillStyle = '#0a1224'; g.fillRect(0, 0, 1024, 600);
+    g.strokeStyle = '#58d6ff'; g.lineWidth = 4; g.strokeRect(6, 6, 1012, 588);
+    g.fillStyle = '#0e1a33'; g.fillRect(6, 6, 1012, 74);
+    g.fillStyle = '#ffd76a'; g.font = '700 40px Verdana'; g.textAlign = 'left';
+    g.fillText('ON-CALL CONSOLE', 28, 56);
+    g.fillStyle = '#8fb8e8'; g.font = '400 28px Verdana'; g.textAlign = 'right';
+    g.fillText('POWELLSERVER', 996, 56);
+    g.textAlign = 'left';
+    const rows = [['W3SVC', 'Running'], ['MSSQLSERVER', 'Running'], ['DNS', 'Running'],
+                  ['Spooler', 'Running'], ['WinRM', 'Running']];
+    g.font = '400 30px Verdana';
+    rows.forEach((r, i) => {
+      const y = 138 + i * 52;
+      g.fillStyle = '#7dff9a'; g.beginPath(); g.arc(44, y - 9, 9, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#dfe9ff'; g.fillText(r[0], 72, y);
+      g.fillStyle = '#7dff9a'; g.fillText(r[1], 330, y);
+    });
+    g.fillStyle = '#8fb8e8'; g.font = '700 28px Verdana';
+    g.fillText('PING — THE REAL ONE', 560, 128);
+    const pings = [['POWELLSERVER', '1 ms'], ['gateway', '1 ms'], ['1.1.1.1', '12 ms'],
+                   ['8.8.8.8', '14 ms'], ['cloudflare.com', '11 ms']];
+    g.font = '400 30px Verdana';
+    pings.forEach((r, i) => {
+      const y = 138 + i * 52;
+      g.fillStyle = '#dfe9ff'; g.fillText(r[0], 560, y);
+      g.fillStyle = '#ffd76a'; g.textAlign = 'right'; g.fillText(r[1], 996, y); g.textAlign = 'left';
+    });
+    g.fillStyle = '#0e1a33'; g.fillRect(6, 512, 1012, 82);
+    g.fillStyle = '#bcd6ff'; g.font = '400 27px Verdana';
+    g.fillText('PowellTec Tools Deck — the tools are real PowerShell, aimed where you point them', 28, 562);
+  });
+}
+function plaqueTexture() {
+  return canvasTex(1024, 512, (g) => {
+    g.fillStyle = '#0d0d20'; g.fillRect(0, 0, 1024, 512);
+    g.strokeStyle = '#b7a6ff'; g.lineWidth = 6; g.strokeRect(8, 8, 1008, 496);
+    g.fillStyle = '#b7a6ff'; g.font = '700 44px Georgia, serif'; g.textAlign = 'center';
+    g.fillText('EXHIBIT ONE', 512, 84);
+    g.fillStyle = '#ffd76a'; g.font = '700 52px Georgia, serif';
+    g.fillText('THE ON-CALL CONSOLE', 512, 152);
+    g.fillStyle = '#e8ecff'; g.font = '30px Georgia, serif';
+    const lines = [
+      'PowellTec\u2019s tools, laid out on the deck of a starship —',
+      'the console an operator could sit down to at 3 AM',
+      'and fix what the night staff could not.',
+      '',
+      'It composes real PowerShell, and its ping field',
+      'answers for real. Steven ran it the night it was',
+      'built, from his own network: \u201cWell I\u2019ll be',
+      'fucked, it works.\u201d',
+      '',
+      'The first thing this room was ever for.'
+    ];
+    lines.forEach((ln, i) => g.fillText(ln, 512, 224 + i * 32));
+  });
+}
+function doorTexture() {
+  return canvasTex(512, 320, (g) => {
+    g.fillStyle = '#0b0b1c'; g.fillRect(0, 0, 512, 320);
+    g.strokeStyle = '#a78bfa'; g.lineWidth = 10; g.strokeRect(8, 8, 496, 304);
+    g.fillStyle = '#a78bfa'; g.font = 'bold 47px Georgia, serif'; g.textAlign = 'center';
+    g.fillText('THE VR', 256, 110); g.fillText('ZONE', 256, 166);
+    g.fillStyle = '#dfe6ff'; g.font = 'italic 27px Georgia, serif';
+    g.fillText('back to the entrance hall', 256, 232);
+    g.fillStyle = '#a78bfa'; g.font = 'bold 24px Georgia, serif';
+    g.fillText('\u2190 ENTER', 256, 296);
+  });
+}
+function buildRoom() {
+  const root = document.querySelector('#room');
+  // the table
+  const table = document.createElement('a-entity');
+  table.setAttribute('position', '0 0 -0.8');
+  const top = document.createElement('a-box');
+  top.setAttribute('position', '0 0.78 0'); top.setAttribute('width', '2.6');
+  top.setAttribute('height', '0.08'); top.setAttribute('depth', '1.3');
+  top.setAttribute('color', '#2a2140'); table.appendChild(top);
+  [[-1.15, -0.5], [1.15, -0.5], [-1.15, 0.5], [1.15, 0.5]].forEach(([x, z]) => {
+    const leg = document.createElement('a-box');
+    leg.setAttribute('position', x + ' 0.37 ' + z); leg.setAttribute('width', '0.09');
+    leg.setAttribute('height', '0.74'); leg.setAttribute('depth', '0.09');
+    leg.setAttribute('color', '#1c1730'); table.appendChild(leg);
+  });
+  // the console screen, tilted up on its stand
+  const stand = document.createElement('a-box');
+  stand.setAttribute('position', '0 0.86 -0.18'); stand.setAttribute('width', '0.5');
+  stand.setAttribute('height', '0.1'); stand.setAttribute('depth', '0.3');
+  stand.setAttribute('color', '#141428'); table.appendChild(stand);
+  const screen = document.createElement('a-plane');
+  screen.setAttribute('position', '0 1.32 -0.22'); screen.setAttribute('rotation', '-16 0 0');
+  screen.setAttribute('width', '1.9'); screen.setAttribute('height', '1.11');
+  skin(screen, consoleTexture(), false);
+  table.appendChild(screen);
+  const bezel = document.createElement('a-box');
+  bezel.setAttribute('position', '0 1.32 -0.245'); bezel.setAttribute('rotation', '-16 0 0');
+  bezel.setAttribute('width', '2.0'); bezel.setAttribute('height', '1.2'); bezel.setAttribute('depth', '0.03');
+  bezel.setAttribute('color', '#101020'); table.appendChild(bezel);
+  root.appendChild(table);
+  // the plaque, standing before the table
+  const plaque = document.createElement('a-entity');
+  plaque.setAttribute('position', '0 0 0.55');
+  const pstand = document.createElement('a-box');
+  pstand.setAttribute('position', '0 0.3 0'); pstand.setAttribute('width', '0.7');
+  pstand.setAttribute('height', '0.6'); pstand.setAttribute('depth', '0.22');
+  pstand.setAttribute('color', '#1c1730'); plaque.appendChild(pstand);
+  const pface = document.createElement('a-plane');
+  pface.setAttribute('position', '0 1.18 0.03'); pface.setAttribute('rotation', '-8 0 0');
+  pface.setAttribute('width', '1.7'); pface.setAttribute('height', '0.85');
+  skin(pface, plaqueTexture(), false);
+  plaque.appendChild(pface);
+  root.appendChild(plaque);
+  // the door back to the Zone, in the south wall behind the spawn
+  const grp = document.createElement('a-entity');
+  grp.setAttribute('position', '0 0 4.85');
+  grp.setAttribute('rotation', '0 180 0');
+  const frameMat = 'color: #a78bfa; emissive: #a78bfa; emissiveIntensity: 0.35';
+  [-1.2, 1.2].forEach((px) => {
+    const p = document.createElement('a-box');
+    p.setAttribute('position', px + ' 1.55 0'); p.setAttribute('width', '0.22');
+    p.setAttribute('height', '3.1'); p.setAttribute('depth', '0.22');
+    p.setAttribute('material', frameMat); grp.appendChild(p);
+  });
+  const lintel = document.createElement('a-box');
+  lintel.setAttribute('position', '0 3.2 0'); lintel.setAttribute('width', '2.62');
+  lintel.setAttribute('height', '0.22'); lintel.setAttribute('depth', '0.22');
+  lintel.setAttribute('material', frameMat); grp.appendChild(lintel);
+  const panel = document.createElement('a-plane');
+  panel.setAttribute('class', 'clickable launch');
+  panel.setAttribute('data-url', 'index.html');
+  panel.setAttribute('position', '0 1.55 0.02');
+  panel.setAttribute('width', '2.2'); panel.setAttribute('height', '1.38');
+  skin(panel, doorTexture(), false);
+  grp.appendChild(panel);
+  root.appendChild(grp);
+  // the room's name, quietly, on the north wall above the table
+  const sign = document.createElement('a-plane');
+  sign.setAttribute('position', '0 3.0 -4.9');
+  sign.setAttribute('width', '6.4'); sign.setAttribute('height', '0.6');
+  skin(sign, canvasTex(1024, 96, (g) => {
+    g.fillStyle = '#0b0b1c'; g.fillRect(0, 0, 1024, 96);
+    g.fillStyle = '#b7a6ff'; g.font = 'bold 52px Georgia, serif'; g.textAlign = 'center';
+    g.fillText('T H E   D R E A M   R O O M', 512, 62);
+  }), false);
+  root.appendChild(sign);
+  // a few quiet stars in the ceiling
+  const ceil = document.querySelector('#ceiling');
+  skin(ceil, canvasTex(512, 424, (g) => {
+    g.fillStyle = '#0a0a18'; g.fillRect(0, 0, 512, 424);
+    let s = 7;
+    const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+    for (let i = 0; i < 260; i++) {
+      g.fillStyle = 'rgba(210,220,255,' + (0.25 + rnd() * 0.6).toFixed(2) + ')';
+      g.fillRect(rnd() * 512, rnd() * 424, 2, 2);
+    }
+  }), false);
+  document.querySelectorAll('.launch').forEach(el => el.setAttribute('launch-on-click', ''));
+}
+document.addEventListener('DOMContentLoaded', buildRoom);
+window.__dream = { doors: () => [['THE VR ZONE', 'index.html']], exhibits: () => ['on-call-console'] };
+</script>
+</body>
+</html>

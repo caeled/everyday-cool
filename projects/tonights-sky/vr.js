@@ -410,7 +410,7 @@
     ['pulsar-lighthouse.html', 'PULSAR\nLIGHTHOUSE', 'radio timing', '#9fd8ff'],
     ['hydrogen-line.html', 'HYDROGEN\nLINE', '21 cm song', '#ffb27a'],
     ['backyard-radio-telescope.html', 'BACKYARD RADIO\nTELESCOPE', 'the plan', '#ffb27a'],
-    ['../../school.html', 'VR SCHOOL', 'back to the hall', '#c9a7ff']
+    ['../vr-zone/index.html', 'THE VR ZONE', 'back to the entrance hall', '#a78bfa']
   ];
 
   function buildConsoles(el) {

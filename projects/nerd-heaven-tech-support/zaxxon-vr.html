@@ -135,7 +135,7 @@ function buildWorld() {
   world.add(new T.Points(starGeo, new T.PointsMaterial({ color: 0xaFC4ff, size: 0.7 })));
   buildShip();
   buildDash();
-  buildStartPanel();
+  buildStartPanel(); buildExitPanel();
 }
 
 function buildShip() {
@@ -289,6 +289,22 @@ function buildStartPanel() {
   ent.addEventListener('click', () => press('start'));
   scene.appendChild(ent);
   startPanelE = ent;
+}
+function buildExitPanel() {
+  const p = panelMesh(1.4, 0.42, 640, 192);
+  const c = p.ctx;
+  c.fillStyle = 'rgba(9,16,38,0.92)'; c.fillRect(0, 0, 640, 192);
+  c.strokeStyle = '#a78bfa'; c.lineWidth = 5; c.strokeRect(4, 4, 632, 184);
+  c.fillStyle = '#d9ccff'; c.font = '700 54px Verdana'; c.textAlign = 'center';
+  c.fillText('\u2190 THE VR ZONE', 320, 118);
+  p.tex.needsUpdate = true;
+  const ent = document.createElement('a-entity');
+  ent.setAttribute('position', '0 2.72 -9');
+  ent.setAttribute('geometry', 'primitive: plane; width: 1.4; height: 0.42');
+  ent.setAttribute('material', { src: p.canvas, transparent: true, side: 'double' });
+  ent.classList.add('clickable');
+  ent.addEventListener('click', () => { window.location.href = '../vr-zone/index.html'; });
+  scene.appendChild(ent);
 }
 function press(id) {
   if (id === 'start' && W2.phase !== 'run') startRun();

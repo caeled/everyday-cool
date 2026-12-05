@@ -22,7 +22,7 @@
    - Ballistics launcher: projectileFlight() and projectileAt(), real metres, g = 9.8, no air
      resistance, target crates at 45 m like the flat range, out through the big north doors.
 
-   No iframes, no fullscreen requests, no typing. The only way out is the "Back to VR School" door.
+   No iframes, no fullscreen requests, no typing. The only way out is the "Back to the VR Zone" door.
    Room axes: +X east, +Y up, -Z north. You start at the south end facing north. */
 (() => {
   'use strict';
@@ -377,13 +377,13 @@
     const knob = new THREE.Mesh(new THREE.SphereGeometry(0.04, 12, 10), std('#e0b552', 0.25, 0.8)); knob.position.set(0.42, 1.05, 0.05); g.add(knob);
     const sign = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 0.36), new THREE.MeshBasicMaterial({ toneMapped: false, map: canvasTex(700, 252, (c, w, h) => {
       c.fillStyle = '#1d3b33'; rr(c, 4, 4, w - 8, h - 8, 26); c.fill(); c.strokeStyle = '#7be3a6'; c.lineWidth = 8; c.stroke();
-      c.fillStyle = '#eafff3'; c.font = '700 62px ' + FONT; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('Back to', w / 2, 82); c.fillText('VR School', w / 2, 166);
+      c.fillStyle = '#eafff3'; c.font = '700 62px ' + FONT; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('Back to', w / 2, 82); c.fillText('VR Zone', w / 2, 166);
     }) }));
     sign.position.set(0, 1.55, 0.04); g.add(sign);
     g.position.set(2.6, 0, HALL.z1 - 0.04); g.rotation.y = Math.PI;
     addInteractive(g, { id: 'door-school', onPress: () => goSchool() });
   }
-  function goSchool() { window.location.href = '../../school.html'; }
+  function goSchool() { window.location.href = '../vr-zone/index.html'; }
   function buildDeck() {
     const top = std('#ffffff', 0.7, 0, { map: woodTex([0.5, 0.33, 0.19], 6, 21, 256, 256) });
     const w = DECK.x1 - DECK.x0, d = DECK.z1 - DECK.z0;
@@ -426,7 +426,7 @@
       c.strokeStyle = 'rgba(42,26,12,.3)'; c.lineWidth = 2; c.beginPath(); c.moveTo(30, y - 6); c.lineTo(w - 30, y - 6); c.stroke();
       c.fillStyle = '#5a4630'; c.font = '24px ' + FONT;
       y = wrap(c, 'On a computer: drag to look, W A S D to walk, click to grab. At the pool table hold the mouse, then let go.', 30, y + 28, 660, 30);
-      c.fillStyle = '#1f5a3a'; c.font = '700 26px ' + FONT; wrap(c, 'Way out: the green "Back to VR School" door.', 30, y + 10, 660, 30);
+      c.fillStyle = '#1f5a3a'; c.font = '700 26px ' + FONT; wrap(c, 'Way out: the green "Back to the VR Zone" door.', 30, y + 10, 660, 30);
     });
     const face = new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.85 }));
     face.position.set(0, 1.42, 0.03); g.add(face);

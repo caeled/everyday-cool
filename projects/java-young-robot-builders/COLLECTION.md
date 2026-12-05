@@ -121,3 +121,7 @@ Forum link (26 November 2026): `index.html` gained the collection's Join our For
 
 
 Collection sweep (26 November 2026): `sw.js` cache bumped robot-builders-v1 -> robot-builders-v2. The v1 cache had never been bumped while the shelf grew, so returning visitors could be served the first-visit shell indefinitely — the stale-room class.
+
+## Addendum — door home (2026-12-04 evening, Steven's path rule)
+
+The VR lab's two exit buttons were retargeted from the VR School to the VR Zone (`assets/vr-lab.js`: "← The VR Zone" panel button and the stage's "← Back to the VR Zone" button, both now `../vr-zone/index.html`) — Grok's build, retargeted at Steven's explicit direction so every room's door home lands in the Zone.

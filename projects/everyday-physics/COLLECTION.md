@@ -127,3 +127,7 @@ A keep-going card was added to the house-built `reflection-friction-workbench.ht
 - `physics-hall-vr.html` + `physics-hall-vr/hall.js` — Grok's Everyday Physics Game Hall in VR, merged as PR #21 in beta form at Steven's direction ("push what it had so we can proceed"; its paper planes held back). Muse's wiring only: provenance entries, this note, and a card at the head of the exhibits in `index.html`. The hall's contents are Grok's to finish; Muse has not audited them.
 - `magnetic-chamber-vr.html` — Tesla Chamber VR, a volumetric magnetic field & plasma lab, delivered by Steven on Dec 4, 2026 and shelved byte-identical (no builder is credited in the file). Carded beside the Hall in `index.html`.
 - Both doors also stand in the VR Zone (`../vr-zone/index.html`), the collection's VR entrance room, and in the shareware VR pack.
+
+## Addendum — doors home (2026-12-04 evening, Steven's path rule)
+
+The Physics Game Hall's one exit door was retargeted from the VR School to the VR Zone (`physics-hall-vr/hall.js`: goSchool target `../vr-zone/index.html`, door lettering "Back to / VR Zone", welcome note) — Grok's build, retargeted at Steven's explicit direction. The Tesla Chamber, shelved byte-identical earlier today, gained an exit under the same order: an `act:zone` widget ("← THE VR ZONE") on its in-VR console beside Pause, a matching case in its widget dispatcher, and a DOM door button beside the Enter VR buttons — its first recorded change since shelving, made openly under Steven's rule that all rooms carry a door back.

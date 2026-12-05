@@ -741,7 +741,7 @@ function drawApronPanel(p, label, on) {
   c.font = '700 30px Verdana'; c.fillText(on ? 'ON' : 'OFF', W2 / 2, H2 / 2 + 48);
   p.tex.needsUpdate = true;
 }
-let autoPanel = null, expertPanel = null, startPanel = null;
+let autoPanel = null, expertPanel = null, startPanel = null, zonePanel = null;
 
 function buildTable() {
   // cabinet
@@ -862,6 +862,7 @@ function buildTable() {
   autoPanel = panelMesh(0.34, 0.17, 300, 150);
   expertPanel = panelMesh(0.34, 0.17, 300, 150);
   startPanel = panelMesh(0.4, 0.17, 512, 160);
+  zonePanel = panelMesh(0.9, 0.45, 512, 256);
   // backglass
   buildGlass();
 }
@@ -1160,6 +1161,24 @@ function init() {
   mk(autoPanel, 92, 'auto');
   mk(expertPanel, 388, 'expert');
   mk(startPanel, 240, 'start');
+  // exit panel on the wall behind the player — turn around to leave (Steven's path rule, 2026-12-04)
+  {
+    const c = zonePanel.ctx;
+    c.fillStyle = 'rgba(9,16,38,0.94)'; c.fillRect(0, 0, 512, 256);
+    c.strokeStyle = '#a78bfa'; c.lineWidth = 6; c.strokeRect(5, 5, 502, 246);
+    c.fillStyle = '#d9ccff'; c.font = '700 58px Verdana'; c.textAlign = 'center';
+    c.fillText('\u2190 THE VR ZONE', 256, 118);
+    c.fillStyle = '#9fb3d6'; c.font = '400 30px Verdana';
+    c.fillText('back to the entrance hall', 256, 178);
+    zonePanel.tex.needsUpdate = true;
+    const zp = document.createElement('a-entity');
+    zp.setAttribute('position', '0 1.8 2.1');
+    zp.setAttribute('rotation', '0 180 0');
+    zp.classList.add('clickable');
+    zp.addEventListener('loaded', () => { zp.setObject3D('mesh', zonePanel.mesh); });
+    zp.addEventListener('click', () => { window.location.href = '../vr-zone/index.html'; });
+    document.querySelector('a-scene').appendChild(zp);
+  }
   drawApronPanel(autoPanel, 'AUTO', S.auto);
   drawStartPanel();
   setExpert(S.expert);

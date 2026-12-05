@@ -476,6 +476,7 @@
   <div class="card xr-launch-bar">
     <button id="btn-enter-vr" class="xr-btn" disabled>🥽 Enter VR Chamber (Quest 3)</button>
     <button id="btn-enter-mr" class="xr-btn mr" disabled>🌌 Enter Mixed Reality (Passthrough)</button>
+    <button class="xr-btn" onclick="window.location.href='../vr-zone/index.html'">← The VR Zone</button>
     <span id="xr-status" class="xr-status">Checking WebXR…</span>
   </div>
 </div>
@@ -2178,6 +2179,7 @@ const consoleWidgets = [
   { id: 'scale:1.6',  type: 'btn', x: 844, y: 432, w: 156, h: 54, label: 'WALK-IN 1.6×' },
 
   { id: 'act:pause',  type: 'btn', x: 516, y: 498, w: 236, h: 52, label: 'PAUSE / PLAY' },
+  { id: 'act:zone',   type: 'btn', x: 764, y: 498, w: 236, h: 52, label: '← THE VR ZONE', accent: 'amber' },
   { id: 'act:reset',  type: 'btn', x: 764, y: 498, w: 236, h: 52, label: 'RECENTER CHAMBER' }
 ];
 
@@ -2349,6 +2351,8 @@ function triggerWidgetAction(id) {
   } else if (id === 'act:pause') {
     state.running = !state.running;
     showToast(state.running ? 'Simulation Resumed' : 'Simulation Paused');
+  } else if (id === 'act:zone') {
+    window.location.href = '../vr-zone/index.html';
   } else if (id === 'act:reset') {
     chamberGroup.position.set(0, 1.38, 0);
     chamberGroup.quaternion.identity();
