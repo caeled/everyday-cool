@@ -938,6 +938,9 @@ function drawGlass() {
 
 /* ---------- panels / toggles ---------- */
 function press(id) {
+  const nowMs = performance.now();
+  if (id === press.lastId && nowMs - press.lastAt < 300) return; // one pull, one press (click + triggerdown can both land)
+  press.lastId = id; press.lastAt = nowMs;
   if (id === 'start') { if (S.mode === 'attract' || S.mode === 'over') startGame(); }
   else if (id === 'auto') {
     S.auto = !S.auto;
@@ -1148,12 +1151,14 @@ function init() {
   if (booted) return; booted = true;
   buildTable();
   // apron panels ride the table as entities so lasers and clicks reach them
+  const panelHit = new Map();
   const mk = (panel, px, id) => {
     const ent = document.createElement('a-entity');
     const pos = L(px, 700, 0.055);
     ent.setAttribute('position', pos.x + ' ' + pos.y + ' ' + pos.z);
     ent.setAttribute('rotation', (-90 + 6) + ' 0 0');
     ent.classList.add('clickable');
+    panelHit.set(ent, id);
     ent.addEventListener('loaded', () => { ent.setObject3D('mesh', panel.mesh); });
     ent.addEventListener('click', () => press(id));
     tableG.appendChild(ent);
@@ -1175,10 +1180,31 @@ function init() {
     zp.setAttribute('position', '0 1.8 2.1');
     zp.setAttribute('rotation', '0 180 0');
     zp.classList.add('clickable');
+    panelHit.set(zp, 'zone');
     zp.addEventListener('loaded', () => { zp.setObject3D('mesh', zonePanel.mesh); });
     zp.addEventListener('click', () => { window.location.href = '../vr-zone/index.html'; });
     document.querySelector('a-scene').appendChild(zp);
   }
+  // Panel firing that does not depend on entity 'click' events reaching the panel:
+  // on triggerdown, ask the hand's own raycaster what it is pointing at right now
+  // (the pattern proven in David's VR room). Steven's headset report 2026-12-05:
+  // the START panel could not be clicked at all, so the game could not be started in VR.
+  const fireFromHand = (hand) => {
+    const rc = hand.components && hand.components.raycaster;
+    if (!rc) return;
+    rc.refreshObjects(); rc.checkIntersections();
+    for (const el of rc.intersectedEls || []) {
+      const id = panelHit.get(el);
+      if (!id) continue;
+      if (id === 'zone') { window.location.href = '../vr-zone/index.html'; }
+      else press(id);
+      return;
+    }
+  };
+  ['handL', 'handR'].forEach(hid => {
+    const hand = document.getElementById(hid);
+    if (hand) hand.addEventListener('triggerdown', () => fireFromHand(hand));
+  });
   drawApronPanel(autoPanel, 'AUTO', S.auto);
   drawStartPanel();
   setExpert(S.expert);
