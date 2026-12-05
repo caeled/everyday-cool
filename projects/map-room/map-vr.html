@@ -80,9 +80,11 @@ document.addEventListener('DOMContentLoaded', () => {
   <b>🗺️ THE MAP ROOM · VR</b> — the holodeck version. You are standing <i>on</i> the map:
   a floor of real map tiles, north up, centred wherever the console says. <b>Left stick</b> walks
   the map; <b>point + trigger</b> works the console, or jumps where you point on the floor.
-  The console (southeast corner) sets the place, the zoom, and the layer — and its
-  <b>LAND</b> button drops you down into the satellite picture of the spot under your feet.
-  The map needs the internet for its tiles. On a monitor: WASD + mouse, click the console.<br>
+  The console (southeast corner) sets the place, the zoom, and the layer — and it switches
+  <b>worlds</b>: Earth, Mars, and the Moon, three surfaces we have been mapping for decades.
+  Its <b>LAND</b> button drops you down into the closest picture of the spot under your feet —
+  satellite imagery on Earth, the closest mosaic look the maps allow on Mars and the Moon.
+  The maps need the internet for their tiles. On a monitor: WASD + mouse, click the console.<br>
   <a href="index.html">The flat Map Room</a> · <a href="../vr-zone/index.html">← The VR Zone</a>
 </div>
 
@@ -146,15 +148,32 @@ document.addEventListener('DOMContentLoaded', () => {
   const T = THREE;
   const FLOOR = 26, CANVAS = 2048, TILE = 256;
   const S = {
+    world: 'earth',
     lat: 41.2849, lon: -84.3583, zoom: 13, layer: 'map',
     landed: false, saved: null, tilesDrawn: 0, tilesPending: 0
   };
-  const PRESETS = {
-    defiance:  { lat: 41.2849, lon: -84.3583, zoom: 13, label: 'DEFIANCE, OHIO' },
-    vanwert:   { lat: 40.8695, lon: -84.5482, zoom: 14, label: 'VAN WERT, OHIO' },
-    canyon:    { lat: 36.1069, lon: -112.1124, zoom: 12, label: 'GRAND CANYON' },
-    cape:      { lat: 28.3968, lon: -80.6043, zoom: 13, label: 'CAPE CANAVERAL' },
-    falls:     { lat: 43.0962, lon: -79.0377, zoom: 14, label: 'NIAGARA FALLS' }
+  /* Three mapped worlds. Circumferences in metres; maxZoom is where each public tile
+     service stops serving (probed 2026-12-05). Mars and Moon tiles: OpenPlanetaryMap
+     basemaps (USGS/NASA data), plus NASA Trek's Viking mosaic as Mars's second layer. */
+  const WORLDS = {
+    earth: { name: 'EARTH', circ: 40075016.686, maxZoom: 18, presets: [
+      { label: 'DEFIANCE', lat: 41.2849, lon: -84.3583, zoom: 13, name: 'DEFIANCE, OHIO' },
+      { label: 'VAN WERT', lat: 40.8695, lon: -84.5482, zoom: 14, name: 'VAN WERT, OHIO' },
+      { label: 'GRAND CANYON', lat: 36.1069, lon: -112.1124, zoom: 12, name: 'GRAND CANYON' },
+      { label: 'CAPE CANAVERAL', lat: 28.3968, lon: -80.6043, zoom: 13, name: 'CAPE CANAVERAL' },
+      { label: 'NIAGARA FALLS', lat: 43.0962, lon: -79.0377, zoom: 14, name: 'NIAGARA FALLS' } ] },
+    mars: { name: 'MARS', circ: 21297000, maxZoom: 10, presets: [
+      { label: 'OLYMPUS MONS', lat: 18.65, lon: -133.8, zoom: 6, name: 'OLYMPUS MONS, MARS' },
+      { label: 'VALLES MARINERIS', lat: -13.9, lon: -66.0, zoom: 6, name: 'VALLES MARINERIS, MARS' },
+      { label: 'GALE CRATER', lat: -5.4, lon: 137.8, zoom: 8, name: 'GALE CRATER — CURIOSITY' },
+      { label: 'JEZERO CRATER', lat: 18.4, lon: 77.5, zoom: 8, name: 'JEZERO CRATER — PERSEVERANCE' },
+      { label: 'HELLAS BASIN', lat: -42.7, lon: 70.5, zoom: 5, name: 'HELLAS BASIN, MARS' } ] },
+    moon: { name: 'MOON', circ: 10917000, maxZoom: 10, presets: [
+      { label: 'APOLLO 11', lat: 0.674, lon: 23.473, zoom: 8, name: 'APOLLO 11 — SEA OF TRANQUILITY' },
+      { label: 'TYCHO', lat: -43.3, lon: -11.4, zoom: 7, name: 'TYCHO CRATER' },
+      { label: 'COPERNICUS', lat: 9.6, lon: -20.1, zoom: 7, name: 'COPERNICUS CRATER' },
+      { label: 'APOLLO 17', lat: 20.19, lon: 30.77, zoom: 8, name: 'APOLLO 17 — TAURUS-LITTROW' },
+      { label: 'MARE IMBRIUM', lat: 32.8, lon: -15.6, zoom: 6, name: 'MARE IMBRIUM' } ] }
   };
   let placeLabel = 'DEFIANCE, OHIO';
 
@@ -164,7 +183,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const tx2lon = (x, z) => x / Math.pow(2, z) * 360 - 180;
   const ty2lat = (y, z) => { const n = Math.PI - 2 * Math.PI * y / Math.pow(2, z);
     return 180 / Math.PI * Math.atan(0.5 * (Math.exp(n) - Math.exp(-n))); };
-  const tileGroundM = (lat, z) => 40075016.686 * Math.cos(lat * Math.PI / 180) / Math.pow(2, z);
+  const tileGroundM = (lat, z) => WORLDS[S.world].circ * Math.cos(lat * Math.PI / 180) / Math.pow(2, z);
   const tilesAcross = () => S.landed ? 3 : 8;
   function spanM() { return tilesAcross() * tileGroundM(S.lat, S.zoom); }
   function youLatLon() {
@@ -175,9 +194,27 @@ document.addEventListener('DOMContentLoaded', () => {
     return { lat: ty2lat(typ, z), lon: tx2lon(txp, z) };
   }
   function tileURL(z, x, y) {
+    if (S.world === 'mars') {
+      if (S.layer === 'viking')
+        return 'https://trek.nasa.gov/tiles/Mars/EQ/Mars_Viking_MDIM21_ClrMosaic_global_232m/1.0.0/default/default028mm/' + z + '/' + y + '/' + x + '.jpg';
+      return 'https://cartocdn-gusc.global.ssl.fastly.net/opmbuilder/api/v1/map/named/opm-mars-basemap-v0-2/all/' + z + '/' + x + '/' + y + '.png';
+    }
+    if (S.world === 'moon')
+      return 'https://cartocdn-gusc.global.ssl.fastly.net/opmbuilder/api/v1/map/named/opm-moon-basemap-v0-1/all/' + z + '/' + x + '/' + y + '.png';
     if (S.layer === 'sat')
       return 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/' + z + '/' + y + '/' + x;
     return 'https://tile.openstreetmap.org/' + z + '/' + x + '/' + y + '.png';
+  }
+  function creditLine() {
+    if (S.world === 'mars') return S.layer === 'viking' ? 'Imagery: NASA/JPL/USGS Viking mosaic, via NASA Trek'
+                                                        : '© OpenPlanetaryMap · USGS Astrogeology / NASA data';
+    if (S.world === 'moon') return '© OpenPlanetaryMap · LRO WAC mosaic (NASA / USGS)';
+    return S.layer === 'sat' ? 'Imagery © Esri, Maxar, Earthstar Geographics' : '© OpenStreetMap contributors';
+  }
+  function layerLabel() {
+    if (S.world === 'mars') return S.layer === 'viking' ? 'VIKING MOSAIC' : 'BASEMAP';
+    if (S.world === 'moon') return 'LRO MOSAIC';
+    return S.layer === 'sat' ? 'SATELLITE' : 'MAP';
   }
 
   const mapCanvas = document.createElement('canvas'); mapCanvas.width = CANVAS; mapCanvas.height = CANVAS;
@@ -227,8 +264,7 @@ document.addEventListener('DOMContentLoaded', () => {
     mg.font = 'bold 30px system-ui, sans-serif'; mg.textAlign = 'left';
     mg.fillText(barM >= 1000 ? (barM / 1000) + ' km' : barM + ' m', 50, CANVAS - 76 + 4 - 34);
     mg.font = '24px system-ui, sans-serif'; mg.fillStyle = 'rgba(255,255,255,0.85)'; mg.textAlign = 'right';
-    mg.fillText(S.layer === 'sat' ? 'Imagery © Esri, Maxar, Earthstar Geographics'
-                                  : '© OpenStreetMap contributors', CANVAS - 30, CANVAS - 24);
+    mg.fillText(creditLine(), CANVAS - 30, CANVAS - 24);
     mg.textAlign = 'left'; mg.fillStyle = '#ffd94d'; mg.font = 'bold 34px system-ui, sans-serif';
     mg.fillText('N ↑', 40, 56);
   }
@@ -238,45 +274,56 @@ document.addEventListener('DOMContentLoaded', () => {
   const cg = conCanvas.getContext('2d');
   const conTex = new T.CanvasTexture(conCanvas); conTex.colorSpace = T.SRGBColorSpace;
   const BUTTONS = [
-    { id: 'defiance', label: 'DEFIANCE', x: 24, y: 118, w: 232, h: 74 },
-    { id: 'vanwert', label: 'VAN WERT', x: 272, y: 118, w: 232, h: 74 },
-    { id: 'canyon', label: 'GRAND CANYON', x: 520, y: 118, w: 232, h: 74 },
-    { id: 'cape', label: 'CAPE CANAVERAL', x: 768, y: 118, w: 232, h: 74 },
-    { id: 'falls', label: 'NIAGARA FALLS', x: 24, y: 208, w: 232, h: 74 },
-    { id: 'recenter', label: 'CENTRE ON ME', x: 272, y: 208, w: 232, h: 74 },
-    { id: 'zoomin', label: 'ZOOM +', x: 520, y: 208, w: 232, h: 74 },
-    { id: 'zoomout', label: 'ZOOM −', x: 768, y: 208, w: 232, h: 74 },
-    { id: 'layer', label: 'SATELLITE', x: 24, y: 470, w: 300, h: 96 },
-    { id: 'land', label: '▼ LAND HERE', x: 356, y: 470, w: 320, h: 96 },
-    { id: 'zone', label: '← THE VR ZONE', x: 708, y: 470, w: 292, h: 96 }
+    { id: 'earth', label: 'EARTH', x: 24, y: 84, w: 312, h: 58 },
+    { id: 'mars', label: 'MARS', x: 352, y: 84, w: 312, h: 58 },
+    { id: 'moon', label: 'MOON', x: 680, y: 84, w: 320, h: 58 },
+    { id: 'p1', label: '', x: 24, y: 158, w: 232, h: 70 },
+    { id: 'p2', label: '', x: 272, y: 158, w: 232, h: 70 },
+    { id: 'p3', label: '', x: 520, y: 158, w: 232, h: 70 },
+    { id: 'p4', label: '', x: 768, y: 158, w: 232, h: 70 },
+    { id: 'p5', label: '', x: 24, y: 242, w: 232, h: 70 },
+    { id: 'recenter', label: 'CENTRE ON ME', x: 272, y: 242, w: 232, h: 70 },
+    { id: 'zoomin', label: 'ZOOM +', x: 520, y: 242, w: 232, h: 70 },
+    { id: 'zoomout', label: 'ZOOM −', x: 768, y: 242, w: 232, h: 70 },
+    { id: 'layer', label: '', x: 24, y: 478, w: 300, h: 92 },
+    { id: 'land', label: '▼ LAND HERE', x: 356, y: 478, w: 320, h: 92 },
+    { id: 'zone', label: '← THE VR ZONE', x: 708, y: 478, w: 292, h: 92 }
   ];
+  function buttonLabel(b) {
+    if (/^p[1-5]$/.test(b.id)) return WORLDS[S.world].presets[Number(b.id[1]) - 1].label;
+    if (b.id === 'layer') {
+      if (S.world === 'moon') return 'LRO MOSAIC';
+      if (S.world === 'mars') return S.layer === 'viking' ? 'BASEMAP' : 'VIKING';
+      return S.layer === 'sat' ? 'MAP' : 'SATELLITE';
+    }
+    if (b.id === 'land') return S.landed ? '▲ TAKE OFF' : '▼ LAND HERE';
+    return b.label;
+  }
   function drawConsole() {
     cg.fillStyle = '#0a1a10'; cg.fillRect(0, 0, 1024, 640);
     cg.strokeStyle = '#3f7a4e'; cg.lineWidth = 6; cg.strokeRect(6, 6, 1012, 628);
-    cg.fillStyle = '#7ee2a0'; cg.font = 'bold 44px system-ui, sans-serif'; cg.textAlign = 'center';
-    cg.fillText('🗺 THE MAP ROOM', 512, 62);
-    cg.fillStyle = '#e8f2e8'; cg.font = '30px system-ui, sans-serif';
-    const you = youLatLon();
-    cg.fillText(placeLabel + '  ·  zoom ' + S.zoom + '  ·  ' + (S.layer === 'sat' ? 'SATELLITE' : 'MAP'), 512, 102);
+    cg.fillStyle = '#7ee2a0'; cg.font = 'bold 42px system-ui, sans-serif'; cg.textAlign = 'center';
+    cg.fillText('🗺 THE MAP ROOM — THREE WORLDS', 512, 56);
     BUTTONS.forEach(b => {
-      const active = (b.id === 'layer' && S.layer === 'sat') || (b.id === 'land' && S.landed);
+      const active = b.id === S.world || (b.id === 'land' && S.landed);
       cg.fillStyle = b.id === 'land' ? '#7a5410' : active ? '#1d5c33' : '#14301d';
       cg.fillRect(b.x, b.y, b.w, b.h);
-      cg.strokeStyle = b.id === 'land' ? '#ffd94d' : '#3f7a4e'; cg.lineWidth = 3; cg.strokeRect(b.x, b.y, b.w, b.h);
-      cg.fillStyle = '#ffffff'; cg.font = 'bold ' + (b.w > 260 ? 30 : 26) + 'px system-ui, sans-serif';
-      cg.fillText(b.id === 'layer' ? (S.layer === 'sat' ? 'MAP' : 'SATELLITE')
-                  : b.id === 'land' ? (S.landed ? '▲ TAKE OFF' : '▼ LAND HERE') : b.label,
-                  b.x + b.w / 2, b.y + b.h / 2 + 10);
+      cg.strokeStyle = b.id === 'land' ? '#ffd94d' : active ? '#7ee2a0' : '#3f7a4e';
+      cg.lineWidth = 3; cg.strokeRect(b.x, b.y, b.w, b.h);
+      cg.fillStyle = '#ffffff';
+      cg.font = 'bold ' + (buttonLabel(b).length > 14 ? 21 : 26) + 'px system-ui, sans-serif';
+      cg.fillText(buttonLabel(b), b.x + b.w / 2, b.y + b.h / 2 + 9);
     });
-    cg.fillStyle = '#cfe8d4'; cg.font = '27px system-ui, sans-serif'; cg.textAlign = 'left';
+    const you = youLatLon();
+    cg.fillStyle = '#e8f2e8'; cg.font = '29px system-ui, sans-serif'; cg.textAlign = 'center';
+    cg.fillText(placeLabel + '  ·  zoom ' + S.zoom + '  ·  ' + layerLabel(), 512, 352);
+    cg.fillStyle = '#cfe8d4'; cg.font = '26px system-ui, sans-serif'; cg.textAlign = 'left';
     const span = spanM();
-    cg.fillText('This room spans ' + (span >= 1000 ? (span / 1000).toFixed(2) + ' km' : Math.round(span) + ' m') + ' of ground.', 40, 330);
-    cg.fillText('Centre: ' + S.lat.toFixed(4) + ', ' + S.lon.toFixed(4), 40, 372);
+    cg.fillText('This room spans ' + (span >= 1000 ? (span / 1000).toFixed(2) + ' km' : Math.round(span) + ' m') +
+                ' of ' + (S.world === 'earth' ? 'ground' : S.world === 'mars' ? 'Mars' : 'the Moon') + '.', 40, 392);
+    cg.fillText('Centre: ' + S.lat.toFixed(4) + ', ' + S.lon.toFixed(4), 40, 428);
     cg.fillStyle = '#ffd94d';
-    cg.fillText('You are standing at: ' + you.lat.toFixed(4) + ', ' + you.lon.toFixed(4), 40, 414);
-    cg.fillStyle = '#9fc4a8'; cg.font = '24px system-ui, sans-serif';
-    cg.fillText(S.landed ? 'Landed: down in the satellite picture of where you stood.'
-                         : 'LAND takes you down into the satellite picture of the spot under your feet.', 40, 452 - 24);
+    cg.fillText('You are standing at: ' + you.lat.toFixed(4) + ', ' + you.lon.toFixed(4), 40, 464 - 6);
     conTex.needsUpdate = true;
   }
   /* button planes placed on the console panel's face */
@@ -306,16 +353,27 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function setPlace(lat, lon, zoom, label) {
     S.lat = lat; S.lon = lon; if (zoom) S.zoom = zoom;
+    if (S.world === 'mars' && S.layer === 'viking' && S.zoom > 7) S.zoom = 7; // the Viking mosaic stops at 7
     if (label) placeLabel = label;
     S.landed = false; S.saved = null;
     document.querySelector('#cam').setAttribute('position', '0 1.6 0');
     renderMap(); drawConsole();
   }
+  function setWorld(w) {
+    if (!WORLDS[w] || w === S.world) { drawConsole(); return; }
+    S.world = w;
+    S.layer = w === 'earth' ? 'map' : w === 'mars' ? 'base' : 'lro';
+    const p = WORLDS[w].presets[0];
+    setPlace(p.lat, p.lon, p.zoom, p.name);
+  }
   function land() {
     if (S.landed) { takeOff(); return; }
     S.saved = { lat: S.lat, lon: S.lon, zoom: S.zoom, layer: S.layer, label: placeLabel };
     const you = youLatLon();
-    S.lat = you.lat; S.lon = you.lon; S.zoom = 18; S.layer = 'sat'; S.landed = true;
+    S.lat = you.lat; S.lon = you.lon;
+    S.zoom = WORLDS[S.world].maxZoom;
+    if (S.world === 'earth') S.layer = 'sat';
+    S.landed = true;
     placeLabel = 'LANDED — ' + you.lat.toFixed(4) + ', ' + you.lon.toFixed(4);
     const rig = document.querySelector('#rig');
     rig.setAttribute('position', { x: 0, y: 0, z: 0 });
@@ -331,20 +389,30 @@ document.addEventListener('DOMContentLoaded', () => {
     renderMap(); drawConsole();
   }
   function press(id) {
-    if (PRESETS[id]) { const p = PRESETS[id]; setPlace(p.lat, p.lon, p.zoom, p.label); return; }
+    if (id === 'earth' || id === 'mars' || id === 'moon') { setWorld(id); return; }
+    if (/^p[1-5]$/.test(id)) { const p = WORLDS[S.world].presets[Number(id[1]) - 1]; setPlace(p.lat, p.lon, p.zoom, p.name); return; }
     if (id === 'recenter') { const y = youLatLon(); S.lat = y.lat; S.lon = y.lon; placeLabel = 'WHERE YOU STAND'; renderMap(); drawConsole(); return; }
-    if (id === 'zoomin') { S.zoom = Math.min(18, S.zoom + 1); renderMap(); drawConsole(); return; }
-    if (id === 'zoomout') { S.zoom = Math.max(3, S.zoom - 1); renderMap(); drawConsole(); return; }
-    if (id === 'layer') { S.layer = S.layer === 'map' ? 'sat' : 'map'; renderMap(); drawConsole(); return; }
+    if (id === 'zoomin') { S.zoom = Math.min(WORLDS[S.world].maxZoom, S.zoom + 1); renderMap(); drawConsole(); return; }
+    if (id === 'zoomout') { S.zoom = Math.max(S.world === 'earth' ? 3 : 1, S.zoom - 1); renderMap(); drawConsole(); return; }
+    if (id === 'layer') {
+      if (S.world === 'earth') { S.layer = S.layer === 'map' ? 'sat' : 'map'; renderMap(); }
+      else if (S.world === 'mars') {
+        S.layer = S.layer === 'viking' ? 'base' : 'viking';
+        if (S.layer === 'viking' && S.zoom > 7) S.zoom = 7;
+        renderMap();
+      }
+      drawConsole(); return;
+    }
     if (id === 'land') { land(); return; }
     if (id === 'zone') { window.location.href = '../vr-zone/index.html'; return; }
   }
 
   window.__mapvr = {
-    state: () => ({ lat: S.lat, lon: S.lon, zoom: S.zoom, layer: S.layer, landed: S.landed,
+    state: () => ({ world: S.world, lat: S.lat, lon: S.lon, zoom: S.zoom, layer: S.layer, landed: S.landed,
                      label: placeLabel, tilesDrawn: S.tilesDrawn, tilesPending: S.tilesPending,
                      spanM: Math.round(spanM()), you: youLatLon() }),
-    setPlace, setZoom: (z) => { S.zoom = z; renderMap(); drawConsole(); },
+    setPlace, setWorld,
+    setZoom: (z) => { S.zoom = z; renderMap(); drawConsole(); },
     setLayer: (l) => { S.layer = l; renderMap(); drawConsole(); },
     land, takeoff: takeOff, press
   };
