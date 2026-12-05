@@ -15,8 +15,9 @@
 <script src="satpass.js"></script>
 <script src="radio.js"></script>
 <script>
-/* Movement: identical to the VR School (school.html). The camera ENTITY's object3D is a Group whose +Z
-   points behind the view; the PerspectiveCamera child is the true view, so left-stick forward walks forward. */
+/* Movement: identical to the VR School (school.html). The camera ENTITY's object3D is a Group whose
+   getWorldDirection points +Z — behind the view — so the vector is negated below and left-stick
+   forward walks forward. (The negation was missing until 2026-12-04; the walk was mirrored.) */
 AFRAME.registerComponent('stick-move', {
   init: function () {
     this.sx = 0; this.sy = 0;
@@ -28,7 +29,7 @@ AFRAME.registerComponent('stick-move', {
     const cam = document.querySelector('#cam');
     const fwd = new THREE.Vector3();
     const view = cam.getObject3D('camera') || cam.object3D;
-    view.getWorldDirection(fwd);
+    view.getWorldDirection(fwd); fwd.multiplyScalar(-1);
     fwd.y = 0; fwd.normalize();
     const right = new THREE.Vector3().crossVectors(fwd, new THREE.Vector3(0, 1, 0));
     const speed = 2.6 * (delta / 1000);

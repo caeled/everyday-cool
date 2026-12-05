@@ -131,3 +131,7 @@ A keep-going card was added to the house-built `reflection-friction-workbench.ht
 ## Addendum — doors home (2026-12-04 evening, Steven's path rule)
 
 The Physics Game Hall's one exit door was retargeted from the VR School to the VR Zone (`physics-hall-vr/hall.js`: goSchool target `../vr-zone/index.html`, door lettering "Back to / VR Zone", welcome note) — Grok's build, retargeted at Steven's explicit direction. The Tesla Chamber, shelved byte-identical earlier today, gained an exit under the same order: an `act:zone` widget ("← THE VR ZONE") on its in-VR console beside Pause, a matching case in its widget dispatcher, and a DOM door button beside the Enter VR buttons — its first recorded change since shelving, made openly under Steven's rule that all rooms carry a door back.
+
+## Addendum — the mirrored walk, fixed in the Physics Hall (2026-12-04 late)
+
+The same template defect Steven reported across the walkable rooms (mechanism and bench proof in the vr-zone COLLECTION.md): `physics-hall-vr/hall.js`'s stickMove direction is now negated after `getWorldDirection`, and its comment — which credited "VR School's fixed stick-move" — was corrected with the code. Guest file, changed at Steven's report under the standing sanction for one-line fixes. Hashes: `physics-hall-vr/hall.js` sha256 `caecce91a03769e4a51e2937b438518503bccbfad6b23800422710e8c6deeee6` → `3862483b345cf29f7ba39a873661dd0552f43160f0a0b009fa64e104e3e43c86`.

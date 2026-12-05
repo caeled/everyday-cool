@@ -828,3 +828,7 @@ Grok's build, merged as PR #19 (`voxel-builder-vr.html` + `voxel-vr/voxel-vr.js`
 ## Addendum — doors home (2026-12-04 evening, Steven's path rule)
 
 Every NH VR room now carries a door back to the VR Zone (`../vr-zone/index.html`): `light-cycles-vr.html` gained an exit pedestal on the pad's north side; `shardstorm-vr.html` an exit panel mirrored across from the mode panel; `pingball-vr.html` an exit panel on the wall behind the player (turn around to leave); `zaxxon-vr.html` an exit panel under the start panel. Grok's Voxel Builder VR exit door was retargeted from the School to the Zone (`voxel-vr/voxel-vr.js`: goSchool target + door lettering). Service worker `nerd-heaven-v110`. Bench seams unchanged; the exits ride each game's existing panel/click machinery.
+
+## Addendum — the mirrored walk, fixed in the Voxel workshop (2026-12-04 late)
+
+The same template defect Steven reported across the walkable rooms (mechanism and bench proof in the vr-zone COLLECTION.md): `voxel-vr/voxel-vr.js`'s walking direction is now negated after `getWorldDirection` (its keyboard walk shared the vector, so WASD in the workshop was mirrored too — fixed by the same line). Guest file, changed at Steven's report under the standing sanction for one-line fixes. Hashes: `voxel-vr/voxel-vr.js` sha256 `b6ef40a4e2001f4cd14b4b69e45edc10d565ea467c5e791bb5f7b4e01c12dea5` → `4eea7cfe84f451538f7b75a4adce09d4c7c38d470ae84333740631527333df23`. Service worker cache bumped `nerd-heaven-v110` → `nerd-heaven-v111`. Files: `voxel-vr/voxel-vr.js`, `sw.js`, `COLLECTION.md`.

@@ -214,3 +214,7 @@ David's verdict on the new look is the open receipt.
 ## Addendum — a door home for the VR Room (2026-12-04 evening, Steven's path rule)
 
 `vr-room.html` had no exit at all — twenty-four tables and no way out but the headset button. It now carries an exit door on the south wall behind the spawn ("← The VR Zone", `../vr-zone/index.html`, on the room's own launch-on-click pattern), under Steven's rule that every room carries a door back to the Zone. Service worker `davids-arcade-v20`; the provenance map now tracks `vr-room.html` (40 → 41 files).
+
+## Addendum — the mirrored walk, fixed (2026-12-04 late)
+
+`vr-room.html` carried the same stick-move inversion Steven reported across the walkable rooms (the camera entity Group's +Z points behind the view; the direction is now negated — mechanism and bench proof in the vr-zone COLLECTION.md; this room was one of the two driven in the proof, dot product 1.000 on both axes). Service worker cache bumped `davids-arcade-v20` → `davids-arcade-v21` for the change. Files: `vr-room.html`, `sw.js`, `COLLECTION.md`.

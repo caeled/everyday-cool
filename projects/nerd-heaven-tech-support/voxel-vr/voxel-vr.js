@@ -1175,7 +1175,7 @@
       }
       // walking: left stick + keys, direction from the real view camera
       const view = camEl.getObject3D('camera') || camEl.object3D;
-      const fwd = V3(0, 0, 0); view.getWorldDirection(fwd); fwd.y = 0; if (fwd.lengthSq() < 1e-6) fwd.set(0, 0, -1); fwd.normalize();
+      const fwd = V3(0, 0, 0); view.getWorldDirection(fwd); fwd.multiplyScalar(-1); fwd.y = 0; // negated: the entity Group's +Z points behind the view if (fwd.lengthSq() < 1e-6) fwd.set(0, 0, -1); fwd.normalize();
       const right = V3(0, 0, 0).crossVectors(fwd, V3(0, 1, 0));
       const k = this.keys || {};
       let mx = sticks.left.x, my = sticks.left.y;

@@ -895,7 +895,7 @@
   function stickMove(sx, sy, delta) {
     if (!sx && !sy) return;
     var fwd = new THREE.Vector3(), view = camEl.getObject3D('camera') || camEl.object3D;
-    view.getWorldDirection(fwd); fwd.y = 0; fwd.normalize();
+    view.getWorldDirection(fwd); fwd.multiplyScalar(-1); fwd.y = 0; fwd.normalize(); // negated: the entity Group's +Z points behind the view
     var right = new THREE.Vector3().crossVectors(fwd, new THREE.Vector3(0, 1, 0)), speed = 2.2 * (delta / 1000);
     var dx = (right.x * sx - fwd.x * sy) * speed, dz = (right.z * sx - fwd.z * sy) * speed, c = camWorld();
     if (!blocked(c.x + dx, c.z + dz)) { var p = rigEl.object3D.position; p.x += dx; p.z += dz; S.seat = null; }

@@ -50,10 +50,11 @@
       const rig = document.querySelector('#rig');
       const cam = document.querySelector('#cam');
       const fwd = new THREE.Vector3();
-      // The entity's object3D is a Group, whose +Z points behind the view.
-      // The PerspectiveCamera child negates that, so this is the direction you are looking.
+      // The entity's object3D is a Group, whose getWorldDirection points +Z — BEHIND the view
+      // (getObject3D('camera') comes back empty in this A-Frame build; measured on the bench
+      // 2026-12-04, and felt in a headset: forward on the stick walked backward). Negate it.
       const view = cam.getObject3D('camera') || cam.object3D;
-      view.getWorldDirection(fwd);
+      view.getWorldDirection(fwd); fwd.multiplyScalar(-1);
       fwd.y = 0; fwd.normalize();
       const right = new THREE.Vector3().crossVectors(fwd, new THREE.Vector3(0, 1, 0));
       const speed = 2.6 * (delta / 1000);

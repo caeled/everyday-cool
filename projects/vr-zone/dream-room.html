@@ -53,7 +53,7 @@ AFRAME.registerComponent('stick-move', {
     if (!rig || !cam) return;
     const view = cam.getObject3D('camera') || cam.object3D;
     const fwd = new THREE.Vector3();
-    view.getWorldDirection(fwd); fwd.y = 0; fwd.normalize();
+    view.getWorldDirection(fwd); fwd.multiplyScalar(-1); fwd.y = 0; fwd.normalize(); // negated: the entity Group's +Z points behind the view
     const right = new THREE.Vector3().crossVectors(fwd, new THREE.Vector3(0, 1, 0));
     const speed = 2.2 * (delta / 1000);
     const pos = rig.getAttribute('position');

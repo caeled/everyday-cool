@@ -125,3 +125,7 @@ Collection sweep (26 November 2026): `sw.js` cache bumped robot-builders-v1 -> r
 ## Addendum — door home (2026-12-04 evening, Steven's path rule)
 
 The VR lab's two exit buttons were retargeted from the VR School to the VR Zone (`assets/vr-lab.js`: "← The VR Zone" panel button and the stage's "← Back to the VR Zone" button, both now `../vr-zone/index.html`) — Grok's build, retargeted at Steven's explicit direction so every room's door home lands in the Zone.
+
+## Addendum — the mirrored walk, fixed in the VR lab (2026-12-04 late)
+
+The same template defect Steven reported across the walkable rooms (mechanism and bench proof in the vr-zone COLLECTION.md): `vr.html`'s stick-move direction is now negated after `getWorldDirection`. Guest file, changed at Steven's report under the standing sanction for one-line fixes. Hashes: `vr.html` sha256 `3f045761552680848e99136d4e57e0c80732e9f1af730ef0e43fea6013a2b009` → `2f4b685e911423449251aa6d18426fe98beffe4e9c35fdf520007cee8070b510`.

@@ -1,7 +1,7 @@
 {
   "commit": null,
   "files": {
-    "COLLECTION.md": "4c7a5e9edca5807cbb03fda14b41ee22cc9f34dff849f9411e4f87c24977e262",
+    "COLLECTION.md": "91b204e0bdd71ec8f8aaa767d1e8e4db500b342fb6da3d2b6d661a45ceb28d73",
     "LICENSE": "b905e4d256fe4344267c33fee7695435013df8755dcb3055f9485ffbe7d4e97e",
     "LICENSE-CONTENT.md": "200ae3bc34587bdb4c43b7d5d968168b759015980968356501097769ba0cb092",
     "README.md": "987d9b9a1d7e1d1c9ceccedd33108f9b799361d88b6d5715db9761187d0ce305",
@@ -129,7 +129,7 @@
     "wind-tunnel-lesson.html": "7faa821d99ea2c9d016789a5740dbc653e6ebbfecf7127b835efe5c00c4667e3",
     "wind-tunnel.html": "61f17290db0318c4c46ea1708f048d7a990a3eb4599090b4c26647e3b87626b8",
     "magnetic-chamber-vr.html": "a8845cefd0863473537a624b40f3d153a16d7625679862ca2da1655a48cdb6ff",
-    "physics-hall-vr/hall.js": "caecce91a03769e4a51e2937b438518503bccbfad6b23800422710e8c6deeee6",
+    "physics-hall-vr/hall.js": "3862483b345cf29f7ba39a873661dd0552f43160f0a0b009fa64e104e3e43c86",
     "physics-hall-vr.html": "9c6ba14ef549c5fcc20b6b70510b291178317bff5ff129e20f79beed30b55c7a"
   },
   "format": "sha256",
