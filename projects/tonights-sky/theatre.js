@@ -644,6 +644,7 @@
     var W = ui.cw, Hh = ui.ch;
     rr(c, 0, 0, W, Hh, 30); c.fillStyle = '#0a1120'; c.fill(); c.lineWidth = 8; c.strokeStyle = '#b08a3e'; c.stroke();
     txt(c, 46, '#ffcf7d', '800'); c.fillText('PLANETARIUM THEATRE', 40, 62);
+    var tw = c.measureText('PLANETARIUM THEATRE').width; txt(c, 24, '#ffcf7d', '800'); c.fillText('BETA', 40 + tw + 14, 58);
     txt(c, 38, '#9fd8ff', '700', 'right'); c.fillText(S.place.name, W - 40, 62);
     if (F) {
       txt(c, 44, '#ffffff', '700'); c.fillText(dateLine(S.t), 40, 122);
