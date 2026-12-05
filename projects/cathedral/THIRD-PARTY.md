@@ -14,5 +14,19 @@
   tint (a rendering choice, not an edit to the file) and its lowest band is
   covered by the room's own ground, as it is in the room's design.
 
+## The doors out
+
+Two buttons on the room's console are doors to other people's tours, linked,
+never copied:
+
+- **V — the Sistine Chapel:** the Vatican's own virtual tour,
+  https://www.vatican.va/various/cappelle/sistina_vr/index.html
+- **N — Notre Dame:** Columbia University Media Center for Art History's
+  360° panorama tour of Notre-Dame de Paris,
+  https://mcid.mcah.columbia.edu/media/panos/pano-tours/Paris-Notre-Dame/ —
+  photographed 2008–2011 under the *Mapping Gothic* project (Stephen Murray
+  and Andrew Tallon, Andrew W. Mellon Foundation), so the tour shows the
+  cathedral as she stood before the 2019 fire.
+
 Everything else in this project — the glass, the room, the code — is the
 project's own work, drawn from St. Paul's Church's iconographic record.
