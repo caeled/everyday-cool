@@ -116,8 +116,7 @@ document.addEventListener('DOMContentLoaded', () => {
   <a-box position="13.1 0.03 0" width="0.18" height="0.06" depth="26.4" color="#c9a227"></a-box>
 
   <!-- your marker ring: it sits under your feet, on the map -->
-  <a-ring id="yo
-...[truncated 13502 chars]ring" position="0 0.02 10.6" rotation="-90 0 0" radius-inner="0.32" radius-outer="0.42"
+  <a-ring id="yoring" position="0 0.02 10.6" rotation="-90 0 0" radius-inner="0.32" radius-outer="0.42"
           color="#ffd94d" material="transparent: true; opacity: 0.9"></a-ring>
 
   <!-- the console, southeast corner, angled to meet you -->
@@ -184,7 +183,9 @@ document.addEventListener('DOMContentLoaded', () => {
   const ty2lat = (y, z) => { const n = Math.PI - 2 * Math.PI * y / Math.pow(2, z);
     return 180 / Math.PI * Math.atan(0.5 * (Math.exp(n) - Math.exp(-n))); };
   const tileGroundM = (lat, z) => WORLDS[S.world].circ * Math.cos(lat * Math.PI / 180) / Math.pow(2, z);
-  const tilesAcross = () => S.landed ? 3 : 8;
+  /* Landed, the window tightens: 2 tiles across on Earth (a property and its street,
+     ~230 m at zoom 18), 3 on Mars and the Moon, where the maps end sooner. */
+  const tilesAcross = () => S.landed ? (S.world === 'earth' ? 2 : 3) : 8;
   function spanM() { return tilesAcross() * tileGroundM(S.lat, S.zoom); }
   function youLatLon() {
     const rig = document.querySelector('#rig');
