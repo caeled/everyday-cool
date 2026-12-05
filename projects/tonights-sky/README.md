@@ -54,6 +54,21 @@ python tests/check-package.py   # links, ids, files, only the documented network
 
 Eight guest exhibits built by Google Antigravity (Gemini) at Steven Powell's direction, shipped byte-for-byte (SHA-256 in `../../provenance/tonights-sky.json`), each with a back-door lesson and audit by Muse beside it: `solar-orrery.html` + `solar-orrery-lesson.html` (periods true to 0.03%; the page's own 44.3° Hohmann window never intercepts Mars), `stellar-evolution.html` + `stellar-evolution-lesson.html` (fusion shells in exact order; three label-level false claims), `exoplanet-transit.html` + `exoplanet-transit-lesson.html` (depth and RV exact; the Eclipsing Binary summary's three numbers all wrong), `cosmology-expansion.html` + `cosmology-expansion-lesson.html` (Friedmann engine exact against independent integrals; redshifts fabricated beyond the particle horizon), `eclipse-tides.html` + `eclipse-tides-lesson.html` (total/annular engine correct; the notes quote perigee/apogee extremes the engine never reaches), `gravitational-lensing.html` + `gravitational-lensing-lesson.html` (lens equation exact to three decimals; displayed mass ~2.2× low, centred SIE magnification bogus), `pulsar-lighthouse.html` + `pulsar-lighthouse-lesson.html` (spin-down and Crab numbers right; glitch banner contradicts the measured jump, three presets wear real names over wrong numbers), `protoplanetary-disk.html` + `protoplanetary-disk-lesson.html` (snow line and resonances exact; gap carving cosmetic; the TRAPPIST-1 preset fails when driven).
 
+## VR Planetarium Theatre (proposed 4 December 2026)
+
+`theatre.html` is a round theatre for a headset (built for Meta Quest) or a desktop browser: a 30-metre dome, sixteen reclined seats and one lit console in the middle. It opens on Columbus, Ohio.
+
+- **TIME:** a date wheel from 3000 BC to AD 3999, with rewind and fast-forward by the hour, day, year or century. Precession is shown, so the North Star changes. Time trips: the pyramids (2560 BC), the 1054 supernova, Galileo's Jupiter (1610), the Moon landing (1969) and the year 3000.
+- **PLACE:** 72 world cities in six regions, or latitude and longitude dials.
+- **SKY:** the painted sky, or a real photo of the whole sky on the dome. The ESO Milky Way panorama is hosted here. The Mellinger, DSS2 and 2MASS skies are streamed from CDS when picked.
+- **SPOTLIGHT:** a pointer slews to an object and its real telescope photo appears on the dome with its credit. Live close-ups come from CDS.
+- **TOUR:** a narrated, captioned tour of what is up. It uses the browser's speech voice if there is one.
+- **SHOWS:** plays Stellarium show scripts (`.ssc`) through a small interpreter that never uses `eval`. Five shows are bundled, and you can load your own from the page's About box. Commands it doesn't support, such as moons, landscapes and constellation art, are skipped and listed.
+
+Headset: the left stick walks the way you look. The right stick snap-turns 30°. Point the laser at a seat and pull the trigger to sit, or press Y or B to go back to the console. Desktop: drag to look, WASD to walk, Q/E to turn, C for the console.
+
+The page needs internet for A-Frame (aframe.io) and for the optional CDS skies and close-ups. Those requests send only a sky position, never your place. Credits and licences for every picture and script are in `THIRD-PARTY.md`.
+
 ## License
 
 Original code: MIT (`LICENSE`). Original educational writing: CC BY 4.0 (`LICENSE-CONTENT.md`). Third-party data and code keep their own terms (`THIRD-PARTY.md`); `vendor/satellite.min.js` is MIT with its own notice. The backyard radio telescope plan PDF is Steven Powell's family document, included with his permission and not relicensed by these notices.

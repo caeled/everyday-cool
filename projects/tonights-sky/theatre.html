@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Tonight's Sky VR Planetarium Theatre: a dome, reclined seats and one console. Set the sky for any place and any time, project a real sky survey and telescope photos, take a narrated tour, or play Stellarium show scripts.">
+<title>Tonight's Sky — VR Planetarium Theatre (Beta) · Everyday Cool</title>
+<script src="https://aframe.io/releases/1.7.0/aframe.min.js"></script>
+<!-- The Tonight's Sky engine, unchanged: the same files the 2D workbench and vr.html use. -->
+<script src="astro.js"></script>
+<script src="sky-data.js"></script>
+<script src="objects.js"></script>
+<script src="radio.js"></script>
+<!-- The theatre: places, trips and imagery; the shows; the .ssc interpreter (no eval); the room. -->
+<script src="theatre-data.js"></script>
+<script src="theatre-shows.js"></script>
+<script src="theatre-ssc.js"></script>
+<script src="theatre.js"></script>
+<style>
+  body { margin: 0; font-family: system-ui, sans-serif; background: #02040a; }
+  #help { position: fixed; left: 12px; bottom: 12px; z-index: 10; color: #e6edf8; background: rgba(8,12,22,.86); border: 1px solid #46618c; border-radius: 10px; padding: 8px 12px; font-size: 14px; line-height: 1.45; max-width: 600px; }
+  #help a, #about a { color: #ffcf7d; }
+  #help button, #about button { font: inherit; background: #1d2b48; color: #e6edf8; border: 1px solid #46618c; border-radius: 6px; padding: 2px 10px; cursor: pointer; }
+  #about { position: fixed; inset: 5vh 5vw; z-index: 20; overflow: auto; color: #e6edf8; background: rgba(8,12,22,.97); border: 1px solid #b08a3e; border-radius: 14px; padding: 18px 26px; font-size: 15px; line-height: 1.5; display: none; }
+  #about.open { display: block; }
+  #about h2 { color: #ffcf7d; margin: .2em 0 .4em; } #about h3 { color: #c8d6ee; margin: 1.1em 0 .3em; }
+  #about li { margin: .2em 0; } #about code { background: #16213a; padding: 0 4px; border-radius: 4px; }
+  #about input[type=url] { width: min(520px, 70%); font: inherit; background: #0d1528; color: #e6edf8; border: 1px solid #46618c; border-radius: 6px; padding: 3px 8px; }
+  #loadmsg { color: #9fe0a8; }
+</style>
+</head>
+<body>
+<div id="help">Tonight's Sky · <b>VR Planetarium Theatre</b>. Desktop: drag to look, WASD to walk, click the console; Q/E turn, C back to the console. Headset: left stick walks, right stick snap-turns, laser + trigger presses, click a seat to sit, Y or B returns to the console.
+  <button id="aboutBtn" type="button">About &amp; more shows</button> · <a href="vr.html">Observatory</a> · <a href="index.html">2D workbench</a></div>
+
+<div id="about" role="dialog" aria-labelledby="aboutTitle">
+  <button id="aboutClose" type="button" style="float:right">Close</button>
+  <h2 id="aboutTitle">About the Planetarium Theatre</h2>
+  <p>A round theatre under a 30-metre dome, with a ring of reclined seats and one console in the middle. The console has six tabs: <b>TIME</b> (a date wheel from 3000 BC to AD 3999, fast-forward and rewind by the hour, day, year or century, with precession), <b>PLACE</b> (world cities or latitude/longitude dials; it opens on Columbus, Ohio), <b>SKY</b> (the painted sky or a real all-sky survey, plus lines and labels), <b>SPOTLIGHT</b> (point at an object and show a real telescope photo with its credit), <b>TOUR</b> (a spoken, captioned tour of what is up) and <b>SHOWS</b> (plays Stellarium show scripts).</p>
+
+  <h3>Shows (.ssc scripts)</h3>
+  <p>Stellarium shows are small scripts. This page reads them with its own interpreter; it never runs them as code in your browser. It understands the common commands (place, date, time rate, selecting and pointing at objects, waits, screen and object labels, constellation and grid lines, zoom, and simple variables and loops). Anything it doesn't know, such as moons, landscapes or constellation art, is skipped and listed on the console.</p>
+  <p>Play your own: <input id="sscFile" type="file" accept=".ssc,.txt"> or from a web address that allows it (for example a <code>raw.githubusercontent.com</code> link):
+    <input id="sscUrl" type="url" placeholder="https://raw.githubusercontent.com/Stellarium/stellarium/master/scripts/sun.ssc"> <button id="sscUrlBtn" type="button">Load</button>
+    <span id="loadmsg"></span><br>The show appears in the SHOWS tab. Includes such as <code>i18n.inc</code> and <code>common_objects.inc</code> are supplied from this page.</p>
+
+  <h3>More shows</h3>
+  <ul id="moreList"></ul>
+  <p>Fulldome videos are films, not scripts, so they can't be played on this console. They are listed for watching or for a real planetarium.</p>
+
+  <h3>Credits</h3>
+  <ul>
+    <li>Bundled shows: <i>Binocular Highlights</i> and <i>Constellations Tour</i> by Alexander Wolf, <i>Planet Objects Tour</i> by C. Gaudion (Alchymylab), <i>Zodiac</i> by Matthew Gates, and the helper files <code>i18n.inc</code> and <code>common_objects.inc</code> (Matthew Gates, Alexander Wolf). Each is marked “License: Public Domain” and comes from the Stellarium project's scripts folder. <i>The Sky Time Machine</i> is original to this theatre.</li>
+    <li>Survey sky: “The Milky Way panorama”, ESO/S. Brunier, CC BY 4.0. The Mellinger, DSS2 and 2MASS skies are streamed on demand from the CDS hips2fits service (Université de Strasbourg/CNRS) and are not copied here; the Mellinger panorama is © A. Mellinger.</li>
+    <li>Spotlight photos: NASA, ESA, ESO, STScI, JPL-Caltech, GSFC/SDO, JHUAPL and the teams named on each picture. See THIRD-PARTY.md for each one.</li>
+    <li>Online requests: the CDS survey and cutout pictures send only the sky position (RA/Dec) and picture size, never your place. Everything else runs in your browser.</li>
+  </ul>
+  <h3>Limits</h3>
+  <p>Positions are good to a fraction of a degree near today. Far from today, the planets and the Moon get approximate, star proper motion is ignored, and dates before 1582 use the modern (proleptic Gregorian) calendar. There are no live telescope feeds: the observatories' live pages don't allow other sites to draw them in VR.</p>
+</div>
+
+<a-scene background="color: #02040a" renderer="antialias: true" vr-mode-ui="enabled: true" cursor="rayOrigin: mouse; fuse: false" raycaster="objects: .clickable; far: 100">
+  <!-- You start at the console, facing SOUTH. -->
+  <a-entity id="rig" position="0 0 0" rotation="0 180 0">
+    <a-entity id="cam" camera="near: 0.05; far: 200" look-controls wasd-controls="acceleration: 16" position="0 1.6 0"></a-entity>
+    <a-entity id="lefthand" laser-controls="hand: left" theatre-stick raycaster="objects: .clickable; far: 100"></a-entity>
+    <a-entity id="righthand" laser-controls="hand: right" theatre-turn raycaster="objects: .clickable; far: 100"></a-entity>
+  </a-entity>
+  <a-light type="ambient" intensity="0.7" color="#9fb3d6"></a-light>
+  <a-light type="directional" intensity="0.6" position="0 4 -2"></a-light>
+  <a-entity id="theatre" planetarium-theatre></a-entity>
+</a-scene>
+<script>
+(function () {
+  var about = document.getElementById('about');
+  document.getElementById('aboutBtn').onclick = function () { about.classList.add('open'); };
+  document.getElementById('aboutClose').onclick = function () { about.classList.remove('open'); };
+  var list = document.getElementById('moreList');
+  (window.THEATRE_MORE || []).forEach(function (m) {
+    var li = document.createElement('li'), a = document.createElement('a');
+    a.href = m.url; a.textContent = m.name; a.target = '_blank'; a.rel = 'noopener';
+    li.appendChild(a); li.appendChild(document.createTextNode(' — ' + m.what)); list.appendChild(li);
+  });
+  var msg = document.getElementById('loadmsg');
+  function add(name, text) {
+    var p = window.Theatre && window.Theatre.player && window.Theatre.player();
+    if (!p) { msg.textContent = 'The theatre is still starting; try again in a moment.'; return; }
+    if (text.length > 2e6) { msg.textContent = 'That file is too big for this player.'; return; }
+    p.addShow(name, text); if (window.Theatre.tab) window.Theatre.tab('shows');
+    msg.textContent = 'Loaded “' + name + '”. It is selected in the SHOWS tab: press PLAY.';
+  }
+  document.getElementById('sscFile').onchange = function (e) {
+    var f = e.target.files && e.target.files[0]; if (!f) return;
+    f.text().then(function (t) { add(f.name, t); });
+  };
+  document.getElementById('sscUrlBtn').onclick = function () {
+    var u = document.getElementById('sscUrl').value.trim(); if (!/^https:\/\//.test(u)) { msg.textContent = 'Please use an https:// address.'; return; }
+    msg.textContent = 'Loading…';
+    fetch(u).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
+      .then(function (t) { add(u.split('/').pop() || 'show.ssc', t); }, function (e) { msg.textContent = 'Could not load it (' + e.message + '). The site may not allow other pages to read it.'; });
+  };
+})();
+</script>
+</body>
+</html>
