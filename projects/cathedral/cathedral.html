@@ -38,8 +38,15 @@ AFRAME.registerComponent('stick-move', {
 /* One activation path for mouse, trigger, and SPACEBAR (desktop preview) — delegated,
    because the console buttons are built by script after this runs. */
 document.addEventListener('DOMContentLoaded', () => {
+  window.__actT = 0; let lastActEl = null;
   const activate = (el, point) => {
     if (!el) return;
+    /* one controller pull reaches this room by two event paths at once — the hand's
+       'triggerdown' and the laser cursor's 'click' — and a toggle counted twice is a
+       toggle that never happened. One pull, one press. */
+    const nowA = performance.now();
+    if (el === lastActEl && nowA - window.__actT < 400) return;
+    lastActEl = el; window.__actT = nowA;
     if (el.classList && el.classList.contains('launch')) { window.location.href = el.getAttribute('data-url'); return; }
     const id = el.getAttribute && el.getAttribute('data-press');
     if (id && window.__cath) { window.__cath.press(id); return; }
@@ -1042,7 +1049,7 @@ async function setupMedia() {
   if (KIND === 'fb') {
     pip.src = 'https://www.facebook.com/plugins/video.php?href=' + encodeURIComponent(STREAM) + '&show_text=false';
     pip.style.display = 'block';
-    screenNote('THE SERVICE', ['This stream is Facebook\u2019s, so it plays in', 'Facebook\u2019s own small player — look to the', 'corner of your view. Its sound is with you', 'in the room; its own buttons pause it.']);
+    screenNote('THE SERVICE', ['This stream is Facebook\u2019s, so on a flat', 'screen it plays in Facebook\u2019s own small', 'player in the corner. In a headset that', 'player cannot be shown at all — Facebook', 'keeps it. Your own archive services and', 'the Rome audio play here in the room.']);
     return;
   }
   if (KIND === 'yt') {
@@ -1080,7 +1087,7 @@ async function setupMedia() {
     screenNote('THE SERVICE', ['The picture is coming…']);
   } else {
     pip.src = STREAM; pip.style.display = 'block';
-    screenNote('THE SERVICE', ['This video\u2019s home would not let the room', 'carry its picture, so it plays in the corner', 'window with its own controls — the sound', 'is with you in the room either way.']);
+    screenNote('THE SERVICE', ['This video\u2019s home would not let the room', 'carry its picture onto the big screen, so', 'on a flat screen it plays in the corner', 'window. In the room itself, press PLAY on', 'the console — its sound fills the room.']);
   }
   if (cors) wireWash(el);
 }
@@ -1185,6 +1192,9 @@ function press(id) {
     drawConsole();
   }
 }
+/* a bare trigger pull that hit no panel still starts or pauses the service —
+   the house rule from the Zaxxon trench: a pull, contextually, is a start */
+window.__bareTrigger = () => { if (performance.now() - (window.__actT || 0) > 450) press('play'); };
 window.__cath = {
   state: () => ({ kind: KIND, playing: S.playing, volume: S.volume, screenOn: S.screenOn, echo: S.echoOn, hasStream: !!STREAM,
                   ...(window.__modeState ? window.__modeState() : {}) }),
@@ -1343,11 +1353,12 @@ setInterval(() => {
     if (sess) sess.inputSources.forEach(s2 => { if (s2.gamepad) pads.push(s2.gamepad); });
     if (navigator.getGamepads) navigator.getGamepads().forEach(g => { if (g && g.connected) pads.push(g); });
     pads.forEach((g, gi) => {
-      [3, 4, 5].forEach(bi => {
+      [0, 3, 4, 5].forEach(bi => {
         const key = gi + ':' + bi;
         const down = !!(g.buttons[bi] && g.buttons[bi].pressed);
         if (down && !prevBtns[key]) {
-          if (bi === 4) setMode(MODE.mode === 'forest' ? 'church' : 'forest');
+          if (bi === 0) { if (window.__bareTrigger) window.__bareTrigger(); }
+          else if (bi === 4) setMode(MODE.mode === 'forest' ? 'church' : 'forest');
           else if (bi === 5) setMode(MODE.mode === 'night' ? 'church' : 'night');
           else if (bi === 3) setMode('church');
         }
