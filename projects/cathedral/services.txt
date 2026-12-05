@@ -1,14 +1,11 @@
-# The Cathedral — services list (beta list from Steven, 2026-12-05).
+# The Cathedral — services list.
 # One service per line:  Label | link
 # A bare link on its own line works too; the label is yours to write.
 # Lines starting with # are notes, like these. Newest at the top.
-# Two of the links Steven sent point at the same service (Nov 29) — one is kept.
-# The other labels are plain on purpose: Facebook keeps the exact dates
-# behind its login wall. Rename them in this file as you please.
-Most recent service | https://www.facebook.com/share/v/151RHQ81ZXx/
-Sunday, November 29, 2026 | https://www.facebook.com/share/v/19zN5erjzb/
-Sunday service | https://www.facebook.com/share/v/19Fnegg2ZJ/
-Sunday service | https://www.facebook.com/share/v/1EHUcoTxwu/
+# Dec 5, 2026: the Facebook live-stream links came off the list at Steven's
+# word — a live stream's player can't be carried into the room, so the menu
+# lists only direct files, which the room plays itself. Steven grabs each
+# week's service video himself, and it joins the archive below.
 #
 # — From Steven's own archive at caeled.geekgalaxy.com (services he saved
 #   before Facebook deleted them). These are direct video files, so the room
