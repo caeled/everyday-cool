@@ -256,6 +256,40 @@ function buildRoom() {
   skin(panel, doorTexture(), false);
   grp.appendChild(panel);
   root.appendChild(grp);
+  // THE SIDE DOOR — the Planetarium Theatre, on the east wall (Steven's
+  // standing order, 2026-12-04: when the theatre is done, pushed and merged,
+  // it joins this room as a side door. Grok merged it as PR #23 the same night.)
+  const sgrp = document.createElement('a-entity');
+  sgrp.setAttribute('position', '5.85 0 -0.8');
+  sgrp.setAttribute('rotation', '0 -90 0');
+  const sFrameMat = 'color: #ffcf7d; emissive: #ffcf7d; emissiveIntensity: 0.35';
+  [-1.2, 1.2].forEach((px) => {
+    const p2 = document.createElement('a-box');
+    p2.setAttribute('position', px + ' 1.55 0'); p2.setAttribute('width', '0.22');
+    p2.setAttribute('height', '3.1'); p2.setAttribute('depth', '0.22');
+    p2.setAttribute('material', sFrameMat); sgrp.appendChild(p2);
+  });
+  const sLintel = document.createElement('a-box');
+  sLintel.setAttribute('position', '0 3.2 0'); sLintel.setAttribute('width', '2.62');
+  sLintel.setAttribute('height', '0.22'); sLintel.setAttribute('depth', '0.22');
+  sLintel.setAttribute('material', sFrameMat); sgrp.appendChild(sLintel);
+  const sPanel = document.createElement('a-plane');
+  sPanel.setAttribute('class', 'clickable launch');
+  sPanel.setAttribute('data-url', '../tonights-sky/theatre.html');
+  sPanel.setAttribute('position', '0 1.55 0.02');
+  sPanel.setAttribute('width', '2.2'); sPanel.setAttribute('height', '1.38');
+  skin(sPanel, canvasTex(512, 320, (g) => {
+    g.fillStyle = '#0b0b1c'; g.fillRect(0, 0, 512, 320);
+    g.strokeStyle = '#ffcf7d'; g.lineWidth = 10; g.strokeRect(8, 8, 496, 304);
+    g.fillStyle = '#ffcf7d'; g.font = 'bold 44px Georgia, serif'; g.textAlign = 'center';
+    g.fillText('THE', 256, 84); g.fillText('PLANETARIUM', 256, 140); g.fillText('THEATRE', 256, 196);
+    g.fillStyle = '#dfe6ff'; g.font = 'italic 25px Georgia, serif';
+    g.fillText('a dome, one console, the real sky', 256, 248);
+    g.fillStyle = '#ffcf7d'; g.font = 'bold 24px Georgia, serif';
+    g.fillText('ENTER \u2192', 256, 296);
+  }), false);
+  sgrp.appendChild(sPanel);
+  root.appendChild(sgrp);
   // the room's name, quietly, on the north wall above the table
   const sign = document.createElement('a-plane');
   sign.setAttribute('position', '0 3.0 -4.9');
@@ -280,7 +314,7 @@ function buildRoom() {
   document.querySelectorAll('.launch').forEach(el => el.setAttribute('launch-on-click', ''));
 }
 document.addEventListener('DOMContentLoaded', buildRoom);
-window.__dream = { doors: () => [['THE VR ZONE', 'index.html']], exhibits: () => ['on-call-console'] };
+window.__dream = { doors: () => [['THE VR ZONE', 'index.html'], ['THE PLANETARIUM THEATRE', '../tonights-sky/theatre.html']], exhibits: () => ['on-call-console'] };
 </script>
 </body>
 </html>

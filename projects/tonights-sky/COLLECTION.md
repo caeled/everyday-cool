@@ -76,3 +76,7 @@ The across-the-board rollout reached this room: `gravitational-lensing.html`, `h
 ## Addendum — door home (2026-12-04 evening, Steven's path rule)
 
 The VR planetarium's Exhibits wing entry that pointed at the VR School now points at the VR Zone (`vr.js` EXHIBITS: "THE VR ZONE — back to the entrance hall", `../vr-zone/index.html`) — Grok's build, retargeted at Steven's explicit direction. The provenance map also now tracks `vr.html` and `vr.js` (52 → 54 files); they had shipped untracked.
+
+## Addendum — the theatre takes its place in the path (2026-12-04 night, Steven's order)
+
+Grok's Planetarium Theatre (PR #23, merged 19:03 ET as a beta: the dome, one console, the Stellarium show player — 23 of 25 tested scripts run clean, the other two are endless loops on purpose — four bundled public-domain shows plus Grok's own "The Sky Time Machine") was wired into the path the same night at Steven's word. The theatre's console header gained a "← THE VR ZONE" button (`theatre.js`, its own UI idiom) and its 2D help bar a matching link (`theatre.html`), so the theatre obeys the path rule like every other room. The Dream Room's side door (see the vr-zone COLLECTION.md) opens into it. The provenance map now tracks all 31 theatre files (85 total) — PR #23 had shipped them untracked. Muse has not audited the theatre's contents; Grok's 33 checks and Steven's Quest test are its receipts.

@@ -646,6 +646,7 @@
     txt(c, 46, '#ffcf7d', '800'); c.fillText('PLANETARIUM THEATRE', 40, 62);
     var tw = c.measureText('PLANETARIUM THEATRE').width; txt(c, 24, '#ffcf7d', '800'); c.fillText('BETA', 40 + tw + 14, 58);
     txt(c, 38, '#9fd8ff', '700', 'right'); c.fillText(S.place.name, W - 40, 62);
+    ui.button(W / 2 - 210, 14, 420, 70, '\u2190 THE VR ZONE', function () { window.location.href = '../vr-zone/index.html'; }, { id: 'exit:zone', size: 30, color: '#a78bfa' });
     if (F) {
       txt(c, 44, '#ffffff', '700'); c.fillText(dateLine(S.t), 40, 122);
       txt(c, 30, '#c8d6ee', '600', 'right');
