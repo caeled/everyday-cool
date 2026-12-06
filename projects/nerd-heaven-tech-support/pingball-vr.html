@@ -22,10 +22,10 @@
 <div id="help">
   <button class="x" onclick="document.getElementById('help').style.display='none'" aria-label="Close help">✕</button>
   <b>🥽 PINGBALL VR</b> — you stand above the gap, the whole table below you, and <b>your hands are the flippers</b>:
-  raise your left or right hand (or pull its trigger) and that flipper swings. Your real hands hover over the table,
+  raise your left or right hand and that flipper swings. Your real hands hover over the table,
   beamed to their bats.<br>
-  <b>Start:</b> just enter VR — the table starts itself. (Triggers, the panels, and the page's START button all work too.)
-  <b>Plunger:</b> hold a grip (squeeze) and release, or raise your right hand high and drop it — or hold Space. <b>Desktop:</b> A / D or ← / → flip, Space plunges,
+  <b>Start:</b> just enter VR — the table starts itself. There are no buttons to press anywhere in this room: look at a panel for a moment to press it. (On a flat screen, the page's START button and the keys work.)
+  <b>Plunger:</b> raise your right hand high and drop it — or hold Space. <b>Desktop:</b> A / D or ← / → flip, Space plunges,
   Enter starts, X expert, U auto. The backglass keeps score; the apron panels work by laser or click.<br>
   The table underneath is the real Pingball — same physics, same cast, same faults.
   <a href="pingball.html">Flat game</a> · <a href="pingball-lesson.html">Lesson</a>
@@ -936,9 +936,9 @@ function drawGlass() {
   c.strokeStyle = 'rgba(255,190,92,0.5)'; c.lineWidth = 2; c.strokeRect(60, 428, W2 - 120, 62);
   c.fillStyle = '#ffbe5c'; c.font = '700 30px Verdana';
   let msg = (S.msgT > 0 && S.msg) ? S.msg : '';
-  if (!msg) msg = S.mode === 'attract' ? 'YOUR HANDS ARE THE FLIPPERS — PRESS START' :
+  if (!msg) msg = S.mode === 'attract' ? 'STEP IN — THE TABLE STARTS ITSELF' :
     S.mode === 'over' ? 'SLA BREACHED — PRESS START TO RETRY' :
-    S.mode === 'serve' ? 'HOLD A GRIP (OR SPACE) — RELEASE TO LAUNCH' : 'SHIFT ' + sh.n + ' IN PROGRESS';
+    S.mode === 'serve' ? 'RAISE YOUR RIGHT HAND — DROP IT TO LAUNCH' : 'SHIFT ' + sh.n + ' IN PROGRESS';
   c.fillText(msg.slice(0, 58), W2 / 2, 469);
   // charge + states
   if (S.charging || S.mode === 'serve') {
@@ -949,7 +949,7 @@ function drawGlass() {
   } else {
     c.fillStyle = '#8fb8e8'; c.font = '700 24px Verdana';
     c.fillText('AUTO ' + (S.auto ? 'ON' : 'OFF') + '      EXPERT ' + (S.expert ? 'ON' : 'OFF') +
-      '      HANDS: L ' + (VRH.dy.L > 0.05 || trigOf('L') ? 'UP' : '—') + ' · R ' + (VRH.dy.R > 0.05 || trigOf('R') ? 'UP' : '—'), W2 / 2, 530);
+      '      HANDS: L ' + (VRH.dy.L > 0.05 ? 'UP' : '—') + ' · R ' + (VRH.dy.R > 0.05 ? 'UP' : '—'), W2 / 2, 530);
   }
   if (S.mode === 'attract' || S.mode === 'over') {
     c.fillStyle = '#5f7bb5'; c.font = '700 19px Verdana';
@@ -961,7 +961,7 @@ function drawGlass() {
 /* ---------- panels / toggles ---------- */
 function press(id) {
   const nowMs = performance.now();
-  if (id === press.lastId && nowMs - press.lastAt < 300) return; // one pull, one press (click + triggerdown can both land)
+  if (id === press.lastId && nowMs - press.lastAt < 300) return; // one press per dwell (a held gaze must not machine-gun the toggles)
   press.lastId = id; press.lastAt = nowMs;
   if (id === 'start') { if (S.mode === 'attract' || S.mode === 'over') startGame(); }
   else if (id === 'auto') {
@@ -987,11 +987,11 @@ function setExpert(on) {
 /* ---------- the hands ---------- */
 const VRH = {
   restY: { L: null, R: null }, prevY: { L: null, R: null },
-  dy: { L: 0, R: 0 }, trigEv: { L: false, R: false }, pollTrig: { L: false, R: false }, pollPrev: { L: false, R: false },
+  dy: { L: 0, R: 0 },
+  gazeId: null, gazeT: 0, gazeDone: null,
   sq: { L: false, R: false },
   tracked: { L: false, R: false }, sim: { L: null, R: null }
 };
-function trigOf(side) { return VRH.trigEv[side] || VRH.pollTrig[side]; }
 const handEnt = { L: document.getElementById('handL'), R: document.getElementById('handR') };
 const handProxy = {}, beamLine = {};
 for (const side of ['L', 'R']) {
@@ -1006,10 +1006,6 @@ for (const side of ['L', 'R']) {
   document.querySelector('a-scene').object3D.add(ln);
   beamLine[side] = ln;
   handEnt[side].addEventListener('controllerconnected', () => { VRH.tracked[side] = true; });
-  handEnt[side].addEventListener('triggerdown', () => { VRH.trigEv[side] = true; });
-  handEnt[side].addEventListener('triggerup', () => { VRH.trigEv[side] = false; });
-  handEnt[side].addEventListener('gripdown', () => squeezeEdge(side, true));
-  handEnt[side].addEventListener('gripup', () => squeezeEdge(side, false));
 }
 function squeezeEdge(side, down) {
   const was = VRH.sq.L || VRH.sq.R;
@@ -1023,8 +1019,8 @@ function squeezeEdge(side, down) {
 }
 function handDrive(side, dt) {
   // one mapping for real hands and the audit seam alike: a hand is its height
-  // above its own resting height. Raise it ~5 cm (or flick it upward, or pull
-  // its trigger) and the flipper swings.
+  // above its own resting height. Raise it ~5 cm (or flick it upward) and the
+  // flipper swings. Hands are tracked by position; no button is read, ever.
   const f = side === 'L' ? FL : FR;
   if (S.auto) return;
   const sim = VRH.sim[side];
@@ -1033,7 +1029,7 @@ function handDrive(side, dt) {
     f.pressed = sim.dy > 0.05 || !!sim.trig;
     return;
   }
-  if (!VRH.tracked[side]) { VRH.dy[side] = 0; f.pressed = trigOf(side); return; }
+  if (!VRH.tracked[side]) { VRH.dy[side] = 0; f.pressed = false; return; }
   const p = new T3.Vector3();
   handEnt[side].object3D.getWorldPosition(p);
   if (VRH.restY[side] == null) { VRH.restY[side] = p.y; VRH.prevY[side] = p.y; }
@@ -1041,39 +1037,8 @@ function handDrive(side, dt) {
   const vel = dt > 0 ? (p.y - VRH.prevY[side]) / dt : 0;
   VRH.prevY[side] = p.y;
   VRH.dy[side] = dy;
-  f.pressed = trigOf(side) || dy > 0.05 || (vel > 1.1 && dy > 0.015);
+  f.pressed = dy > 0.05 || (vel > 1.1 && dy > 0.015);
   if (!f.pressed) VRH.restY[side] += (p.y - VRH.restY[side]) * 0.012;   // the rest line follows a resting hand, slowly
-}
-
-/* ---------- XR buttons: triggers flip, grips plunge ---------- */
-function pollXR() {
-  const scene = document.querySelector('a-scene');
-  const sess = scene && scene.renderer && scene.renderer.xr ? scene.renderer.xr.getSession() : null;
-  const srcs = [];
-  if (sess) for (const s of sess.inputSources) if (s.gamepad) srcs.push({ hand: s.handedness, gp: s.gamepad });
-  if (navigator.getGamepads) for (const gp of navigator.getGamepads()) {
-    if (!gp || !gp.connected) continue;
-    srcs.push({ hand: gp.id.toLowerCase().includes('left') ? 'left' : 'right', gp });
-  }
-  let sqAny = false;
-  for (const s of srcs) {
-    const side = s.hand === 'left' ? 'L' : s.hand === 'right' ? 'R' : null;
-    if (!side) continue;
-    const b = s.gp.buttons || [];
-    const trig = !!(b[0] && b[0].pressed);
-    VRH.pollTrig[side] = trig;
-    // The poll starts the game on its own (2026-12-06): Steven's headset gave
-    // him a visible START button and a trigger that did nothing — the A-Frame
-    // 'triggerdown' event never reached the hands on this page, whatever the
-    // bench said. So the frame loop now watches the raw trigger itself and
-    // fires the panel logic on the press edge, the Cathedral's belt-and-
-    // suspenders pattern. The event listener stays as the second path.
-    if (trig && !VRH.pollPrev[side]) fireFromHand(handEnt[side]);
-    VRH.pollPrev[side] = trig;
-    if (b[1] && b[1].pressed) sqAny = true;
-    if (b[1]) { const was = VRH.sq[side]; VRH.sq[side] = !!b[1].pressed; if (VRH.sq[side] !== was) squeezeEdge(side, VRH.sq[side]); }
-  }
-  return sqAny;
 }
 
 /* ---------- the interval poll: the Cathedral pattern (2026-12-06) ----------
@@ -1085,7 +1050,6 @@ function pollXR() {
    on its own clock now, and a plain DOM START button (below) covers the
    flat and 2D-panel views, where a controller is a pointer and an HTML
    button is the most reliable click target there is. */
-const pollPrevI = { L: false, R: false }, sqPrevI = { L: false, R: false };
 function pollTick() {
   try {
     DIAG.ticks++;
@@ -1110,18 +1074,6 @@ function pollTick() {
     }
     if (srcs.length) DIAG.src = srcs.map(s => (s.hand || '?') + ':' +
       (s.gp.buttons || []).slice(0, 4).map(x => x && x.pressed ? '1' : '0').join('')).join(' ');
-    const seen = { L: false, R: false };
-    for (const s of srcs) {
-      const side = s.hand === 'left' ? 'L' : s.hand === 'right' ? 'R' : null;
-      if (!side || seen[side]) continue;
-      seen[side] = true;
-      const b = s.gp.buttons || [];
-      const trig = !!(b[0] && b[0].pressed);
-      if (trig && !pollPrevI[side]) fireFromHand(handEnt[side]);
-      pollPrevI[side] = trig;
-      const sq = !!(b[1] && b[1].pressed);
-      if (sq !== sqPrevI[side]) { sqPrevI[side] = sq; squeezeEdge(side, sq); }
-    }
   } catch (e) { /* a bad tick must never kill the poll */ }
 }
 setInterval(pollTick, 120);
@@ -1144,8 +1096,8 @@ addEventListener('keyup', (e) => {
 });
 function keyDrive() {
   if (S.auto) return;
-  if (!VRH.sim.L) FL.pressed = !!(keysHeld['ArrowLeft'] || keysHeld['KeyA']) || trigOf('L');
-  if (!VRH.sim.R) FR.pressed = !!(keysHeld['ArrowRight'] || keysHeld['KeyD']) || trigOf('R');
+  if (!VRH.sim.L) FL.pressed = !!(keysHeld['ArrowLeft'] || keysHeld['KeyA']);
+  if (!VRH.sim.R) FR.pressed = !!(keysHeld['ArrowRight'] || keysHeld['KeyD']);
 }
 
 /* ---------- sync the room to the game ---------- */
@@ -1229,26 +1181,38 @@ function sync() {
 /* ---------- boot + main loop ---------- */
 let booted = false, glassTimer = 0, lastNow = performance.now(), isPaused = false;
 document.addEventListener('visibilitychange', () => { isPaused = document.hidden; lastNow = performance.now(); });
-/* Panel firing that does not depend on entity 'click' events reaching the
-   panel: ask the hand's own raycaster what it is pointing at right now (the
-   pattern proven in David's VR room). Called from the hand's 'triggerdown'
-   listener AND from pollXR's raw-trigger edge — two independent deliveries,
-   because on 2026-12-06 Steven's headset delivered neither the click nor the
-   event, leaving a visible START button that would not fire. */
-function fireFromHand(hand) {
-  const rc = hand.components && hand.components.raycaster;
-  if (!rc) return;
-  rc.refreshObjects(); rc.checkIntersections();
-  for (const el of rc.intersectedEls || []) {
-    const id = panelHit.get(el);
-    if (!id) continue;
-    if (id === 'zone') { window.location.href = '../vr-zone/index.html'; }
-    else press(id);
-    return;
+/* ---------- the gaze presses the panels (2026-12-06) ----------
+   The trigger system is REMOVED -- Steven's order, after four builds in
+   which no controller button ever reached this page in his headset. What
+   remains asks nothing of any button: presence starts the game, hands work
+   the flippers and the plunger, and the panels are pressed by LOOKING at
+   them -- hold a panel near the centre of your view for a moment and it
+   fires. The camera has never once failed to arrive. */
+const gazeRc = new T3.Raycaster(); gazeRc.far = 9;
+function gazeDrive(dt) {
+  const scene = document.querySelector('a-scene');
+  const cam = scene && scene.camera;
+  if (!cam) { VRH.gazeId = null; VRH.gazeT = 0; return; }
+  const pos = new T3.Vector3(), dir = new T3.Vector3();
+  cam.getWorldPosition(pos); cam.getWorldDirection(dir);
+  gazeRc.set(pos, dir);
+  const meshes = [];
+  for (const [el] of panelHit) { const m = el.getObject3D && el.getObject3D('mesh'); if (m) meshes.push(m); }
+  const hits = gazeRc.intersectObjects(meshes, false);
+  let id = null;
+  if (hits.length) for (const [el, pid] of panelHit) {
+    const m = el.getObject3D && el.getObject3D('mesh');
+    if (m === hits[0].object) { id = pid; break; }
   }
-  // No panel in the laser? In attract mode a trigger pull starts the game
-  // anyway — starting must never depend on winning an aiming contest.
-  if (S.mode === 'attract' || S.mode === 'over') press('start');
+  if (id !== VRH.gazeId) { VRH.gazeId = id; VRH.gazeT = 0; if (!id) VRH.gazeDone = null; }
+  if (id && id !== VRH.gazeDone) {
+    VRH.gazeT += dt;
+    if (VRH.gazeT >= (id === 'zone' ? 1.4 : 0.9)) {
+      VRH.gazeDone = id; VRH.gazeT = 0;
+      if (id === 'zone') window.location.href = '../vr-zone/index.html';
+      else press(id);
+    }
+  }
 }
 
 function init() {
@@ -1269,7 +1233,6 @@ function init() {
       if (big) panel.mesh.scale.set(1.7, 1.7, 1);
       ent.setObject3D('mesh', panel.mesh);
     });
-    ent.addEventListener('click', () => press(id));
     document.querySelector('a-scene').appendChild(ent);
   };
   mk(autoPanel, -0.62, 'auto');
@@ -1291,16 +1254,8 @@ function init() {
     zp.classList.add('clickable');
     panelHit.set(zp, 'zone');
     zp.addEventListener('loaded', () => { zp.setObject3D('mesh', zonePanel.mesh); });
-    zp.addEventListener('click', () => { window.location.href = '../vr-zone/index.html'; });
     document.querySelector('a-scene').appendChild(zp);
   }
-  // The hands fire the panels two ways: their own 'triggerdown' event, and
-  // pollXR's raw-gamepad edge (see fireFromHand above). Either one landing
-  // is enough; press() dedupes if both arrive for one pull.
-  ['handL', 'handR'].forEach(hid => {
-    const hand = document.getElementById(hid);
-    if (hand) hand.addEventListener('triggerdown', () => fireFromHand(hand));
-  });
   drawApronPanel(autoPanel, 'AUTO', S.auto);
   drawStartPanel();
   setExpert(S.expert);
@@ -1313,8 +1268,8 @@ function frame(now) {
   if (isPaused) return;
   DIAG.frames++;
   dt = Math.min(dt, 0.05);
-  pollXR();
   handDrive('L', dt); handDrive('R', dt);
+  gazeDrive(dt);
   /* the hand plunger (2026-12-06): no buttons at all — in serve, raise the
      right hand high and the plunger charges; drop the hand and it launches.
      The same sense that works the flippers works the plunger. */
@@ -1336,7 +1291,7 @@ setTimeout(init, 3500);   // belt and braces: build even if the event raced us
 
 /* ---------- audit seam (disclosed in the lesson) ---------- */
 window.__pingvr = {
-  diag,
+  diag, gaze: () => VRH.gazeId,
   state: () => ({ mode: S.mode, score: S.score, ballNum: S.ballNum, ballsLeft: S.ballsLeft,
     balls: S.balls.map(b => ({ x: Math.round(b.x), y: Math.round(b.y), vx: Math.round(b.vx), vy: Math.round(b.vy), inLane: b.inLane })),
     fl: { ang: Math.round(FL.ang * 100) / 100, sick: FL.sick, pressed: FL.pressed, px: FL.px },

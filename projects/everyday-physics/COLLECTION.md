@@ -135,3 +135,7 @@ The Physics Game Hall's one exit door was retargeted from the VR School to the V
 ## Addendum — the mirrored walk, fixed in the Physics Hall (2026-12-04 late)
 
 The same template defect Steven reported across the walkable rooms (mechanism and bench proof in the vr-zone COLLECTION.md): `physics-hall-vr/hall.js`'s stickMove direction is now negated after `getWorldDirection`, and its comment — which credited "VR School's fixed stick-move" — was corrected with the code. Guest file, changed at Steven's report under the standing sanction for one-line fixes. Hashes: `physics-hall-vr/hall.js` sha256 `caecce91a03769e4a51e2937b438518503bccbfad6b23800422710e8c6deeee6` → `3862483b345cf29f7ba39a873661dd0552f43160f0a0b009fa64e104e3e43c86`.
+
+## serve-vr-quest3.py — shelved (2026-12-06)
+
+A local HTTPS server for WebXR testing (self-signed certificate, port 8443), delivered alongside the Tesla Chamber materials and shelved at Steven's word next to the chamber it was written for. The live site does not need it — GitHub Pages is already HTTPS — it is the local route: serve a folder of rooms from your own machine and open them in the Quest on the same Wi-Fi. Shelved byte-identical to the delivered file (4,202 bytes).

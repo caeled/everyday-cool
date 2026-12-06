@@ -34,3 +34,6 @@ Anatomical examples were checked against these OpenStax *Anatomy and Physiology 
 - [13.4 — Peripheral nervous system](https://openstax.org/books/anatomy-and-physiology-2e/pages/13-4-the-peripheral-nervous-system)
 
 The 25 ellipses locate broad body regions; layer colors do not depict tissue boundaries. Examples include structures in or serving a region and are not a complete inventory. Back view reverses the observer's orientation while retaining anatomical left/right. Deep structures can be discussed in either view. The five cases are fictional prompts, not experiments requiring exertion, sensory testing, or symptom interpretation. Session notes clear on reload.
+
+## Fantastic Voyage VR (2026-12-06)
+Built by Google Antigravity (Gemini) at Steven Powell's direction; delivered as a single HTML file (Three.js 0.170 via the jsDelivr CDN import map — needs internet for the library). Shelved with one wiring change (a VR Zone return link); hashes in COLLECTION.md. No assets besides the file itself; all geometry and textures are procedural in-file.

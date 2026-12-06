@@ -79,3 +79,7 @@ At Steven's order the Zone gained a thirteenth door: THE CATHEDRAL, on the north
 ## Addendum — the Dream Room's glass door (2026-12-05)
 
 At Steven's order ("put cathedral in the dream room"), `dream-room.html` gained a third door: the Cathedral, gold-framed with a stained-glass label, on the north wall beside the table — the Planetarium Theatre keeps the east wall, the Zone door the south. It leads to the Cathedral's entry form, and `__dream.doors()` now returns three doors. Files: `dream-room.html`, `COLLECTION.md`.
+
+## The fifteenth target: Fantastic Voyage VR (2026-12-06)
+
+At Steven's word ("add body to VR zone"), the Zone gained a door on the north wall east of the gold exit: FANTASTIC VOYAGE VR, pink #ff8fa3, to `../everyday-body/fantastic-voyage-vr.html` — Everyday Body's first VR room, Antigravity's build, shelved in its own project the same pass. `__zone.doors()` now returns 15 targets; the about page counts fourteen doors and carries its card. The room itself carries the return link, per the path rule.
