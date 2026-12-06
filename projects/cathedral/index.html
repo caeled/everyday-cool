@@ -66,6 +66,28 @@
   <p style="margin:12px 0 0"><button type="button" id="editListBtn"
     style="background:#241a10;color:#f3d98b;border:1px solid #8a6d2f;border-radius:8px;padding:7px 14px;font:inherit;cursor:pointer">
     ✎ Edit the list right here</button></p>
+  <p style="margin:10px 0 0"><button type="button" id="relayBtn"
+    style="background:#241a10;color:#f3d98b;border:1px solid #8a6d2f;border-radius:8px;padding:7px 14px;font:inherit;cursor:pointer">
+    📡 Carry a live service into the room — the relay</button></p>
+  <div id="relayBox" style="display:none;margin-top:10px;border:1px solid #3a4560;border-radius:10px;padding:14px 16px;font-size:14px;line-height:1.6;color:#cfd6e8;background:rgba(255,255,255,0.02)">
+    <p style="margin:0 0 8px"><b style="color:#f3d98b">The live relay, plainly.</b> A Facebook live stream
+    cannot be carried into the room — its player will not travel. The relay walks around that: on a
+    Windows computer, it takes the sound out of the live stream and republishes it as a small live
+    stream of its own, which the room <i>can</i> carry. The picture stays behind; the sound fills the dome.</p>
+    <p style="margin:0 0 8px"><b style="color:#f3d98b">To run one, you need</b> a Windows computer that
+    can stay on during the service, with <b>yt-dlp</b> and <b>ffmpeg</b> on it, and this script, which
+    travels with the Cathedral:</p>
+    <p style="margin:0 0 8px"><a href="Start-LiveRelay.ps1" download style="color:#f3d98b">⬇ Start-LiveRelay.ps1</a></p>
+    <p style="margin:0 0 8px">Put the script in a folder your web server serves over https, next to
+    yt-dlp.exe and ffmpeg.exe. Run it, paste the live stream's link, and leave the window open.
+    It republishes the sound as <i>live/stream.m3u8</i> in that folder and writes the small
+    server config that folder needs. Add one line to your services list —
+    <i>LIVE | https://your-server/…/live/stream.m3u8</i> — then pick it here and press PLAY on the
+    console inside. The sound runs some seconds behind the Facebook player; for a service, that
+    has never mattered.</p>
+    <p style="margin:0">Built for St. Paul's in Defiance, Ohio, where it carries the Sunday service.
+    Take it, use it, pass it on — that is what it is for.</p>
+  </div>
   <div id="listEditor" style="display:none;margin-top:10px">
     <textarea id="listText" rows="9" spellcheck="false"
       style="width:100%;box-sizing:border-box;background:#0b0e1a;color:#e9e4d8;border:1px solid #3a4560;border-radius:8px;padding:10px 12px;font:14px/1.5 ui-monospace,Menlo,Consolas,monospace"></textarea>
@@ -227,6 +249,10 @@
   function myRawText() {
     try { return localStorage.getItem('cathedral-services-text') || ''; } catch (e) { return ''; }
   }
+  document.getElementById('relayBtn').addEventListener('click', () => {
+    const b = document.getElementById('relayBox');
+    b.style.display = b.style.display === 'none' ? 'block' : 'none';
+  });
   document.getElementById('editListBtn').addEventListener('click', () => {
     const raw = myRawText();
     listText.value = raw || siteServices.map(it => it.label + ' | ' + it.url).join('\n');
