@@ -1,0 +1,2311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>TelecomLab — End-to-End Telephone Call Signal, Switching &amp; Satellite Workbench</title>
+<style>
+  :root {
+    --bg: #050914;
+    --bg-elev: #0a1122;
+    --panel: rgba(12, 20, 38, 0.90);
+    --card: rgba(18, 29, 54, 0.78);
+    --border: rgba(130, 178, 255, 0.19);
+    --border-hi: rgba(84, 224, 255, 0.56);
+    --text: #eef4ff;
+    --dim: #9ab0d4;
+    --muted: #667ca3;
+    --cyan: #54e0ff;
+    --mint: #4af2b2;
+    --amber: #ffbe5c;
+    --rose: #ff6088;
+    --violet: #b18cff;
+    --orange: #ff8c42;
+    --mono: ui-monospace, "Cascadia Mono", "SFMono-Regular", Menlo, Consolas, monospace;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, Inter, sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    min-height: 100%;
+    background:
+      radial-gradient(circle at 14% 0%, rgba(84, 224, 255, 0.09), transparent 38%),
+      radial-gradient(circle at 86% 6%, rgba(177, 140, 255, 0.08), transparent 40%),
+      radial-gradient(circle at 50% 100%, rgba(74, 242, 178, 0.07), transparent 42%),
+      var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    -webkit-font-smoothing: antialiased;
+    line-height: 1.42;
+  }
+
+  ::-webkit-scrollbar { width: 7px; height: 7px; }
+  ::-webkit-scrollbar-track { background: rgba(5, 9, 20, 0.5); }
+  ::-webkit-scrollbar-thumb { background: rgba(130, 178, 255, 0.25); border-radius: 999px; }
+
+  /* Sticky Top Header */
+  .topbar {
+    position: sticky; top: 0; z-index: 40;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 10px 18px;
+    background: rgba(6, 11, 24, 0.94);
+    border-bottom: 1px solid var(--border);
+    backdrop-filter: blur(16px);
+  }
+  .brand-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .portal-back {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 5px 10px; border-radius: 999px;
+    background: rgba(255,255,255,0.04); border: 1px solid var(--border);
+    color: var(--dim); text-decoration: none; font-size: 11.5px; font-weight: 650;
+  }
+  .portal-back:hover { color: #fff; border-color: var(--cyan); background: rgba(84,224,255,0.12); }
+  .brand-title {
+    font-size: 15.5px; font-weight: 850; letter-spacing: 0.09em; text-transform: uppercase;
+    background: linear-gradient(120deg, #e2fff7 0%, #4af2b2 32%, #54e0ff 68%, #b18cff 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .brand-sub { font-size: 11.5px; color: var(--muted); }
+
+  .preset-bar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .preset-chip {
+    background: rgba(255,255,255,0.04); border: 1px solid var(--border);
+    color: var(--dim); border-radius: 999px; padding: 5px 11px;
+    font-size: 11.5px; font-weight: 700; cursor: pointer; transition: 0.15s;
+  }
+  .preset-chip:hover { color: #fff; border-color: rgba(84,224,255,0.5); background: rgba(84,224,255,0.1); }
+  .preset-chip.active {
+    color: #fff; border-color: var(--cyan);
+    background: linear-gradient(135deg, rgba(84,224,255,0.22), rgba(74,242,178,0.18));
+    box-shadow: 0 0 16px rgba(84,224,255,0.18);
+  }
+
+  .kpi-strip { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .kpi-pill {
+    font-family: var(--mono); font-size: 11px; font-weight: 700;
+    padding: 4px 10px; border-radius: 999px;
+    background: rgba(255,255,255,0.04); border: 1px solid var(--border);
+    color: var(--text); white-space: nowrap;
+  }
+  .kpi-pill span { color: var(--muted); font-weight: 600; margin-right: 4px; }
+  .kpi-pill.good { border-color: rgba(74,242,178,0.45); color: var(--mint); background: rgba(74,242,178,0.1); }
+  .kpi-pill.warn { border-color: rgba(255,190,92,0.5); color: var(--amber); background: rgba(255,190,92,0.12); }
+  .kpi-pill.bad  { border-color: rgba(255,96,136,0.55); color: var(--rose); background: rgba(255,96,136,0.14); }
+
+
+  .bench-banner { margin: 0 0 12px; border: 1px solid var(--border); border-radius: 14px; overflow: hidden; background: var(--panel); }
+  .bench-banner img { display: block; width: 100%; height: auto; }
+  .bench-banner figcaption { padding: 7px 14px; font-size: 11.5px; color: var(--muted); border-top: 1px solid var(--border); }
+  /* Main Container */
+  main {
+    max-width: 1700px;
+    margin: 0 auto;
+    padding: 12px 16px 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 12px 14px;
+    box-shadow: 0 12px 32px rgba(0,0,0,0.42), inset 0 1px 0 rgba(255,255,255,0.04);
+  }
+  .panel-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    margin-bottom: 8px; flex-wrap: wrap;
+  }
+  .panel-head h2 {
+    font-size: 12.5px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--text); display: flex; align-items: center; gap: 8px;
+  }
+  .tag-badge {
+    font-family: var(--mono); font-size: 10.5px; font-weight: 700;
+    padding: 2px 8px; border-radius: 999px;
+    background: rgba(84,224,255,0.13); color: var(--cyan);
+    border: 1px solid rgba(84,224,255,0.34);
+  }
+  .tag-badge.mint { background: rgba(74,242,178,0.14); color: var(--mint); border-color: rgba(74,242,178,0.38); }
+  .tag-badge.amber { background: rgba(255,190,92,0.15); color: var(--amber); border-color: rgba(255,190,92,0.42); }
+  .tag-badge.rose { background: rgba(255,96,136,0.15); color: var(--rose); border-color: rgba(255,96,136,0.42); }
+  .tag-badge.violet { background: rgba(177,140,255,0.16); color: var(--violet); border-color: rgba(177,140,255,0.42); }
+
+  canvas {
+    width: 100%; display: block;
+    background: #040812;
+    border-radius: 10px;
+    border: 1px solid rgba(130, 178, 255, 0.16);
+  }
+  #path-canvas { height: 245px; cursor: pointer; }
+  #stage-canvas { height: 275px; }
+  #scope-canvas { height: 275px; }
+
+  /* 10-Stage Interactive Probe Stepper */
+  .stepper-10 {
+    display: grid;
+    grid-template-columns: repeat(10, minmax(0, 1fr));
+    gap: 5px;
+    margin-top: 9px;
+  }
+  @media (max-width: 1220px) { .stepper-10 { grid-template-columns: repeat(5, 1fr); } }
+  @media (max-width: 640px)  { .stepper-10 { grid-template-columns: repeat(2, 1fr); } }
+  .st-btn {
+    background: rgba(255,255,255,0.028);
+    border: 1px solid rgba(130,178,255,0.16);
+    border-radius: 9px;
+    padding: 6px 5px;
+    text-align: center;
+    cursor: pointer;
+    transition: 0.15s;
+    color: var(--dim);
+    display: flex; flex-direction: column; align-items: center; gap: 2px;
+  }
+  .st-btn:hover { border-color: rgba(84,224,255,0.5); background: rgba(84,224,255,0.08); }
+  .st-btn.active {
+    background: linear-gradient(155deg, rgba(84,224,255,0.22), rgba(177,140,255,0.15));
+    border-color: var(--cyan);
+    box-shadow: 0 0 18px rgba(84,224,255,0.22);
+    color: #fff;
+  }
+  .st-btn.bypassed { opacity: 0.42; border-style: dashed; }
+  .st-num { font-family: var(--mono); font-size: 9.5px; color: var(--cyan); font-weight: 800; }
+  .st-name { font-size: 11px; font-weight: 750; color: var(--text); line-height: 1.15; }
+  .st-sub { font-size: 9.5px; color: var(--muted); font-family: var(--mono); }
+
+  /* Dual Live Instrument Grid */
+  .instruments-grid {
+    display: grid;
+    grid-template-columns: 1.08fr 1fr;
+    gap: 12px;
+  }
+  @media (max-width: 1080px) { .instruments-grid { grid-template-columns: 1fr; } }
+
+  .stage-explain {
+    margin-top: 8px;
+    padding: 9px 11px;
+    border-radius: 9px;
+    background: rgba(84,224,255,0.06);
+    border: 1px solid rgba(84,224,255,0.20);
+    font-size: 12px;
+    color: #d6ecff;
+    display: flex; flex-direction: column; gap: 4px;
+  }
+  .stage-explain strong { color: var(--cyan); font-size: 12.2px; }
+  .stage-meta-row {
+    display: flex; flex-wrap: wrap; gap: 10px;
+    font-family: var(--mono); font-size: 10.8px; color: var(--mint);
+    margin-top: 2px;
+  }
+
+  /* Audio Bar inside Scope Panel */
+  .audio-bar {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+    margin-top: 8px;
+  }
+  .btn {
+    appearance: none;
+    background: rgba(255,255,255,0.055);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 8px;
+    padding: 6px 11px;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: 0.14s;
+    display: inline-flex; align-items: center; gap: 5px;
+  }
+  .btn:hover { border-color: var(--cyan); background: rgba(84,224,255,0.14); }
+  .btn.active { border-color: var(--mint); background: rgba(74,242,178,0.18); color: #e2fff4; }
+  .btn.primary {
+    border-color: rgba(84,224,255,0.65);
+    background: linear-gradient(135deg, rgba(16,120,175,0.88), rgba(22,74,148,0.92));
+    color: #fff;
+    box-shadow: 0 0 18px rgba(84,224,255,0.24);
+  }
+  .btn.live-on {
+    border-color: rgba(74,242,178,0.75);
+    background: linear-gradient(135deg, rgba(18,148,108,0.9), rgba(14,88,92,0.94));
+    color: #fff;
+    box-shadow: 0 0 18px rgba(74,242,178,0.34);
+  }
+  .btn.warn-on {
+    border-color: rgba(255,96,136,0.75);
+    background: rgba(220,38,78,0.82);
+    color: #fff;
+  }
+
+  /* 3-Column Workbench Control Deck */
+  .controls-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+  }
+  @media (max-width: 1140px) { .controls-grid { grid-template-columns: 1fr; } }
+
+  .ctrl-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 13px 14px;
+    display: flex; flex-direction: column; gap: 11px;
+  }
+  .sec-lbl {
+    font-size: 10.5px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--dim); display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 5px;
+  }
+  .seg-row { display: flex; gap: 5px; flex-wrap: wrap; }
+  .seg-btn {
+    flex: 1 1 auto; min-width: 72px;
+    padding: 6px 8px; border-radius: 8px;
+    background: rgba(255,255,255,0.035);
+    border: 1px solid rgba(130,178,255,0.18);
+    color: var(--dim); font-size: 11px; font-weight: 700;
+    cursor: pointer; text-align: center; transition: 0.14s;
+  }
+  .seg-btn:hover { border-color: rgba(84,224,255,0.5); color: #fff; }
+  .seg-btn.active {
+    border-color: var(--cyan);
+    background: rgba(84,224,255,0.18);
+    color: #fff;
+    box-shadow: inset 0 0 0 1px rgba(84,224,255,0.28);
+  }
+
+  .slider-row { display: flex; flex-direction: column; gap: 4px; }
+  .slider-head { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--dim); }
+  .slider-head .val { font-family: var(--mono); font-weight: 700; color: var(--cyan); }
+  input[type="range"] { width: 100%; accent-color: var(--cyan); cursor: pointer; height: 5px; }
+
+  /* Interactive DTMF Telephone Keypad */
+  .dialer-wrap {
+    display: grid; grid-template-columns: 146px 1fr; gap: 10px; align-items: start;
+  }
+  .keypad {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px;
+  }
+  .dtmf-key {
+    background: linear-gradient(180deg, #1b2a4a, #101b32);
+    border: 1px solid rgba(130,178,255,0.28);
+    border-radius: 7px;
+    padding: 5px 0;
+    color: #fff;
+    font-family: var(--mono);
+    font-size: 13px; font-weight: 800;
+    cursor: pointer;
+    transition: 0.1s;
+    text-align: center;
+  }
+  .dtmf-key:hover { border-color: var(--cyan); background: #213763; }
+  .dtmf-key:active, .dtmf-key.lit { transform: scale(0.94); background: var(--cyan); color: #040812; }
+  .dial-readout {
+    background: #040812;
+    border: 1px solid rgba(74,242,178,0.34);
+    border-radius: 8px;
+    padding: 7px 9px;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--mint);
+    display: flex; flex-direction: column; gap: 4px;
+  }
+  .dial-num { font-size: 14px; font-weight: 800; letter-spacing: 0.1em; color: #fff; min-height: 20px; }
+  .dial-freq { font-size: 10px; color: var(--amber); }
+
+  /* Latency & Signal Budget Table */
+  .budget-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: var(--mono);
+    font-size: 10.8px;
+  }
+  .budget-table th, .budget-table td {
+    padding: 4px 6px;
+    border-bottom: 1px solid rgba(130,178,255,0.12);
+    text-align: left;
+  }
+  .budget-table th { color: var(--muted); font-weight: 700; font-size: 9.8px; text-transform: uppercase; }
+  .budget-table td.num { text-align: right; color: var(--cyan); font-weight: 700; }
+  .budget-table tr.total td { border-top: 1px solid rgba(84,224,255,0.35); color: #fff; font-weight: 800; padding-top: 6px; }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand-row">
+    <a class="portal-back" href="index.html">← Hub</a>
+    <div>
+      <div class="brand-title">TelecomLab · End-to-End Telephone Workbench</div>
+      <div class="brand-sub">Voice → Transducer → ADC/Codec → Switch → Microwave / Radio / Cable → Satellite → Earth Station → Switch → DAC → Ear</div>
+    </div>
+  </div>
+
+  <div class="preset-bar" id="preset-bar">
+    <button class="preset-chip active" data-preset="pstn95">📞 1995 Digital PSTN + Sat</button>
+    <button class="preset-chip" data-preset="bell65">☎️ 1965 Bell 500 + GEO Sat</button>
+    <button class="preset-chip" data-preset="modern5g">📱 Modern HD VoIP + LEO Sat</button>
+    <button class="preset-chip" data-preset="fiber">🌊 Direct Subsea Fiber</button>
+    <button class="preset-chip" data-preset="storm">⛈️ Storm Rain-Fade Stress</button>
+  </div>
+
+  <div class="kpi-strip">
+    <div class="kpi-pill" id="kpi-lat"><span>1-WAY DELAY</span>278 ms</div>
+    <div class="kpi-pill" id="kpi-rate"><span>BITRATE</span>64 kbps</div>
+    <div class="kpi-pill" id="kpi-snr"><span>LINK SNR</span>24.0 dB</div>
+    <div class="kpi-pill good" id="kpi-mos"><span>CALL MOS</span>4.1 / 4.5</div>
+  </div>
+</header>
+
+<main>
+  <figure class="bench-banner">
+    <img src="telecom-lab-banner.webp" alt="Two AI robots talking by telephone across a signal router and a satellite link" />
+    <figcaption>Image Created with Muse.</figcaption>
+  </figure>
+  <!-- 1. HERO FULL END-TO-END CALL PATH SCHEMATIC -->
+  <section class="panel">
+    <div class="panel-head">
+      <h2>End-to-End Telephone Call Signal Architecture <span class="tag-badge" id="route-badge">VOICE → PCM → TDM → MICROWAVE → GEO SAT → DEMOD → SWITCH → EAR</span></h2>
+      <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+        <button id="btn-send-burst" class="btn primary">🗣️ Send Voice Call Pulse</button>
+        <button id="btn-pause" class="btn">⏸ Pause Flow</button>
+        <span style="font-size:11px; color:var(--dim);">Click any station below to place your Oscilloscope &amp; Audio Tap Probe</span>
+      </div>
+    </div>
+    <canvas id="path-canvas"></canvas>
+
+    <!-- 10-Stage Interactive Probe Bar -->
+    <div class="stepper-10" id="stepper-10">
+      <button class="st-btn active" data-stage="0"><span class="st-num">01</span><span class="st-name">Human Voice</span><span class="st-sub">Acoustic Air</span></button>
+      <button class="st-btn" data-stage="1"><span class="st-num">02</span><span class="st-name">Handset Mic</span><span class="st-sub">Transducer</span></button>
+      <button class="st-btn" data-stage="2"><span class="st-num">03</span><span class="st-name">ADC &amp; Codec</span><span class="st-sub">Digital Bits</span></button>
+      <button class="st-btn" data-stage="3"><span class="st-num">04</span><span class="st-name">Origin Switch</span><span class="st-sub">CO / Matrix</span></button>
+      <button class="st-btn" data-stage="4"><span class="st-num">05</span><span class="st-name">Trunk Link A</span><span class="st-sub">MW/RF/Cable</span></button>
+      <button class="st-btn" data-stage="5"><span class="st-num">06</span><span class="st-name">Satellite Hop</span><span class="st-sub">Transponder</span></button>
+      <button class="st-btn" data-stage="6"><span class="st-num">07</span><span class="st-name">Earth Station</span><span class="st-sub">Demod &amp; LNA</span></button>
+      <button class="st-btn" data-stage="7"><span class="st-num">08</span><span class="st-name">Dest Switch</span><span class="st-sub">Demux Track</span></button>
+      <button class="st-btn" data-stage="8"><span class="st-num">09</span><span class="st-name">Far-End DAC</span><span class="st-sub">Reconstruct</span></button>
+      <button class="st-btn" data-stage="9"><span class="st-num">10</span><span class="st-name">Earpiece Ear</span><span class="st-sub">Voice Out</span></button>
+    </div>
+  </section>
+
+  <!-- 2. DUAL LIVE INSTRUMENTS: STAGE MICROSCOPE + OSCILLOSCOPE / LIVE AUDIO TAP -->
+  <section class="instruments-grid">
+    <!-- Left: Zoomed Physical Stage Cutaway Microscope -->
+    <div class="panel">
+      <div class="panel-head">
+        <h2>Physical Stage Cutaway Microscope <span class="tag-badge mint" id="stage-pill">STAGE 01 · VOICE</span></h2>
+        <div style="display:flex; gap:5px;">
+          <button id="btn-prev-stage" class="btn">◀ Prev</button>
+          <button id="btn-next-stage" class="btn">Next ▶</button>
+        </div>
+      </div>
+      <canvas id="stage-canvas"></canvas>
+      <div class="stage-explain">
+        <strong id="stage-title">01. Human Voice &amp; Acoustic Airwaves</strong>
+        <div id="stage-desc">Vocal cords vibrate at fundamental pitch (~120–240 Hz) shaped by throat &amp; mouth formants (300–3,400 Hz), creating alternating compressions and rarefactions in air pressure traveling at 343 m/s toward the handset mouthpiece.</div>
+        <div class="stage-meta-row" id="stage-meta">
+          <span>DOMAIN: Acoustic Pressure (Pa)</span>
+          <span>BANDWIDTH: 80 Hz – 8 kHz</span>
+          <span>STAGE DELAY: 0.1 ms</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: Dual-Trace Live Oscilloscope, Spectrum & Real-Time Audio Tap -->
+    <div class="panel">
+      <div class="panel-head">
+        <h2>Live Signal Probe (Waveform &amp; Spectrum) <span class="tag-badge amber" id="scope-pill">TAP: STAGE 01</span></h2>
+        <span style="font-family:var(--mono); font-size:10.5px; color:var(--dim);">Ghost Cyan = Original Voice · Bright = Signal at Probe</span>
+      </div>
+      <canvas id="scope-canvas"></canvas>
+      <div class="audio-bar">
+        <button id="btn-audio-tap" class="btn primary">🔊 Listen Live at Probed Stage</button>
+        <button id="btn-speak-test" class="btn">🗣️ Speak Test Phrase</button>
+        <button id="btn-mic-live" class="btn">🎤 Use Real Mic</button>
+        <div style="display:flex; gap:4px; margin-left:auto; flex-wrap:wrap;" id="src-group">
+          <button class="btn active" data-src="voice">Voice Formants</button>
+          <button class="btn" data-src="tone">Dual Tone</button>
+          <button class="btn" data-src="chirp">Sweep</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. THREE-COLUMN INTERACTIVE WORKBENCH CONTROLS -->
+  <section class="controls-grid">
+    <!-- Column 1: Handset Transducer, Dialer & Digital Codec -->
+    <div class="ctrl-card">
+      <div class="panel-head" style="margin-bottom:0;">
+        <h2>1. Handset, Dialer &amp; Digitizer</h2>
+        <span class="tag-badge">TRANSDUCTION</span>
+      </div>
+
+      <div class="dialer-wrap">
+        <div class="keypad" id="dtmf-keypad">
+          <button class="dtmf-key" data-k="1">1</button>
+          <button class="dtmf-key" data-k="2">2</button>
+          <button class="dtmf-key" data-k="3">3</button>
+          <button class="dtmf-key" data-k="4">4</button>
+          <button class="dtmf-key" data-k="5">5</button>
+          <button class="dtmf-key" data-k="6">6</button>
+          <button class="dtmf-key" data-k="7">7</button>
+          <button class="dtmf-key" data-k="8">8</button>
+          <button class="dtmf-key" data-k="9">9</button>
+          <button class="dtmf-key" data-k="*">*</button>
+          <button class="dtmf-key" data-k="0">0</button>
+          <button class="dtmf-key" data-k="#">#</button>
+        </div>
+        <div class="dial-readout">
+          <span style="font-size:9.5px; color:var(--muted);">DTMF DIALER &amp; ROUTING</span>
+          <div class="dial-num" id="dial-display">555-0194</div>
+          <div class="dial-freq" id="dial-freq">Press keys to hear real DTMF!</div>
+          <button id="btn-clear-dial" class="btn" style="padding:3px 7px; font-size:10px; margin-top:2px;">Clear / Redial</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="sec-lbl"><span>Handset Microphone Transducer</span><span id="lbl-mic" style="color:var(--cyan);">Electret</span></div>
+        <div class="seg-row" data-group="micType">
+          <button class="seg-btn" data-val="carbon">Carbon (1960s)</button>
+          <button class="seg-btn active" data-val="electret">Electret</button>
+          <button class="seg-btn" data-val="mems">MEMS Silicon</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="sec-lbl"><span>Encoding Mode &amp; Voice Bandpass</span><span id="lbl-enc" style="color:var(--mint);">Digital PCM</span></div>
+        <div class="seg-row" data-group="digitalMode" style="margin-bottom:6px;">
+          <button class="seg-btn" data-val="analog">Pure Analog Loop</button>
+          <button class="seg-btn active" data-val="digital">Digital ADC / PCM</button>
+        </div>
+        <div class="seg-row" data-group="bandMode">
+          <button class="seg-btn active" data-val="pots">POTS 300–3.4kHz</button>
+          <button class="seg-btn" data-val="hd">HD 50–7kHz</button>
+          <button class="seg-btn" data-val="full">Fullband</button>
+        </div>
+      </div>
+
+      <div class="slider-row">
+        <div class="slider-head"><span>ADC Sample Rate (Nyquist fs)</span><span id="val-fs" class="val">8.0 kHz</span></div>
+        <input id="sl-fs" type="range" min="3" max="16" step="0.5" value="8" />
+      </div>
+      <div class="slider-row">
+        <div class="slider-head"><span>Quantization Bit Depth (μ-law PCM)</span><span id="val-bits" class="val">8-bit (256 lvls)</span></div>
+        <input id="sl-bits" type="range" min="2" max="16" step="1" value="8" />
+      </div>
+    </div>
+
+    <!-- Column 2: Switching, Microwave / Radio / Cable & Satellite Routing -->
+    <div class="ctrl-card">
+      <div class="panel-head" style="margin-bottom:0;">
+        <h2>2. Switches, Trunks &amp; Satellite</h2>
+        <span class="tag-badge violet">ROUTING</span>
+      </div>
+
+      <div>
+        <div class="sec-lbl"><span>Phone Switch Architecture</span><span id="lbl-sw" style="color:var(--violet);">TDM Digital</span></div>
+        <div class="seg-row" data-group="switchType">
+          <button class="seg-btn" data-val="crossbar">Crossbar Relay</button>
+          <button class="seg-btn active" data-val="tdm">TDM / T1 Frame</button>
+          <button class="seg-btn" data-val="voip">VoIP / SIP IP</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="sec-lbl"><span>Terrestrial Trunk Medium (Origin → Earth Stn)</span><span id="lbl-link" style="color:var(--amber);">Microwave 6GHz</span></div>
+        <div class="seg-row" data-group="linkType">
+          <button class="seg-btn active" data-val="microwave">📡 Microwave Dish</button>
+          <button class="seg-btn" data-val="radio">📶 Radio / Cell</button>
+          <button class="seg-btn" data-val="fiber">🧵 Fiber / Coax</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="sec-lbl"><span>Orbital Satellite Hop (Transponder Relay)</span><span id="lbl-sat" style="color:var(--cyan);">GEO 35,786 km</span></div>
+        <div class="seg-row" data-group="satMode">
+          <button class="seg-btn active" data-val="geo">🛰️ GEO (240ms)</button>
+          <button class="seg-btn" data-val="leo">🛰️ LEO (12ms)</button>
+          <button class="seg-btn" data-val="bypass">🌊 Bypass Cable</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="sec-lbl"><span>Destination Local Track (Dest Switch → Handset)</span><span id="lbl-dest" style="color:var(--mint);">Copper Loop</span></div>
+        <div class="seg-row" data-group="destTrack">
+          <button class="seg-btn active" data-val="copper">Copper Pair</button>
+          <button class="seg-btn" data-val="cell">Cellular RF</button>
+          <button class="seg-btn" data-val="fiber">Fiber ONT</button>
+        </div>
+      </div>
+
+      <div class="slider-row">
+        <div class="slider-head"><span>Terrestrial Distance (Cable / Relay Hops)</span><span id="val-dist" class="val">1,400 km</span></div>
+        <input id="sl-dist" type="range" min="50" max="8000" step="50" value="1400" />
+      </div>
+    </div>
+
+    <!-- Column 3: Channel Impairments, Echo Lab & Live Link Budget -->
+    <div class="ctrl-card">
+      <div class="panel-head" style="margin-bottom:0;">
+        <h2>3. Channel Impairments &amp; Link Budget</h2>
+        <span class="tag-badge rose">RF PHYSICS</span>
+      </div>
+
+      <div class="slider-row">
+        <div class="slider-head"><span>Rain Fade &amp; Thermal Noise Floor</span><span id="val-noise" class="val">12% (24 dB SNR)</span></div>
+        <input id="sl-noise" type="range" min="0" max="100" step="1" value="12" />
+      </div>
+      <div class="slider-row">
+        <div class="slider-head"><span>Dish Misalignment / Multipath Fade</span><span id="val-fade" class="val">8%</span></div>
+        <input id="sl-fade" type="range" min="0" max="100" step="1" value="8" />
+      </div>
+
+      <div class="seg-row">
+        <button id="tog-echo" class="btn active">🔇 Echo Canceller: ON</button>
+        <button id="tog-ber" class="btn">⚡ Inject Bit Errors / Dropouts</button>
+      </div>
+
+      <table class="budget-table">
+        <thead>
+          <tr><th>Segment</th><th>Medium / Mode</th><th style="text-align:right;">Delay</th></tr>
+        </thead>
+        <tbody id="budget-body">
+          <tr><td>Handset &amp; Codec</td><td>Electret · 8kHz PCM</td><td class="num">12 ms</td></tr>
+          <tr><td>Origin &amp; Dest Switch</td><td>TDM Digital T1</td><td class="num">4 ms</td></tr>
+          <tr><td>Terrestrial Trunk</td><td>Microwave 6 GHz</td><td class="num">7 ms</td></tr>
+          <tr><td>Satellite Hop</td><td>GEO 35,786 km</td><td class="num">248 ms</td></tr>
+          <tr><td>Demod &amp; Dest Track</td><td>LNA + Copper Loop</td><td class="num">7 ms</td></tr>
+          <tr class="total"><td colspan="2">Total One-Way Propagation</td><td class="num" id="budget-total">278 ms</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<script>
+(() => {
+// ============================================================================
+// 1. STATE, PRESETS & 10-STAGE METADATA
+// ============================================================================
+const STAGE_INFO = [
+  {
+    id: 'voice', num: '01', name: 'Human Voice', short: 'VOICE',
+    title: '01. Human Voice & Acoustic Airwaves',
+    domain: 'Acoustic Pressure (Pa)',
+    desc: 'Vocal cords vibrate at a fundamental pitch (~120–240 Hz) shaped by throat and mouth resonances (formants at 300–3,400 Hz), creating pressure compressions in air traveling at 343 m/s into the handset mouthpiece.'
+  },
+  {
+    id: 'mic', num: '02', name: 'Handset Mic', short: 'MIC TRANSDUCER',
+    title: '02. Handset Microphone Transducer (Acoustic → Analog Electrical)',
+    domain: 'Analog Voltage (mV)',
+    desc: 'Sound waves flex a tiny diaphragm. In a 1960s carbon mic, compressed carbon granules vary DC resistance; in an electret or MEMS mic, capacitance shifts proportionally—transducing air pressure directly into an analog electrical voltage.'
+  },
+  {
+    id: 'codec', num: '03', name: 'ADC & Codec', short: 'DIGITIZER / PCM',
+    title: '03. Bandpass Filter, ADC Sampling & Digital Codec',
+    domain: 'Digital Bitstream (0/1)',
+    desc: 'In digital phones & modern PSTN, a bandpass filter (300–3,400 Hz for POTS) prevents aliasing, then an Analog-to-Digital Converter samples the wave (e.g., 8,000 times/sec) and quantizes each sample into binary bits (8-bit μ-law = 64 kbps).'
+  },
+  {
+    id: 'switch_a', num: '04', name: 'Origin Switch', short: 'ORIGIN SWITCH',
+    title: '04. Origin Central Office & Telephone Switching Matrix',
+    domain: 'Switched / Multiplexed Trunk',
+    desc: 'Your dialed DTMF tones instruct the local Central Office switch to connect your line to an outbound trunk—via electromechanical crossbar relays, Time-Division Multiplexing (24 channels interleaved in T1 time slots), or IP/SIP voice packets.'
+  },
+  {
+    id: 'link_a', num: '05', name: 'Trunk Link A', short: 'TERRESTRIAL LINK',
+    title: '05. Terrestrial Trunk (Microwave Dish, Radio Tower, or Fiber/Coax)',
+    domain: 'RF Carrier / Optical Pulses',
+    desc: 'The multiplexed call modulates a high-frequency carrier to cross cities and continents: 6 GHz line-of-sight microwave relay horns, cellular/RF radio towers, or pulses of infrared laser light bouncing inside glass fiber optic cable.'
+  },
+  {
+    id: 'sat', num: '06', name: 'Satellite Hop', short: 'SATELLITE RELAY',
+    title: '06. Orbital Satellite Transponder Hop (Uplink → Space → Downlink)',
+    domain: '6/14 GHz Space RF Link',
+    desc: 'Earth Station A aims a focused uplink beam at an orbiting satellite (35,786 km GEO or 550 km LEO). The satellite transponder shifts frequency to avoid self-interference, amplifies the weak signal, and beams it down to another continent at the speed of light.'
+  },
+  {
+    id: 'station_b', num: '07', name: 'Earth Station', short: 'DEMOD & LNA',
+    title: '07. Receiving Earth Station, Low-Noise Amplifier & Demodulator',
+    domain: 'Carrier Recovery & Slicing',
+    desc: 'A giant parabolic dish gathers faint picowatts of downlink RF energy. A cooled Low-Noise Amplifier (LNA) boosts the signal above thermal noise, a demodulator strips off the RF carrier, and a slicer recovers the digital symbols or analog baseband.'
+  },
+  {
+    id: 'switch_b', num: '08', name: 'Dest Switch', short: 'DEST SWITCH',
+    title: '08. Destination Switch & Final Local Track Routing',
+    domain: 'Demultiplexed Local Track',
+    desc: 'The far-end Central Office demultiplexes your specific time slot (or reorders VoIP packets in a jitter buffer), switches your call onto the recipient’s local copper pair, cellular tower, or fiber ONT, and rings their phone.'
+  },
+  {
+    id: 'dac', num: '09', name: 'Far-End DAC', short: 'DAC & ECHO FILTER',
+    title: '09. Far-End Digital-to-Analog Converter & Echo Canceller',
+    domain: 'Reconstructed Analog (mV)',
+    desc: 'The receiving handset decodes binary frames back into stepped voltage levels, smooths the steps through a low-pass reconstruction filter, and runs an adaptive echo canceller so high-delay satellite paths don’t bounce your voice back.'
+  },
+  {
+    id: 'speaker', num: '10', name: 'Earpiece Ear', short: 'VOICE OUTPUT',
+    title: '10. Earpiece Speaker Transducer (Electrical → Acoustic Voice)',
+    domain: 'Acoustic Pressure → Ear',
+    desc: 'Current flows through a tiny voice coil suspended inside a permanent magnet, driving the earpiece diaphragm forward and back—transducing the electrical signal back into acoustic airwaves heard as a human voice!'
+  }
+];
+
+const state = {
+  stage: 0,
+  paused: false,
+  simTime: 0,
+  voiceSource: 'voice', // 'voice' | 'tone' | 'chirp' | 'mic'
+  micType: 'electret',  // 'carbon' | 'electret' | 'mems'
+  digitalMode: 'digital', // 'analog' | 'digital'
+  bandMode: 'pots',     // 'pots' | 'hd' | 'full'
+  sampleRateKHz: 8.0,
+  bitDepth: 8,
+  switchType: 'tdm',    // 'crossbar' | 'tdm' | 'voip'
+  linkType: 'microwave',// 'microwave' | 'radio' | 'fiber'
+  satMode: 'geo',       // 'geo' | 'leo' | 'bypass'
+  destTrack: 'copper',  // 'copper' | 'cell' | 'fiber'
+  distanceKm: 1400,
+  noisePct: 12,
+  fadePct: 8,
+  echoCanceller: true,
+  injectBER: false,
+  audioTapOn: false,
+  micLiveOn: false,
+  dialedNumber: '555-0194',
+  lastDtmfTime: -10,
+  lastDtmfLow: 0,
+  lastDtmfHigh: 0,
+  activeSwitchRow: 2,
+  activeSwitchCol: 5,
+  // Traveling animated call pulses along the 10-stage path
+  pulses: [
+    { progress: 0.08, hue: '#54e0ff', size: 1.0 },
+    { progress: 0.36, hue: '#4af2b2', size: 1.0 },
+    { progress: 0.68, hue: '#ffbe5c', size: 1.0 }
+  ],
+  // Computed telemetry
+  metrics: {
+    delayCodec: 12, delaySwitch: 4, delayTrunk: 7, delaySat: 248, delayDest: 7,
+    totalDelayMs: 278, bitrateKbps: 64, snrDb: 24.0, ber: 0.0001, mos: 4.1
+  }
+};
+
+const PRESETS = {
+  pstn95: {
+    micType: 'electret', digitalMode: 'digital', bandMode: 'pots', sampleRateKHz: 8, bitDepth: 8,
+    switchType: 'tdm', linkType: 'microwave', satMode: 'geo', destTrack: 'copper',
+    distanceKm: 1400, noisePct: 12, fadePct: 8, echoCanceller: true, injectBER: false
+  },
+  bell65: {
+    micType: 'carbon', digitalMode: 'analog', bandMode: 'pots', sampleRateKHz: 8, bitDepth: 8,
+    switchType: 'crossbar', linkType: 'microwave', satMode: 'geo', destTrack: 'copper',
+    distanceKm: 2200, noisePct: 26, fadePct: 18, echoCanceller: false, injectBER: false
+  },
+  modern5g: {
+    micType: 'mems', digitalMode: 'digital', bandMode: 'hd', sampleRateKHz: 16, bitDepth: 12,
+    switchType: 'voip', linkType: 'radio', satMode: 'leo', destTrack: 'cell',
+    distanceKm: 1800, noisePct: 8, fadePct: 6, echoCanceller: true, injectBER: false
+  },
+  fiber: {
+    micType: 'mems', digitalMode: 'digital', bandMode: 'full', sampleRateKHz: 16, bitDepth: 16,
+    switchType: 'voip', linkType: 'fiber', satMode: 'bypass', destTrack: 'fiber',
+    distanceKm: 5600, noisePct: 3, fadePct: 2, echoCanceller: true, injectBER: false
+  },
+  storm: {
+    micType: 'carbon', digitalMode: 'digital', bandMode: 'pots', sampleRateKHz: 4.5, bitDepth: 4,
+    switchType: 'tdm', linkType: 'microwave', satMode: 'geo', destTrack: 'cell',
+    distanceKm: 3200, noisePct: 68, fadePct: 62, echoCanceller: false, injectBER: true
+  }
+};
+
+// ============================================================================
+// 2. PHYSICS, LATENCY & CALL QUALITY (MOS) TELEMETRY ENGINE
+// ============================================================================
+function recomputeMetrics() {
+  const m = state.metrics;
+  // 1. Handset + ADC/Codec delay
+  m.delayCodec = state.digitalMode === 'analog'
+    ? 0.5
+    : (state.switchType === 'voip' ? 22 : 4) + (16 / state.sampleRateKHz) * 1.5;
+
+  // 2. Switching delay (origin + dest)
+  m.delaySwitch = state.switchType === 'crossbar' ? 1.0 : (state.switchType === 'tdm' ? 3.5 : 16.0);
+
+  // 3. Terrestrial trunk propagation (c = 300,000 km/s in air, 200,000 km/s in glass fiber)
+  const vKmPerMs = state.linkType === 'fiber' ? 200 : 300;
+  m.delayTrunk = Math.max(0.5, state.distanceKm / vKmPerMs);
+
+  // 4. Orbital satellite slant-range round-trip delay
+  // GEO altitude 35,786 km -> slant ~37,200 km up + 37,200 km down = 74,400 km / 300 km/ms = 248 ms!
+  // LEO altitude 550 km -> slant ~1,800 km up + down -> ~12 ms + onboard processing
+  m.delaySat = state.satMode === 'geo' ? 248 : (state.satMode === 'leo' ? 14 : 0);
+
+  // 5. Demodulation & destination local track
+  m.delayDest = (state.destTrack === 'cell' ? 14 : (state.destTrack === 'copper' ? 2.5 : 1.5))
+    + (state.satMode !== 'bypass' ? 4 : 1);
+
+  m.totalDelayMs = m.delayCodec + m.delaySwitch + m.delayTrunk + m.delaySat + m.delayDest;
+
+  // Bitrate (kbps)
+  m.bitrateKbps = state.digitalMode === 'analog'
+    ? 0
+    : Math.round(state.sampleRateKHz * state.bitDepth);
+
+  // Effective SNR (dB) combining thermal noise, rain fade, medium resilience, and satellite path loss
+  const linkPenalty = state.linkType === 'fiber' ? 0.25 : (state.linkType === 'microwave' ? 1.0 : 0.85);
+  const satPenalty = state.satMode === 'geo' ? 4.5 : (state.satMode === 'leo' ? 2.0 : 0);
+  const rawNoise = state.noisePct * 0.34 * linkPenalty + state.fadePct * 0.22 * linkPenalty + satPenalty;
+  m.snrDb = Math.max(1.5, Math.min(42, 36 - rawNoise));
+
+  // Approximate Bit Error Rate for digital links
+  m.ber = state.injectBER
+    ? Math.min(0.18, 0.035 + (state.noisePct / 100) * 0.12)
+    : Math.max(0, Math.pow(10, -(m.snrDb / 4.2)));
+
+  // ITU-T E-Model inspired Mean Opinion Score (1.0 .. 4.5)
+  let rFactor = 93.2;
+  if (state.micType === 'carbon') rFactor -= 9;
+  if (state.bandMode === 'pots') rFactor -= 4;
+  if (state.digitalMode === 'digital') {
+    if (state.bitDepth < 8) rFactor -= (8 - state.bitDepth) * 6.5;
+    if (state.sampleRateKHz < 7) rFactor -= (7 - state.sampleRateKHz) * 5.2;
+  }
+  if (m.totalDelayMs > 150) rFactor -= (m.totalDelayMs - 150) * 0.065;
+  if (!state.echoCanceller && m.totalDelayMs > 60) rFactor -= 16;
+  rFactor -= Math.max(0, (24 - m.snrDb) * 1.9);
+  if (state.injectBER) rFactor -= 18;
+  rFactor = Math.max(10, Math.min(95, rFactor));
+  m.mos = Math.max(1.0, Math.min(4.5, 1 + 0.035 * rFactor + rFactor * (rFactor - 60) * (100 - rFactor) * 7e-6));
+
+  updateTelemetryDOM();
+}
+
+function updateTelemetryDOM() {
+  const m = state.metrics;
+  const latEl = document.getElementById('kpi-lat');
+  latEl.innerHTML = `<span>1-WAY DELAY</span>${Math.round(m.totalDelayMs)} ms`;
+  latEl.className = 'kpi-pill ' + (m.totalDelayMs < 90 ? 'good' : (m.totalDelayMs < 220 ? 'warn' : 'bad'));
+
+  document.getElementById('kpi-rate').innerHTML = state.digitalMode === 'analog'
+    ? `<span>MODE</span>ANALOG 3.1 kHz`
+    : `<span>BITRATE</span>${m.bitrateKbps} kbps`;
+
+  const snrEl = document.getElementById('kpi-snr');
+  snrEl.innerHTML = `<span>LINK SNR</span>${m.snrDb.toFixed(1)} dB`;
+  snrEl.className = 'kpi-pill ' + (m.snrDb >= 20 ? 'good' : (m.snrDb >= 11 ? 'warn' : 'bad'));
+
+  const mosEl = document.getElementById('kpi-mos');
+  mosEl.innerHTML = `<span>CALL MOS</span>${m.mos.toFixed(1)} / 4.5`;
+  mosEl.className = 'kpi-pill ' + (m.mos >= 3.8 ? 'good' : (m.mos >= 2.7 ? 'warn' : 'bad'));
+
+  // Update Route Badge
+  const encStr = state.digitalMode === 'digital' ? `${state.bitDepth}b PCM` : 'ANALOG';
+  const swStr = state.switchType.toUpperCase();
+  const lnkStr = state.linkType === 'microwave' ? 'MICROWAVE' : (state.linkType === 'radio' ? 'RADIO RF' : 'FIBER');
+  const satStr = state.satMode === 'bypass' ? 'DIRECT CABLE' : `${state.satMode.toUpperCase()} SAT`;
+  document.getElementById('route-badge').textContent =
+    `VOICE → ${state.micType.toUpperCase()} → ${encStr} → ${swStr} → ${lnkStr} → ${satStr} → DEMOD → ${state.destTrack.toUpperCase()} → EAR`;
+
+  // Update satellite stage bypass styling
+  const satBtn = document.querySelector('.st-btn[data-stage="5"]');
+  if (satBtn) satBtn.classList.toggle('bypassed', state.satMode === 'bypass');
+
+  // Update Link Budget Table
+  const tbody = document.getElementById('budget-body');
+  tbody.innerHTML = `
+    <tr><td>Handset &amp; Codec</td><td>${state.micType} · ${state.digitalMode === 'digital' ? state.sampleRateKHz + 'kHz/' + state.bitDepth + 'b' : 'Analog'}</td><td class="num">${m.delayCodec.toFixed(1)} ms</td></tr>
+    <tr><td>Origin &amp; Dest Switch</td><td>${swStr} Matrix</td><td class="num">${m.delaySwitch.toFixed(1)} ms</td></tr>
+    <tr><td>Terrestrial Trunk</td><td>${lnkStr} (${state.distanceKm} km)</td><td class="num">${m.delayTrunk.toFixed(1)} ms</td></tr>
+    <tr><td>Satellite Transponder</td><td>${state.satMode === 'geo' ? 'GEO 35,786 km' : (state.satMode === 'leo' ? 'LEO 550 km' : 'Bypassed (Direct)')}</td><td class="num">${m.delaySat.toFixed(1)} ms</td></tr>
+    <tr><td>Earth Stn &amp; Local Track</td><td>LNA + ${state.destTrack}</td><td class="num">${m.delayDest.toFixed(1)} ms</td></tr>
+    <tr class="total"><td colspan="2">Total One-Way Propagation</td><td class="num">${Math.round(m.totalDelayMs)} ms</td></tr>
+  `;
+}
+
+// ============================================================================
+// 3. REAL-TIME MULTI-STAGE SIGNAL MODEL & LIVE WEB AUDIO ENGINE
+// ============================================================================
+const DTMF_MAP = {
+  '1': [697, 1209], '2': [697, 1336], '3': [697, 1477],
+  '4': [770, 1209], '5': [770, 1336], '6': [770, 1477],
+  '7': [852, 1209], '8': [852, 1336], '9': [852, 1477],
+  '*': [941, 1209], '0': [941, 1336], '#': [941, 1477]
+};
+
+// Deterministic pseudo-random noise for clean oscilloscope rendering
+function hashNoise(x) {
+  const s = Math.sin(x * 127.1 + 311.7) * 43758.5453;
+  return (s - Math.floor(s)) * 2 - 1;
+}
+
+// Evaluate original acoustic voice waveform at time t (seconds) -> [-1, 1]
+function evalRawVoice(t) {
+  // If user pressed a DTMF key recently, blend its authentic dual tones!
+  if (state.simTime - state.lastDtmfTime < 0.35 && state.lastDtmfLow > 0) {
+    return 0.45 * Math.sin(2 * Math.PI * (state.lastDtmfLow / 220) * t * 40)
+         + 0.45 * Math.sin(2 * Math.PI * (state.lastDtmfHigh / 220) * t * 40);
+  }
+  if (state.voiceSource === 'tone') {
+    return 0.55 * Math.sin(2 * Math.PI * 3.0 * t) + 0.35 * Math.sin(2 * Math.PI * 7.5 * t);
+  }
+  if (state.voiceSource === 'chirp') {
+    const f = 1.5 + 9.0 * ((t * 0.45) % 1.0);
+    return 0.78 * Math.sin(2 * Math.PI * f * t);
+  }
+  // Synthesized expressive human speech formant envelope ("Ah - Ee - Oo - Hey!")
+  const syll = 0.52 + 0.48 * Math.sin(t * 2.6) * Math.cos(t * 1.15);
+  const f0 = 2.4 + 0.35 * Math.sin(t * 1.4); // fundamental pitch contour
+  const f1 = f0 * 2.5 + 0.8 * Math.sin(t * 0.9); // first vowel formant
+  const f2 = f0 * 5.2 + 1.4 * Math.cos(t * 1.2); // second vowel formant
+  const f3 = f0 * 9.8;                           // crisp high sibilant/harmonic
+  const wave = 0.44 * Math.sin(2 * Math.PI * f0 * t)
+             + 0.30 * Math.sin(2 * Math.PI * f1 * t + 0.5)
+             + 0.16 * Math.sin(2 * Math.PI * f2 * t + 1.1)
+             + 0.10 * Math.sin(2 * Math.PI * f3 * t);
+  return Math.max(-1, Math.min(1, wave * (0.35 + 0.65 * Math.max(0, syll))));
+}
+
+// Evaluate signal as transformed up through stageIdx (0..9)
+function evalSignalAtStage(stageIdx, t) {
+  let y = evalRawVoice(t);
+
+  // Stage 1: Handset Mic Transducer
+  if (stageIdx >= 1) {
+    if (state.micType === 'carbon') {
+      // Carbon granule soft-clipping + warm harmonic crunch + tiny DC hiss
+      y = Math.tanh(y * 1.85) * 0.92 + hashNoise(t * 900) * 0.045;
+    } else if (state.micType === 'electret') {
+      y = Math.tanh(y * 1.15) * 0.96 + hashNoise(t * 900) * 0.012;
+    }
+  }
+
+  // Stage 2: Bandpass Filter + ADC Sampling + Quantization
+  if (stageIdx >= 2) {
+    if (state.bandMode === 'pots') {
+      // Narrowband POTS attenuates crisp high-frequency sibilance
+      const syll = 0.52 + 0.48 * Math.sin(t * 2.6) * Math.cos(t * 1.15);
+      const hiPart = 0.10 * Math.sin(2 * Math.PI * 23.5 * t) * (0.35 + 0.65 * Math.max(0, syll));
+      y -= hiPart * 0.88;
+    }
+    if (state.digitalMode === 'digital') {
+      // Sample-and-hold staircase at scaled display rate proportional to sampleRateKHz
+      const dispFs = state.sampleRateKHz * 5.5;
+      const tSamp = Math.floor(t * dispFs) / dispFs;
+      let ySamp = evalRawVoice(tSamp);
+      if (state.micType === 'carbon') ySamp = Math.tanh(ySamp * 1.85) * 0.92;
+      // Quantize to 2^bitDepth levels (capped visually so low bit depths show dramatic stair-stepping!)
+      const levels = Math.pow(2, Math.min(8, state.bitDepth));
+      y = Math.round(ySamp * (levels / 2)) / (levels / 2);
+    }
+  }
+
+  // Stage 3: Origin Switch (TDM slot gating / VoIP framing pulse visual)
+  if (stageIdx === 3 && state.switchType === 'tdm') {
+    const slot = Math.floor(t * 48) % 3;
+    if (slot !== 0) y *= 0.15; // show your call occupying its allocated TDM time slot!
+  }
+
+  // Stage 4 & 5: RF / Microwave / Satellite Carrier Modulation + Rain Fade & Thermal Noise!
+  const linkNoiseAmp = (state.noisePct / 100) * (state.linkType === 'fiber' ? 0.08 : 0.34);
+  const fadeDrop = 1.0 - (state.fadePct / 100) * (0.35 + 0.25 * Math.sin(t * 3.1));
+
+  if (stageIdx === 4 || stageIdx === 5) {
+    const carrierFreq = stageIdx === 5 ? 72 : (state.linkType === 'microwave' ? 54 : (state.linkType === 'radio' ? 40 : 64));
+    const carrier = Math.sin(2 * Math.PI * carrierFreq * t);
+    if (state.linkType === 'fiber' && stageIdx === 4) {
+      // Optical On-Off Keying / PAM intensity pulses
+      y = (0.5 + 0.5 * y) * (carrier > 0 ? 1 : 0.15) * fadeDrop + hashNoise(t * 1400) * linkNoiseAmp * 0.4;
+    } else {
+      // AM / QAM / FM envelope modulation onto high-frequency RF carrier
+      const satAtten = (stageIdx === 5 && state.satMode !== 'bypass') ? 0.72 : 1.0;
+      y = (0.45 + 0.55 * y) * carrier * fadeDrop * satAtten + hashNoise(t * 1800) * linkNoiseAmp * (stageIdx === 5 ? 1.3 : 1.0);
+    }
+    return Math.max(-1, Math.min(1, y));
+  }
+
+  // Stage 6+: Post-Demodulation (Noise floor, Bit Errors / Dropouts)
+  if (stageIdx >= 6) {
+    const postNoise = state.digitalMode === 'digital'
+      ? (state.metrics.snrDb < 14 ? (14 - state.metrics.snrDb) * 0.028 : 0.01)
+      : linkNoiseAmp * 0.95;
+    y = y * (0.55 + 0.45 * fadeDrop) + hashNoise(t * 1200 + 7) * postNoise;
+
+    // Digital Bit-Error / Packet-Loss Glitches
+    if (state.digitalMode === 'digital' && (state.injectBER || state.metrics.snrDb < 10)) {
+      const blk = Math.floor(t * 28);
+      if (Math.abs(hashNoise(blk * 19.3)) > (state.injectBER ? 0.76 : 0.89)) {
+        y = state.switchType === 'voip' ? 0 : -y; // packet drop or bit-flip spike!
+      }
+    }
+  }
+
+  // Stage 8 & 9: Reconstruction Filter + Echo Reflection (when Echo Canceller is OFF!)
+  if (stageIdx >= 8) {
+    // Gentle smoothing of staircase steps via 3-tap low-pass reconstruction
+    if (state.digitalMode === 'digital') {
+      const dtS = 0.008;
+      y = 0.55 * y + 0.225 * evalRawVoice(t - dtS) + 0.225 * evalRawVoice(t + dtS);
+    }
+    if (!state.echoCanceller && state.metrics.totalDelayMs > 45) {
+      const echoLag = Math.min(0.45, state.metrics.totalDelayMs / 1000);
+      y += 0.38 * evalRawVoice(t - echoLag);
+    }
+  }
+
+  return Math.max(-1, Math.min(1, y));
+}
+
+// --- LIVE WEB AUDIO DSP MONITOR (HEAR YOUR CALL AT ANY STAGE!) ---
+let audioCtx = null;
+let liveMasterGain = null;
+let liveFilterBP = null;
+let liveShaper = null;
+let liveDelayNode = null;
+let liveEchoGain = null;
+let liveNoiseGain = null;
+let voiceOsc1 = null, voiceOsc2 = null, voiceGain = null;
+let micStream = null, micSourceNode = null, micAnalyser = null;
+let liveTimerId = null;
+
+function ensureAudioCtx() {
+  if (audioCtx) {
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    return audioCtx;
+  }
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return null;
+  audioCtx = new AC();
+
+  liveMasterGain = audioCtx.createGain();
+  liveMasterGain.gain.value = 0.0;
+  liveMasterGain.connect(audioCtx.destination);
+
+  // Bandpass filter simulating POTS 300-3400Hz / HD / Fullband
+  liveFilterBP = audioCtx.createBiquadFilter();
+  liveFilterBP.type = 'bandpass';
+  liveFilterBP.frequency.value = 1450;
+  liveFilterBP.Q.value = 0.75;
+
+  // Waveshaper for carbon mic crunch & quantization grit
+  liveShaper = audioCtx.createWaveShaper();
+  liveShaper.oversample = 'none';
+
+  // Delay + Echo feedback simulating real satellite propagation lag!
+  liveDelayNode = audioCtx.createDelay(1.0);
+  liveDelayNode.delayTime.value = 0.25;
+  liveEchoGain = audioCtx.createGain();
+  liveEchoGain.gain.value = 0.0;
+
+  // Channel Thermal / Rain-Fade Noise Generator
+  const bufLen = audioCtx.sampleRate * 2;
+  const nBuf = audioCtx.createBuffer(1, bufLen, audioCtx.sampleRate);
+  const nd = nBuf.getChannelData(0);
+  for (let i = 0; i < bufLen; i++) nd[i] = Math.random() * 2 - 1;
+  const nSrc = audioCtx.createBufferSource();
+  nSrc.buffer = nBuf; nSrc.loop = true;
+  const nFilt = audioCtx.createBiquadFilter();
+  nFilt.type = 'bandpass'; nFilt.frequency.value = 1800; nFilt.Q.value = 0.6;
+  liveNoiseGain = audioCtx.createGain();
+  liveNoiseGain.gain.value = 0.0;
+  nSrc.connect(nFilt).connect(liveNoiseGain).connect(liveMasterGain);
+  nSrc.start();
+
+  // Internal Synthesized Human Voice Formant Generator
+  voiceOsc1 = audioCtx.createOscillator();
+  voiceOsc2 = audioCtx.createOscillator();
+  voiceOsc1.type = 'sawtooth';
+  voiceOsc2.type = 'triangle';
+  voiceOsc1.frequency.value = 155;
+  voiceOsc2.frequency.value = 460;
+  const formantF = audioCtx.createBiquadFilter();
+  formantF.type = 'bandpass'; formantF.frequency.value = 820; formantF.Q.value = 2.6;
+  voiceGain = audioCtx.createGain();
+  voiceGain.gain.value = 0.0;
+  voiceOsc1.connect(formantF);
+  voiceOsc2.connect(formantF);
+  formantF.connect(voiceGain);
+
+  // Chain: voiceGain -> liveShaper -> liveFilterBP -> liveMasterGain (+ delay echo loop!)
+  voiceGain.connect(liveShaper);
+  liveShaper.connect(liveFilterBP);
+  liveFilterBP.connect(liveMasterGain);
+  liveFilterBP.connect(liveDelayNode);
+  liveDelayNode.connect(liveEchoGain);
+  liveEchoGain.connect(liveMasterGain);
+
+  voiceOsc1.start();
+  voiceOsc2.start();
+  voiceOsc1._formantFilter = formantF;
+
+  updateLiveAudioParams();
+  return audioCtx;
+}
+
+function buildDistortionCurve(bits, isCarbon, stageIdx) {
+  const n = 512;
+  const curve = new Float32Array(n);
+  const quantize = stageIdx >= 2 && state.digitalMode === 'digital' && bits < 10;
+  const levels = Math.pow(2, Math.max(2, bits));
+  for (let i = 0; i < n; i++) {
+    let x = (i * 2) / n - 1;
+    if (stageIdx >= 1 && isCarbon) x = Math.tanh(x * 3.0);
+    if (quantize) x = Math.round(x * (levels / 2)) / (levels / 2);
+    curve[i] = Math.max(-1, Math.min(1, x));
+  }
+  return curve;
+}
+
+function updateLiveAudioParams() {
+  if (!audioCtx) return;
+  const now = audioCtx.currentTime;
+  const st = state.stage;
+
+  // Bandpass center & Q depending on stage and bandMode
+  if (st >= 2 && state.bandMode === 'pots') {
+    liveFilterBP.type = 'bandpass';
+    liveFilterBP.frequency.setTargetAtTime(1400, now, 0.04);
+    liveFilterBP.Q.setTargetAtTime(0.85, now, 0.04);
+  } else if (st >= 2 && state.bandMode === 'hd') {
+    liveFilterBP.type = 'lowpass';
+    liveFilterBP.frequency.setTargetAtTime(6800, now, 0.04);
+    liveFilterBP.Q.setTargetAtTime(0.7, now, 0.04);
+  } else {
+    liveFilterBP.type = 'lowpass';
+    liveFilterBP.frequency.setTargetAtTime(15000, now, 0.04);
+    liveFilterBP.Q.setTargetAtTime(0.5, now, 0.04);
+  }
+
+  // Waveshaper curve (Carbon crunch + PCM bit depth quantization)
+  liveShaper.curve = buildDistortionCurve(state.bitDepth, state.micType === 'carbon', st);
+
+  // Noise floor only enters after mic (slight) and heavily on RF/Sat links (stage >= 4)
+  let nVol = 0;
+  if (state.audioTapOn) {
+    if (st >= 4) {
+      const snrFactor = Math.max(0, (32 - state.metrics.snrDb) / 30);
+      nVol = snrFactor * snrFactor * 0.22;
+    } else if (st >= 1 && state.micType === 'carbon') {
+      nVol = 0.025;
+    }
+  }
+  liveNoiseGain.gain.setTargetAtTime(nVol, now, 0.06);
+
+  // Echo reflection on far-end stages when Echo Canceller is OFF!
+  const delaySec = Math.min(0.85, state.metrics.totalDelayMs / 1000);
+  liveDelayNode.delayTime.setTargetAtTime(Math.max(0.02, delaySec), now, 0.08);
+  const echoVol = (state.audioTapOn && st >= 8 && !state.echoCanceller && delaySec > 0.05) ? 0.48 : 0.0;
+  liveEchoGain.gain.setTargetAtTime(echoVol, now, 0.06);
+
+  liveMasterGain.gain.setTargetAtTime(state.audioTapOn ? 0.34 : 0.0, now, 0.05);
+}
+
+function playDTMF(key) {
+  const pair = DTMF_MAP[key];
+  if (!pair) return;
+  const ctx = ensureAudioCtx();
+  state.lastDtmfTime = state.simTime;
+  state.lastDtmfLow = pair[0];
+  state.lastDtmfHigh = pair[1];
+  // Move animated crossbar switch crosspoint!
+  const idx = '123456789*0#'.indexOf(key);
+  state.activeSwitchRow = Math.floor(idx / 3);
+  state.activeSwitchCol = (idx % 3) + (state.dialedNumber.length % 4);
+  spawnCallPulse('#ffbe5c');
+
+  if (!ctx) return;
+  const now = ctx.currentTime;
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(0.001, now);
+  g.gain.linearRampToValueAtTime(0.18, now + 0.015);
+  g.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+  g.connect(ctx.destination);
+  for (const f of pair) {
+    const o = ctx.createOscillator();
+    o.type = 'sine'; o.frequency.value = f;
+    o.connect(g); o.start(now); o.stop(now + 0.24);
+  }
+}
+
+function speakTestPhrase() {
+  const ctx = ensureAudioCtx();
+  if (!ctx) return;
+  if (!state.audioTapOn) {
+    state.audioTapOn = true;
+    document.getElementById('btn-audio-tap').classList.add('live-on');
+    document.getElementById('btn-audio-tap').textContent = '🔊 Listening Live (Click Mute)';
+    updateLiveAudioParams();
+  }
+  spawnCallPulse('#4af2b2');
+  // Sequence of expressive speech-like vowel syllables ("Hel-lo, can you hear me?")
+  const notes = [
+    { f0: 155, f1: 580, dur: 0.19, gap: 0.04 },
+    { f0: 192, f1: 760, dur: 0.24, gap: 0.08 },
+    { f0: 174, f1: 920, dur: 0.17, gap: 0.04 },
+    { f0: 165, f1: 640, dur: 0.16, gap: 0.04 },
+    { f0: 215, f1: 1180, dur: 0.22, gap: 0.04 },
+    { f0: 185, f1: 860, dur: 0.28, gap: 0.06 }
+  ];
+  let t0 = ctx.currentTime + 0.02;
+  const ff = voiceOsc1._formantFilter;
+  for (const n of notes) {
+    voiceOsc1.frequency.setValueAtTime(n.f0, t0);
+    voiceOsc2.frequency.setValueAtTime(n.f0 * 2.01, t0);
+    ff.frequency.setValueAtTime(n.f1, t0);
+    voiceGain.gain.setValueAtTime(0.001, t0);
+    voiceGain.gain.linearRampToValueAtTime(0.55, t0 + 0.025);
+    voiceGain.gain.linearRampToValueAtTime(0.38, t0 + n.dur * 0.7);
+    voiceGain.gain.linearRampToValueAtTime(0.001, t0 + n.dur);
+    t0 += n.dur + n.gap;
+  }
+}
+
+function spawnCallPulse(hue = '#54e0ff') {
+  state.pulses.push({ progress: 0.0, hue, size: 1.35 });
+  if (state.pulses.length > 9) state.pulses.shift();
+}
+
+// ============================================================================
+// 4. CANVAS #1: FULL 10-STATION END-TO-END CALL PATH SCHEMATIC
+// ============================================================================
+const pathCanvas = document.getElementById('path-canvas');
+const pathCtx = pathCanvas.getContext('2d');
+let nodeCoords = [];
+
+function resizeCanvas(c) {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = Math.max(300, c.clientWidth);
+  const h = Math.max(150, c.clientHeight);
+  if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) {
+    c.width = Math.round(w * dpr);
+    c.height = Math.round(h * dpr);
+  }
+  const ctx = c.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return { w, h, ctx };
+}
+
+function drawEndToEndPath(dt) {
+  const { w, h, ctx } = resizeCanvas(pathCanvas);
+
+  // Sky-to-ground gradient backdrop (deep orbital starfield above, dark earth horizon below)
+  const bg = ctx.createLinearGradient(0, 0, 0, h);
+  bg.addColorStop(0, '#030612');
+  bg.addColorStop(0.55, '#071024');
+  bg.addColorStop(0.76, '#0b1830');
+  bg.addColorStop(1, '#081220');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, w, h);
+
+  // Subtle stars in upper orbital zone
+  ctx.fillStyle = 'rgba(210, 235, 255, 0.35)';
+  for (let i = 0; i < 42; i++) {
+    const sx = ((i * 193.7) % 1) * w;
+    const sy = ((i * 71.3) % 1) * (h * 0.48);
+    ctx.fillRect(sx, sy, 1.5, 1.5);
+  }
+
+  // Curved Earth Horizon line
+  ctx.strokeStyle = 'rgba(84, 224, 255, 0.16)';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(0, h * 0.78);
+  ctx.quadraticCurveTo(w * 0.5, h * 0.68, w, h * 0.78);
+  ctx.stroke();
+
+  // Compute coordinates for all 10 stations!
+  const padX = Math.max(42, w * 0.048);
+  const spanX = w - padX * 2;
+  const groundY = h * 0.67;
+  const satY = state.satMode === 'geo' ? h * 0.19 : (state.satMode === 'leo' ? h * 0.31 : h * 0.67);
+
+  nodeCoords = [
+    { x: padX + spanX * 0.00, y: groundY,     icon: '🗣️', label: 'Voice',      color: '#4af2b2' },
+    { x: padX + spanX * 0.11, y: groundY,     icon: '🎙️', label: 'Mic',        color: '#54e0ff' },
+    { x: padX + spanX * 0.22, y: groundY,     icon: '🔢', label: state.digitalMode === 'digital' ? 'ADC/PCM' : 'Loop', color: '#38bdf8' },
+    { x: padX + spanX * 0.33, y: groundY,     icon: '🔀', label: 'Switch A',   color: '#b18cff' },
+    { x: padX + spanX * 0.44, y: groundY - 8, icon: state.linkType === 'microwave' ? '📡' : (state.linkType === 'radio' ? '📶' : '🧵'), label: state.linkType === 'microwave' ? 'Microwave' : (state.linkType === 'radio' ? 'Radio RF' : 'Fiber'), color: '#ffbe5c' },
+    { x: padX + spanX * 0.55, y: satY,        icon: '🛰️', label: state.satMode === 'bypass' ? 'Bypassed' : state.satMode.toUpperCase() + ' Sat', color: '#54e0ff' },
+    { x: padX + spanX * 0.66, y: groundY - 8, icon: '📡', label: 'Earth Stn',  color: '#ff8c42' },
+    { x: padX + spanX * 0.77, y: groundY,     icon: '🔀', label: 'Switch B',   color: '#b18cff' },
+    { x: padX + spanX * 0.88, y: groundY,     icon: '📈', label: 'DAC/Amp',    color: '#38bdf8' },
+    { x: padX + spanX * 1.00, y: groundY,     icon: '🔊', label: 'Earpiece',   color: '#4af2b2' }
+  ];
+
+  // Draw Orbital Ring Arc behind Satellite when active
+  if (state.satMode !== 'bypass') {
+    ctx.save();
+    ctx.strokeStyle = 'rgba(84, 224, 255, 0.14)';
+    ctx.setLineDash([5, 6]);
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.ellipse(w * 0.55, h * 0.85, w * 0.38, h * 0.85 - satY, 0, Math.PI * 1.18, Math.PI * 1.82);
+    ctx.stroke();
+    ctx.restore();
+    // Altitude tag
+    ctx.fillStyle = 'rgba(130, 215, 255, 0.62)';
+    ctx.font = '700 10px ui-monospace, Consolas, monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(
+      state.satMode === 'geo' ? 'GEO ORBIT · 35,786 km (248 ms light delay)' : 'LEO ORBIT · 550 km (14 ms light delay)',
+      nodeCoords[5].x, satY - 26
+    );
+  }
+
+  // Draw Connecting Signal Tracks between stations
+  for (let i = 0; i < 9; i++) {
+    const a = nodeCoords[i];
+    const b = nodeCoords[i + 1];
+    ctx.save();
+
+    // If Satellite is bypassed, draw glowing direct subsea fiber cable from node 4 -> node 6!
+    if (state.satMode === 'bypass' && (i === 4 || i === 5)) {
+      if (i === 4) {
+        const c = nodeCoords[6];
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y);
+        ctx.quadraticCurveTo((a.x + c.x) * 0.5, groundY + 34, c.x, c.y);
+        ctx.stroke();
+        ctx.fillStyle = '#54e0ff';
+        ctx.font = '700 10px ui-monospace, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('DIRECT SUBSEA FIBER CABLE', (a.x + c.x) * 0.5, groundY + 30);
+      }
+      ctx.restore();
+      continue;
+    }
+
+    const isRF = (i === 4 || i === 5 || (i === 3 && state.linkType !== 'fiber'));
+    ctx.strokeStyle = i === 4 ? 'rgba(255, 190, 92, 0.72)' : (i === 5 ? 'rgba(84, 224, 255, 0.72)' : 'rgba(130, 185, 255, 0.38)');
+    ctx.lineWidth = (i === state.stage || i + 1 === state.stage) ? 3 : 2;
+    if (isRF) ctx.setLineDash([6, 4]);
+
+    ctx.beginPath();
+    ctx.moveTo(a.x, a.y);
+    ctx.lineTo(b.x, b.y);
+    ctx.stroke();
+
+    // Draw subtle mini waveform / carrier wiggle right along the active link!
+    const segLen = Math.hypot(b.x - a.x, b.y - a.y);
+    const ang = Math.atan2(b.y - a.y, b.x - a.x);
+    ctx.setLineDash([]);
+    ctx.translate(a.x, a.y);
+    ctx.rotate(ang);
+    ctx.strokeStyle = i === 0 || i === 8 ? 'rgba(74,242,178,0.55)' : (i === 4 || i === 5 ? 'rgba(255,190,92,0.48)' : 'rgba(84,224,255,0.42)');
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    const steps = 26;
+    for (let s = 1; s < steps; s++) {
+      const f = s / steps;
+      const lx = f * segLen;
+      const amp = (i === 4 || i === 5) ? 5.5 : 4.2;
+      const freq = (i === 4 || i === 5) ? 26 : (i === 2 && state.digitalMode === 'digital' ? 14 : 12);
+      let ly = Math.sin(f * freq - state.simTime * 8) * amp;
+      if (i === 2 && state.digitalMode === 'digital') ly = ly >= 0 ? amp * 0.85 : -amp * 0.85;
+      if (s === 1) ctx.moveTo(lx, ly); else ctx.lineTo(lx, ly);
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Advance & Draw Traveling Live Call Signal Pulses!
+  for (const p of state.pulses) {
+    if (!state.paused) {
+      // Physically slow the pulse visibly during the 35,786 km GEO Satellite hop!
+      const segF = p.progress * 9;
+      const segIdx = Math.min(8, Math.floor(segF));
+      let segSpeed = 0.16;
+      if (state.satMode === 'geo' && (segIdx === 4 || segIdx === 5)) segSpeed = 0.055;
+      else if (state.satMode === 'leo' && (segIdx === 4 || segIdx === 5)) segSpeed = 0.12;
+      p.progress = (p.progress + segSpeed * dt) % 1.0;
+    }
+
+    const segF = p.progress * 9;
+    const idx = Math.min(8, Math.floor(segF));
+    const localT = segF - idx;
+    let px, py;
+    if (state.satMode === 'bypass' && (idx === 4 || idx === 5)) {
+      // Smoothly glide along direct subsea fiber arc from node 4 -> node 6
+      const t2 = (segF - 4) / 2;
+      const a = nodeCoords[4], c = nodeCoords[6];
+      const ctrlY = groundY + 34;
+      px = (1 - t2) * (1 - t2) * a.x + 2 * (1 - t2) * t2 * ((a.x + c.x) * 0.5) + t2 * t2 * c.x;
+      py = (1 - t2) * (1 - t2) * a.y + 2 * (1 - t2) * t2 * ctrlY + t2 * t2 * c.y;
+    } else {
+      const a = nodeCoords[idx], b = nodeCoords[idx + 1];
+      px = a.x + (b.x - a.x) * localT;
+      py = a.y + (b.y - a.y) * localT;
+    }
+
+    const grad = ctx.createRadialGradient(px, py, 1, px, py, 13 * p.size);
+    grad.addColorStop(0, '#ffffff');
+    grad.addColorStop(0.35, p.hue);
+    grad.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = grad;
+    ctx.beginPath(); ctx.arc(px, py, 13 * p.size, 0, Math.PI * 2); ctx.fill();
+  }
+
+  // Draw All 10 Interactive Station Nodes + Active Probe Reticle
+  for (let i = 0; i < 10; i++) {
+    const n = nodeCoords[i];
+    const isSel = (i === state.stage);
+    const isBypass = (i === 5 && state.satMode === 'bypass');
+
+    ctx.save();
+    if (isBypass) ctx.globalAlpha = 0.32;
+
+    if (isSel) {
+      const pulseR = 26 + Math.sin(state.simTime * 6) * 3.5;
+      ctx.strokeStyle = '#54e0ff';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.arc(n.x, n.y, pulseR, 0, Math.PI * 2); ctx.stroke();
+
+      // Probe label above selected node
+      ctx.fillStyle = '#54e0ff';
+      ctx.font = '800 10px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('▼ PROBE TAP', n.x, n.y - 30);
+    }
+
+    ctx.fillStyle = isSel ? '#152c52' : '#0c172e';
+    ctx.strokeStyle = isSel ? '#54e0ff' : n.color;
+    ctx.lineWidth = isSel ? 2.6 : 1.7;
+    ctx.beginPath(); ctx.arc(n.x, n.y, 19, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+    ctx.font = '16px system-ui, Segoe UI Emoji, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(n.icon, n.x, n.y + 1);
+
+    ctx.fillStyle = isSel ? '#ffffff' : '#b8cceb';
+    ctx.font = isSel ? '800 11px system-ui, sans-serif' : '650 10.5px system-ui, sans-serif';
+    ctx.textBaseline = 'top';
+    ctx.fillText(n.label, n.x, n.y + 24);
+
+    ctx.fillStyle = 'rgba(130, 178, 255, 0.55)';
+    ctx.font = '700 9px ui-monospace, monospace';
+    ctx.fillText(STAGE_INFO[i].num, n.x, n.y + 39);
+    ctx.restore();
+  }
+}
+
+// Click directly on any station on the End-to-End schematic to move your Probe Tap!
+pathCanvas.addEventListener('click', (ev) => {
+  const rect = pathCanvas.getBoundingClientRect();
+  const mx = ev.clientX - rect.left;
+  const my = ev.clientY - rect.top;
+  let bestIdx = -1, bestDist = 42;
+  for (let i = 0; i < nodeCoords.length; i++) {
+    const d = Math.hypot(mx - nodeCoords[i].x, my - nodeCoords[i].y);
+    if (d < bestDist) { bestDist = d; bestIdx = i; }
+  }
+  if (bestIdx >= 0) selectStage(bestIdx);
+});
+
+// ============================================================================
+// 5. CANVAS #2: ALL 10 CUSTOM ANIMATED STAGE CUTAWAY MICROSCOPES
+// ============================================================================
+const stageCanvas = document.getElementById('stage-canvas');
+
+function drawStageMicroscope() {
+  const { w, h, ctx } = resizeCanvas(stageCanvas);
+  const t = state.simTime;
+  const voiceNow = evalRawVoice(t);
+
+  // Subtle instrument blueprint backdrop
+  ctx.fillStyle = '#040812';
+  ctx.fillRect(0, 0, w, h);
+  ctx.strokeStyle = 'rgba(130, 178, 255, 0.06)';
+  ctx.lineWidth = 1;
+  for (let gx = 0; gx < w; gx += 32) { ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, h); ctx.stroke(); }
+  for (let gy = 0; gy < h; gy += 32) { ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(w, gy); ctx.stroke(); }
+
+  const st = state.stage;
+
+  // --- STAGE 0: HUMAN VOICE & ACOUSTIC AIRWAVES ---
+  if (st === 0) {
+    // Speaker profile silhouette left
+    ctx.fillStyle = 'rgba(74, 242, 178, 0.14)';
+    ctx.strokeStyle = '#4af2b2';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(76, h * 0.5, 42, -Math.PI * 0.7, Math.PI * 0.7);
+    ctx.lineTo(106, h * 0.5 + 14);
+    ctx.lineTo(106, h * 0.5 - 14);
+    ctx.closePath();
+    ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#dffff3';
+    ctx.font = '700 11px ui-monospace, monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText('VOCAL TRACT', 72, h * 0.5 + 62);
+
+    // Expanding acoustic pressure wavefront arcs + air particle compressions!
+    for (let i = 0; i < 8; i++) {
+      const p = ((t * 0.85 + i / 8) % 1.0);
+      const r = 24 + p * (w - 230);
+      const pressure = Math.sin(p * 18 - t * 14);
+      ctx.strokeStyle = `rgba(74, 242, 178, ${(1 - p) * (0.35 + 0.5 * Math.abs(pressure))})`;
+      ctx.lineWidth = 2 + Math.abs(pressure) * 3;
+      ctx.beginPath();
+      ctx.arc(105, h * 0.5, r, -0.52, 0.52);
+      ctx.stroke();
+    }
+    // Oscillating air molecules
+    ctx.fillStyle = '#54e0ff';
+    for (let k = 0; k < 70; k++) {
+      const baseX = 135 + ((k * 37) % (w - 250));
+      const baseY = h * 0.25 + ((k * 53) % (h * 0.5));
+      const disp = Math.sin(baseX * 0.06 - t * 12) * 8 * (0.4 + 0.6 * Math.abs(voiceNow));
+      ctx.beginPath(); ctx.arc(baseX + disp, baseY, 2.2, 0, Math.PI * 2); ctx.fill();
+    }
+    // Handset mouthpiece target right
+    ctx.fillStyle = '#18294a'; ctx.strokeStyle = '#54e0ff'; ctx.lineWidth = 2;
+    ctx.fillRect(w - 92, h * 0.26, 26, h * 0.48);
+    ctx.strokeRect(w - 92, h * 0.26, 26, h * 0.48);
+    ctx.fillStyle = '#9ec4e8';
+    ctx.fillText('MOUTHPIECE', w - 76, h * 0.82);
+  }
+
+  // --- STAGE 1: HANDSET MICROPHONE TRANSDUCER ---
+  else if (st === 1) {
+    const flex = voiceNow * 14;
+    // Incoming sound pressure arrows
+    ctx.strokeStyle = '#4af2b2'; ctx.lineWidth = 2;
+    for (let y = -45; y <= 45; y += 30) {
+      const ax = 48 + Math.sin(t * 10 + y) * 10;
+      ctx.beginPath(); ctx.moveTo(ax, h * 0.5 + y); ctx.lineTo(ax + 44, h * 0.5 + y); ctx.stroke();
+    }
+    ctx.fillStyle = '#4af2b2'; ctx.font = '700 10.5px ui-monospace, monospace'; ctx.textAlign = 'center';
+    ctx.fillText('AIR PRESSURE', 74, h * 0.18);
+
+    // Vibrating Diaphragm Curve
+    const diaX = w * 0.34;
+    ctx.strokeStyle = '#54e0ff'; ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(diaX, h * 0.2);
+    ctx.quadraticCurveTo(diaX + flex * 1.8, h * 0.5, diaX, h * 0.8);
+    ctx.stroke();
+    ctx.fillStyle = '#54e0ff'; ctx.fillText('DIAPHRAGM', diaX, h * 0.88);
+
+    // Transducer Mechanism interior (Carbon Granules vs Electret Plate vs MEMS)
+    const boxX = diaX + 14, boxW = 86, boxY = h * 0.28, boxH = h * 0.44;
+    ctx.strokeStyle = '#ffbe5c'; ctx.lineWidth = 2;
+    ctx.strokeRect(boxX, boxY, boxW, boxH);
+
+    if (state.micType === 'carbon') {
+      // Compressing carbon granules!
+      ctx.fillStyle = '#d4a359';
+      for (let i = 0; i < 48; i++) {
+        const gx = boxX + 10 + ((i * 19) % (boxW - 22)) + flex * 0.35;
+        const gy = boxY + 10 + ((i * 29) % (boxH - 20));
+        ctx.beginPath(); ctx.arc(gx, gy, 4.2, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.fillStyle = '#ffbe5c'; ctx.fillText('CARBON GRANULES (ΔR)', boxX + boxW / 2, h * 0.20);
+    } else if (state.micType === 'electret') {
+      // Backplate capacitor field lines!
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillRect(boxX + boxW - 14, boxY + 6, 10, boxH - 12);
+      ctx.strokeStyle = 'rgba(84,224,255,0.65)'; ctx.setLineDash([4, 3]);
+      for (let y = boxY + 14; y < boxY + boxH - 8; y += 16) {
+        ctx.beginPath(); ctx.moveTo(diaX + flex * 0.7, y); ctx.lineTo(boxX + boxW - 14, y); ctx.stroke();
+      }
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#54e0ff'; ctx.fillText('ELECTRET CAPACITOR (ΔC)', boxX + boxW / 2, h * 0.20);
+    } else {
+      // MEMS Silicon chip grid
+      ctx.fillStyle = 'rgba(177,140,255,0.28)';
+      ctx.fillRect(boxX + 16, boxY + 14, boxW - 32, boxH - 28);
+      ctx.strokeStyle = '#b18cff'; ctx.strokeRect(boxX + 16, boxY + 14, boxW - 32, boxH - 28);
+      ctx.fillStyle = '#d0bcff'; ctx.fillText('MEMS SILICON DIE', boxX + boxW / 2, h * 0.20);
+    }
+
+    // Outgoing Analog Electrical Voltage Trace on the right!
+    const wireStart = boxX + boxW + 18;
+    ctx.strokeStyle = '#ffbe5c'; ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    for (let x = wireStart; x < w - 24; x += 2) {
+      const f = (x - wireStart) / (w - 24 - wireStart);
+      const v = evalSignalAtStage(1, t - (1 - f) * 0.9);
+      const py = h * 0.5 - v * (h * 0.26);
+      if (x === wireStart) ctx.moveTo(x, py); else ctx.lineTo(x, py);
+    }
+    ctx.stroke();
+    ctx.fillStyle = '#ffbe5c';
+    ctx.fillText('ANALOG VOLTAGE (mV)', (wireStart + w - 24) / 2, h * 0.86);
+  }
+
+  // --- STAGE 2: ADC SAMPLER, QUANTIZER & DIGITAL BITSTREAM ---
+  else if (st === 2) {
+    const left = 36, right = w - 30, midY = h * 0.44, amp = h * 0.26;
+    // Center axis
+    ctx.strokeStyle = 'rgba(130,178,255,0.25)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(left, midY); ctx.lineTo(right, midY); ctx.stroke();
+
+    // Horizontal Quantization Grid Levels!
+    if (state.digitalMode === 'digital') {
+      const visLevels = Math.min(16, Math.pow(2, state.bitDepth));
+      ctx.strokeStyle = 'rgba(84,224,255,0.12)';
+      for (let lv = 0; lv <= visLevels; lv++) {
+        const ly = midY - amp + (lv / visLevels) * (amp * 2);
+        ctx.beginPath(); ctx.moveTo(left, ly); ctx.lineTo(right, ly); ctx.stroke();
+      }
+    }
+
+    // Ghost continuous analog input wave
+    ctx.strokeStyle = 'rgba(74, 242, 178, 0.45)'; ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (let x = left; x <= right; x += 3) {
+      const f = (x - left) / (right - left);
+      const y = midY - evalSignalAtStage(1, t - (1 - f) * 0.8) * amp;
+      if (x === left) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+
+    if (state.digitalMode === 'digital') {
+      // Discrete Sample Stems + Quantized Staircase!
+      const nSamp = Math.max(10, Math.round(state.sampleRateKHz * 3.2));
+      const stepW = (right - left) / nSamp;
+      const levels = Math.pow(2, Math.min(8, state.bitDepth));
+      let bitsStr = '';
+
+      ctx.strokeStyle = '#54e0ff'; ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      for (let i = 0; i < nSamp; i++) {
+        const f = i / nSamp;
+        const sx = left + i * stepW;
+        const raw = evalSignalAtStage(1, t - (1 - f) * 0.8);
+        const q = Math.round(raw * (levels / 2)) / (levels / 2);
+        const sy = midY - q * amp;
+        if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+        ctx.lineTo(sx + stepW, sy);
+
+        // Sample stem dot
+        ctx.fillStyle = '#ffbe5c';
+        ctx.fillRect(sx - 1, Math.min(sy, midY), 2, Math.abs(sy - midY));
+        ctx.beginPath(); ctx.arc(sx, sy, 3.2, 0, Math.PI * 2); ctx.fill();
+
+        if (i < 6) {
+          const code = Math.max(0, Math.min(levels - 1, Math.round((q + 1) * 0.5 * (levels - 1))));
+          bitsStr += code.toString(2).padStart(Math.min(8, state.bitDepth), '0') + ' ';
+        }
+      }
+      ctx.stroke();
+
+      // Live Binary Bitstream Strip at Bottom!
+      ctx.fillStyle = 'rgba(84, 224, 255, 0.10)';
+      ctx.fillRect(left, h * 0.77, right - left, 36);
+      ctx.strokeStyle = 'rgba(84, 224, 255, 0.45)';
+      ctx.strokeRect(left, h * 0.77, right - left, 36);
+      ctx.fillStyle = '#54e0ff';
+      ctx.font = '700 12px ui-monospace, monospace';
+      ctx.textAlign = 'left';
+      ctx.fillText(`PCM STREAM (${state.metrics.bitrateKbps} kbps):  ${bitsStr}`, left + 10, h * 0.77 + 22);
+    } else {
+      ctx.fillStyle = '#ffbe5c';
+      ctx.font = '700 12px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('PURE ANALOG COPPER LOOP — NO DIGITIZATION (CONTINUOUS VOLTAGE)', w * 0.5, h * 0.84);
+    }
+  }
+
+  // --- STAGE 3: ORIGIN CENTRAL OFFICE PHONE SWITCH ---
+  else if (st === 3) {
+    ctx.textAlign = 'center';
+    if (state.switchType === 'crossbar') {
+      // Electromechanical Crossbar Relay Matrix (6x8 grid!)
+      const rows = 5, cols = 8;
+      const x0 = w * 0.16, x1 = w * 0.84, y0 = h * 0.22, y1 = h * 0.78;
+      for (let r = 0; r < rows; r++) {
+        const ry = y0 + (r / (rows - 1)) * (y1 - y0);
+        const isAct = (r === state.activeSwitchRow % rows);
+        ctx.strokeStyle = isAct ? '#4af2b2' : 'rgba(130,178,255,0.28)';
+        ctx.lineWidth = isAct ? 3.2 : 1.4;
+        ctx.beginPath(); ctx.moveTo(x0 - 30, ry); ctx.lineTo(x1 + 10, ry); ctx.stroke();
+      }
+      for (let c = 0; c < cols; c++) {
+        const cx = x0 + (c / (cols - 1)) * (x1 - x0);
+        const isAct = (c === state.activeSwitchCol % cols);
+        ctx.strokeStyle = isAct ? '#ffbe5c' : 'rgba(130,178,255,0.28)';
+        ctx.lineWidth = isAct ? 3.2 : 1.4;
+        ctx.beginPath(); ctx.moveTo(cx, y0 - 10); ctx.lineTo(cx, y1 + 22); ctx.stroke();
+      }
+      // Highlight engaged solenoid relay crosspoint!
+      const ax = x0 + ((state.activeSwitchCol % cols) / (cols - 1)) * (x1 - x0);
+      const ay = y0 + ((state.activeSwitchRow % rows) / (rows - 1)) * (y1 - y0);
+      ctx.fillStyle = '#ffbe5c';
+      ctx.beginPath(); ctx.arc(ax, ay, 9 + Math.sin(t * 8) * 2, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#eef4ff'; ctx.font = '700 11.5px ui-monospace, monospace';
+      ctx.fillText(`CROSSBAR MATRIX · DIALED [${state.dialedNumber || 'READY'}] → TRUNK #${(state.activeSwitchCol % cols) + 1}`, w * 0.5, h * 0.12);
+    } else if (state.switchType === 'tdm') {
+      // 24-Channel T1 Time-Division Multiplexer Frame!
+      const slots = 12;
+      const bw = (w - 80) / slots;
+      const activeSlot = Math.floor(t * 6) % slots;
+      ctx.fillStyle = '#b18cff'; ctx.font = '700 11.5px ui-monospace, monospace';
+      ctx.fillText('T1 TIME-DIVISION MULTIPLEXING (125 µs FRAME · YOUR CALL = SLOT #3)', w * 0.5, h * 0.16);
+      for (let s = 0; s < slots; s++) {
+        const bx = 40 + s * bw;
+        const isMine = (s === 2);
+        const isScanning = (s === activeSlot);
+        ctx.fillStyle = isMine ? 'rgba(74, 242, 178, 0.36)' : (isScanning ? 'rgba(84,224,255,0.22)' : 'rgba(255,255,255,0.05)');
+        ctx.strokeStyle = isMine ? '#4af2b2' : (isScanning ? '#54e0ff' : 'rgba(130,178,255,0.25)');
+        ctx.lineWidth = isMine ? 2.5 : 1.2;
+        ctx.fillRect(bx + 3, h * 0.34, bw - 6, h * 0.36);
+        ctx.strokeRect(bx + 3, h * 0.34, bw - 6, h * 0.36);
+        ctx.fillStyle = isMine ? '#4af2b2' : '#9ab0d4';
+        ctx.font = '700 10px ui-monospace, monospace';
+        ctx.fillText(isMine ? 'YOU' : `CH${s + 1}`, bx + bw * 0.5, h * 0.54);
+      }
+      ctx.fillStyle = '#9ab0d4';
+      ctx.fillText('Interleaving 24 calls into 1.544 Mbps shared digital trunk', w * 0.5, h * 0.84);
+    } else {
+      // VoIP / SIP Packetizer & Router
+      ctx.fillStyle = '#54e0ff'; ctx.font = '700 11.5px ui-monospace, monospace';
+      ctx.fillText('VOIP / SIP PACKET SWITCH (20 ms RTP VOICE FRAMES)', w * 0.5, h * 0.16);
+      for (let i = 0; i < 5; i++) {
+        const px = ((t * 140 + i * 118) % (w + 90)) - 90;
+        const py = h * 0.44 + Math.sin(i * 1.7 + t * 2) * 18;
+        ctx.fillStyle = i % 2 === 0 ? 'rgba(84,224,255,0.22)' : 'rgba(177,140,255,0.22)';
+        ctx.strokeStyle = i % 2 === 0 ? '#54e0ff' : '#b18cff';
+        ctx.lineWidth = 2;
+        ctx.fillRect(px, py, 84, 34); ctx.strokeRect(px, py, 84, 34);
+        ctx.fillStyle = '#fff'; ctx.font = '700 10px ui-monospace, monospace';
+        ctx.fillText(`RTP #${104 + i}`, px + 42, py + 21);
+      }
+    }
+  }
+
+  // --- STAGE 4: TERRESTRIAL LINK (MICROWAVE DISH / RADIO / FIBER OPTIC) ---
+  else if (st === 4) {
+    ctx.textAlign = 'center';
+    if (state.linkType === 'microwave') {
+      // Twin Microwave Relay Towers + 6 GHz Fresnel Beam + Animated Rain Fade!
+      const lx = 75, rx = w - 75, ty = h * 0.48;
+      ctx.strokeStyle = '#9ab0d4'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(lx, h - 18); ctx.lineTo(lx, ty); ctx.moveTo(rx, h - 18); ctx.lineTo(rx, ty); ctx.stroke();
+      // Parabolic dishes
+      ctx.strokeStyle = '#ffbe5c'; ctx.lineWidth = 3.5;
+      ctx.beginPath(); ctx.arc(lx + 10, ty, 24, -1.1, 1.1); ctx.stroke();
+      ctx.beginPath(); ctx.arc(rx - 10, ty, 24, Math.PI - 1.1, Math.PI + 1.1); ctx.stroke();
+      // Fresnel ellipse beam
+      ctx.fillStyle = 'rgba(255, 190, 92, 0.08)';
+      ctx.beginPath(); ctx.ellipse(w * 0.5, ty, (rx - lx) * 0.44, 34, 0, 0, Math.PI * 2); ctx.fill();
+      // Modulated 6 GHz carrier wave
+      ctx.strokeStyle = '#ffbe5c'; ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (let x = lx + 28; x < rx - 28; x += 2) {
+        const f = (x - (lx + 28)) / (rx - lx - 56);
+        const y = ty - evalSignalAtStage(4, t - (1 - f) * 0.6) * 28;
+        if (x === lx + 28) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+      // Rain drops proportional to Rain Fade!
+      const nRain = Math.round(state.noisePct * 0.7);
+      ctx.strokeStyle = 'rgba(84, 224, 255, 0.55)'; ctx.lineWidth = 1.4;
+      for (let r = 0; r < nRain; r++) {
+        const rxp = lx + 40 + ((r * 83 + t * 50) % (rx - lx - 80));
+        const ryp = ((r * 47 + t * 240) % h);
+        ctx.beginPath(); ctx.moveTo(rxp, ryp); ctx.lineTo(rxp - 4, ryp + 12); ctx.stroke();
+      }
+      ctx.fillStyle = '#ffbe5c'; ctx.font = '700 11px ui-monospace, monospace';
+      ctx.fillText(`6 GHz LINE-OF-SIGHT MICROWAVE RELAY · RAIN FADE: ${state.noisePct}%`, w * 0.5, 22);
+    } else if (state.linkType === 'radio') {
+      // Radio / Cellular Tower concentric RF propagation waves + multipath bounce!
+      const tx = 86, ty = h * 0.42;
+      ctx.strokeStyle = '#54e0ff'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(tx, h - 18); ctx.lineTo(tx, ty); ctx.stroke();
+      for (let i = 0; i < 6; i++) {
+        const p = (t * 0.7 + i / 6) % 1;
+        ctx.strokeStyle = `rgba(84, 224, 255, ${(1 - p) * 0.75})`;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.arc(tx, ty, 18 + p * (w - 150), -0.7, 0.7); ctx.stroke();
+      }
+      // Multipath ground reflection path
+      ctx.strokeStyle = 'rgba(255, 96, 136, 0.55)'; ctx.setLineDash([5, 5]); ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(w * 0.52, h - 22); ctx.lineTo(w - 65, ty + 18); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#54e0ff'; ctx.font = '700 11px ui-monospace, monospace';
+      ctx.fillText(`CELLULAR / RF TOWER · MULTIPATH FADE: ${state.fadePct}%`, w * 0.5, 22);
+    } else {
+      // Glass Fiber Optic Cable Total Internal Reflection Laser Pulses!
+      const top = h * 0.30, bot = h * 0.70;
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.12)';
+      ctx.fillRect(28, top, w - 56, bot - top);
+      ctx.strokeStyle = '#54e0ff'; ctx.lineWidth = 2.5;
+      ctx.strokeRect(28, top, w - 56, bot - top);
+      // Bouncing infrared laser ray
+      ctx.strokeStyle = '#ff6088'; ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      const segs = 7;
+      for (let i = 0; i <= segs; i++) {
+        const px = 28 + (i / segs) * (w - 56);
+        const py = i % 2 === 0 ? top + 6 : bot - 6;
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+      // Traveling laser light photons
+      for (let p = 0; p < 5; p++) {
+        const u = (t * 0.9 + p * 0.2) % 1;
+        const idx = Math.floor(u * segs), frac = u * segs - idx;
+        const px = 28 + u * (w - 56);
+        const py = idx % 2 === 0 ? (top + 6) + frac * (bot - top - 12) : (bot - 6) - frac * (bot - top - 12);
+        ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(px, py, 5, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.fillStyle = '#54e0ff'; ctx.font = '700 11px ui-monospace, monospace';
+      ctx.fillText(`FIBER OPTIC WAVEGUIDE (200,000 km/s · ${state.distanceKm} km)`, w * 0.5, 22);
+    }
+  }
+
+  // --- STAGE 5: ORBITAL SATELLITE TRANSPONDER HOP ---
+  else if (st === 5) {
+    ctx.textAlign = 'center';
+    // Curved Earth arc at bottom
+    ctx.fillStyle = '#0d264a';
+    ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(w * 0.5, h * 1.95, h * 1.18, Math.PI * 1.25, Math.PI * 1.75); ctx.fill(); ctx.stroke();
+
+    if (state.satMode === 'bypass') {
+      ctx.strokeStyle = '#4af2b2'; ctx.lineWidth = 3.5;
+      ctx.beginPath(); ctx.arc(w * 0.5, h * 1.95, h * 1.18, Math.PI * 1.38, Math.PI * 1.62); ctx.stroke();
+      ctx.fillStyle = '#4af2b2'; ctx.font = '800 12px ui-monospace, monospace';
+      ctx.fillText('SATELLITE BYPASSED — CALL ROUTED VIA DIRECT SUBSEA FIBER', w * 0.5, h * 0.42);
+      ctx.fillStyle = '#9ab0d4'; ctx.font = '600 11px ui-monospace, monospace';
+      ctx.fillText('Switch Satellite Hop to GEO or LEO below to inspect the orbital transponder!', w * 0.5, h * 0.55);
+    } else {
+      const satX = w * 0.5 + (state.satMode === 'leo' ? Math.sin(t * 0.8) * 55 : 0);
+      const satY = state.satMode === 'geo' ? h * 0.24 : h * 0.42;
+      const gA = { x: w * 0.16, y: h * 0.80 }, gB = { x: w * 0.84, y: h * 0.80 };
+
+      // Uplink & Downlink RF Beams
+      ctx.strokeStyle = 'rgba(255, 190, 92, 0.72)'; ctx.lineWidth = 2.4; ctx.setLineDash([7, 5]);
+      ctx.beginPath(); ctx.moveTo(gA.x, gA.y); ctx.lineTo(satX, satY); ctx.stroke();
+      ctx.strokeStyle = 'rgba(84, 224, 255, 0.78)';
+      ctx.beginPath(); ctx.moveTo(satX, satY); ctx.lineTo(gB.x, gB.y); ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Traveling RF light pulses up and down
+      const upP = (t * (state.satMode === 'geo' ? 0.55 : 1.5)) % 1;
+      const dnP = (upP + 0.5) % 1;
+      ctx.fillStyle = '#ffbe5c';
+      ctx.beginPath(); ctx.arc(gA.x + (satX - gA.x) * upP, gA.y + (satY - gA.y) * upP, 5.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#54e0ff';
+      ctx.beginPath(); ctx.arc(satX + (gB.x - satX) * dnP, satY + (gB.y - satY) * dnP, 5.5, 0, Math.PI * 2); ctx.fill();
+
+      // Satellite Solar Panels + Transponder Body
+      ctx.fillStyle = '#1e4fa8'; ctx.strokeStyle = '#54e0ff'; ctx.lineWidth = 1.6;
+      ctx.fillRect(satX - 46, satY - 8, 30, 16); ctx.strokeRect(satX - 46, satY - 8, 30, 16);
+      ctx.fillRect(satX + 16, satY - 8, 30, 16); ctx.strokeRect(satX + 16, satY - 8, 30, 16);
+      ctx.fillStyle = '#e2e8f0';
+      ctx.fillRect(satX - 12, satY - 12, 24, 24);
+
+      ctx.fillStyle = '#ffbe5c'; ctx.font = '700 10.5px ui-monospace, monospace';
+      ctx.fillText('UPLINK 14 GHz', (gA.x + satX) * 0.5 - 38, (gA.y + satY) * 0.5);
+      ctx.fillStyle = '#54e0ff';
+      ctx.fillText('DOWNLINK 12 GHz', (gB.x + satX) * 0.5 + 42, (gB.y + satY) * 0.5);
+      ctx.fillStyle = '#fff'; ctx.font = '800 11.5px ui-monospace, monospace';
+      ctx.fillText(
+        state.satMode === 'geo'
+          ? 'GEO TRANSPONDER · 35,786 km ALT · 248 ms LIGHT TRAVEL'
+          : 'LEO SATELLITE · 550 km ALT · 14 ms LIGHT TRAVEL',
+        w * 0.5, 22
+      );
+    }
+  }
+
+  // --- STAGE 6: EARTH STATION DEMODULATOR & LIVE 16-QAM CONSTELLATION ---
+  else if (st === 6) {
+    const cx = w * 0.5, cy = h * 0.52, box = Math.min(w, h) * 0.36;
+    ctx.strokeStyle = 'rgba(130,178,255,0.32)'; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(cx - box - 18, cy); ctx.lineTo(cx + box + 18, cy);
+    ctx.moveTo(cx, cy - box - 12); ctx.lineTo(cx, cy + box + 12); ctx.stroke();
+
+    // Draw 16-QAM Constellation symbols scattering with Noise & Dish Misalignment!
+    const spread = ((state.noisePct * 0.65 + state.fadePct * 0.55) / 100) * (box * 0.42);
+    const rot = (state.fadePct / 100) * 0.35 * Math.sin(t * 2.2);
+    const coords = [-0.75, -0.25, 0.25, 0.75];
+
+    for (let ix = 0; ix < 4; ix++) {
+      for (let iy = 0; iy < 4; iy++) {
+        const bx = coords[ix] * box, by = coords[iy] * box;
+        // Ideal target ring
+        ctx.strokeStyle = 'rgba(74, 242, 178, 0.28)'; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.arc(cx + bx, cy + by, 6, 0, Math.PI * 2); ctx.stroke();
+        // Received noisy symbol cloud
+        for (let k = 0; k < 5; k++) {
+          const nx = hashNoise(ix * 13 + iy * 31 + k * 7 + Math.floor(t * 14)) * spread;
+          const ny = hashNoise(ix * 23 + iy * 17 + k * 11 + Math.floor(t * 14) + 9) * spread;
+          const rx = (bx + nx) * Math.cos(rot) - (by + ny) * Math.sin(rot);
+          const ry = (bx + nx) * Math.sin(rot) + (by + ny) * Math.cos(rot);
+          const err = Math.hypot(nx, ny) > box * 0.22;
+          ctx.fillStyle = err ? '#ff6088' : '#54e0ff';
+          ctx.beginPath(); ctx.arc(cx + rx, cy + ry, 2.5, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+    }
+    ctx.fillStyle = '#ffbe5c'; ctx.font = '700 11px ui-monospace, monospace'; ctx.textAlign = 'center';
+    ctx.fillText(`EARTH STATION LNA & 16-QAM DEMODULATOR · SNR: ${state.metrics.snrDb.toFixed(1)} dB`, cx, 22);
+    ctx.fillStyle = '#9ab0d4'; ctx.fillText('I-Phase (In-Phase) ↔  |  Q-Phase (Quadrature) ↕', cx, h - 12);
+  }
+
+  // --- STAGE 7: DESTINATION SWITCH & LOCAL TRACK ---
+  else if (st === 7) {
+    ctx.textAlign = 'center';
+    // Trunk in left -> Demux Switch box -> 3 Local tracks right (active track highlighted!)
+    const swX = w * 0.42, swY = h * 0.5;
+    ctx.strokeStyle = '#b18cff'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(30, swY); ctx.lineTo(swX - 46, swY); ctx.stroke();
+
+    ctx.fillStyle = '#162444'; ctx.strokeStyle = '#b18cff'; ctx.lineWidth = 2.4;
+    ctx.fillRect(swX - 46, swY - 46, 92, 92); ctx.strokeRect(swX - 46, swY - 46, 92, 92);
+    ctx.fillStyle = '#fff'; ctx.font = '800 11px ui-monospace, monospace';
+    ctx.fillText('DEST CO', swX, swY - 6);
+    ctx.fillStyle = '#4af2b2'; ctx.font = '700 10px ui-monospace, monospace';
+    ctx.fillText('DEMUX', swX, swY + 12);
+
+    const tracks = [
+      { id: 'copper', label: 'COPPER LOCAL LOOP (48V DC + 90V RING)', y: h * 0.25 },
+      { id: 'cell',   label: 'CELLULAR TOWER RF DOWNLINK',            y: h * 0.50 },
+      { id: 'fiber',  label: 'FIBER-TO-HOME OPTICAL ONT',             y: h * 0.75 }
+    ];
+    for (const tr of tracks) {
+      const act = tr.id === state.destTrack;
+      ctx.strokeStyle = act ? '#4af2b2' : 'rgba(130,178,255,0.22)';
+      ctx.lineWidth = act ? 3.2 : 1.4;
+      ctx.beginPath(); ctx.moveTo(swX + 46, swY); ctx.lineTo(w - 40, tr.y); ctx.stroke();
+      if (act) {
+        const px = swX + 46 + ((t * 180) % (w - 86 - swX));
+        const frac = (px - (swX + 46)) / (w - 86 - swX);
+        const py = swY + (tr.y - swY) * frac;
+        ctx.fillStyle = '#4af2b2'; ctx.beginPath(); ctx.arc(px, py, 5.5, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.fillStyle = act ? '#4af2b2' : '#667ca3';
+      ctx.font = act ? '800 10.5px ui-monospace, monospace' : '600 10px ui-monospace, monospace';
+      ctx.textAlign = 'right';
+      ctx.fillText(tr.label, w - 34, tr.y - 10);
+    }
+  }
+
+  // --- STAGE 8: FAR-END DAC RECONSTRUCTION & ECHO CANCELLER ---
+  else if (st === 8) {
+    const left = 36, right = w - 30, midY = h * 0.48, amp = h * 0.27;
+    ctx.strokeStyle = 'rgba(130,178,255,0.22)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(left, midY); ctx.lineTo(right, midY); ctx.stroke();
+
+    // Stepped input before reconstruction (dim amber)
+    ctx.strokeStyle = 'rgba(255, 190, 92, 0.45)'; ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    for (let x = left; x <= right; x += 4) {
+      const f = (x - left) / (right - left);
+      const y = midY - evalSignalAtStage(6, t - (1 - f) * 0.8) * amp;
+      if (x === left) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+
+    // Smooth Reconstructed Output (bright mint/cyan)
+    ctx.strokeStyle = state.echoCanceller ? '#4af2b2' : '#ff6088'; ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    for (let x = left; x <= right; x += 2) {
+      const f = (x - left) / (right - left);
+      const y = midY - evalSignalAtStage(8, t - (1 - f) * 0.8) * amp;
+      if (x === left) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+
+    ctx.fillStyle = state.echoCanceller ? '#4af2b2' : '#ff6088';
+    ctx.font = '800 11px ui-monospace, monospace'; ctx.textAlign = 'center';
+    ctx.fillText(
+      state.echoCanceller
+        ? 'DAC LOW-PASS RECONSTRUCTION + ADAPTIVE ECHO CANCELLER: ACTIVE'
+        : `⚠ ECHO CANCELLER OFF — ${Math.round(state.metrics.totalDelayMs)} ms DELAYED ECHO LEAKING BACK!`,
+      w * 0.5, 22
+    );
+  }
+
+  // --- STAGE 9: EARPIECE SPEAKER TRANSDUCER → ACOUSTIC VOICE INTO EAR ---
+  else if (st === 9) {
+    const outSig = evalSignalAtStage(9, t);
+    const disp = outSig * 14;
+
+    // Permanent Magnet & Copper Voice Coil (left)
+    ctx.fillStyle = '#334155'; ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2;
+    ctx.fillRect(54, h * 0.30, 42, h * 0.40); ctx.strokeRect(54, h * 0.30, 42, h * 0.40);
+    ctx.fillStyle = '#d97706';
+    ctx.fillRect(96 + disp * 0.6, h * 0.38, 22, h * 0.24);
+
+    // Moving Speaker Cone Diaphragm
+    const coneX = 128 + disp;
+    ctx.strokeStyle = '#54e0ff'; ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(coneX - 10, h * 0.36); ctx.lineTo(coneX + 26, h * 0.20);
+    ctx.moveTo(coneX - 10, h * 0.64); ctx.lineTo(coneX + 26, h * 0.80);
+    ctx.moveTo(coneX + 26, h * 0.20); ctx.quadraticCurveTo(coneX + 18 + disp * 0.5, h * 0.5, coneX + 26, h * 0.80);
+    ctx.stroke();
+
+    // Radiating Recovered Acoustic Voice Waves to Listener's Ear!
+    for (let i = 0; i < 7; i++) {
+      const p = (t * 0.9 + i / 7) % 1;
+      const r = 22 + p * (w - 265);
+      const waveVal = Math.abs(evalSignalAtStage(9, t - p * 0.4));
+      ctx.strokeStyle = `rgba(74, 242, 178, ${(1 - p) * (0.28 + 0.65 * waveVal)})`;
+      ctx.lineWidth = 2 + waveVal * 3;
+      ctx.beginPath(); ctx.arc(coneX + 24, h * 0.5, r, -0.5, 0.5); ctx.stroke();
+    }
+
+    // Listener Ear right
+    ctx.strokeStyle = '#4af2b2'; ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.arc(w - 72, h * 0.5, 34, -Math.PI * 0.65, Math.PI * 0.65);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(w - 76, h * 0.5, 16, -Math.PI * 0.5, Math.PI * 0.5);
+    ctx.stroke();
+
+    ctx.fillStyle = '#4af2b2'; ctx.font = '700 11px ui-monospace, monospace'; ctx.textAlign = 'center';
+    ctx.fillText('VOICE COIL → DIAPHRAGM → RECOVERED HUMAN VOICE AT EAR', w * 0.5, 22);
+  }
+}
+
+// ============================================================================
+// 6. CANVAS #3: DUAL-TRACE OSCILLOSCOPE & FREQUENCY SPECTRUM ANALYZER
+// ============================================================================
+const scopeCanvas = document.getElementById('scope-canvas');
+
+function drawOscilloscopeAndSpectrum() {
+  const { w, h, ctx } = resizeCanvas(scopeCanvas);
+  const t = state.simTime;
+
+  ctx.fillStyle = '#040812';
+  ctx.fillRect(0, 0, w, h);
+
+  const splitY = h * 0.60;
+  // Oscilloscope graticule (top 60%)
+  ctx.strokeStyle = 'rgba(130, 178, 255, 0.08)'; ctx.lineWidth = 1;
+  for (let gx = 0; gx < w; gx += 40) { ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, splitY); ctx.stroke(); }
+  for (let gy = 0; gy < splitY; gy += 32) { ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(w, gy); ctx.stroke(); }
+
+  const midY = splitY * 0.52;
+  const amp = splitY * 0.36;
+  ctx.strokeStyle = 'rgba(130, 178, 255, 0.24)';
+  ctx.beginPath(); ctx.moveTo(14, midY); ctx.lineTo(w - 14, midY); ctx.stroke();
+
+  // Trace A: Ghost Original Voice Reference (Cyan dashed)
+  ctx.strokeStyle = 'rgba(84, 224, 255, 0.36)';
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  for (let x = 16; x < w - 16; x += 2) {
+    const f = (x - 16) / (w - 32);
+    const y = midY - evalRawVoice(t - (1 - f) * 1.1) * amp;
+    if (x === 16) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+
+  // Trace B: Live Signal at Probed Stage!
+  const probeColor = state.stage === 4 || state.stage === 5 ? '#ffbe5c' : (state.metrics.mos < 2.6 && state.stage >= 6 ? '#ff6088' : '#4af2b2');
+  ctx.strokeStyle = probeColor;
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  for (let x = 16; x < w - 16; x += 2) {
+    const f = (x - 16) / (w - 32);
+    const y = midY - evalSignalAtStage(state.stage, t - (1 - f) * 1.1) * amp;
+    if (x === 16) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+
+  // Divider line
+  ctx.strokeStyle = 'rgba(130, 178, 255, 0.25)'; ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.moveTo(0, splitY); ctx.lineTo(w, splitY); ctx.stroke();
+
+  // --- Bottom 40%: Live Frequency Spectrum & Bandpass Window (0 – 8 kHz) ---
+  const specTop = splitY + 18, specBot = h - 20, specH = specBot - specTop;
+  const specLeft = 18, specRight = w - 18, specW = specRight - specLeft;
+
+  // Highlight active telephone passband window!
+  if (state.stage >= 2) {
+    const loHz = state.bandMode === 'pots' ? 300 : (state.bandMode === 'hd' ? 50 : 20);
+    const hiHz = state.bandMode === 'pots' ? 3400 : (state.bandMode === 'hd' ? 7000 : 8000);
+    const xLo = specLeft + (loHz / 8000) * specW;
+    const xHi = specLeft + (hiHz / 8000) * specW;
+    ctx.fillStyle = 'rgba(74, 242, 178, 0.09)';
+    ctx.fillRect(xLo, specTop, xHi - xLo, specH);
+    ctx.strokeStyle = 'rgba(74, 242, 178, 0.35)';
+    ctx.strokeRect(xLo, specTop, xHi - xLo, specH);
+  }
+
+  const bins = 36;
+  const bw = specW / bins;
+  const energyPulse = 0.55 + 0.45 * Math.abs(evalRawVoice(t));
+  for (let b = 0; b < bins; b++) {
+    const freqHz = ((b + 0.5) / bins) * 8000;
+    // Formant peaks at ~250 Hz, 850 Hz, 2100 Hz, 4600 Hz
+    let mag = 0.85 * Math.exp(-Math.pow((freqHz - 320) / 360, 2))
+            + 0.72 * Math.exp(-Math.pow((freqHz - 1050) / 520, 2))
+            + 0.48 * Math.exp(-Math.pow((freqHz - 2350) / 680, 2))
+            + 0.30 * Math.exp(-Math.pow((freqHz - 5200) / 1100, 2));
+    mag *= energyPulse * (0.85 + 0.15 * Math.sin(t * 9 + b));
+
+    // Apply POTS / HD bandpass chop at stage >= 2!
+    if (state.stage >= 2 && state.bandMode === 'pots' && (freqHz < 300 || freqHz > 3400)) mag *= 0.12;
+    if (state.stage >= 2 && state.bandMode === 'hd' && freqHz > 7000) mag *= 0.18;
+    // Add Carbon harmonic crunch or Noise Floor!
+    if (state.stage >= 1 && state.micType === 'carbon') mag += 0.08 * Math.exp(-Math.pow((freqHz - 1800) / 1400, 2));
+    if (state.stage >= 4) mag += (state.noisePct / 100) * 0.35 * (0.6 + 0.4 * Math.abs(hashNoise(b * 7 + Math.floor(t * 15))));
+    // RF carrier sideband peak on Microwave / Sat links
+    if (state.stage === 4 || state.stage === 5) {
+      mag = 0.25 * mag + 0.78 * Math.exp(-Math.pow((freqHz - 4400) / 720, 2)) * energyPulse;
+    }
+
+    mag = Math.min(1.0, mag);
+    const bh = mag * specH;
+    ctx.fillStyle = (state.stage === 4 || state.stage === 5) ? '#ffbe5c' : (freqHz > 3400 && state.bandMode === 'pots' && state.stage >= 2 ? 'rgba(255,96,136,0.45)' : '#54e0ff');
+    ctx.fillRect(specLeft + b * bw + 1, specBot - bh, Math.max(2, bw - 2), bh);
+  }
+
+  ctx.fillStyle = '#9ab0d4'; ctx.font = '700 9.5px ui-monospace, monospace'; ctx.textAlign = 'left';
+  ctx.fillText(state.stage === 4 || state.stage === 5 ? 'RF CARRIER & SIDEBAND SPECTRUM' : 'VOICE SPECTRUM (0 – 8 kHz)', specLeft, splitY + 13);
+  ctx.textAlign = 'right';
+  ctx.fillText(state.bandMode === 'pots' ? 'POTS PASSBAND: 300–3,400 Hz' : (state.bandMode === 'hd' ? 'HD PASSBAND: 50–7,000 Hz' : 'FULLBAND'), specRight, splitY + 13);
+}
+
+// ============================================================================
+// 7. UI SELECTION, PRESETS, REAL MICROPHONE & EVENT WIRING
+// ============================================================================
+function selectStage(idx) {
+  state.stage = Math.max(0, Math.min(9, idx));
+  const info = STAGE_INFO[state.stage];
+
+  document.querySelectorAll('.st-btn').forEach(b => {
+    b.classList.toggle('active', parseInt(b.dataset.stage, 10) === state.stage);
+  });
+  document.getElementById('stage-pill').textContent = `STAGE ${info.num} · ${info.short}`;
+  document.getElementById('scope-pill').textContent = `TAP: STAGE ${info.num}`;
+  document.getElementById('stage-title').textContent = info.title;
+  document.getElementById('stage-desc').textContent = info.desc;
+
+  const bw = state.bandMode === 'pots' ? '300 Hz – 3.4 kHz' : (state.bandMode === 'hd' ? '50 Hz – 7.0 kHz' : '20 Hz – 16 kHz');
+  const stageDelays = [
+    '0.1 ms', '0.2 ms', `${state.metrics.delayCodec.toFixed(1)} ms`, `${(state.metrics.delaySwitch * 0.5).toFixed(1)} ms`,
+    `${state.metrics.delayTrunk.toFixed(1)} ms`, `${state.metrics.delaySat.toFixed(0)} ms`, '2.5 ms',
+    `${(state.metrics.delaySwitch * 0.5).toFixed(1)} ms`, '1.2 ms', '0.2 ms'
+  ];
+  document.getElementById('stage-meta').innerHTML = `
+    <span>DOMAIN: ${info.domain}</span>
+    <span>BANDWIDTH: ${state.stage < 2 ? '80 Hz – 8 kHz' : bw}</span>
+    <span>STAGE DELAY: ${stageDelays[state.stage]}</span>
+  `;
+  updateLiveAudioParams();
+}
+
+function syncAllControlsDOM() {
+  document.querySelectorAll('.seg-row').forEach(row => {
+    const key = row.dataset.group;
+    if (!key) return;
+    row.querySelectorAll('.seg-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.val === state[key]);
+    });
+  });
+
+  document.getElementById('sl-fs').value = state.sampleRateKHz;
+  document.getElementById('val-fs').textContent = `${state.sampleRateKHz.toFixed(1)} kHz`;
+  document.getElementById('sl-bits').value = state.bitDepth;
+  document.getElementById('val-bits').textContent = `${state.bitDepth}-bit (${Math.pow(2, state.bitDepth)} lvls)`;
+  document.getElementById('sl-dist').value = state.distanceKm;
+  document.getElementById('val-dist').textContent = `${state.distanceKm.toLocaleString()} km`;
+  document.getElementById('sl-noise').value = state.noisePct;
+  document.getElementById('val-noise').textContent = `${state.noisePct}% (${state.metrics.snrDb.toFixed(1)} dB SNR)`;
+  document.getElementById('sl-fade').value = state.fadePct;
+  document.getElementById('val-fade').textContent = `${state.fadePct}%`;
+
+  document.getElementById('lbl-mic').textContent = state.micType === 'carbon' ? 'Carbon' : (state.micType === 'electret' ? 'Electret' : 'MEMS');
+  document.getElementById('lbl-enc').textContent = state.digitalMode === 'digital' ? 'Digital PCM' : 'Analog Loop';
+  document.getElementById('lbl-sw').textContent = state.switchType.toUpperCase();
+  document.getElementById('lbl-link').textContent = state.linkType === 'microwave' ? 'Microwave 6GHz' : (state.linkType === 'radio' ? 'Radio / Cell' : 'Fiber Optic');
+  document.getElementById('lbl-sat').textContent = state.satMode === 'geo' ? 'GEO 35,786 km' : (state.satMode === 'leo' ? 'LEO 550 km' : 'Direct Cable');
+  document.getElementById('lbl-dest').textContent = state.destTrack === 'copper' ? 'Copper Loop' : (state.destTrack === 'cell' ? 'Cellular RF' : 'Fiber ONT');
+
+  const echoBtn = document.getElementById('tog-echo');
+  echoBtn.classList.toggle('active', state.echoCanceller);
+  echoBtn.textContent = state.echoCanceller ? '🔇 Echo Canceller: ON' : '📢 Echo Canceller: OFF (Echo!)';
+
+  const berBtn = document.getElementById('tog-ber');
+  berBtn.classList.toggle('warn-on', state.injectBER);
+  berBtn.textContent = state.injectBER ? '⚡ Bit Errors: INJECTING!' : '⚡ Inject Bit Errors / Dropouts';
+
+  document.getElementById('sl-fs').disabled = (state.digitalMode === 'analog');
+  document.getElementById('sl-bits').disabled = (state.digitalMode === 'analog');
+}
+
+function applyPreset(name) {
+  const p = PRESETS[name];
+  if (!p) return;
+  Object.assign(state, p);
+  document.querySelectorAll('.preset-chip').forEach(c => c.classList.toggle('active', c.dataset.preset === name));
+  recomputeMetrics();
+  syncAllControlsDOM();
+  selectStage(state.stage);
+  spawnCallPulse('#54e0ff');
+}
+
+// Wire Preset Chips
+document.querySelectorAll('.preset-chip').forEach(btn => {
+  btn.addEventListener('click', () => applyPreset(btn.dataset.preset));
+});
+
+// Wire 10-Stage Stepper & Prev/Next
+document.querySelectorAll('.st-btn').forEach(btn => {
+  btn.addEventListener('click', () => selectStage(parseInt(btn.dataset.stage, 10)));
+});
+document.getElementById('btn-prev-stage').addEventListener('click', () => selectStage((state.stage + 9) % 10));
+document.getElementById('btn-next-stage').addEventListener('click', () => selectStage((state.stage + 1) % 10));
+
+// Wire Segmented Control Groups
+document.querySelectorAll('.seg-row[data-group]').forEach(row => {
+  const key = row.dataset.group;
+  row.querySelectorAll('.seg-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state[key] = btn.dataset.val;
+      recomputeMetrics();
+      syncAllControlsDOM();
+      selectStage(state.stage);
+      spawnCallPulse('#4af2b2');
+    });
+  });
+});
+
+// Wire Sliders
+document.getElementById('sl-fs').addEventListener('input', (e) => {
+  state.sampleRateKHz = parseFloat(e.target.value);
+  recomputeMetrics(); syncAllControlsDOM(); selectStage(state.stage);
+});
+document.getElementById('sl-bits').addEventListener('input', (e) => {
+  state.bitDepth = parseInt(e.target.value, 10);
+  recomputeMetrics(); syncAllControlsDOM(); selectStage(state.stage);
+});
+document.getElementById('sl-dist').addEventListener('input', (e) => {
+  state.distanceKm = parseInt(e.target.value, 10);
+  recomputeMetrics(); syncAllControlsDOM(); selectStage(state.stage);
+});
+document.getElementById('sl-noise').addEventListener('input', (e) => {
+  state.noisePct = parseInt(e.target.value, 10);
+  recomputeMetrics(); syncAllControlsDOM(); updateLiveAudioParams();
+});
+document.getElementById('sl-fade').addEventListener('input', (e) => {
+  state.fadePct = parseInt(e.target.value, 10);
+  recomputeMetrics(); syncAllControlsDOM(); updateLiveAudioParams();
+});
+
+// Wire Toggles & Action Buttons
+document.getElementById('tog-echo').addEventListener('click', () => {
+  state.echoCanceller = !state.echoCanceller;
+  recomputeMetrics(); syncAllControlsDOM(); updateLiveAudioParams();
+});
+document.getElementById('tog-ber').addEventListener('click', () => {
+  state.injectBER = !state.injectBER;
+  recomputeMetrics(); syncAllControlsDOM(); updateLiveAudioParams();
+});
+document.getElementById('btn-send-burst').addEventListener('click', () => {
+  spawnCallPulse('#4af2b2');
+  speakTestPhrase();
+});
+document.getElementById('btn-pause').addEventListener('click', (e) => {
+  state.paused = !state.paused;
+  e.target.textContent = state.paused ? '▶ Resume Flow' : '⏸ Pause Flow';
+  e.target.classList.toggle('active', state.paused);
+});
+
+// Wire Voice Source Buttons
+document.querySelectorAll('#src-group .btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    state.voiceSource = btn.dataset.src;
+    document.querySelectorAll('#src-group .btn').forEach(b => b.classList.toggle('active', b === btn));
+  });
+});
+
+// Wire Live Audio Tap & Speak Phrase & Real Microphone!
+document.getElementById('btn-audio-tap').addEventListener('click', (e) => {
+  const ctx = ensureAudioCtx();
+  state.audioTapOn = !state.audioTapOn;
+  e.target.classList.toggle('live-on', state.audioTapOn);
+  e.target.textContent = state.audioTapOn ? '🔊 Listening Live (Click Mute)' : '🔊 Listen Live at Probed Stage';
+  updateLiveAudioParams();
+  if (state.audioTapOn && !state.micLiveOn) {
+    speakTestPhrase();
+    if (liveTimerId) clearInterval(liveTimerId);
+    liveTimerId = setInterval(() => {
+      if (state.audioTapOn && !state.micLiveOn) speakTestPhrase();
+    }, 2400);
+  } else if (!state.audioTapOn && liveTimerId) {
+    clearInterval(liveTimerId); liveTimerId = null;
+  }
+});
+
+document.getElementById('btn-speak-test').addEventListener('click', () => speakTestPhrase());
+
+document.getElementById('btn-mic-live').addEventListener('click', async (e) => {
+  const ctx = ensureAudioCtx();
+  if (state.micLiveOn) {
+    if (micStream) micStream.getTracks().forEach(tr => tr.stop());
+    if (micSourceNode) micSourceNode.disconnect();
+    state.micLiveOn = false;
+    e.target.classList.remove('live-on');
+    e.target.textContent = '🎤 Use Real Mic';
+    return;
+  }
+  try {
+    micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    micSourceNode = ctx.createMediaStreamSource(micStream);
+    micSourceNode.connect(liveShaper);
+    state.micLiveOn = true;
+    state.audioTapOn = true;
+    e.target.classList.add('live-on');
+    e.target.textContent = '🎤 Live Mic Active';
+    document.getElementById('btn-audio-tap').classList.add('live-on');
+    document.getElementById('btn-audio-tap').textContent = '🔊 Listening Live (Click Mute)';
+    updateLiveAudioParams();
+  } catch (err) {
+    document.getElementById('dial-freq').textContent = 'Mic permission declined — using Voice Synth!';
+  }
+});
+
+// Wire Interactive DTMF Telephone Keypad
+document.querySelectorAll('.dtmf-key').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const k = btn.dataset.k;
+    if (state.dialedNumber.length >= 12) state.dialedNumber = '';
+    state.dialedNumber += k;
+    document.getElementById('dial-display').textContent = state.dialedNumber;
+    const pair = DTMF_MAP[k];
+    document.getElementById('dial-freq').textContent = `DTMF [${k}]: ${pair[0]} Hz + ${pair[1]} Hz`;
+    playDTMF(k);
+  });
+});
+document.getElementById('btn-clear-dial').addEventListener('click', () => {
+  state.dialedNumber = '';
+  document.getElementById('dial-display').textContent = 'READY...';
+  document.getElementById('dial-freq').textContent = 'Dial digits to route Origin Switch!';
+});
+
+// ============================================================================
+// 8. MAIN 60 FPS ANIMATION LOOP
+// ============================================================================
+applyPreset('pstn95');
+selectStage(0);
+
+let lastNow = performance.now();
+function loop(now) {
+  const dt = Math.min(0.05, (now - lastNow) * 0.001);
+  lastNow = now;
+  if (!state.paused) state.simTime += dt;
+
+  drawEndToEndPath(dt);
+  drawStageMicroscope();
+  drawOscilloscopeAndSpectrum();
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

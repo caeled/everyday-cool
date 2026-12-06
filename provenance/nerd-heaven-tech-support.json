@@ -404,7 +404,7 @@
     "gates-pattern.jpg": "5e531fc2d014dff13bfd6684e55176a2532f9bd6",
     "icons/icon-192.png": "f417e75ddbcd751dae8e1f36b67b4c4a819e4903",
     "icons/icon-512.png": "98b51712a164a7feef77224b987d33fe9da866c0",
-    "index.html": "9e9826e2750f44b323eb236c3d542834a3b8325c",
+    "index.html": "42de37efd2df6242336c04fbffb752d7939094e56bccc9ffea15258039a685f7",
     "javatari/index.html": "7bd72cb1101e96c36f03a0a240ad131fe8071d47",
     "javatari/javatari.js": "d0dd67d0fc8b5a330244da130197ee4e438b7b7e",
     "javatari/license.txt": "eb4b33b308f5e5ee63c2f3dade08e8351f668b7b",
@@ -660,7 +660,9 @@
     "pingball-vr.html": "cbcd2e6c65077e20712af23e680b41a84256ec46",
     "voxel-builder-vr.html": "26d831bbd0199bd1b2da908b0b61fcbedb2055bf",
     "voxel-vr/voxel-vr.js": "7ed4192f11d5473c8e233491bd7cfb966a4e3087",
-    "zaxxon-vr.html": "96b99162ed3ee79f2d6c3db672ba8633a394064a"
+    "zaxxon-vr.html": "96b99162ed3ee79f2d6c3db672ba8633a394064a",
+    "telephone-call-workbench.html": "6cae1d46450c5e31c71ecb3b93b0513f920a4108d98a368092476f508a506642",
+    "telecom-lab-banner.webp": "09bf9853c0ab3b4a1c22d3d134934c33b9203a3f29697bca898dcdcf940cc5f5"
   },
   "imported": "2026-10-06",
   "source": "https://github.com/caeled/nerd-heaven-tech-support"
