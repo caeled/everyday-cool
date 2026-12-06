@@ -24,7 +24,8 @@
   <b>🥽 PINGBALL VR</b> — you stand above the gap, the whole table below you, and <b>your hands are the flippers</b>:
   raise your left or right hand (or pull its trigger) and that flipper swings. Your real hands hover over the table,
   beamed to their bats.<br>
-  <b>Plunger:</b> hold a grip (squeeze) and release — or hold Space. <b>Desktop:</b> A / D or ← / → flip, Space plunges,
+  <b>Start:</b> just enter VR — the table starts itself. (Triggers, the panels, and the page's START button all work too.)
+  <b>Plunger:</b> hold a grip (squeeze) and release, or raise your right hand high and drop it — or hold Space. <b>Desktop:</b> A / D or ← / → flip, Space plunges,
   Enter starts, X expert, U auto. The backglass keeps score; the apron panels work by laser or click.<br>
   The table underneath is the real Pingball — same physics, same cast, same faults.
   <a href="pingball.html">Flat game</a> · <a href="pingball-lesson.html">Lesson</a>
@@ -749,6 +750,16 @@ function drawApronPanel(p, label, on) {
 }
 let autoPanel = null, expertPanel = null, startPanel = null, zonePanel = null;
 const panelHit = new Map(); // panel entity -> press id, filled by init's mk()
+/* ---------- the table's own ears, shown on the glass (2026-12-06) ----------
+   After three start failures the bench could not see, the page reports what
+   IT hears, on the backglass where the player can read it: is it inside VR,
+   has it ever seen a controller, what are the buttons doing, are its loops
+   alive. If a start fails again, the glass itself names the dead layer. */
+const DIAG = { frames: 0, ticks: 0, src: 'none seen yet', presenting: false };
+function diag() {
+  return 'presenting: ' + (DIAG.presenting ? 'YES' : 'no') + ' - controllers: ' + DIAG.src +
+    ' - frames ' + DIAG.frames + ' - ticks ' + DIAG.ticks;
+}
 
 function buildTable() {
   // cabinet
@@ -940,6 +951,10 @@ function drawGlass() {
     c.fillText('AUTO ' + (S.auto ? 'ON' : 'OFF') + '      EXPERT ' + (S.expert ? 'ON' : 'OFF') +
       '      HANDS: L ' + (VRH.dy.L > 0.05 || trigOf('L') ? 'UP' : '—') + ' · R ' + (VRH.dy.R > 0.05 || trigOf('R') ? 'UP' : '—'), W2 / 2, 530);
   }
+  if (S.mode === 'attract' || S.mode === 'over') {
+    c.fillStyle = '#5f7bb5'; c.font = '700 19px Verdana';
+    c.fillText('WHAT THE TABLE HEARS — ' + diag(), W2 / 2, 24);
+  }
   glassPanel.tex.needsUpdate = true;
 }
 
@@ -1073,16 +1088,28 @@ function pollXR() {
 const pollPrevI = { L: false, R: false }, sqPrevI = { L: false, R: false };
 function pollTick() {
   try {
+    DIAG.ticks++;
     const btn = document.getElementById('vrstart');
     if (btn) btn.style.display = (S.mode === 'attract' || S.mode === 'over') ? 'block' : 'none';
     const scene = document.querySelector('a-scene');
     const sess = scene && scene.renderer && scene.renderer.xr ? scene.renderer.xr.getSession() : null;
+    /* presence is a start signal: a player standing in the room IS the
+       instruction to begin. No button, no event, no aim — enter VR and the
+       table starts itself a breath later. (2026-12-06: the fourth path, and
+       the one that asks nothing of the player's hands.) */
+    DIAG.presenting = !!((scene && scene.is && scene.is('vr-mode')) || sess);
+    if (DIAG.presenting) {
+      if (!pollTick._since) pollTick._since = performance.now();
+      if ((S.mode === 'attract' || S.mode === 'over') && performance.now() - pollTick._since > 1500) press('start');
+    } else pollTick._since = 0;
     const srcs = [];
     if (sess) for (const s of sess.inputSources) if (s.gamepad) srcs.push({ hand: s.handedness, gp: s.gamepad });
     if (navigator.getGamepads) for (const gp of navigator.getGamepads()) {
       if (!gp || !gp.connected) continue;
       srcs.push({ hand: gp.id.toLowerCase().includes('left') ? 'left' : 'right', gp });
     }
+    if (srcs.length) DIAG.src = srcs.map(s => (s.hand || '?') + ':' +
+      (s.gp.buttons || []).slice(0, 4).map(x => x && x.pressed ? '1' : '0').join('')).join(' ');
     const seen = { L: false, R: false };
     for (const s of srcs) {
       const side = s.hand === 'left' ? 'L' : s.hand === 'right' ? 'R' : null;
@@ -1284,9 +1311,18 @@ function frame(now) {
   requestAnimationFrame(frame);
   let dt = (now - lastNow) / 1000; lastNow = now;
   if (isPaused) return;
+  DIAG.frames++;
   dt = Math.min(dt, 0.05);
   pollXR();
   handDrive('L', dt); handDrive('R', dt);
+  /* the hand plunger (2026-12-06): no buttons at all — in serve, raise the
+     right hand high and the plunger charges; drop the hand and it launches.
+     The same sense that works the flippers works the plunger. */
+  if (S.mode === 'serve' && VRH.tracked.R) {
+    const hp = new T3.Vector3(); handEnt.R.object3D.getWorldPosition(hp);
+    if (hp.y > 1.5) S.charging = true;
+    else if (hp.y < 1.32) { if (S.charging && S.charge > 0.15) releasePlunge(); else S.charging = false; }
+  }
   keyDrive();
   if (S.charging && (S.mode === 'serve' || laneBall())) S.charge = Math.min(1, S.charge + dt * 1.4);
   step(dt);
@@ -1300,6 +1336,7 @@ setTimeout(init, 3500);   // belt and braces: build even if the event raced us
 
 /* ---------- audit seam (disclosed in the lesson) ---------- */
 window.__pingvr = {
+  diag,
   state: () => ({ mode: S.mode, score: S.score, ballNum: S.ballNum, ballsLeft: S.ballsLeft,
     balls: S.balls.map(b => ({ x: Math.round(b.x), y: Math.round(b.y), vx: Math.round(b.vx), vy: Math.round(b.vy), inLane: b.inLane })),
     fl: { ang: Math.round(FL.ang * 100) / 100, sick: FL.sick, pressed: FL.pressed, px: FL.px },
