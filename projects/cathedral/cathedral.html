@@ -1011,6 +1011,34 @@ function buildNight() {
 /* ============ the stream, the screen, and the console ============ */
 const pip = document.getElementById('pip');
 function hostOf(u) { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return ''; } }
+/* Facebook hands out share links and its own player refuses them — it wants
+   the service's real address. A static page cannot follow Facebook's redirect
+   itself, so the room asks a public reader to follow it and report back. */
+function isFbShare(u) { return /facebook\.com\/share\/|fb\.watch\//i.test(u || ''); }
+function fbCanonicalFrom(text) {
+  if (!text) return '';
+  let m = String(text).match(/https?:\/\/(?:www\.)?facebook\.com\/[A-Za-z0-9_.-]+\/videos\/\d+/i);
+  if (m) return m[0];
+  m = String(text).match(/https?:\/\/(?:www\.)?facebook\.com\/watch\/?\?v=\d+/i);
+  if (m) return m[0];
+  return '';
+}
+async function resolveFbShare(u) {
+  try {
+    const r = await fetch('https://r.jina.ai/' + u);
+    if (r.ok) { const c = fbCanonicalFrom(await r.text()); if (c) return c; }
+  } catch (e) {}
+  try {
+    const r = await fetch('https://api.allorigins.win/get?url=' + encodeURIComponent(u));
+    if (r.ok) { const j = await r.json(); const c = fbCanonicalFrom(j && j.status && j.status.url); if (c) return c; }
+  } catch (e) {}
+  return '';
+}
+function loadFb(u) {
+  pip.src = 'https://www.facebook.com/plugins/video.php?href=' + encodeURIComponent(u) + '&show_text=false';
+  pip.style.display = 'block';
+  screenNote('THE SERVICE', ['This stream is Facebook\u2019s, so on a flat', 'screen it plays in Facebook\u2019s own small', 'player in the corner. In a headset that', 'player cannot be shown at all — Facebook', 'keeps it. Your own archive services and', 'the Rome audio play here in the room.']);
+}
 function screenNote(title, lines) {
   const scr = document.querySelector('#screen');
   whenMesh(scr, (mesh) => {
@@ -1064,9 +1092,14 @@ async function setupMedia() {
     return;
   }
   if (KIND === 'fb') {
-    pip.src = 'https://www.facebook.com/plugins/video.php?href=' + encodeURIComponent(STREAM) + '&show_text=false';
-    pip.style.display = 'block';
-    screenNote('THE SERVICE', ['This stream is Facebook\u2019s, so on a flat', 'screen it plays in Facebook\u2019s own small', 'player in the corner. In a headset that', 'player cannot be shown at all — Facebook', 'keeps it. Your own archive services and', 'the Rome audio play here in the room.']);
+    if (isFbShare(STREAM)) {
+      screenNote('THE SERVICE', ['Looking up the service\u2019s real address —', 'Facebook\u2019s share link does not play', 'as it stands, so the room is fetching', 'the real one. One moment.']);
+      const resolved = await resolveFbShare(STREAM);
+      if (resolved) { loadFb(resolved); return; }
+      screenNote('THE SERVICE', ['The lookup did not answer just now,', 'so this share link cannot be carried in.', 'Go back to the entry and press Enter', 'again — or paste the service\u2019s own', 'address from Facebook instead.']);
+      return;
+    }
+    loadFb(STREAM);
     return;
   }
   if (KIND === 'yt') {

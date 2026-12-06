@@ -116,7 +116,8 @@
     dome itself — no screen, just the sound in the glass, with the room's own echo on it.
     A <b>direct video file</b> plays on the small screen in the nave, sound and all.
     A <b>Facebook link</b> — live or an older service — plays in Facebook's own little player in the
-    corner of your view: their player, their rules, ordinary stereo. The audio of an older stream is
+    corner of your view: their player, their rules, ordinary stereo. The share link Facebook
+    hands out is all you need to paste — the entry looks up the service's real address from it. The audio of an older stream is
     the easy case; a recording can be paused from its own player, and a direct file from the console
     in the room.</p>
     <p><b>No headset needed to test it.</b> The room opens flat, right in this browser:
@@ -140,9 +141,34 @@
 </div>
 
 <script>
+  /* Facebook hands out share links (facebook.com/share/…, fb.watch/…) and its
+     own player refuses them — it wants the service's real address. A static
+     page cannot follow Facebook's redirect itself, so the entry asks a public
+     reader to follow it and report where it landed. */
+  function isFbShare(u) { return /facebook\.com\/share\/|fb\.watch\//i.test(u || ''); }
+  function fbCanonicalFrom(text) {
+    if (!text) return '';
+    let m = String(text).match(/https?:\/\/(?:www\.)?facebook\.com\/[A-Za-z0-9_.-]+\/videos\/\d+/i);
+    if (m) return m[0];
+    m = String(text).match(/https?:\/\/(?:www\.)?facebook\.com\/watch\/?\?v=\d+/i);
+    if (m) return m[0];
+    return '';
+  }
+  async function resolveFbShare(u) {
+    try {
+      const r = await fetch('https://r.jina.ai/' + u);
+      if (r.ok) { const c = fbCanonicalFrom(await r.text()); if (c) return c; }
+    } catch (e) {}
+    try {
+      const r = await fetch('https://api.allorigins.win/get?url=' + encodeURIComponent(u));
+      if (r.ok) { const j = await r.json(); const c = fbCanonicalFrom(j && j.status && j.status.url); if (c) return c; }
+    } catch (e) {}
+    return '';
+  }
   function classify(u) {
     if (!u) return { kind: '', msg: '' };
     const s = u.trim();
+    if (isFbShare(s)) return { kind: 'fb', msg: 'A Facebook share link — the kind Facebook hands out. Press Enter and the entry will look up the service\u2019s real address first.' };
     if (/facebook\.com|fb\.watch/i.test(s)) return { kind: 'fb', msg: 'A Facebook stream — live or recorded. It will play in Facebook\u2019s small player in the corner of the room.' };
     if (/youtube\.com|youtu\.be/i.test(s)) return { kind: 'yt', msg: 'A YouTube video. It will play in YouTube\u2019s small player in the corner of the room.' };
     if (/\.m3u8(\?|#|$)/i.test(s)) return { kind: 'video', msg: 'A streaming video (HLS). It will play on the screen in the nave, where the browser supports it.' };
@@ -162,7 +188,27 @@
   }
   input.addEventListener('input', refresh);
 
-  function enter(url) {
+  const enterBtn = document.querySelector('button.enter');
+  async function enter(url) {
+    url = (url || '').trim();
+    if (url && isFbShare(url)) {
+      kindLine.textContent = 'That is a Facebook share link — looking up the service\u2019s real address\u2026';
+      kindLine.className = 'kind';
+      enterBtn.disabled = true;
+      const resolved = await resolveFbShare(url);
+      enterBtn.disabled = false;
+      if (resolved) {
+        kindLine.textContent = 'Found it — taking you in.';
+        saveAndGo(resolved);
+      } else {
+        kindLine.textContent = 'The lookup did not answer just now. Give it a moment and press Enter again — or open the link in Facebook and paste the address from the top of the browser instead.';
+        kindLine.className = 'kind warn';
+      }
+      return;
+    }
+    saveAndGo(url);
+  }
+  function saveAndGo(url) {
     const c = classify(url);
     if (url && c.kind) {
       try {
