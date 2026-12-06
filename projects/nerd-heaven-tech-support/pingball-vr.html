@@ -12,6 +12,10 @@
     border:1px solid #2b4a7a;border-radius:10px;color:#cfe3ff;padding:10px 12px;font-size:12.5px;line-height:1.55;}
   #help b{color:#ffd76a;} #help a{color:#7ee2ff;}
   #help .x{float:right;background:none;border:0;color:#8fb8e8;font-size:15px;cursor:pointer;padding:0 0 0 8px;}
+  #vrstart{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);z-index:30;
+    font:700 22px Verdana,sans-serif;letter-spacing:1px;color:#ffe9a8;background:rgba(9,16,38,0.92);
+    border:2px solid #c9a227;border-radius:10px;padding:14px 34px;cursor:pointer;}
+  #vrstart:hover{background:rgba(40,32,8,0.95);}
 </style>
 </head>
 <body>
@@ -25,6 +29,8 @@
   The table underneath is the real Pingball — same physics, same cast, same faults.
   <a href="pingball.html">Flat game</a> · <a href="pingball-lesson.html">Lesson</a>
 </div>
+
+<button id="vrstart" type="button">▶ START</button>
 
 <a-scene background="color: #04060f" renderer="antialias: true" vr-mode-ui="enabled: true">
   <a-entity light="type: ambient; intensity: 0.6; color: #bcd2ff"></a-entity>
@@ -1054,6 +1060,45 @@ function pollXR() {
   }
   return sqAny;
 }
+
+/* ---------- the interval poll: the Cathedral pattern (2026-12-06) ----------
+   A start path that owes nothing to the render loop and nothing to A-Frame
+   events: every 120 ms, read the controllers directly and fire on the press
+   edge. Steven's headset gave this page neither the panel click nor the
+   trigger event — on the fresh build, refreshed, at 1 AM — while the
+   Cathedral's interval poll worked in the same headset. So the poll stands
+   on its own clock now, and a plain DOM START button (below) covers the
+   flat and 2D-panel views, where a controller is a pointer and an HTML
+   button is the most reliable click target there is. */
+const pollPrevI = { L: false, R: false }, sqPrevI = { L: false, R: false };
+function pollTick() {
+  try {
+    const btn = document.getElementById('vrstart');
+    if (btn) btn.style.display = (S.mode === 'attract' || S.mode === 'over') ? 'block' : 'none';
+    const scene = document.querySelector('a-scene');
+    const sess = scene && scene.renderer && scene.renderer.xr ? scene.renderer.xr.getSession() : null;
+    const srcs = [];
+    if (sess) for (const s of sess.inputSources) if (s.gamepad) srcs.push({ hand: s.handedness, gp: s.gamepad });
+    if (navigator.getGamepads) for (const gp of navigator.getGamepads()) {
+      if (!gp || !gp.connected) continue;
+      srcs.push({ hand: gp.id.toLowerCase().includes('left') ? 'left' : 'right', gp });
+    }
+    const seen = { L: false, R: false };
+    for (const s of srcs) {
+      const side = s.hand === 'left' ? 'L' : s.hand === 'right' ? 'R' : null;
+      if (!side || seen[side]) continue;
+      seen[side] = true;
+      const b = s.gp.buttons || [];
+      const trig = !!(b[0] && b[0].pressed);
+      if (trig && !pollPrevI[side]) fireFromHand(handEnt[side]);
+      pollPrevI[side] = trig;
+      const sq = !!(b[1] && b[1].pressed);
+      if (sq !== sqPrevI[side]) { sqPrevI[side] = sq; squeezeEdge(side, sq); }
+    }
+  } catch (e) { /* a bad tick must never kill the poll */ }
+}
+setInterval(pollTick, 120);
+document.getElementById('vrstart').addEventListener('click', () => press('start'));
 
 /* ---------- desktop keys ---------- */
 const keysHeld = {};
