@@ -590,10 +590,10 @@
     </div>
     <p style="color:var(--dim);font-size:13px;max-width:110ch;margin-bottom:10px;">
       The rest of this bench follows <em>one</em> call. A real switch never gets that luxury: it is a shared machine,
-      and its whole art is contention — who gets a path, who gets a trunk, and who hears the busy signal.
+      and its whole art is contention — who gets a path, who gets a trunk, and who hears the <a href="https://en.wikipedia.org/wiki/Busy_signal" target="_blank" rel="noopener" style="color:var(--cyan);">busy signal</a>.
       Below, ten subscriber lines throw calls at six outgoing trunks. In <strong style="color:var(--text);">circuit mode</strong> a call
       seizes a crosspoint and <em>holds its trunk for the whole conversation</em>, silent gaps and all; when the trunks are gone,
-      the next caller is blocked, and the odds of that are not a guess — they are the Erlang B formula, computed live beside the count.
+      the next caller is blocked, and the odds of that are not a guess — they are the <a href="https://en.wikipedia.org/wiki/Erlang_(unit)" target="_blank" rel="noopener" style="color:var(--cyan);">Erlang B formula</a>, computed live beside the count.
       Flip to <strong style="color:var(--text);">packet mode</strong> and the holding stops: calls are chopped into packets that share the
       pipes, blocking all but vanishes — and jitter appears in its place. That trade, circuits for packets, is the last forty years of telephony.
       <span style="color:var(--muted);">(Time is compressed: calls last seconds here so the traffic can be watched.)</span>
@@ -620,10 +620,51 @@
       <span class="kpi-pill">DIGIT REGISTER <span id="fs-digits">—</span></span>
       <span class="kpi-pill" id="fs-jitter-pill" style="display:none;">JITTER <span id="fs-jitter">0 ms</span></span>
     </div>
+    <div style="margin-top:12px;border:1px dashed rgba(84,224,255,0.4);border-radius:10px;padding:10px 12px;background:rgba(84,224,255,0.05);">
+      <div style="font-size:11px;color:var(--muted);letter-spacing:0.08em;margin-bottom:6px;">REAL-WORLD GATEWAY — THE CORD LEAVES THE BENCH</div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+        <input id="gw-number" type="tel" placeholder="Number to call" style="font-family:var(--mono);font-size:13px;padding:7px 10px;border-radius:8px;border:1px solid var(--border);background:rgba(6,11,24,0.8);color:var(--text);width:190px;" />
+        <a id="gw-voice" class="btn" href="https://voice.google.com/" target="_blank" rel="noopener" style="text-decoration:none;">📞 Call via Google Voice</a>
+        <a id="gw-tel" class="btn" href="tel:" style="text-decoration:none;">Hand off via tel: (default calling app)</a>
+        <span style="font-size:11.5px;color:var(--muted);" id="gw-note">The fabric's last dialed number loads here automatically — type your own any time.</span>
+      </div>
+      <p style="font-size:12px;color:var(--dim);margin-top:8px;max-width:105ch;">The seam, printed on purpose: this page <em>routes</em>, it does not dial. Google Voice has no public API for placing calls, so the gateway hands you to Voice (or to whatever calling app your device calls home) with the number ready — <strong style="color:var(--text);">you press Call</strong>. That last human step is Google's design, the anti-spam wall, and it is the same bargain the old cord boards struck: the operator builds the path, the caller speaks.</p>
+    </div>
     <div id="fabric-tdm" style="margin-top:10px;">
       <div style="font-size:11px;color:var(--muted);letter-spacing:0.08em;margin-bottom:4px;">OUTGOING T1 FRAME — 24 TIME SLOTS, ONE OWNED PER LIVE CALL · FRAME <span id="fs-frame" style="color:var(--cyan);font-family:var(--mono);">0</span></div>
       <canvas id="fabric-tdm-canvas" style="width:100%;height:34px;display:block;background:rgba(6,11,24,0.65);border:1px solid var(--border);border-radius:8px;"></canvas>
     </div>
+  </section>
+  <!-- From the bench to the bookshelf (added by Muse, Dec 6 2026) -->
+  <section class="panel">
+    <div class="panel-head">
+      <h2>From the Bench to the Bookshelf <span class="tag-badge mint">THE TELEPHONE SYSTEM, IN THE WIKI</span></h2>
+    </div>
+    <p style="color:var(--dim);font-size:13px;max-width:110ch;margin-bottom:10px;">
+      Every stage of the call above has a deep article behind it — the telephone system is one of the best-documented
+      machines humans ever built, and its wiki is correspondingly rich. Start anywhere; they interlink the way the network does.
+    </p>
+    <div style="display:flex;flex-wrap:wrap;gap:7px;">
+      <a class="preset-chip" style="text-decoration:none;" target="_blank" rel="noopener" href="https://en.wikipedia.org/wiki/Public_switched_telephone_network">The PSTN</a>
+      <a class="preset-chip" style="text-decoration:none;" target="_blank" rel="noopener" href="https://en.wikipedia.org/wiki/Pulse-code_modulation">Pulse-Code Modulation</a>
+      <a class="preset-chip" style="text-decoration:none;" target="_blank" rel="noopener" href="https://en.wikipedia.org/wiki/T-carrier">T-Carrier &amp; the T1 Frame</a>
+      <a class="preset-chip" style="text-decoration:none;" target="_blank" rel="noopener" href="https://en.wikipedia.org/wiki/Crossbar_switch">The Crossbar Switch</a>
+      <a class="preset-chip" style="text-decoration:none;" target="_blank" rel="noopener" href="https://en.wikipedia.org/wiki/Circuit_switching">Circuit Switching</a>
+      <a class="preset-chip" style="text-decoration:none;" target="_blank" rel="noopener" href="https://en.wikipedia.org/wiki/Packet_switching">Packet Switching</a>
+      <a class="preset-chip" style="text-decoration:none;" target="_blank" rel="noopener" href="https://en.wikipedia.org/wiki/Time-division_multiplexing">Time-Division Multiplexing</a>
+      <a class="preset-chip" style="text-decoration:none;" target="_blank" rel="noopener" href="https://en.wikipedia.org/wiki/Signalling_System_No._7">SS7 — the Switches' Own Network</a>
+      <a class="preset-chip" style="text-decoration:none;" target="_blank" rel="noopener" href="https://en.wikipedia.org/wiki/Erlang_(unit)">The Erlang</a>
+      <a class="preset-chip" style="text-decoration:none;" target="_blank" rel="noopener" href="https://en.wikipedia.org/wiki/Link_budget">Link Budget</a>
+      <a class="preset-chip" style="text-decoration:none;" target="_blank" rel="noopener" href="https://en.wikipedia.org/wiki/Mean_opinion_score">Mean Opinion Score</a>
+      <a class="preset-chip" style="text-decoration:none;" target="_blank" rel="noopener" href="https://en.wikipedia.org/wiki/Busy_signal">The Busy Signal</a>
+    </div>
+    <p style="color:var(--dim);font-size:13px;margin-top:12px;">
+      And the human end of the same system lives in our own Library — the directories this bench's calls would have been looked up in:
+      <a href="https://caeled.github.io/everyday-cool/projects/a-library/PhoneBook.html" style="color:var(--cyan);">The Phone Books of the World</a> ·
+      <a href="https://caeled.github.io/everyday-cool/projects/a-library/YellowPages.html" style="color:var(--cyan);">The Yellow Pages</a> ·
+      <a href="https://caeled.github.io/everyday-cool/projects/a-library/Wiki.html" style="color:var(--cyan);">The Wiki Shelf</a> ·
+      <a href="https://caeled.github.io/everyday-cool/projects/a-library/a-library.html" style="color:var(--cyan);">A Library</a>
+    </p>
   </section>
 </main>
 
@@ -2382,7 +2423,7 @@ requestAnimationFrame(loop);
   let packets = [];      // packet mode particles
   let nextArrival = 0.4;
   let stats = { done: 0, blocked: 0, attempts: 0, lost: 0 };
-  let lastDigits = '—', frameNo = 0, jitterMs = 0, lastT = performance.now();
+  let lastDigits = '—', lastNumber = '', frameNo = 0, jitterMs = 0, lastT = performance.now();
 
   function erlangB(A, N) {
     let b = 1;
@@ -2406,7 +2447,7 @@ requestAnimationFrame(loop);
       holdDur: MEAN_HOLD * (0.4 + Math.random() * 1.4),
       trunk: -1, slot: -1, spurt: Math.random() * 6.28, flash: 0,
     });
-    lastDigits = num + '  ·  ' + route;
+    lastDigits = num + '  ·  ' + route; lastNumber = num;
   }
   function seize(c) {
     stats.attempts++;
@@ -2613,6 +2654,16 @@ requestAnimationFrame(loop);
   });
   $('fabric-reset').addEventListener('click', () => { stats = { done: 0, blocked: 0, attempts: 0, lost: 0 }; });
   $('fabric-load-val').textContent = loadErlangs.toFixed(1) + ' Erlangs';
+  // --- real-world gateway wiring ---
+  const gwInput = $('gw-number'), gwTel = $('gw-tel');
+  let gwDirty = false;
+  function gwSync() {
+    const digits = (gwInput.value || '').replace(/[^0-9+]/g, '');
+    gwTel.href = 'tel:' + (digits ? (digits.startsWith('+') ? digits : '+1' + digits.replace(/^1/, '')) : '');
+    if (!gwDirty && lastNumber) gwInput.value = lastNumber;
+  }
+  gwInput.addEventListener('input', () => { gwDirty = true; gwSync(); });
+  setInterval(gwSync, 1200);
   requestAnimationFrame(step);
 })();
 </script>
