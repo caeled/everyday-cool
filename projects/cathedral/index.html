@@ -88,6 +88,21 @@
     <p style="margin:0">Built for St. Paul's in Defiance, Ohio, where it carries the Sunday service.
     Take it, use it, pass it on — that is what it is for.</p>
   </div>
+  <p style="margin:10px 0 0"><button type="button" id="saveBtn"
+    style="background:#241a10;color:#f3d98b;border:1px solid #8a6d2f;border-radius:8px;padding:7px 14px;font:inherit;cursor:pointer">
+    💾 Save a service to keep it — the script</button></p>
+  <div id="saveBox" style="display:none;margin-top:10px;border:1px solid #3a4560;border-radius:10px;padding:14px 16px;font-size:14px;line-height:1.6;color:#cfd6e8;background:rgba(255,255,255,0.02)">
+    <p style="margin:0 0 8px"><b style="color:#f3d98b">Saving a service, plainly.</b> For a service the
+    room carries itself — a file from the list, or the live relay — the console inside has a
+    SAVE / RECORD button that keeps it on your device. A Facebook service plays in Facebook's own
+    sealed player, which the room cannot record from; this script walks around that: on a Windows
+    computer, it fetches the service from its link and saves it as a file of your own.</p>
+    <p style="margin:0 0 8px"><a href="Save-Service.ps1" download style="color:#f3d98b">⬇ Save-Service.ps1</a></p>
+    <p style="margin:0">Put the script in a folder of its own, with <b>yt-dlp</b> and <b>ffmpeg</b>
+    (the same two tools the relay needs). Run it, paste the service's link — the share link
+    Facebook gives you is fine — and it saves the service into a <i>saved-services</i> folder
+    beside the script. Run it with <i>-Audio</i> if you only want the sound, as an mp3.</p>
+  </div>
   <div id="listEditor" style="display:none;margin-top:10px">
     <textarea id="listText" rows="9" spellcheck="false"
       style="width:100%;box-sizing:border-box;background:#0b0e1a;color:#e9e4d8;border:1px solid #3a4560;border-radius:8px;padding:10px 12px;font:14px/1.5 ui-monospace,Menlo,Consolas,monospace"></textarea>
@@ -297,6 +312,10 @@
   }
   document.getElementById('relayBtn').addEventListener('click', () => {
     const b = document.getElementById('relayBox');
+    b.style.display = b.style.display === 'none' ? 'block' : 'none';
+  });
+  document.getElementById('saveBtn').addEventListener('click', () => {
+    const b = document.getElementById('saveBox');
     b.style.display = b.style.display === 'none' ? 'block' : 'none';
   });
   document.getElementById('editListBtn').addEventListener('click', () => {

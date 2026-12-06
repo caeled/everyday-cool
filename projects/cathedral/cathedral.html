@@ -120,6 +120,11 @@ document.addEventListener('DOMContentLoaded', () => {
   <b>±5 MIN</b> leap, and a <b>progress bar</b> — press along it to jump to that part
   of the service. It wakes when a service or a story is playing; a live service
   cannot be rewound.<br>
+  Beside PLAY sits <b>SAVE / RECORD</b>: for a service the room carries as a file,
+  it saves the file itself to your device; for a live stream, it records while
+  you listen and hands you the recording when you press STOP. Facebook's own
+  player cannot be recorded from inside the room — the entry page carries a
+  save script for those.<br>
   The console is also a touch pad with three rooms in it: <b>A — the Church</b> (as you find it),
   <b>B — the Forest</b>: the walls dissolve away and you are sitting in a redwood forest, the glass
   standing between the trees and the service floating above the clearing, its sound coming down
@@ -1182,8 +1187,10 @@ async function setupMedia() {
 }
 /* --- the console --- */
 let conCtx = null, conTex = null;
+let recState = null;
 const BUTTONS = [
-  { id: 'play',   u: 0.50, v: 0.315, w: 0.52, h: 0.115, label: () => S.playing ? '❚❚  PAUSE' : '▶  PLAY' },
+  { id: 'play',   u: 0.335, v: 0.315, w: 0.35, h: 0.115, label: () => S.playing ? '❚❚  PAUSE' : '▶  PLAY' },
+  { id: 'rec',    u: 0.695, v: 0.315, w: 0.33, h: 0.115, font: 24, recctl: true, label: () => recState ? '■ STOP ' + fmtT((Date.now() - recState.t0) / 1000) : (isDirectFile() ? '⬇ SAVE' : '● RECORD') },
   { id: 'sk-b5',  u: 0.155, v: 0.20, w: 0.27, h: 0.075, font: 22, seekctl: true, label: () => '⏮ −5 MIN' },
   { id: 'sk-b30', u: 0.415, v: 0.20, w: 0.24, h: 0.075, font: 22, seekctl: true, label: () => '−30 SEC' },
   { id: 'sk-f30', u: 0.585, v: 0.20, w: 0.24, h: 0.075, font: 22, seekctl: true, label: () => '+30 SEC' },
@@ -1220,6 +1227,78 @@ function seekBy(d) {
   S.media.currentTime = Math.max(0, Math.min(dur - 0.25, S.media.currentTime + d));
   drawConsole();
 }
+/* --- saving the service to this device ---
+   A direct file is saved as the file itself. A stream the room carries
+   (the live relay, a radio stream) is recorded as it plays, and the
+   recording is handed over when you press STOP. Facebook's and YouTube's
+   corner players are sealed; the save script on the entry page is the
+   way to keep one of those. */
+function isDirectFile() { return /\.(mp4|webm|mov|m4v|mp3|aac|ogg|oga|opus|wav|m4a|flac)(\?|#|$)/i.test(STREAM || ''); }
+function recAvailable() { return (KIND === 'audio' || KIND === 'video') && !!S.media; }
+function downloadBlob(blob, name) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+}
+function fileNameOf(u) {
+  try {
+    let n = decodeURIComponent((new URL(u)).pathname.split('/').pop() || '');
+    if (!n || !/\./.test(n)) n = 'service' + (KIND === 'audio' ? '.mp3' : '.mp4');
+    return n.replace(/[\\/:*?"<>|]/g, ' ');
+  } catch (e) { return 'service' + (KIND === 'audio' ? '.mp3' : '.mp4'); }
+}
+function saveStreamFile() {
+  const name = fileNameOf(STREAM);
+  screenNote('THE SERVICE', ['Fetching the service file to save', 'it on this device…']);
+  fetch(STREAM).then(r => { if (!r.ok) throw new Error('http'); return r.blob(); })
+    .then(b => {
+      downloadBlob(b, name);
+      screenNote('THE SERVICE', ['The service is downloading — look', 'in your downloads for ' + name + '.', 'It is the file itself, to keep.']);
+    })
+    .catch(() => {
+      window.open(STREAM, '_blank');
+      screenNote('THE SERVICE', ['The file\u2019s home would not hand it', 'to the room directly, so it opened', 'in a new tab — save it from there.']);
+    });
+}
+function recName() {
+  const d = new Date(), p = n => String(n).padStart(2, '0');
+  return 'cathedral-service-' + d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes()) + '.webm';
+}
+function startRec() {
+  if (!S.media) return;
+  let stream = null;
+  try { stream = S.media.captureStream ? S.media.captureStream() : (S.media.mozCaptureStream ? S.media.mozCaptureStream() : null); } catch (e) { stream = null; }
+  if (!stream || !window.MediaRecorder) {
+    screenNote('THE SERVICE', ['This stream\u2019s home would not let', 'the room record it — its rules, not', 'the room\u2019s. The save script on the', 'entry page can fetch a copy instead.']);
+    return;
+  }
+  let mime = '';
+  ['video/webm;codecs=vp9,opus', 'video/webm', 'audio/webm;codecs=opus', 'audio/webm'].some(m => {
+    try { if (MediaRecorder.isTypeSupported(m)) { mime = m; return true; } } catch (e) {}
+    return false;
+  });
+  let mr;
+  try { mr = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined); }
+  catch (e) {
+    screenNote('THE SERVICE', ['This stream\u2019s home would not let', 'the room record it — its rules, not', 'the room\u2019s. The save script on the', 'entry page can fetch a copy instead.']);
+    return;
+  }
+  const chunks = [];
+  mr.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+  mr.onstop = () => {
+    downloadBlob(new Blob(chunks, { type: mr.mimeType || 'video/webm' }), recName());
+    recState = null;
+    drawConsole();
+    screenNote('THE SERVICE', ['The recording is downloading.', 'It holds the service from the', 'moment you pressed RECORD.']);
+  };
+  if (S.media.paused) { const p = S.media.play(); if (p) p.catch(() => {}); }
+  mr.start(1000);
+  recState = { mr, t0: Date.now() };
+  drawConsole();
+}
 function drawConsole() {
   if (!conCtx) return;
   const x = conCtx, W = 1024, H = 640;
@@ -1233,6 +1312,7 @@ function drawConsole() {
   const modeNow = window.__modeState ? window.__modeState().mode : 'church';
   const status = modeNow === 'forest' ? 'The Forest — the glass among the trees, the sound in the canopy.'
     : modeNow === 'night' ? 'The Night Sky — the dome is open to the stars.'
+    : recState ? 'Recording — press ■ STOP to save the service to this device.'
     : KIND === 'none' ? 'Sit anywhere. The glass is the service.'
     : (KIND === 'fb' || KIND === 'yt' || KIND === 'unknown') ? 'Playing in the corner window — its own buttons pause it.'
     : S.playing ? 'Playing.' : 'Paused — press PLAY.';
@@ -1243,7 +1323,7 @@ function drawConsole() {
     if (b.track) return;
     const bx = (b.u - b.w / 2) * W, by = (1 - b.v - b.h / 2) * H, bw = b.w * W, bh = b.h * H;
     const active = b.id === 'm-' + modeNow;
-    const dim = b.seekctl && !seekable();
+    const dim = (b.seekctl && !seekable()) || (b.recctl && !recState && !recAvailable());
     x.fillStyle = active ? '#5a4310' : dim ? '#1a1208' : '#2b1d0e'; x.fillRect(bx, by, bw, bh);
     x.strokeStyle = active ? '#ffe9a8' : dim ? '#6b5626' : '#c8a24a'; x.lineWidth = active ? 5 : 3; x.strokeRect(bx, by, bw, bh);
     x.fillStyle = dim ? '#8d8570' : '#ffe9b0'; x.font = 'bold ' + (b.font || 30) + 'px Georgia';
@@ -1322,6 +1402,12 @@ function press(id) {
     S.screenOn = !S.screenOn;
     document.querySelector('#screenG').setAttribute('visible', S.screenOn);
     if (KIND === 'fb' || KIND === 'yt' || KIND === 'unknown') pip.style.display = S.screenOn ? 'block' : 'none';
+    return;
+  }
+  if (id === 'rec') {
+    if (recState) { try { recState.mr.stop(); } catch (e) { recState = null; } drawConsole(); return; }
+    if (!recAvailable()) return;
+    if (isDirectFile()) saveStreamFile(); else startRec();
     return;
   }
   if (id === 'voldn') { setVolume(S.volume - 0.15); return; }
