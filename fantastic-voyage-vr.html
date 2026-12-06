@@ -1,0 +1,3721 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+<title>Fantastic Voyage VR — Miniaturization Lab &amp; Living Human Body (WebXR + Desktop)</title>
+<style>
+  :root {
+    --bg: #040712;
+    --panel: rgba(8, 14, 28, 0.84);
+    --border: rgba(118, 196, 255, 0.24);
+    --border-hi: rgba(88, 228, 255, 0.62);
+    --text: #eef6ff;
+    --dim: #9ab2d4;
+    --muted: #657c9e;
+    --cyan: #54e0ff;
+    --crimson: #ff587a;
+    --amber: #ffbe5c;
+    --mint: #4af2b2;
+    --violet: #b18cff;
+    --mono: ui-monospace, "Cascadia Mono", "SFMono-Regular", Menlo, Consolas, monospace;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, Inter, sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    user-select: none;
+    touch-action: none;
+  }
+
+  #xr-canvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    cursor: grab;
+  }
+  #xr-canvas.dragging { cursor: grabbing; }
+  #xr-canvas.pointer-hover { cursor: pointer; }
+
+  #desktop-hud {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 20;
+    transition: opacity 0.25s ease;
+  }
+  body.xr-active #desktop-hud { display: none; }
+
+  .card {
+    pointer-events: auto;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    box-shadow: 0 14px 38px rgba(0, 0, 0, 0.56), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  }
+
+  /* Top-Left Telemetry & Bio-Scanner */
+  .top-left {
+    position: fixed;
+    top: 14px;
+    left: 14px;
+    width: min(375px, calc(100vw - 340px));
+    min-width: 265px;
+    padding: 13px 15px;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+  .brand-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .brand-title {
+    font-size: 14.5px;
+    font-weight: 800;
+    letter-spacing: 0.11em;
+    text-transform: uppercase;
+    background: linear-gradient(120deg, #fff0f4 0%, #ff7a98 42%, #54e0ff 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .pill {
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 3px 8px;
+    border-radius: 999px;
+    border: 1px solid rgba(84, 224, 255, 0.45);
+    background: rgba(84, 224, 255, 0.14);
+    color: var(--cyan);
+    white-space: nowrap;
+  }
+  .pill.crimson { border-color: rgba(255, 88, 122, 0.55); background: rgba(255, 88, 122, 0.16); color: #ff8ea5; }
+  .pill.mint { border-color: rgba(74, 242, 178, 0.48); background: rgba(74, 242, 178, 0.14); color: var(--mint); }
+  .pill.violet { border-color: rgba(177, 140, 255, 0.52); background: rgba(177, 140, 255, 0.16); color: #d0bcff; }
+  .pill.amber { border-color: rgba(255, 190, 92, 0.55); background: rgba(255, 190, 92, 0.16); color: var(--amber); }
+
+  .tele-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+  .tele-box {
+    background: rgba(255, 255, 255, 0.038);
+    border: 1px solid rgba(118, 196, 255, 0.14);
+    border-radius: 8px;
+    padding: 6px 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .tele-lbl {
+    font-size: 9px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .tele-val {
+    font-family: var(--mono);
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .desc-line {
+    font-size: 11.5px;
+    line-height: 1.42;
+    color: var(--dim);
+  }
+  .scan-box {
+    border-radius: 9px;
+    padding: 7px 9px;
+    background: rgba(84, 224, 255, 0.08);
+    border: 1px solid rgba(84, 224, 255, 0.25);
+    font-size: 11px;
+    line-height: 1.38;
+    color: #d8f4ff;
+    display: none;
+  }
+  .scan-box.visible { display: block; }
+  .scan-box strong { color: var(--cyan); font-family: var(--mono); font-size: 11px; text-transform: uppercase; }
+
+  /* Center Reticle & Portal Prompt */
+  #crosshair {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    width: 16px;
+    height: 16px;
+    margin: -8px 0 0 -8px;
+    border-radius: 50%;
+    border: 1.5px solid rgba(255, 255, 255, 0.42);
+    box-shadow: 0 0 10px rgba(84, 224, 255, 0.35);
+    pointer-events: none;
+    transition: transform 0.14s ease, border-color 0.14s ease;
+  }
+  #crosshair::after {
+    content: "";
+    position: absolute;
+    top: 50%; left: 50%;
+    width: 3px; height: 3px;
+    margin: -1.5px 0 0 -1.5px;
+    border-radius: 50%;
+    background: #ffffff;
+  }
+  #crosshair.target-locked {
+    transform: scale(1.42);
+    border-color: var(--cyan);
+    box-shadow: 0 0 16px rgba(84, 224, 255, 0.85);
+  }
+
+  #portal-prompt {
+    position: fixed;
+    bottom: 98px;
+    left: 50%;
+    transform: translateX(-50%) translateY(8px);
+    opacity: 0;
+    pointer-events: none;
+    padding: 10px 18px;
+    border-radius: 999px;
+    background: rgba(8, 22, 42, 0.92);
+    border: 1.5px solid rgba(84, 224, 255, 0.72);
+    color: #eafaff;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    box-shadow: 0 0 28px rgba(84, 224, 255, 0.32);
+    transition: opacity 0.22s ease, transform 0.22s ease;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  #portal-prompt.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+    pointer-events: auto;
+  }
+  #portal-prompt.ready {
+    border-color: var(--amber);
+    background: rgba(34, 16, 10, 0.92);
+    box-shadow: 0 0 32px rgba(255, 190, 92, 0.45);
+  }
+  .prompt-action-btn {
+    border: 1px solid rgba(255, 190, 92, 0.75);
+    background: linear-gradient(135deg, #ff4d73, #ff9d3b);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    padding: 6px 13px;
+    border-radius: 999px;
+    cursor: pointer;
+    box-shadow: 0 0 16px rgba(255, 88, 122, 0.5);
+  }
+  .prompt-action-btn:hover { filter: brightness(1.12); transform: scale(1.03); }
+
+  /* Right Controls Drawer */
+  .right-drawer {
+    position: fixed;
+    top: 14px;
+    right: 14px;
+    width: 312px;
+    max-height: calc(100vh - 102px);
+    overflow-y: auto;
+    padding: 13px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+  }
+  .right-drawer::-webkit-scrollbar { width: 5px; }
+  .right-drawer::-webkit-scrollbar-thumb { background: rgba(118, 196, 255, 0.25); border-radius: 4px; }
+
+  .sec-title {
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .zone-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  .zone-btn {
+    text-align: left;
+    padding: 8px 9px;
+    border-radius: 9px;
+    border: 1px solid rgba(118, 196, 255, 0.16);
+    background: rgba(255, 255, 255, 0.03);
+    color: var(--text);
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .zone-btn.span-2 { grid-column: 1 / -1; }
+  .zone-btn:hover { border-color: rgba(84, 224, 255, 0.5); background: rgba(84, 224, 255, 0.09); }
+  .zone-btn.active {
+    border-color: var(--cyan);
+    background: rgba(84, 224, 255, 0.16);
+    box-shadow: inset 0 0 0 1px rgba(84, 224, 255, 0.26);
+  }
+  .zone-btn.target-selected {
+    border-color: var(--crimson);
+    background: rgba(255, 88, 122, 0.16);
+  }
+  .z-name { display: block; font-size: 11.8px; font-weight: 700; }
+  .z-sub { display: block; font-size: 9.8px; color: var(--dim); margin-top: 2px; }
+
+  .btn-row {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .mini-btn {
+    flex: 1;
+    min-width: 72px;
+    padding: 7px 8px;
+    border-radius: 8px;
+    border: 1px solid rgba(118, 196, 255, 0.22);
+    background: rgba(255, 255, 255, 0.045);
+    color: var(--text);
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.14s ease;
+    text-align: center;
+  }
+  .mini-btn:hover { border-color: rgba(84, 224, 255, 0.55); background: rgba(84, 224, 255, 0.13); }
+  .mini-btn.active { border-color: var(--mint); background: rgba(74, 242, 178, 0.18); color: #e2fff4; }
+  .mini-btn.drop {
+    border-color: rgba(255, 110, 140, 0.65);
+    background: linear-gradient(135deg, rgba(220, 48, 92, 0.8), rgba(190, 96, 36, 0.8));
+    color: #fff;
+    font-weight: 800;
+  }
+  .mini-btn.drop:hover { filter: brightness(1.12); }
+
+  .slider-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-bottom: 5px;
+  }
+  .slider-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--dim);
+  }
+  .slider-head .val {
+    font-family: var(--mono);
+    font-weight: 700;
+    color: var(--cyan);
+  }
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--cyan);
+    cursor: pointer;
+    height: 5px;
+  }
+
+  .hint-box {
+    font-size: 10.4px;
+    line-height: 1.46;
+    color: var(--dim);
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(118, 196, 255, 0.12);
+    border-radius: 9px;
+    padding: 8px 9px;
+  }
+  .hint-box strong { color: var(--text); }
+  .hint-box kbd {
+    display: inline-block;
+    padding: 1px 4px;
+    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    font-family: var(--mono);
+    font-size: 9.5px;
+    color: #fff;
+  }
+
+  /* Bottom VR Launch Bar */
+  .xr-launch-bar {
+    position: fixed;
+    bottom: 14px;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 9px 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    justify-content: center;
+    max-width: calc(100vw - 28px);
+  }
+  .xr-btn {
+    appearance: none;
+    border: 1px solid rgba(84, 224, 255, 0.55);
+    background: linear-gradient(135deg, rgba(22, 92, 152, 0.88), rgba(14, 46, 86, 0.94));
+    color: #fff;
+    font-family: var(--sans);
+    font-size: 12.8px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    padding: 9px 16px;
+    border-radius: 10px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    transition: transform 0.14s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+    box-shadow: 0 0 20px rgba(84, 224, 255, 0.22);
+  }
+  .xr-btn:hover:not(:disabled) {
+    transform: translateY(-1px);
+    border-color: #9bf0ff;
+    box-shadow: 0 0 28px rgba(84, 224, 255, 0.42);
+  }
+  .xr-btn.crimson {
+    border-color: rgba(255, 108, 142, 0.65);
+    background: linear-gradient(135deg, rgba(176, 36, 74, 0.9), rgba(118, 22, 52, 0.95));
+    box-shadow: 0 0 22px rgba(255, 88, 122, 0.28);
+  }
+  .xr-btn:disabled { opacity: 0.44; cursor: not-allowed; box-shadow: none; }
+  .xr-status {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--dim);
+    padding: 0 5px;
+  }
+
+  /* Cinematic Warp Flash Overlay */
+  #warp-flash {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 35;
+    opacity: 0;
+    background: radial-gradient(circle at center, rgba(255, 255, 255, 0.92) 0%, rgba(84, 224, 255, 0.65) 38%, rgba(255, 58, 106, 0.45) 100%);
+    transition: opacity 0.18s ease;
+  }
+
+  /* Toast Banner */
+  #toast {
+    position: fixed;
+    top: 16px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-16px);
+    opacity: 0;
+    pointer-events: none;
+    padding: 8px 16px;
+    border-radius: 999px;
+    background: rgba(10, 18, 36, 0.94);
+    border: 1px solid rgba(84, 224, 255, 0.5);
+    color: #ebf9ff;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    transition: opacity 0.22s ease, transform 0.22s ease;
+    z-index: 45;
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  @media (max-width: 820px) {
+    .top-left { display: none; }
+    .right-drawer { width: 266px; max-height: calc(100vh - 114px); }
+  }
+</style>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<canvas id="xr-canvas"></canvas>
+<div id="warp-flash"></div>
+<div id="toast">Miniaturization Chamber Ready</div>
+
+<div id="desktop-hud">
+  <div id="crosshair"></div>
+
+  <div id="portal-prompt">
+    <span id="portal-prompt-text">Step onto the glowing Floor Portal Pad</span>
+    <button id="btn-prompt-drop" class="prompt-action-btn" style="display:none;">⬇ PRESS TO DROP</button>
+  </div>
+
+  <!-- Top-Left Live Bio-Telemetry -->
+  <div class="card top-left">
+    <div class="brand-row">
+      <span class="brand-title">Fantastic Voyage · VR</span>
+      <span id="hud-badge" class="pill">Miniaturization Lab</span>
+    </div>
+    <div class="tele-grid">
+      <div class="tele-box">
+        <span class="tele-lbl">Your Scale</span>
+        <span id="hud-scale" class="tele-val">1.80 m</span>
+      </div>
+      <div class="tele-box">
+        <span class="tele-lbl">Heart Rate</span>
+        <span id="hud-bpm" class="tele-val">68 BPM</span>
+      </div>
+      <div class="tele-box">
+        <span class="tele-lbl">Zone / Mode</span>
+        <span id="hud-zone-short" class="tele-val">LAB PAD</span>
+      </div>
+    </div>
+    <p id="hud-desc" class="desc-line">
+      Walk onto the glowing circular Floor Portal Pad in front of the holographic body, then press the red Launch Button on the pedestal (or press E) to miniaturize and drop straight into the bloodstream.
+    </p>
+    <div id="scan-box" class="scan-box">
+      <strong id="scan-title">BIO-SCAN</strong><br/>
+      <span id="scan-body"></span>
+    </div>
+  </div>
+
+  <!-- Right Desktop Companion Controls -->
+  <aside class="card right-drawer">
+    <div>
+      <div class="sec-title"><span>Portal Destinations</span><span style="color:var(--crimson);">5 Body Worlds</span></div>
+      <div class="zone-grid" id="zone-grid">
+        <button class="zone-btn span-2 active" data-zone="lab">
+          <span class="z-name">🧪 Miniaturization Lab (Entry Room)</span>
+          <span class="z-sub">Stand on floor portal &amp; press button to drop in</span>
+        </button>
+        <button class="zone-btn target-selected" data-zone="artery">
+          <span class="z-name">🩸 Arterial Highway</span>
+          <span class="z-sub">Bloodstream &amp; clots</span>
+        </button>
+        <button class="zone-btn" data-zone="heart">
+          <span class="z-name">❤️ Beating Heart</span>
+          <span class="z-sub">Ventricle &amp; aortic valve</span>
+        </button>
+        <button class="zone-btn" data-zone="lungs">
+          <span class="z-name">🫁 Pulmonary Alveoli</span>
+          <span class="z-sub">O₂ / CO₂ gas exchange</span>
+        </button>
+        <button class="zone-btn" data-zone="brain">
+          <span class="z-name">⚡ Neural Cortex</span>
+          <span class="z-sub">Firing synaptic forest</span>
+        </button>
+        <button class="zone-btn span-2" data-zone="cell">
+          <span class="z-name">🧬 Inside a Living Cell (Micro-Scale)</span>
+          <span class="z-sub">DNA double helix, mitochondria &amp; kinesin rails</span>
+        </button>
+      </div>
+    </div>
+
+    <div>
+      <div class="sec-title"><span>Shrink / Grow Inside Body</span><span id="lbl-scale-mult" style="color:var(--cyan);">1.00×</span></div>
+      <div class="slider-row">
+        <div class="slider-head"><span>Self Size (Micro ↔ Giant)</span><span id="val-scale-bio" class="val">1.80 m</span></div>
+        <input id="sl-scale" type="range" min="0.18" max="2.80" step="0.02" value="1.00" />
+      </div>
+      <div class="btn-row">
+        <button id="btn-shrink" class="mini-btn">➖ Shrink [</button>
+        <button id="btn-scale-reset" class="mini-btn">1.0× Std</button>
+        <button id="btn-grow" class="mini-btn">➕ Grow ]</button>
+      </div>
+    </div>
+
+    <div>
+      <div class="sec-title"><span>Actions &amp; Physiology</span></div>
+      <div class="slider-row">
+        <div class="slider-head"><span>Heart Rate / Flow Tempo</span><span id="val-bpm" class="val">68 BPM</span></div>
+        <input id="sl-bpm" type="range" min="45" max="135" step="1" value="68" />
+      </div>
+      <div class="btn-row" style="margin-bottom:6px;">
+        <button id="btn-drop-now" class="mini-btn drop">⬇ Step &amp; Drop Into Body</button>
+      </div>
+      <div class="btn-row">
+        <button id="btn-pulse" class="mini-btn">✦ Bio-Pulse</button>
+        <button id="btn-audio" class="mini-btn">🔇 Bio-Audio</button>
+        <button id="btn-return-lab" class="mini-btn">⬆ Lab</button>
+      </div>
+    </div>
+
+    <div class="hint-box">
+      <strong>VR Controls (Meta Quest 3 / WebXR):</strong><br/>
+      • <strong>Left Stick:</strong> Walk in Lab / 6DoF Fly inside Body<br/>
+      • <strong>Right Stick:</strong> Snap-Turn (L/R) · Ascend/Descend (U/D)<br/>
+      • <strong>X / Y (Left) or Both Grips:</strong> Shrink / Grow yourself inside!<br/>
+      • <strong>Right Trigger / Touch Button:</strong> Press Launch Button, warp portals, scan &amp; fire Bio-Pulse!<br/>
+      <strong>Desktop VR-Style:</strong> Drag mouse to look · <kbd>W/A/S/D</kbd> move · <kbd>Q/E</kbd> down/up (<kbd>E</kbd> drops on pad) · <kbd>[</kbd>/<kbd>]</kbd> or wheel shrink/grow · <kbd>Space</kbd> Bio-Pulse · <kbd>R</kbd> Lab.
+    </div>
+  </aside>
+
+  <!-- Bottom Quest 3 Launch Bar -->
+  <div class="card xr-launch-bar">
+    <button id="btn-enter-vr" class="xr-btn" disabled>🥽 Enter VR (Quest 3 / WebXR)</button>
+    <button id="btn-mouselook" class="xr-btn crimson">🎯 Desktop Free-Look (ESC exit)</button>
+    <span id="xr-status" class="xr-status">Checking WebXR…</span>
+  </div>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+
+// ============================================================================
+// 1. ZONE DEFINITIONS, BIOLOGICAL TELEMETRY & CORE STATE
+// ============================================================================
+const ZONES = {
+  lab: {
+    id: 'lab',
+    name: 'Miniaturization Lab',
+    short: 'LAB PAD',
+    badge: 'Miniaturization Lab',
+    badgeClass: '',
+    bg: 0x050a18,
+    fog: 0x050a18,
+    fogDensity: 0.032,
+    baseBioMicrons: 1800000, // 1.80 m
+    spawnLocal: new THREE.Vector3(0, 0, 1.55),
+    softRadius: 5.5,
+    desc: 'Walk onto the glowing circular Floor Portal Pad in front of the holographic body, then press the red Launch Button on the pedestal (or press E) to miniaturize and drop straight into the human body.'
+  },
+  artery: {
+    id: 'artery',
+    name: 'Arterial Highway',
+    short: 'ARTERY',
+    badge: 'Carotid Bloodstream',
+    badgeClass: 'crimson',
+    bg: 0x1e0309,
+    fog: 0x24040b,
+    fogDensity: 0.034,
+    baseBioMicrons: 85, // 85 µm human micro-sub scale
+    spawnLocal: new THREE.Vector3(0, 0, 0),
+    softRadius: 18,
+    desc: 'You are swimming inside a pulsing carotid artery surrounded by tumbling biconcave red blood cells & patrolling leukocytes. Shrink down with [/] or X/Y to dwarf yourself next to single erythrocytes, zap fibrin clots with Bio-Pulse, or fly into a glowing organ portal!'
+  },
+  heart: {
+    id: 'heart',
+    name: 'Beating Heart',
+    short: 'VENTRICLE',
+    badge: 'Left Ventricle',
+    badgeClass: 'crimson',
+    bg: 0x190207,
+    fog: 0x1f0309,
+    fogDensity: 0.028,
+    baseBioMicrons: 4200, // 4.2 mm chamber view
+    spawnLocal: new THREE.Vector3(0, -1.2, 2.2),
+    softRadius: 11.5,
+    desc: 'Inside the muscular Left Ventricle cathedral. Watch golden Purkinje electrical waves sweep the ribbed myocardium walls just before each systolic contraction forces open the tri-leaflet Aortic Valve overhead.'
+  },
+  lungs: {
+    id: 'lungs',
+    name: 'Pulmonary Alveoli',
+    short: 'ALVEOLI',
+    badge: 'Gas Exchange Cavern',
+    badgeClass: 'mint',
+    bg: 0x120a18,
+    fog: 0x1a0d20,
+    fogDensity: 0.030,
+    baseBioMicrons: 120, // 120 µm alveolar sac
+    spawnLocal: new THREE.Vector3(0, -0.4, 2.6),
+    softRadius: 12.5,
+    desc: 'Floating inside a breathing honeycomb of translucent alveolar sacs wrapped in glowing capillaries. Cyan O₂ molecules diffuse into the blood while warm amber CO₂ molecules exhale into the airway.'
+  },
+  brain: {
+    id: 'brain',
+    name: 'Neural Cortex',
+    short: 'SYNAPSES',
+    badge: 'Synaptic Forest',
+    badgeClass: 'violet',
+    bg: 0x040718,
+    fog: 0x060a22,
+    fogDensity: 0.024,
+    baseBioMicrons: 32, // 32 µm neuron scale
+    spawnLocal: new THREE.Vector3(0, 0.2, 4.2),
+    softRadius: 15.0,
+    desc: 'Navigating the bioluminescent prefrontal cortex. Action potentials race along myelinated axons and erupt across synaptic clefts as neurotransmitter clouds. Fire Bio-Pulse to trigger a cascading neural wave!'
+  },
+  cell: {
+    id: 'cell',
+    name: 'Living Cell Sanctuary',
+    short: 'CELL CORE',
+    badge: 'Eukaryotic Cell',
+    badgeClass: 'amber',
+    bg: 0x03111a,
+    fog: 0x041722,
+    fogDensity: 0.025,
+    baseBioMicrons: 4.5, // 4.5 µm intracellular scale
+    spawnLocal: new THREE.Vector3(0, 0.2, 5.2),
+    softRadius: 13.5,
+    desc: 'Inside a living human cell! Float beside ATP-pulsing mitochondria, kinesin cargo rails, and the glowing nuclear DNA double helix. Shrink yourself down to 0.2× to drift right between the base pairs!'
+  }
+};
+
+const PORTAL_PAD_POS = new THREE.Vector3(0, 0, -1.55);
+const PORTAL_PAD_RADIUS = 1.24;
+const LAUNCH_BTN_POS = new THREE.Vector3(0.95, 1.03, -1.55);
+
+const state = {
+  zone: 'lab',
+  dropTarget: 'artery', // organ selected on Lab console for the floor drop portal
+  playerScale: 1.0,
+  targetPlayerScale: 1.0,
+  bpm: 68,
+  cardiacPhase: 0,      // 0..1
+  breathPhase: 0,       // 0..2pi
+  simTime: 0,
+  onPortalPad: false,
+  wasOnPortalPad: false,
+  clotsCleared: 0,
+  soundEnabled: false,
+  inXR: false,
+  // Transition state ('idle' | 'aligning' | 'dropping' | 'warping' | 'returning')
+  transition: {
+    mode: 'idle',
+    t: 0,
+    duration: 2.35,
+    targetZone: 'artery',
+    switched: false,
+    startRigPos: new THREE.Vector3(),
+    alignEndPos: new THREE.Vector3()
+  },
+  // Desktop VR-style first-person orientation
+  desktopYaw: 0,
+  desktopPitch: -0.06,
+  pointerLocked: false,
+  // Bio-scanner readout
+  lastScanTitle: '',
+  lastScanBody: '',
+  scanTimer: 0
+};
+
+// ============================================================================
+// 2. THREE.JS RENDERER, SCENE, PLAYER RIG & PROCEDURAL TEXTURES
+// ============================================================================
+const canvas = document.getElementById('xr-canvas');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.15;
+renderer.xr.enabled = true;
+renderer.xr.setReferenceSpaceType('local-floor');
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(ZONES.lab.bg);
+scene.fog = new THREE.FogExp2(ZONES.lab.fog, ZONES.lab.fogDensity);
+
+// Unified player rig: holds camera + 6DoF controllers
+const playerRig = new THREE.Group();
+playerRig.position.set(0, 0, 1.65);
+scene.add(playerRig);
+
+const camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.03, 220);
+camera.position.set(0, 1.62, 0);
+camera.rotation.order = 'YXZ';
+playerRig.add(camera);
+
+// Dynamic scene lighting (blended smoothly per zone)
+const hemiLight = new THREE.HemisphereLight(0x88ccff, 0x101c34, 0.95);
+scene.add(hemiLight);
+const dirLight = new THREE.DirectionalLight(0xdff4ff, 1.15);
+dirLight.position.set(3, 8, 4);
+scene.add(dirLight);
+const headLight = new THREE.PointLight(0x9ee8ff, 0.85, 16, 1.4);
+camera.add(headLight);
+
+// --- Procedural Canvas Textures (Zero external assets!) ---
+function createLabFloorTexture() {
+  const c = document.createElement('canvas');
+  c.width = 512; c.height = 512;
+  const g = c.getContext('2d');
+  g.fillStyle = '#0b1222';
+  g.fillRect(0, 0, 512, 512);
+  // Subtle brushed metal tiles
+  g.strokeStyle = 'rgba(92, 168, 255, 0.16)';
+  g.lineWidth = 2;
+  for (let i = 0; i <= 512; i += 64) {
+    g.beginPath(); g.moveTo(i, 0); g.lineTo(i, 512); g.stroke();
+    g.beginPath(); g.moveTo(0, i); g.lineTo(512, i); g.stroke();
+  }
+  g.fillStyle = 'rgba(84, 224, 255, 0.22)';
+  for (let x = 64; x < 512; x += 128) {
+    for (let y = 64; y < 512; y += 128) {
+      g.fillRect(x - 3, y - 3, 6, 6);
+    }
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(6, 6);
+  return tex;
+}
+
+function createOrganicTissueTexture(baseHex, veinHex, accentHex) {
+  const c = document.createElement('canvas');
+  c.width = 512; c.height = 512;
+  const g = c.getContext('2d');
+  g.fillStyle = baseHex;
+  g.fillRect(0, 0, 512, 512);
+
+  // Soft endothelial cellular mottled patches
+  for (let i = 0; i < 190; i++) {
+    const x = Math.random() * 512;
+    const y = Math.random() * 512;
+    const r = 14 + Math.random() * 44;
+    const grad = g.createRadialGradient(x, y, 2, x, y, r);
+    grad.addColorStop(0, accentHex);
+    grad.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = grad;
+    g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+  }
+  // Organic capillary micro-vein striations
+  g.strokeStyle = veinHex;
+  g.lineCap = 'round';
+  for (let i = 0; i < 55; i++) {
+    g.lineWidth = 1.2 + Math.random() * 3.0;
+    let x = Math.random() * 512, y = Math.random() * 512;
+    g.beginPath(); g.moveTo(x, y);
+    for (let s = 0; s < 7; s++) {
+      x += (Math.random() - 0.5) * 65;
+      y += (Math.random() - 0.5) * 65;
+      g.lineTo(x, y);
+    }
+    g.stroke();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(4, 2);
+  return tex;
+}
+
+function createPortalSwirlTexture(innerHex = '#54e0ff', outerHex = '#ff487a') {
+  const c = document.createElement('canvas');
+  c.width = 512; c.height = 512;
+  const g = c.getContext('2d');
+  g.clearRect(0, 0, 512, 512);
+  const cx = 256, cy = 256;
+  const rad = g.createRadialGradient(cx, cy, 8, cx, cy, 248);
+  rad.addColorStop(0, '#ffffff');
+  rad.addColorStop(0.22, innerHex);
+  rad.addColorStop(0.68, outerHex);
+  rad.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = rad;
+  g.beginPath(); g.arc(cx, cy, 248, 0, Math.PI * 2); g.fill();
+
+  // Spiral energy filaments
+  g.save();
+  g.translate(cx, cy);
+  for (let arm = 0; arm < 8; arm++) {
+    g.rotate(Math.PI / 4);
+    g.strokeStyle = arm % 2 === 0 ? 'rgba(255,255,255,0.62)' : 'rgba(140,245,255,0.45)';
+    g.lineWidth = 4;
+    g.beginPath();
+    for (let t = 0.05; t < 1; t += 0.03) {
+      const ang = t * 4.4;
+      const r = t * 230;
+      const px = Math.cos(ang) * r;
+      const py = Math.sin(ang) * r;
+      if (t === 0.05) g.moveTo(px, py); else g.lineTo(px, py);
+    }
+    g.stroke();
+  }
+  g.restore();
+  return new THREE.CanvasTexture(c);
+}
+
+function createGlowSpriteTexture() {
+  const c = document.createElement('canvas');
+  c.width = 128; c.height = 128;
+  const g = c.getContext('2d');
+  const grad = g.createRadialGradient(64, 64, 2, 64, 64, 62);
+  grad.addColorStop(0, 'rgba(255,255,255,1)');
+  grad.addColorStop(0.3, 'rgba(255,255,255,0.65)');
+  grad.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = grad;
+  g.fillRect(0, 0, 128, 128);
+  return new THREE.CanvasTexture(c);
+}
+
+function createTextPlaqueTexture(title, subtitle, accent = '#54e0ff', bg = 'rgba(6, 14, 28, 0.88)') {
+  const c = document.createElement('canvas');
+  c.width = 512; c.height = 160;
+  const g = c.getContext('2d');
+  g.clearRect(0, 0, 512, 160);
+  g.fillStyle = bg;
+  g.strokeStyle = accent;
+  g.lineWidth = 5;
+  const r = 22;
+  g.beginPath();
+  g.moveTo(r, 8); g.lineTo(504 - r, 8); g.quadraticCurveTo(504, 8, 504, 8 + r);
+  g.lineTo(504, 152 - r); g.quadraticCurveTo(504, 152, 504 - r, 152);
+  g.lineTo(r, 152); g.quadraticCurveTo(8, 152, 8, 152 - r);
+  g.lineTo(8, 8 + r); g.quadraticCurveTo(8, 8, r, 8);
+  g.closePath();
+  g.fill(); g.stroke();
+
+  g.fillStyle = '#ffffff';
+  g.font = '800 34px system-ui, Segoe UI, sans-serif';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillText(title, 256, 62);
+
+  g.fillStyle = accent;
+  g.font = '700 22px ui-monospace, Consolas, monospace';
+  g.fillText(subtitle, 256, 112);
+  return new THREE.CanvasTexture(c);
+}
+
+const labFloorTex = createLabFloorTexture();
+const arteryTissueTex = createOrganicTissueTexture('#520b1a', 'rgba(180, 26, 56, 0.35)', 'rgba(130, 18, 42, 0.42)');
+const heartTissueTex = createOrganicTissueTexture('#4a0a16', 'rgba(255, 118, 92, 0.28)', 'rgba(128, 16, 38, 0.45)');
+const lungTissueTex = createOrganicTissueTexture('#6b2844', 'rgba(84, 224, 255, 0.25)', 'rgba(255, 150, 175, 0.32)');
+const glowSpriteTex = createGlowSpriteTexture();
+
+// ============================================================================
+// 3. PROCEDURAL WEB AUDIO ENGINE (HEARTBEAT, DROP SYNTH, BREATH, SYNAPSES)
+// ============================================================================
+let audioCtx = null;
+let masterGain = null;
+let ambientOsc = null;
+let ambientGain = null;
+let noiseNode = null;
+let noiseFilter = null;
+let noiseGain = null;
+let lastLubBeat = -1;
+let lastDubBeat = -1;
+
+function initAudio() {
+  if (audioCtx) return;
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return;
+  audioCtx = new AC();
+  masterGain = audioCtx.createGain();
+  masterGain.gain.value = 0.32;
+  masterGain.connect(audioCtx.destination);
+
+  // Subtle tonal room / bio hum
+  ambientOsc = audioCtx.createOscillator();
+  ambientOsc.type = 'sine';
+  ambientOsc.frequency.value = 64;
+  ambientGain = audioCtx.createGain();
+  ambientGain.gain.value = 0.04;
+  ambientOsc.connect(ambientGain).connect(masterGain);
+  ambientOsc.start();
+
+  // Filtered noise bed (bloodstream whoosh / alveolar breathing)
+  const bufSize = audioCtx.sampleRate * 2;
+  const noiseBuf = audioCtx.createBuffer(1, bufSize, audioCtx.sampleRate);
+  const data = noiseBuf.getChannelData(0);
+  let last = 0;
+  for (let i = 0; i < bufSize; i++) {
+    const w = Math.random() * 2 - 1;
+    last = (last + 0.04 * w) / 1.04;
+    data[i] = last * 3.2;
+  }
+  noiseNode = audioCtx.createBufferSource();
+  noiseNode.buffer = noiseBuf;
+  noiseNode.loop = true;
+  noiseFilter = audioCtx.createBiquadFilter();
+  noiseFilter.type = 'lowpass';
+  noiseFilter.frequency.value = 220;
+  noiseGain = audioCtx.createGain();
+  noiseGain.gain.value = 0.0;
+  noiseNode.connect(noiseFilter).connect(noiseGain).connect(masterGain);
+  noiseNode.start();
+}
+
+function playTone(freq, endFreq, dur, type = 'sine', vol = 0.25) {
+  if (!state.soundEnabled) return;
+  initAudio();
+  if (!audioCtx || audioCtx.state === 'suspended') audioCtx?.resume();
+  const now = audioCtx.currentTime;
+  const osc = audioCtx.createOscillator();
+  const g = audioCtx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, now);
+  osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + dur);
+  g.gain.setValueAtTime(0.0001, now);
+  g.gain.linearRampToValueAtTime(vol, now + Math.min(0.03, dur * 0.2));
+  g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+  osc.connect(g).connect(masterGain);
+  osc.start(now);
+  osc.stop(now + dur + 0.02);
+}
+
+function playHeartbeatThump(isLub) {
+  if (!state.soundEnabled || !audioCtx) return;
+  const baseF = isLub ? 72 : 56;
+  const endF = isLub ? 30 : 26;
+  const vol = state.zone === 'heart' ? 0.45 : 0.22;
+  playTone(baseF, endF, isLub ? 0.16 : 0.13, 'sine', vol);
+}
+
+function playMiniaturizationDropSFX() {
+  if (!state.soundEnabled) return;
+  initAudio();
+  if (!audioCtx) return;
+  // Sci-fi turbine shrink sweep + resonant harmonic chord
+  playTone(960, 88, 1.9, 'sawtooth', 0.14);
+  playTone(620, 140, 1.7, 'triangle', 0.18);
+  setTimeout(() => playTone(260, 520, 0.55, 'sine', 0.22), 1650);
+}
+
+function playPortalLockSFX() {
+  playTone(392, 587, 0.18, 'triangle', 0.14);
+  setTimeout(() => playTone(587, 784, 0.22, 'sine', 0.12), 90);
+}
+
+function playScaleChime(shrinking) {
+  playTone(shrinking ? 520 : 280, shrinking ? 780 : 190, 0.12, 'sine', 0.08);
+}
+
+function updateAmbientAudio() {
+  if (!state.soundEnabled || !audioCtx) return;
+  const now = audioCtx.currentTime;
+  if (state.zone === 'lab') {
+    ambientOsc.frequency.setTargetAtTime(62, now, 0.2);
+    ambientGain.gain.setTargetAtTime(0.035, now, 0.2);
+    noiseGain.gain.setTargetAtTime(0.0, now, 0.2);
+  } else if (state.zone === 'artery' || state.zone === 'heart') {
+    ambientOsc.frequency.setTargetAtTime(48, now, 0.2);
+    ambientGain.gain.setTargetAtTime(0.05, now, 0.2);
+    const pulse = Math.pow(Math.max(0, Math.sin(state.cardiacPhase * Math.PI * 2)), 2);
+    noiseFilter.frequency.setTargetAtTime(160 + pulse * 260, now, 0.06);
+    noiseGain.gain.setTargetAtTime(0.11 + pulse * 0.12, now, 0.08);
+  } else if (state.zone === 'lungs') {
+    const breath = 0.5 + 0.5 * Math.sin(state.breathPhase);
+    ambientOsc.frequency.setTargetAtTime(92, now, 0.3);
+    ambientGain.gain.setTargetAtTime(0.03, now, 0.3);
+    noiseFilter.frequency.setTargetAtTime(220 + breath * 480, now, 0.12);
+    noiseGain.gain.setTargetAtTime(0.05 + breath * 0.16, now, 0.15);
+  } else if (state.zone === 'brain') {
+    ambientOsc.frequency.setTargetAtTime(128, now, 0.3);
+    ambientGain.gain.setTargetAtTime(0.045, now, 0.3);
+    noiseGain.gain.setTargetAtTime(0.02, now, 0.2);
+  } else if (state.zone === 'cell') {
+    ambientOsc.frequency.setTargetAtTime(108, now, 0.3);
+    ambientGain.gain.setTargetAtTime(0.05, now, 0.3);
+    noiseFilter.frequency.setTargetAtTime(190, now, 0.2);
+    noiseGain.gain.setTargetAtTime(0.04, now, 0.2);
+  }
+}
+
+// ============================================================================
+// 4. INTERACTIVE RAYCAST REGISTRY & SCANNER METADATA
+// ============================================================================
+const clickableMeshes = []; // { mesh, onClick, hoverLabel, zone }
+const scannableMeshes = []; // { mesh, title, body, zone }
+
+function registerClickable(mesh, zone, hoverLabel, onClick) {
+  mesh.userData._clickHandler = onClick;
+  mesh.userData._hoverLabel = hoverLabel;
+  mesh.userData._zone = zone;
+  clickableMeshes.push(mesh);
+}
+
+function registerScannable(mesh, zone, title, body) {
+  mesh.userData._scanTitle = title;
+  mesh.userData._scanBody = body;
+  mesh.userData._zone = zone;
+  scannableMeshes.push(mesh);
+}
+
+// ============================================================================
+// 5. ZONE 0: MINIATURIZATION LAB ROOM, FLOOR PORTAL PAD & HOLOGRAPHIC BODY
+// ============================================================================
+const labGroup = new THREE.Group();
+scene.add(labGroup);
+
+// Lab floor, dome walls & architectural sci-fi ribs
+const labFloor = new THREE.Mesh(
+  new THREE.CircleGeometry(6.8, 64),
+  new THREE.MeshStandardMaterial({
+    map: labFloorTex,
+    roughness: 0.42,
+    metalness: 0.65,
+    color: 0x263858
+  })
+);
+labFloor.rotation.x = -Math.PI / 2;
+labGroup.add(labFloor);
+
+// Outer circular lab enclosure wall with vertical glowing pillars
+const labWall = new THREE.Mesh(
+  new THREE.CylinderGeometry(6.6, 6.6, 4.6, 48, 1, true),
+  new THREE.MeshStandardMaterial({
+    color: 0x0b1528,
+    roughness: 0.55,
+    metalness: 0.5,
+    side: THREE.BackSide
+  })
+);
+labWall.position.y = 2.3;
+labGroup.add(labWall);
+
+// Ceiling luminous ring & architectural ribs
+const ceilingRing = new THREE.Mesh(
+  new THREE.TorusGeometry(4.8, 0.08, 12, 64),
+  new THREE.MeshBasicMaterial({ color: 0x54e0ff })
+);
+ceilingRing.rotation.x = Math.PI / 2;
+ceilingRing.position.y = 4.45;
+labGroup.add(ceilingRing);
+
+for (let i = 0; i < 12; i++) {
+  const a = (i / 12) * Math.PI * 2 + Math.PI / 12;
+  const pillar = new THREE.Mesh(
+    new THREE.BoxGeometry(0.18, 4.5, 0.24),
+    new THREE.MeshStandardMaterial({ color: 0x162540, roughness: 0.35, metalness: 0.8 })
+  );
+  pillar.position.set(Math.cos(a) * 6.45, 2.25, Math.sin(a) * 6.45);
+  pillar.rotation.y = -a;
+  labGroup.add(pillar);
+
+  const strip = new THREE.Mesh(
+    new THREE.BoxGeometry(0.04, 3.8, 0.04),
+    new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0x3ecaff : 0xff587a })
+  );
+  strip.position.set(Math.cos(a) * 6.3, 2.1, Math.sin(a) * 6.3);
+  labGroup.add(strip);
+}
+
+// Overhead Miniaturization Emitter Array directly above the floor portal pad
+const emitterGroup = new THREE.Group();
+emitterGroup.position.set(PORTAL_PAD_POS.x, 4.2, PORTAL_PAD_POS.z);
+labGroup.add(emitterGroup);
+const emitterRing1 = new THREE.Mesh(
+  new THREE.TorusGeometry(1.42, 0.06, 12, 48),
+  new THREE.MeshStandardMaterial({ color: 0x263c5e, metalness: 0.85, roughness: 0.25, emissive: 0x164a78, emissiveIntensity: 0.7 })
+);
+emitterRing1.rotation.x = Math.PI / 2;
+emitterGroup.add(emitterRing1);
+const emitterLens = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.5, 0.9, 0.25, 32),
+  new THREE.MeshBasicMaterial({ color: 0x54e0ff, transparent: true, opacity: 0.28 })
+);
+emitterGroup.add(emitterLens);
+
+// --- THE FLOOR DROP-PORTAL PAD (Stand here & press button to drop!) ---
+const portalPadGroup = new THREE.Group();
+portalPadGroup.position.copy(PORTAL_PAD_POS);
+labGroup.add(portalPadGroup);
+
+const padOuterBevel = new THREE.Mesh(
+  new THREE.TorusGeometry(PORTAL_PAD_RADIUS + 0.08, 0.08, 16, 64),
+  new THREE.MeshStandardMaterial({ color: 0x2a4064, metalness: 0.85, roughness: 0.28 })
+);
+padOuterBevel.rotation.x = Math.PI / 2;
+padOuterBevel.position.y = 0.03;
+portalPadGroup.add(padOuterBevel);
+
+const padGlowRingMat = new THREE.MeshBasicMaterial({ color: 0x54e0ff });
+const padGlowRing = new THREE.Mesh(new THREE.TorusGeometry(PORTAL_PAD_RADIUS, 0.032, 12, 64), padGlowRingMat);
+padGlowRing.rotation.x = Math.PI / 2;
+padGlowRing.position.y = 0.055;
+portalPadGroup.add(padGlowRing);
+
+const padInnerRing = new THREE.Mesh(
+  new THREE.TorusGeometry(PORTAL_PAD_RADIUS * 0.72, 0.018, 10, 48),
+  new THREE.MeshBasicMaterial({ color: 0xff587a, transparent: true, opacity: 0.85 })
+);
+padInnerRing.rotation.x = Math.PI / 2;
+padInnerRing.position.y = 0.052;
+portalPadGroup.add(padInnerRing);
+
+// Deep swirling bio-vortex revealed when the iris blades open
+const padVortexMat = new THREE.MeshBasicMaterial({
+  map: createPortalSwirlTexture('#54e0ff', '#ff3b6b'),
+  transparent: true,
+  opacity: 0.92,
+  depthWrite: false
+});
+const padVortexDisc = new THREE.Mesh(new THREE.CircleGeometry(PORTAL_PAD_RADIUS * 0.96, 48), padVortexMat);
+padVortexDisc.rotation.x = -Math.PI / 2;
+padVortexDisc.position.y = 0.014;
+portalPadGroup.add(padVortexDisc);
+
+// 8 Animated mechanical Iris Blades covering the drop shaft until launch
+const irisBlades = [];
+const irisBladeGeo = new THREE.CircleGeometry(PORTAL_PAD_RADIUS * 0.96, 3, 0, Math.PI / 3.4);
+for (let i = 0; i < 8; i++) {
+  const pivot = new THREE.Group();
+  const a = (i / 8) * Math.PI * 2;
+  pivot.position.set(Math.cos(a) * PORTAL_PAD_RADIUS * 0.94, 0.038, Math.sin(a) * PORTAL_PAD_RADIUS * 0.94);
+  pivot.rotation.y = -a;
+  const blade = new THREE.Mesh(
+    new THREE.BoxGeometry(0.92, 0.025, 0.54),
+    new THREE.MeshStandardMaterial({
+      color: 0x15253e,
+      metalness: 0.82,
+      roughness: 0.34,
+      emissive: 0x0b2c44,
+      emissiveIntensity: 0.5
+    })
+  );
+  blade.position.set(-0.46, 0, 0);
+  pivot.add(blade);
+  portalPadGroup.add(pivot);
+  irisBlades.push({ pivot, baseAngle: -a });
+}
+
+// Vertical translucent Containment Beam Cylinder (glows bright when standing on pad!)
+const padBeamMat = new THREE.MeshBasicMaterial({
+  color: 0x54e0ff,
+  transparent: true,
+  opacity: 0.07,
+  side: THREE.DoubleSide,
+  depthWrite: false,
+  blending: THREE.AdditiveBlending
+});
+const padBeam = new THREE.Mesh(new THREE.CylinderGeometry(PORTAL_PAD_RADIUS * 0.94, PORTAL_PAD_RADIUS * 0.94, 3.8, 36, 1, true), padBeamMat);
+padBeam.position.y = 1.92;
+portalPadGroup.add(padBeam);
+
+// Sweeping Miniaturization Scan Ring (sweeps down over player during drop!)
+const shrinkScanRing = new THREE.Mesh(
+  new THREE.TorusGeometry(PORTAL_PAD_RADIUS * 0.98, 0.035, 12, 48),
+  new THREE.MeshBasicMaterial({ color: 0xffbe5c, transparent: true, opacity: 0.0, blending: THREE.AdditiveBlending })
+);
+shrinkScanRing.rotation.x = Math.PI / 2;
+shrinkScanRing.position.y = 2.6;
+portalPadGroup.add(shrinkScanRing);
+
+// Floor Pad Sign
+const padSignMat = new THREE.MeshBasicMaterial({
+  map: createTextPlaqueTexture('DROP PORTAL PAD', 'STEP ONTO RING TO LOCK', '#54e0ff'),
+  transparent: true
+});
+const padSign = new THREE.Mesh(new THREE.PlaneGeometry(1.12, 0.34), padSignMat);
+padSign.position.set(0, 0.24, PORTAL_PAD_RADIUS + 0.16);
+padSign.rotation.x = -0.58;
+portalPadGroup.add(padSign);
+
+// --- PHYSICAL LAUNCH BUTTON PEDESTAL (Right beside the floor portal pad!) ---
+const pedestalGroup = new THREE.Group();
+pedestalGroup.position.set(LAUNCH_BTN_POS.x, 0, LAUNCH_BTN_POS.z);
+pedestalGroup.rotation.y = -Math.PI * 0.35;
+labGroup.add(pedestalGroup);
+
+const pedColumn = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.11, 0.16, 0.94, 20),
+  new THREE.MeshStandardMaterial({ color: 0x1b2b46, metalness: 0.85, roughness: 0.28 })
+);
+pedColumn.position.y = 0.47;
+pedestalGroup.add(pedColumn);
+
+const pedTop = new THREE.Mesh(
+  new THREE.BoxGeometry(0.36, 0.08, 0.36),
+  new THREE.MeshStandardMaterial({ color: 0x253a5e, metalness: 0.8, roughness: 0.25 })
+);
+pedTop.position.y = 0.96;
+pedestalGroup.add(pedTop);
+
+const pedCollar = new THREE.Mesh(
+  new THREE.TorusGeometry(0.115, 0.02, 12, 28),
+  new THREE.MeshBasicMaterial({ color: 0xffbe5c })
+);
+pedCollar.rotation.x = Math.PI / 2;
+pedCollar.position.y = 1.01;
+pedestalGroup.add(pedCollar);
+
+// The Big Tactile Glowing DROP Button!
+const launchBtnMat = new THREE.MeshStandardMaterial({
+  color: 0xff325c,
+  emissive: 0xff2854,
+  emissiveIntensity: 0.95,
+  roughness: 0.22,
+  metalness: 0.15
+});
+const launchBtnMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.105, 0.075, 28), launchBtnMat);
+launchBtnMesh.position.y = 1.035;
+pedestalGroup.add(launchBtnMesh);
+
+const launchBtnLabel = new THREE.Mesh(
+  new THREE.PlaneGeometry(0.68, 0.21),
+  new THREE.MeshBasicMaterial({
+    map: createTextPlaqueTexture('DROP INTO BODY', 'PRESS BUTTON [E / CLICK]', '#ff6e8e'),
+    transparent: true
+  })
+);
+launchBtnLabel.position.set(0, 1.32, 0);
+pedestalGroup.add(launchBtnLabel);
+
+registerClickable(launchBtnMesh, 'lab', 'Press Launch Button → Drop into Body!', () => triggerPortalDropSequence());
+registerClickable(launchBtnLabel, 'lab', 'Press Launch Button → Drop into Body!', () => triggerPortalDropSequence());
+
+// --- HOLOGRAPHIC HUMAN BODY DISPLAY (Ahead of the Portal Pad!) ---
+const holoStageGroup = new THREE.Group();
+holoStageGroup.position.set(0, 0, -4.15);
+labGroup.add(holoStageGroup);
+
+const holoDais = new THREE.Mesh(
+  new THREE.CylinderGeometry(1.15, 1.32, 0.22, 40),
+  new THREE.MeshStandardMaterial({ color: 0x16243d, metalness: 0.85, roughness: 0.3 })
+);
+holoDais.position.y = 0.11;
+holoStageGroup.add(holoDais);
+
+const holoDaisGlow = new THREE.Mesh(
+  new THREE.TorusGeometry(1.08, 0.024, 12, 48),
+  new THREE.MeshBasicMaterial({ color: 0x54e0ff })
+);
+holoDaisGlow.rotation.x = Math.PI / 2;
+holoDaisGlow.position.y = 0.23;
+holoStageGroup.add(holoDaisGlow);
+
+const holoBodyGroup = new THREE.Group();
+holoBodyGroup.position.y = 0.32;
+holoStageGroup.add(holoBodyGroup);
+
+const holoShellMat = new THREE.MeshPhysicalMaterial({
+  color: 0x3ecaff,
+  emissive: 0x126699,
+  emissiveIntensity: 0.65,
+  transparent: true,
+  opacity: 0.22,
+  roughness: 0.15,
+  transmission: 0.2,
+  side: THREE.DoubleSide,
+  depthWrite: false
+});
+const holoWireMat = new THREE.MeshBasicMaterial({ color: 0x54e0ff, wireframe: true, transparent: true, opacity: 0.14 });
+
+function addHoloPart(geo, x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) {
+  const m = new THREE.Mesh(geo, holoShellMat);
+  m.position.set(x, y, z);
+  m.rotation.set(rx, ry, rz);
+  m.scale.set(sx, sy, sz);
+  holoBodyGroup.add(m);
+  return m;
+}
+
+// Sculpted futuristic anatomical hologram (~2.45 m tall)
+addHoloPart(new THREE.SphereGeometry(0.22, 20, 16), 0, 2.28, 0, 0, 0, 0, 0.92, 1.12, 1.0); // Head
+addHoloPart(new THREE.CylinderGeometry(0.085, 0.105, 0.22, 14), 0, 1.98, 0); // Neck
+const holoTorso = addHoloPart(new THREE.CylinderGeometry(0.32, 0.24, 0.82, 20), 0, 1.50, 0, 0, 0, 0, 1.15, 1.0, 0.72);
+const holoTorsoWire = new THREE.Mesh(new THREE.CylinderGeometry(0.33, 0.25, 0.84, 16, 6), holoWireMat);
+holoTorsoWire.position.set(0, 1.50, 0);
+holoTorsoWire.scale.set(1.16, 1.0, 0.74);
+holoBodyGroup.add(holoTorsoWire);
+addHoloPart(new THREE.SphereGeometry(0.26, 16, 12), 0, 1.02, 0, 0, 0, 0, 1.12, 0.72, 0.76); // Pelvis
+// Arms
+addHoloPart(new THREE.CapsuleGeometry(0.075, 0.56, 8, 12), -0.47, 1.46, 0, 0, 0, 0.18);
+addHoloPart(new THREE.CapsuleGeometry(0.075, 0.56, 8, 12),  0.47, 1.46, 0, 0, 0, -0.18);
+// Legs
+addHoloPart(new THREE.CapsuleGeometry(0.105, 0.78, 8, 12), -0.16, 0.48, 0, 0, 0, -0.04);
+addHoloPart(new THREE.CapsuleGeometry(0.105, 0.78, 8, 12),  0.16, 0.48, 0, 0, 0,  0.04);
+
+// Glowing Internal Organs inside the Lab Hologram (clickable to pick drop target!)
+const holoOrganAnchors = {
+  artery: new THREE.Vector3(0.06, 1.96, 0.04),
+  heart:  new THREE.Vector3(0.05, 1.62, 0.06),
+  lungs:  new THREE.Vector3(0.0,  1.66, -0.01),
+  brain:  new THREE.Vector3(0.0,  2.34, 0.02),
+  cell:   new THREE.Vector3(-0.08, 1.28, 0.06)
+};
+
+// Glowing Brain Crown
+const holoBrain = new THREE.Mesh(
+  new THREE.SphereGeometry(0.14, 18, 14),
+  new THREE.MeshBasicMaterial({ color: 0xb18cff, transparent: true, opacity: 0.72 })
+);
+holoBrain.position.copy(holoOrganAnchors.brain);
+holoBrain.scale.set(1.0, 0.85, 1.15);
+holoBodyGroup.add(holoBrain);
+
+// Glowing Twin Lungs
+const holoLungMat = new THREE.MeshBasicMaterial({ color: 0x4af2b2, transparent: true, opacity: 0.42 });
+const holoLungL = new THREE.Mesh(new THREE.SphereGeometry(0.15, 14, 12), holoLungMat);
+holoLungL.position.set(-0.15, 1.66, -0.01); holoLungL.scale.set(0.75, 1.25, 0.75);
+const holoLungR = new THREE.Mesh(new THREE.SphereGeometry(0.15, 14, 12), holoLungMat);
+holoLungR.position.set( 0.15, 1.66, -0.01); holoLungR.scale.set(0.75, 1.25, 0.75);
+holoBodyGroup.add(holoLungL, holoLungR);
+
+// Glowing Beating Heart
+const holoHeart = new THREE.Mesh(
+  new THREE.SphereGeometry(0.095, 16, 14),
+  new THREE.MeshBasicMaterial({ color: 0xff3b68 })
+);
+holoHeart.position.copy(holoOrganAnchors.heart);
+holoHeart.scale.set(0.95, 1.18, 0.9);
+holoBodyGroup.add(holoHeart);
+
+// Vascular Tree Lines inside Hologram
+const vascPts = [
+  new THREE.Vector3(0.05, 1.62, 0.05), new THREE.Vector3(0.04, 1.98, 0.04), new THREE.Vector3(0.02, 2.24, 0.03),
+  new THREE.Vector3(0.05, 1.62, 0.05), new THREE.Vector3(0.0, 1.18, 0.03), new THREE.Vector3(-0.14, 0.42, 0.02),
+  new THREE.Vector3(0.0, 1.18, 0.03), new THREE.Vector3(0.14, 0.42, 0.02)
+];
+const vascCurve = new THREE.CatmullRomCurve3([
+  new THREE.Vector3(0.02, 2.26, 0.03), new THREE.Vector3(0.05, 1.96, 0.04),
+  new THREE.Vector3(0.05, 1.62, 0.06), new THREE.Vector3(0.0, 1.12, 0.03)
+]);
+const holoAorta = new THREE.Mesh(
+  new THREE.TubeGeometry(vascCurve, 28, 0.022, 8, false),
+  new THREE.MeshBasicMaterial({ color: 0xff587a, transparent: true, opacity: 0.85 })
+);
+holoBodyGroup.add(holoAorta);
+
+// Target Lock Reticle orbiting the selected entry organ!
+const holoTargetReticle = new THREE.Mesh(
+  new THREE.TorusGeometry(0.22, 0.014, 10, 32),
+  new THREE.MeshBasicMaterial({ color: 0xffbe5c })
+);
+holoTargetReticle.position.copy(holoOrganAnchors.artery);
+holoBodyGroup.add(holoTargetReticle);
+
+// Vertical Hologram Scan Sweep Ring
+const holoScanRing = new THREE.Mesh(
+  new THREE.TorusGeometry(0.65, 0.012, 10, 48),
+  new THREE.MeshBasicMaterial({ color: 0x54e0ff, transparent: true, opacity: 0.55 })
+);
+holoScanRing.rotation.x = Math.PI / 2;
+holoBodyGroup.add(holoScanRing);
+
+// --- FLOATING 3D LAB TARGET SELECTOR CONSOLE (Left of the Portal Pad) ---
+const labConsoleGroup = new THREE.Group();
+labConsoleGroup.position.set(-1.35, 1.28, -1.75);
+labConsoleGroup.rotation.y = 0.52;
+labGroup.add(labConsoleGroup);
+
+const labConsoleCanvas = document.createElement('canvas');
+labConsoleCanvas.width = 768; labConsoleCanvas.height = 512;
+const labConsoleCtx = labConsoleCanvas.getContext('2d');
+const labConsoleTex = new THREE.CanvasTexture(labConsoleCanvas);
+const labConsoleScreen = new THREE.Mesh(
+  new THREE.PlaneGeometry(1.12, 0.74),
+  new THREE.MeshBasicMaterial({ map: labConsoleTex })
+);
+labConsoleGroup.add(labConsoleScreen);
+const labConsoleFrame = new THREE.Mesh(
+  new THREE.BoxGeometry(1.18, 0.80, 0.04),
+  new THREE.MeshStandardMaterial({ color: 0x182946, metalness: 0.85, roughness: 0.3 })
+);
+labConsoleFrame.position.z = -0.026;
+labConsoleGroup.add(labConsoleFrame);
+
+const LAB_CONSOLE_BUTTONS = [
+  { id: 'artery', label: '🩸 ARTERIAL HIGHWAY', sub: 'Carotid Bloodstream', x: 34,  y: 120, w: 340, h: 74 },
+  { id: 'heart',  label: '❤️ BEATING HEART',    sub: 'Left Ventricle Valve', x: 394, y: 120, w: 340, h: 74 },
+  { id: 'lungs',  label: '🫁 PULMONARY ALVEOLI',sub: 'O₂ / CO₂ Gas Exchange',x: 34,  y: 210, w: 340, h: 74 },
+  { id: 'brain',  label: '⚡ NEURAL CORTEX',    sub: 'Synaptic Forest',      x: 394, y: 210, w: 340, h: 74 },
+  { id: 'cell',   label: '🧬 LIVING CELL CORE', sub: 'DNA & Mitochondria',   x: 34,  y: 300, w: 700, h: 74 },
+  { id: 'DROP',   label: '⬇ INITIATE MINIATURIZATION DROP', sub: '',         x: 34,  y: 398, w: 700, h: 80 }
+];
+
+function drawLabConsole() {
+  const g = labConsoleCtx;
+  g.fillStyle = '#071022';
+  g.fillRect(0, 0, 768, 512);
+  g.strokeStyle = '#54e0ff';
+  g.lineWidth = 4;
+  g.strokeRect(8, 8, 752, 496);
+
+  g.fillStyle = '#54e0ff';
+  g.font = '800 28px system-ui, sans-serif';
+  g.textAlign = 'left';
+  g.fillText('MINIATURIZATION TARGET SELECTOR', 34, 52);
+
+  g.fillStyle = state.onPortalPad ? '#ffbe5c' : '#8fb0d8';
+  g.font = '700 20px ui-monospace, monospace';
+  g.fillText(
+    state.onPortalPad
+      ? 'STATUS: STANDING ON PORTAL PAD — READY TO DROP!'
+      : 'STATUS: SELECT ORGAN · STEP ON PAD · PRESS RED BUTTON',
+    34, 88
+  );
+
+  for (const b of LAB_CONSOLE_BUTTONS) {
+    const isSel = b.id === state.dropTarget;
+    const isDrop = b.id === 'DROP';
+    g.fillStyle = isDrop
+      ? (state.onPortalPad ? '#e6325e' : '#7a203c')
+      : (isSel ? 'rgba(84, 224, 255, 0.26)' : 'rgba(255, 255, 255, 0.05)');
+    g.strokeStyle = isDrop ? '#ffbe5c' : (isSel ? '#54e0ff' : 'rgba(130, 185, 255, 0.3)');
+    g.lineWidth = isSel || isDrop ? 3.5 : 2;
+    g.fillRect(b.x, b.y, b.w, b.h);
+    g.strokeRect(b.x, b.y, b.w, b.h);
+
+    g.fillStyle = '#ffffff';
+    g.font = isDrop ? '800 26px system-ui, sans-serif' : '700 22px system-ui, sans-serif';
+    g.textAlign = isDrop ? 'center' : 'left';
+    g.fillText(b.label, isDrop ? b.x + b.w / 2 : b.x + 18, isDrop ? b.y + 48 : b.y + 32);
+    if (b.sub) {
+      g.fillStyle = '#9ec4e8';
+      g.font = '600 16px ui-monospace, monospace';
+      g.fillText(b.sub, b.x + 18, b.y + 58);
+    }
+  }
+  labConsoleTex.needsUpdate = true;
+}
+drawLabConsole();
+
+registerClickable(labConsoleScreen, 'lab', 'Click Lab Console', (hit) => {
+  if (!hit || !hit.uv) return;
+  const px = hit.uv.x * 768;
+  const py = (1 - hit.uv.y) * 512;
+  for (const b of LAB_CONSOLE_BUTTONS) {
+    if (px >= b.x && px <= b.x + b.w && py >= b.y && py <= b.y + b.h) {
+      if (b.id === 'DROP') {
+        triggerPortalDropSequence();
+      } else {
+        setDropTarget(b.id);
+      }
+      return;
+    }
+  }
+});
+
+// ============================================================================
+// 6. MINIATURIZATION DROP TUNNEL & REUSABLE INTER-ORGAN BIO-PORTALS
+// ============================================================================
+const dropTunnelGroup = new THREE.Group();
+dropTunnelGroup.visible = false;
+scene.add(dropTunnelGroup);
+
+const dropTunnelRings = [];
+for (let i = 0; i < 24; i++) {
+  const ring = new THREE.Mesh(
+    new THREE.TorusGeometry(1.55 + (i % 3) * 0.22, 0.045, 10, 40),
+    new THREE.MeshBasicMaterial({
+      color: i % 2 === 0 ? 0x54e0ff : 0xff4d7a,
+      transparent: true,
+      opacity: 0.78,
+      blending: THREE.AdditiveBlending
+    })
+  );
+  ring.rotation.x = Math.PI / 2;
+  ring.position.y = -i * 1.15;
+  dropTunnelGroup.add(ring);
+  dropTunnelRings.push(ring);
+}
+// Vertical warp streaks
+const streakPts = [];
+for (let i = 0; i < 120; i++) {
+  const a = Math.random() * Math.PI * 2;
+  const r = 0.75 + Math.random() * 1.45;
+  const y = -Math.random() * 26;
+  const len = 1.2 + Math.random() * 2.2;
+  streakPts.push(new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r));
+  streakPts.push(new THREE.Vector3(Math.cos(a) * r, y - len, Math.sin(a) * r));
+}
+const dropStreaks = new THREE.LineSegments(
+  new THREE.BufferGeometry().setFromPoints(streakPts),
+  new THREE.LineBasicMaterial({ color: 0xbef5ff, transparent: true, opacity: 0.65, blending: THREE.AdditiveBlending })
+);
+dropTunnelGroup.add(dropStreaks);
+
+// --- Reusable 3D Floating Bio-Portal Factory ---
+const allPortals = []; // { group, zone, targetZone, ringA, ringB, disc, localPos, cooldown }
+
+const PORTAL_COLORS = {
+  lab:    { inner: '#ffffff', outer: '#54e0ff', hex: 0x54e0ff, label: 'EXTRACT TO LAB',     sub: 'RETURN TO CHAMBER' },
+  artery: { inner: '#ff90aa', outer: '#ff2855', hex: 0xff4872, label: 'ARTERIAL HIGHWAY',   sub: 'CAROTID BLOODSTREAM' },
+  heart:  { inner: '#ffbe5c', outer: '#ff244c', hex: 0xff5a6e, label: 'BEATING HEART',      sub: 'LEFT VENTRICLE' },
+  lungs:  { inner: '#9effdf', outer: '#38c8ff', hex: 0x4af2b2, label: 'PULMONARY ALVEOLI',  sub: 'GAS EXCHANGE' },
+  brain:  { inner: '#d4b8ff', outer: '#5b5dff', hex: 0xb18cff, label: 'NEURAL CORTEX',      sub: 'SYNAPTIC FOREST' },
+  cell:   { inner: '#ffe58a', outer: '#14d8b4', hex: 0xffbe5c, label: 'LIVING CELL CORE',   sub: 'DNA & MITOCHONDRIA' }
+};
+
+function createBioPortal(parentGroup, ownerZone, targetZone, pos, lookAtPos, radius = 1.15) {
+  const cfg = PORTAL_COLORS[targetZone];
+  const g = new THREE.Group();
+  g.position.copy(pos);
+  if (lookAtPos) g.lookAt(lookAtPos);
+  parentGroup.add(g);
+
+  const ringA = new THREE.Mesh(
+    new THREE.TorusGeometry(radius, 0.065, 14, 48),
+    new THREE.MeshBasicMaterial({ color: cfg.hex })
+  );
+  const ringB = new THREE.Mesh(
+    new THREE.TorusGeometry(radius * 0.86, 0.032, 10, 36),
+    new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.72 })
+  );
+  const disc = new THREE.Mesh(
+    new THREE.CircleGeometry(radius * 0.94, 40),
+    new THREE.MeshBasicMaterial({
+      map: createPortalSwirlTexture(cfg.inner, cfg.outer),
+      transparent: true,
+      opacity: 0.86,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending
+    })
+  );
+  g.add(ringA, ringB, disc);
+
+  const plaque = new THREE.Mesh(
+    new THREE.PlaneGeometry(1.9, 0.56),
+    new THREE.MeshBasicMaterial({
+      map: createTextPlaqueTexture(cfg.label, cfg.sub, cfg.inner),
+      transparent: true,
+      side: THREE.DoubleSide
+    })
+  );
+  plaque.position.set(0, radius + 0.44, 0);
+  g.add(plaque);
+
+  const portalRec = { group: g, zone: ownerZone, targetZone, ringA, ringB, disc, localPos: pos.clone(), radius };
+  allPortals.push(portalRec);
+
+  const onEnter = () => warpToZone(targetZone);
+  registerClickable(disc, ownerZone, `Portal → ${cfg.label}`, onEnter);
+  registerClickable(plaque, ownerZone, `Portal → ${cfg.label}`, onEnter);
+  registerScannable(disc, ownerZone, `BIO-PORTAL: ${cfg.label}`, `Fly straight into this vortex ring or click/trigger to warp directly to ${cfg.label} (${cfg.sub}).`);
+  return portalRec;
+}
+
+// Container map for all 5 interior body worlds (each scaled dynamically around player's head!)
+const bodyWorlds = {};
+for (const id of ['artery', 'heart', 'lungs', 'brain', 'cell']) {
+  const grp = new THREE.Group();
+  grp.visible = false;
+  scene.add(grp);
+  bodyWorlds[id] = grp;
+}
+
+// ============================================================================
+// 7. ZONE 1: ARTERIAL HIGHWAY (BLOODSTREAM, RBCs, WBCs & DISSOLVABLE CLOTS)
+// ============================================================================
+const arteryGroup = bodyWorlds.artery;
+
+// Winding 3D closed arterial loop so blood flows seamlessly around you!
+const arteryCurvePts = [];
+const ARTERY_LOOP_R = 14.0;
+for (let i = 0; i < 16; i++) {
+  const a = (i / 16) * Math.PI * 2;
+  const r = ARTERY_LOOP_R + Math.sin(a * 3) * 1.8;
+  const x = Math.cos(a) * r - ARTERY_LOOP_R; // passes cleanly through (0, 0, 0)!
+  const y = Math.sin(a * 2) * 2.2;
+  const z = Math.sin(a) * r;
+  arteryCurvePts.push(new THREE.Vector3(x, y, z));
+}
+const arteryCurve = new THREE.CatmullRomCurve3(arteryCurvePts, true, 'catmullrom', 0.5);
+const ARTERY_RADIUS = 3.85;
+
+// Inner living pulsing arterial wall
+const arteryWallMat = new THREE.MeshStandardMaterial({
+  map: arteryTissueTex,
+  color: 0xb81d38,
+  emissive: 0x3b0612,
+  emissiveIntensity: 0.72,
+  roughness: 0.36,
+  metalness: 0.08,
+  side: THREE.BackSide
+});
+const arteryTubeGeo = new THREE.TubeGeometry(arteryCurve, 140, ARTERY_RADIUS, 24, true);
+const arteryTubeMesh = new THREE.Mesh(arteryTubeGeo, arteryWallMat);
+arteryGroup.add(arteryTubeMesh);
+
+// Subtle inner endothelial translucent glow ribs along the tunnel
+for (let i = 0; i < 28; i++) {
+  const u = i / 28;
+  const pt = arteryCurve.getPointAt(u);
+  const tan = arteryCurve.getTangentAt(u);
+  const ring = new THREE.Mesh(
+    new THREE.TorusGeometry(ARTERY_RADIUS * 0.96, 0.055, 8, 28),
+    new THREE.MeshBasicMaterial({ color: 0xff466e, transparent: true, opacity: 0.16 })
+  );
+  ring.position.copy(pt);
+  ring.lookAt(pt.clone().add(tan));
+  arteryGroup.add(ring);
+}
+
+// True Biconcave Erythrocyte (Red Blood Cell) Geometry via LatheGeometry!
+function createRBCGeometry() {
+  const pts = [];
+  const R = 0.42;
+  for (let i = 0; i <= 14; i++) {
+    const t = i / 14; // 0 (center) -> 1 (rim)
+    const r = t * R;
+    // Authentic Evans-Fung biconcave profile
+    const halfH = R * 0.5 * Math.sqrt(Math.max(0.0001, 1 - t * t)) * (0.21 + 1.05 * t * t - 0.55 * t * t * t * t);
+    pts.push(new THREE.Vector2(r, halfH));
+  }
+  for (let i = 14; i >= 0; i--) {
+    const t = i / 14;
+    const r = t * R;
+    const halfH = R * 0.5 * Math.sqrt(Math.max(0.0001, 1 - t * t)) * (0.21 + 1.05 * t * t - 0.55 * t * t * t * t);
+    pts.push(new THREE.Vector2(r, -halfH));
+  }
+  const geo = new THREE.LatheGeometry(pts, 18);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+const rbcGeo = createRBCGeometry();
+const rbcMat = new THREE.MeshStandardMaterial({
+  color: 0xe81c38,
+  emissive: 0x560612,
+  emissiveIntensity: 0.55,
+  roughness: 0.28,
+  metalness: 0.12
+});
+const RBC_COUNT = 260;
+const rbcInstanced = new THREE.InstancedMesh(rbcGeo, rbcMat, RBC_COUNT);
+arteryGroup.add(rbcInstanced);
+registerScannable(rbcInstanced, 'artery', 'ERYTHROCYTE (RED BLOOD CELL)', 'Biconcave ~7.5 µm hemoglobin disc carrying O₂. Flows fastest down the vessel center (Poiseuille laminar flow) and surges on each heartbeat.');
+
+const rbcData = [];
+for (let i = 0; i < RBC_COUNT; i++) {
+  const radFrac = Math.sqrt(Math.random()) * 0.80;
+  rbcData.push({
+    u: Math.random(),
+    radFrac,
+    angle: Math.random() * Math.PI * 2,
+    spinX: (Math.random() - 0.5) * 1.8,
+    spinY: (Math.random() - 0.5) * 1.8,
+    rx: Math.random() * 6,
+    ry: Math.random() * 6,
+    scale: 0.78 + Math.random() * 0.44
+  });
+}
+
+// White Blood Cells (Leukocytes / Macrophages) rolling along arterial margins
+const wbcGeo = new THREE.IcosahedronGeometry(0.68, 2);
+{
+  const posAttr = wbcGeo.attributes.position;
+  for (let i = 0; i < posAttr.count; i++) {
+    const x = posAttr.getX(i), y = posAttr.getY(i), z = posAttr.getZ(i);
+    const bump = 1 + 0.18 * Math.sin(x * 7) * Math.cos(y * 7) * Math.sin(z * 7);
+    posAttr.setXYZ(i, x * bump, y * bump, z * bump);
+  }
+  wbcGeo.computeVertexNormals();
+}
+const wbcMat = new THREE.MeshStandardMaterial({
+  color: 0xdff6ff,
+  emissive: 0x265678,
+  emissiveIntensity: 0.55,
+  roughness: 0.48
+});
+const WBC_COUNT = 18;
+const wbcInstanced = new THREE.InstancedMesh(wbcGeo, wbcMat, WBC_COUNT);
+arteryGroup.add(wbcInstanced);
+registerScannable(wbcInstanced, 'artery', 'LEUKOCYTE (WHITE BLOOD CELL)', 'Immune sentinel patrolling along the endothelial wall via selectin rolling to engulf pathogens and cellular debris.');
+
+const wbcData = [];
+for (let i = 0; i < WBC_COUNT; i++) {
+  wbcData.push({
+    u: i / WBC_COUNT,
+    angle: Math.random() * Math.PI * 2,
+    radFrac: 0.72 + Math.random() * 0.14,
+    rot: Math.random() * 6
+  });
+}
+
+// Platelets & Oxygen Micro-Bubbles
+const platGeo = new THREE.OctahedronGeometry(0.14, 0);
+const platMat = new THREE.MeshBasicMaterial({ color: 0xffdf9a, transparent: true, opacity: 0.85 });
+const PLAT_COUNT = 70;
+const platInstanced = new THREE.InstancedMesh(platGeo, platMat, PLAT_COUNT);
+arteryGroup.add(platInstanced);
+const platData = [];
+for (let i = 0; i < PLAT_COUNT; i++) {
+  platData.push({ u: Math.random(), angle: Math.random() * 6.28, radFrac: Math.random() * 0.86, speed: 0.9 + Math.random() * 0.5 });
+}
+
+// Interactive Dissolvable Fibrin Clots (target & zap with Bio-Pulse!)
+const fibrinClots = [];
+const clotUList = [0.07, 0.22, 0.39, 0.56, 0.74, 0.91];
+for (let i = 0; i < clotUList.length; i++) {
+  const u = clotUList[i];
+  const pt = arteryCurve.getPointAt(u);
+  const tan = arteryCurve.getTangentAt(u);
+  const perp = new THREE.Vector3(-tan.z, 0.2, tan.x).normalize();
+  const clotPos = pt.clone().addScaledVector(perp, (i % 2 === 0 ? 1 : -1) * 1.8);
+
+  const clotGrp = new THREE.Group();
+  clotGrp.position.copy(clotPos);
+  const core = new THREE.Mesh(
+    new THREE.DodecahedronGeometry(0.72, 1),
+    new THREE.MeshStandardMaterial({ color: 0xffb84d, emissive: 0xaa4400, emissiveIntensity: 0.7, roughness: 0.55 })
+  );
+  const web = new THREE.Mesh(
+    new THREE.IcosahedronGeometry(0.95, 1),
+    new THREE.MeshBasicMaterial({ color: 0xffe094, wireframe: true, transparent: true, opacity: 0.55 })
+  );
+  clotGrp.add(core, web);
+  arteryGroup.add(clotGrp);
+
+  const clotObj = { group: clotGrp, alive: true, respawnTimer: 0, basePos: clotPos.clone() };
+  fibrinClots.push(clotObj);
+  registerScannable(core, 'artery', 'FIBRIN MICRO-CLOT', 'Tangled fibrin mesh trapping platelets. Fire your Bio-Pulse (Trigger / Space) to safely dissolve this blockage!');
+}
+
+// Artery Bio-Portals (spaced down the sweeping arterial curve for a wide-open bloodstream vista!)
+{
+  const pHeart  = arteryCurve.getPointAt(0.095).add(new THREE.Vector3(1.1, 0.6, 0));
+  const pLungs  = arteryCurve.getPointAt(0.165).add(new THREE.Vector3(-1.2, 0.4, 0));
+  const pBrain  = arteryCurve.getPointAt(0.845).add(new THREE.Vector3(-0.8, 0.8, 0));
+  const pCell   = arteryCurve.getPointAt(0.128).add(new THREE.Vector3(-1.5, -0.9, 0));
+  const pLab    = arteryCurve.getPointAt(0.915).add(new THREE.Vector3(1.2, 0.7, 0));
+
+  createBioPortal(arteryGroup, 'artery', 'heart',  pHeart, arteryCurve.getPointAt(0.05), 1.15);
+  createBioPortal(arteryGroup, 'artery', 'lungs',  pLungs, arteryCurve.getPointAt(0.12), 1.12);
+  createBioPortal(arteryGroup, 'artery', 'brain',  pBrain, arteryCurve.getPointAt(0.89), 1.12);
+  createBioPortal(arteryGroup, 'artery', 'cell',   pCell,  arteryCurve.getPointAt(0.08), 1.05);
+  createBioPortal(arteryGroup, 'artery', 'lab',    pLab,   arteryCurve.getPointAt(0.96), 1.08);
+}
+
+// ============================================================================
+// 8. ZONE 2: THE BEATING HEART (LEFT VENTRICLE & TRI-LEAFLET AORTIC VALVE)
+// ============================================================================
+const heartGroup = bodyWorlds.heart;
+
+// Sculpted ribbed muscular ventricular chamber (trabeculae carneae!)
+const ventricleGeo = new THREE.SphereGeometry(9.6, 40, 32);
+{
+  const p = ventricleGeo.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    let x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+    // Elongate vertically into anatomical left ventricle cone tapering at apex
+    const yn = y / 9.6; // -1..1
+    const taper = 0.68 + 0.34 * Math.cos((yn - 0.15) * 1.35);
+    const angle = Math.atan2(z, x);
+    // Ribbed trabeculae muscle ridges
+    const rib = 1.0 + 0.085 * Math.sin(angle * 12 + yn * 5.0) * (1 - Math.abs(yn) * 0.5);
+    p.setXYZ(i, x * taper * rib, y * 1.18, z * taper * rib);
+  }
+  ventricleGeo.computeVertexNormals();
+}
+const ventricleMat = new THREE.MeshStandardMaterial({
+  map: heartTissueTex,
+  color: 0xa61834,
+  emissive: 0x3a0511,
+  emissiveIntensity: 0.75,
+  roughness: 0.38,
+  side: THREE.BackSide
+});
+const ventricleChamber = new THREE.Mesh(ventricleGeo, ventricleMat);
+heartGroup.add(ventricleChamber);
+registerScannable(ventricleChamber, 'heart', 'LEFT VENTRICLE MYOCARDIUM', 'Thick muscular chamber pumping oxygenated blood at ~120 mmHg through the aortic valve. Ribbed trabeculae carneae ridges reduce suction drag.');
+
+// Purkinje Electrical Conduction Wave Rings sweeping along myocardium before contraction!
+const purkinjeRings = [];
+for (let i = 0; i < 6; i++) {
+  const y = -7.5 + i * 2.8;
+  const r = 4.6 + Math.sin(((i + 0.5) / 6) * Math.PI) * 3.8;
+  const ring = new THREE.Mesh(
+    new THREE.TorusGeometry(r, 0.075, 10, 48),
+    new THREE.MeshBasicMaterial({ color: 0xffd35a, transparent: true, opacity: 0.15, blending: THREE.AdditiveBlending })
+  );
+  ring.rotation.x = Math.PI / 2;
+  ring.position.y = y;
+  heartGroup.add(ring);
+  purkinjeRings.push(ring);
+}
+
+// Tri-Leaflet Aortic Valve overhead at top of ventricle!
+const aorticValveGroup = new THREE.Group();
+aorticValveGroup.position.set(0, 8.2, 0);
+heartGroup.add(aorticValveGroup);
+
+const valveRing = new THREE.Mesh(
+  new THREE.TorusGeometry(3.2, 0.34, 14, 40),
+  new THREE.MeshStandardMaterial({ color: 0xd9687a, emissive: 0x4a101e, roughness: 0.35 })
+);
+valveRing.rotation.x = Math.PI / 2;
+aorticValveGroup.add(valveRing);
+
+const aorticLeaflets = [];
+for (let i = 0; i < 3; i++) {
+  const a = (i / 3) * Math.PI * 2;
+  const pivot = new THREE.Group();
+  pivot.position.set(Math.cos(a) * 3.0, 0, Math.sin(a) * 3.0);
+  pivot.rotation.y = -a;
+  const cusp = new THREE.Mesh(
+    new THREE.SphereGeometry(1.9, 16, 12, 0, Math.PI, 0, Math.PI * 0.58),
+    new THREE.MeshStandardMaterial({
+      color: 0xffc6cf,
+      emissive: 0x521222,
+      roughness: 0.3,
+      side: THREE.DoubleSide,
+      transparent: true,
+      opacity: 0.92
+    })
+  );
+  cusp.position.set(-1.55, 0, 0);
+  cusp.rotation.z = Math.PI * 0.5;
+  cusp.scale.set(0.55, 1.0, 1.15);
+  pivot.add(cusp);
+  aorticValveGroup.add(pivot);
+  aorticLeaflets.push(pivot);
+  registerScannable(cusp, 'heart', 'TRI-LEAFLET AORTIC VALVE', 'Three semilunar cusps snap open during ventricular systole to eject blood into the aorta, then snap shut ("dub" sound) to prevent backflow.');
+}
+
+// Chordae Tendineae fibrous heart-strings anchoring lower papillae
+for (let i = 0; i < 12; i++) {
+  const a = (i / 12) * Math.PI * 2;
+  const p0 = new THREE.Vector3(Math.cos(a) * 4.8, -7.8, Math.sin(a) * 4.8);
+  const p1 = new THREE.Vector3(Math.cos(a + 0.15) * 3.6, -1.8, Math.sin(a + 0.15) * 3.6);
+  const p2 = new THREE.Vector3(Math.cos(a + 0.22) * 3.1, 4.2, Math.sin(a + 0.22) * 3.1);
+  const cord = new THREE.Mesh(
+    new THREE.TubeGeometry(new THREE.CatmullRomCurve3([p0, p1, p2]), 14, 0.06, 6, false),
+    new THREE.MeshStandardMaterial({ color: 0xffd2d9, roughness: 0.4, emissive: 0x3b121b })
+  );
+  heartGroup.add(cord);
+}
+
+// Swirling Ventricular Blood Jet RBCs
+const HEART_RBC_COUNT = 160;
+const heartRbcInst = new THREE.InstancedMesh(rbcGeo, rbcMat, HEART_RBC_COUNT);
+heartGroup.add(heartRbcInst);
+const heartRbcData = [];
+for (let i = 0; i < HEART_RBC_COUNT; i++) {
+  heartRbcData.push({
+    angle: Math.random() * Math.PI * 2,
+    r: 0.8 + Math.random() * 4.5,
+    y: -7 + Math.random() * 14,
+    speed: 0.6 + Math.random() * 1.1,
+    spin: Math.random() * 6
+  });
+}
+
+// Heart Bio-Portals
+createBioPortal(heartGroup, 'heart', 'artery', new THREE.Vector3( 5.0,  0.5, -3.0), new THREE.Vector3(0, 0, 0), 1.15);
+createBioPortal(heartGroup, 'heart', 'lungs',  new THREE.Vector3(-5.0,  0.8, -3.0), new THREE.Vector3(0, 0, 0), 1.15);
+createBioPortal(heartGroup, 'heart', 'brain',  new THREE.Vector3( 3.2,  3.2, -4.6), new THREE.Vector3(0, 0, 0), 1.05);
+createBioPortal(heartGroup, 'heart', 'cell',   new THREE.Vector3(-3.2, -2.5, -4.2), new THREE.Vector3(0, 0, 0), 1.05);
+createBioPortal(heartGroup, 'heart', 'lab',    new THREE.Vector3( 0.0, -3.5,  5.6), new THREE.Vector3(0, 0, 0), 1.10);
+
+// ============================================================================
+// 9. ZONE 3: PULMONARY ALVEOLI (BREATHING LUNGS & O₂ / CO₂ DIFFUSION)
+// ============================================================================
+const lungsGroup = bodyWorlds.lungs;
+const alveoliSacGroup = new THREE.Group();
+lungsGroup.add(alveoliSacGroup);
+
+// Vaulted honeycomb cluster of translucent alveolar domes
+const sacGeo = new THREE.SphereGeometry(5.6, 26, 20);
+const sacMat = new THREE.MeshStandardMaterial({
+  map: lungTissueTex,
+  color: 0xe688a4,
+  emissive: 0x3b1228,
+  emissiveIntensity: 0.62,
+  roughness: 0.34,
+  side: THREE.BackSide,
+  transparent: true,
+  opacity: 0.90
+});
+
+const mainSac = new THREE.Mesh(new THREE.SphereGeometry(10.8, 32, 24), sacMat);
+alveoliSacGroup.add(mainSac);
+registerScannable(mainSac, 'lungs', 'PULMONARY ALVEOLAR SAC', 'Ultra-thin 0.5 µm air-blood barrier where inhaled O₂ diffuses into hemoglobin and waste CO₂ escapes for exhalation.');
+
+const domeOffsets = [
+  [ 6.8,  2.2, -3.2], [-6.8,  2.0, -3.0], [ 0.0,  6.5, -2.5], [ 5.8, -3.4, -3.6],
+  [-5.8, -3.2, -3.5], [ 4.5,  4.2,  4.8], [-4.5,  4.0,  4.6], [ 0.0, -6.2, -1.5]
+];
+for (const [x, y, z] of domeOffsets) {
+  const dome = new THREE.Mesh(sacGeo, sacMat);
+  dome.position.set(x, y, z);
+  alveoliSacGroup.add(dome);
+}
+
+// Glowing Oxygenated Capillary Web wrapping around the alveolar walls
+const capMatRed = new THREE.MeshBasicMaterial({ color: 0xff4c78, transparent: true, opacity: 0.58 });
+const capMatBlue = new THREE.MeshBasicMaterial({ color: 0x4ca8ff, transparent: true, opacity: 0.52 });
+for (let i = 0; i < 14; i++) {
+  const a0 = (i / 14) * Math.PI * 2;
+  const pts = [];
+  for (let s = 0; s <= 10; s++) {
+    const t = s / 10;
+    const phi = -1.1 + t * 2.2;
+    const th = a0 + Math.sin(t * 4.5) * 0.45;
+    const r = 9.8 + Math.sin(t * 9) * 0.4;
+    pts.push(new THREE.Vector3(Math.cos(phi) * Math.cos(th) * r, Math.sin(phi) * r, Math.cos(phi) * Math.sin(th) * r));
+  }
+  const cap = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 28, 0.16, 7, false), i % 2 === 0 ? capMatRed : capMatBlue);
+  alveoliSacGroup.add(cap);
+}
+
+// 180 Diffusing O₂ (Cyan) and CO₂ (Amber) Gas Molecules!
+const GAS_COUNT = 180;
+const o2Geo = new THREE.SphereGeometry(0.14, 10, 8);
+const o2Mat = new THREE.MeshBasicMaterial({ color: 0x54f0ff });
+const co2Mat = new THREE.MeshBasicMaterial({ color: 0xffb347 });
+const o2Inst = new THREE.InstancedMesh(o2Geo, o2Mat, GAS_COUNT / 2);
+const co2Inst = new THREE.InstancedMesh(o2Geo, co2Mat, GAS_COUNT / 2);
+lungsGroup.add(o2Inst, co2Inst);
+registerScannable(o2Inst, 'lungs', 'OXYGEN MOLECULES (O₂)', 'Fresh inhaled O₂ diffusing down its partial-pressure gradient across the alveolar membrane into pulmonary capillaries.');
+registerScannable(co2Inst, 'lungs', 'CARBON DIOXIDE (CO₂)', 'Metabolic waste CO₂ diffusing out of venous capillary blood into the alveolar airway to be exhaled.');
+
+const gasData = [];
+for (let i = 0; i < GAS_COUNT; i++) {
+  const dir = new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize();
+  gasData.push({
+    dir,
+    t: Math.random(),
+    speed: 0.14 + Math.random() * 0.18,
+    wobble: Math.random() * 6.28
+  });
+}
+
+// Lung Bio-Portals
+createBioPortal(lungsGroup, 'lungs', 'heart',  new THREE.Vector3( 5.2,  0.4, -4.0), new THREE.Vector3(0, 0, 0), 1.15);
+createBioPortal(lungsGroup, 'lungs', 'artery', new THREE.Vector3(-5.2,  0.4, -4.0), new THREE.Vector3(0, 0, 0), 1.15);
+createBioPortal(lungsGroup, 'lungs', 'brain',  new THREE.Vector3( 0.0,  4.4, -5.2), new THREE.Vector3(0, 0, 0), 1.10);
+createBioPortal(lungsGroup, 'lungs', 'cell',   new THREE.Vector3(-4.2, -3.2, -3.2), new THREE.Vector3(0, 0, 0), 1.05);
+createBioPortal(lungsGroup, 'lungs', 'lab',    new THREE.Vector3( 0.0, -3.2,  6.2), new THREE.Vector3(0, 0, 0), 1.10);
+
+// ============================================================================
+// 10. ZONE 4: NEURAL CORTEX (PYRAMIDAL NEURONS, AXONS & SYNAPTIC FIRING)
+// ============================================================================
+const brainGroup = bodyWorlds.brain;
+
+const neuronNodes = [];
+const axonCurves = [];
+const synapticClefts = [];
+
+const somaMat = new THREE.MeshStandardMaterial({
+  color: 0x6280ff,
+  emissive: 0x2644bb,
+  emissiveIntensity: 0.9,
+  roughness: 0.25,
+  metalness: 0.2
+});
+const dendriteMat = new THREE.MeshStandardMaterial({
+  color: 0x4568cc,
+  emissive: 0x162b78,
+  emissiveIntensity: 0.6,
+  roughness: 0.4
+});
+const myelinMat = new THREE.MeshStandardMaterial({
+  color: 0x7be0ff,
+  emissive: 0x186688,
+  emissiveIntensity: 0.55,
+  roughness: 0.25,
+  transparent: true,
+  opacity: 0.72
+});
+
+// Arrange 14 luminous neurons in a 3D spherical cathedral around the explorer
+for (let i = 0; i < 14; i++) {
+  const phi = Math.acos(1 - 2 * ((i + 0.5) / 14));
+  const theta = Math.PI * (1 + Math.sqrt(5)) * i;
+  const r = 6.2 + (i % 3) * 2.4;
+  const pos = new THREE.Vector3(
+    Math.sin(phi) * Math.cos(theta) * r,
+    Math.cos(phi) * r * 0.78,
+    Math.sin(phi) * Math.sin(theta) * r
+  );
+  const soma = new THREE.Mesh(new THREE.OctahedronGeometry(0.88, 2), somaMat);
+  soma.position.copy(pos);
+  soma.scale.set(0.9, 1.25, 0.9);
+  brainGroup.add(soma);
+  registerScannable(soma, 'brain', 'PYRAMIDAL NEURON SOMA', 'Cortical neuron integrating thousands of dendritic inputs; fires all-or-nothing action potentials down its myelinated axon.');
+  neuronNodes.push({ pos, soma, energy: Math.random() });
+
+  // Branching dendrites radiating from each soma
+  for (let d = 0; d < 5; d++) {
+    const dir = new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize();
+    const mid = pos.clone().addScaledVector(dir, 1.5).add(new THREE.Vector3((Math.random() - 0.5) * 0.8, (Math.random() - 0.5) * 0.8, (Math.random() - 0.5) * 0.8));
+    const end = mid.clone().addScaledVector(dir, 1.7);
+    const dCurve = new THREE.CatmullRomCurve3([pos, mid, end]);
+    brainGroup.add(new THREE.Mesh(new THREE.TubeGeometry(dCurve, 10, 0.065, 5, false), dendriteMat));
+  }
+}
+
+// Connect neurons with long curving Myelinated Axons + Synaptic Clefts
+for (let i = 0; i < neuronNodes.length; i++) {
+  const targets = [(i + 1) % neuronNodes.length, (i + 3) % neuronNodes.length];
+  for (const j of targets) {
+    const a = neuronNodes[i].pos;
+    const b = neuronNodes[j].pos;
+    const mid = a.clone().lerp(b, 0.5).add(new THREE.Vector3((Math.random() - 0.5) * 2.6, (Math.random() - 0.5) * 2.4, (Math.random() - 0.5) * 2.6));
+    const curve = new THREE.CatmullRomCurve3([a, mid, b]);
+    axonCurves.push({ curve, from: i, to: j });
+
+    // Core axon fiber
+    brainGroup.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 24, 0.055, 6, false), dendriteMat));
+
+    // Glowing Myelin Sheath Beads (with Nodes of Ranvier gaps!)
+    for (let s = 1; s <= 5; s++) {
+      const u = s / 6.2;
+      const pt = curve.getPointAt(u);
+      const tan = curve.getTangentAt(u);
+      const sheath = new THREE.Mesh(new THREE.CylinderGeometry(0.125, 0.125, 0.72, 8), myelinMat);
+      sheath.position.copy(pt);
+      sheath.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), tan);
+      brainGroup.add(sheath);
+    }
+
+    // Synaptic cleft glowing junction near target
+    const cleftPos = curve.getPointAt(0.86);
+    synapticClefts.push({ pos: cleftPos, burst: Math.random() });
+  }
+}
+
+// 48 Racing Action Potential Light Pulses along axons!
+const ACTION_COUNT = 48;
+const actionGeo = new THREE.SphereGeometry(0.22, 10, 8);
+const actionMat = new THREE.MeshBasicMaterial({ color: 0x62f4ff });
+const actionInst = new THREE.InstancedMesh(actionGeo, actionMat, ACTION_COUNT);
+brainGroup.add(actionInst);
+registerScannable(actionInst, 'brain', 'ACTION POTENTIAL (NERVE IMPULSE)', 'Rapid ~100 mV Na⁺/K⁺ depolarization wave leaping between Nodes of Ranvier at up to 120 m/s.');
+
+const actionPulses = [];
+for (let i = 0; i < ACTION_COUNT; i++) {
+  actionPulses.push({
+    axonIdx: i % axonCurves.length,
+    u: Math.random(),
+    speed: 0.28 + Math.random() * 0.34,
+    boost: 0
+  });
+}
+
+// 220 Neurotransmitter Vesicle Sparks bursting at synaptic clefts!
+const NT_COUNT = 220;
+const ntGeo = new THREE.SphereGeometry(0.085, 6, 6);
+const ntMat = new THREE.MeshBasicMaterial({ color: 0xffd066 });
+const ntInst = new THREE.InstancedMesh(ntGeo, ntMat, NT_COUNT);
+brainGroup.add(ntInst);
+const ntData = [];
+for (let i = 0; i < NT_COUNT; i++) {
+  ntData.push({
+    cleftIdx: i % synapticClefts.length,
+    offset: new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize(),
+    phase: Math.random()
+  });
+}
+
+// Brain Bio-Portals
+createBioPortal(brainGroup, 'brain', 'artery', new THREE.Vector3( 5.8, -1.2, -3.5), new THREE.Vector3(0, 0, 0), 1.15);
+createBioPortal(brainGroup, 'brain', 'heart',  new THREE.Vector3(-5.8, -1.2, -3.5), new THREE.Vector3(0, 0, 0), 1.15);
+createBioPortal(brainGroup, 'brain', 'lungs',  new THREE.Vector3( 4.6,  3.4, -4.4), new THREE.Vector3(0, 0, 0), 1.08);
+createBioPortal(brainGroup, 'brain', 'cell',   new THREE.Vector3(-4.6,  3.4, -4.4), new THREE.Vector3(0, 0, 0), 1.15);
+createBioPortal(brainGroup, 'brain', 'lab',    new THREE.Vector3( 0.0, -2.5,  7.4), new THREE.Vector3(0, 0, 0), 1.12);
+
+// ============================================================================
+// 11. ZONE 5: INSIDE A LIVING CELL (DNA DOUBLE HELIX, MITOCHONDRIA & RAILS)
+// ============================================================================
+const cellGroup = bodyWorlds.cell;
+
+// Translucent Lipid Bilayer Plasma Membrane Shell
+const cellMembrane = new THREE.Mesh(
+  new THREE.SphereGeometry(13.5, 36, 26),
+  new THREE.MeshPhysicalMaterial({
+    color: 0x1688a8,
+    emissive: 0x062a3a,
+    emissiveIntensity: 0.72,
+    roughness: 0.25,
+    transparent: true,
+    opacity: 0.34,
+    side: THREE.BackSide
+  })
+);
+cellGroup.add(cellMembrane);
+const cellMembraneWire = new THREE.Mesh(
+  new THREE.IcosahedronGeometry(13.4, 3),
+  new THREE.MeshBasicMaterial({ color: 0x3ecaff, wireframe: true, transparent: true, opacity: 0.12 })
+);
+cellGroup.add(cellMembraneWire);
+
+// Central Translucent Cell Nucleus
+const nucleusShell = new THREE.Mesh(
+  new THREE.SphereGeometry(3.45, 28, 22),
+  new THREE.MeshPhysicalMaterial({
+    color: 0x6248ff,
+    emissive: 0x221466,
+    emissiveIntensity: 0.65,
+    roughness: 0.18,
+    transparent: true,
+    opacity: 0.22,
+    depthWrite: false,
+    side: THREE.DoubleSide
+  })
+);
+cellGroup.add(nucleusShell);
+
+// Dramatic Rotating 3D DNA Double Helix right inside the Nucleus!
+const dnaGroup = new THREE.Group();
+cellGroup.add(dnaGroup);
+{
+  const strandA = [];
+  const strandB = [];
+  const turns = 3.5;
+  const height = 5.4;
+  const radius = 0.92;
+  const steps = 42;
+  const basePairColors = [0x54e0ff, 0xff587a, 0x4af2b2, 0xffbe5c];
+
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    const ang = t * turns * Math.PI * 2;
+    const y = (t - 0.5) * height;
+    const pA = new THREE.Vector3(Math.cos(ang) * radius, y, Math.sin(ang) * radius);
+    const pB = new THREE.Vector3(Math.cos(ang + Math.PI) * radius, y, Math.sin(ang + Math.PI) * radius);
+    strandA.push(pA);
+    strandB.push(pB);
+
+    if (i % 2 === 0 && i > 0 && i < steps) {
+      const rung = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.055, 0.055, radius * 2, 8),
+        new THREE.MeshBasicMaterial({ color: basePairColors[i % 4] })
+      );
+      rung.position.set(0, y, 0);
+      rung.rotation.z = Math.PI / 2;
+      rung.rotation.y = -ang;
+      dnaGroup.add(rung);
+    }
+  }
+  const backboneA = new THREE.Mesh(
+    new THREE.TubeGeometry(new THREE.CatmullRomCurve3(strandA), 72, 0.10, 8, false),
+    new THREE.MeshStandardMaterial({ color: 0x62e8ff, emissive: 0x1680b8, emissiveIntensity: 0.9, roughness: 0.2 })
+  );
+  const backboneB = new THREE.Mesh(
+    new THREE.TubeGeometry(new THREE.CatmullRomCurve3(strandB), 72, 0.10, 8, false),
+    new THREE.MeshStandardMaterial({ color: 0xff6e98, emissive: 0xa41c4a, emissiveIntensity: 0.9, roughness: 0.2 })
+  );
+  dnaGroup.add(backboneA, backboneB);
+  registerScannable(backboneA, 'cell', 'DNA DOUBLE HELIX (CHROMATIN)', 'Antiparallel sugar-phosphate backbones joined by A-T and C-G hydrogen-bonded base pairs. Shrink to 0.2× and fly right between the rungs!');
+  registerScannable(backboneB, 'cell', 'DNA DOUBLE HELIX (CHROMATIN)', 'Antiparallel sugar-phosphate backbones joined by A-T and C-G hydrogen-bonded base pairs. Shrink to 0.2× and fly right between the rungs!');
+}
+
+// 6 Glowing Mitochondria (Powerhouses with inner golden cristae!)
+const mitochondriaList = [];
+const mitoPositions = [
+  [ 5.6,  1.8,  1.2], [-5.4,  2.2, -1.6], [ 4.8, -2.8, -2.5],
+  [-4.6, -2.4,  2.8], [ 1.2,  5.6, -2.4], [-1.8, -5.2, -1.2]
+];
+const mitoOuterMat = new THREE.MeshStandardMaterial({
+  color: 0xff8c42,
+  emissive: 0x6b2800,
+  emissiveIntensity: 0.65,
+  roughness: 0.32,
+  transparent: true,
+  opacity: 0.52
+});
+const mitoInnerMat = new THREE.MeshBasicMaterial({ color: 0xffdf6b });
+
+for (let i = 0; i < mitoPositions.length; i++) {
+  const mg = new THREE.Group();
+  mg.position.set(...mitoPositions[i]);
+  mg.rotation.set(i * 0.7, i * 1.1, i * 0.4);
+  const outer = new THREE.Mesh(new THREE.CapsuleGeometry(0.75, 1.75, 10, 18), mitoOuterMat);
+  // Folded inner cristae squiggle tube
+  const cPts = [];
+  for (let s = 0; s <= 12; s++) {
+    const t = s / 12;
+    cPts.push(new THREE.Vector3(Math.sin(t * Math.PI * 5) * 0.36, (t - 0.5) * 2.1, Math.cos(t * Math.PI * 5) * 0.22));
+  }
+  const cristae = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(cPts), 28, 0.11, 6, false), mitoInnerMat);
+  mg.add(outer, cristae);
+  cellGroup.add(mg);
+  mitochondriaList.push({ group: mg, basePos: mg.position.clone(), phase: i * 1.1, boost: 0 });
+  registerScannable(outer, 'cell', 'MITOCHONDRION (ATP POWERHOUSE)', 'Double-membraned organelle whose folded cristae drive oxidative phosphorylation, generating cellular ATP energy currency.');
+}
+
+// Endoplasmic Reticulum / Golgi Concentric Ribbons around the Nucleus
+for (let i = 0; i < 4; i++) {
+  const erRing = new THREE.Mesh(
+    new THREE.TorusGeometry(4.2 + i * 0.48, 0.12, 10, 40, Math.PI * 1.35),
+    new THREE.MeshStandardMaterial({ color: 0x3ad6b8, emissive: 0x0d5e54, emissiveIntensity: 0.65, roughness: 0.35 })
+  );
+  erRing.rotation.set(0.4 + i * 0.25, i * 0.9, 0.3);
+  cellGroup.add(erRing);
+}
+
+// Cytoskeleton Microtubule Highways + Gliding Kinesin Cargo Vesicles!
+const railCurves = [];
+const cargoVesicles = [];
+for (let i = 0; i < 6; i++) {
+  const a = (i / 6) * Math.PI * 2;
+  const p0 = new THREE.Vector3(Math.cos(a) * 3.4, (i % 2 ? 1 : -1) * 1.2, Math.sin(a) * 3.4);
+  const p1 = new THREE.Vector3(Math.cos(a + 0.35) * 7.8, Math.sin(i * 1.7) * 2.4, Math.sin(a + 0.35) * 7.8);
+  const p2 = new THREE.Vector3(Math.cos(a + 0.6) * 12.2, (i % 2 ? -2.2 : 2.2), Math.sin(a + 0.6) * 12.2);
+  const curve = new THREE.CatmullRomCurve3([p0, p1, p2]);
+  railCurves.push(curve);
+  cellGroup.add(new THREE.Mesh(
+    new THREE.TubeGeometry(curve, 24, 0.055, 6, false),
+    new THREE.MeshBasicMaterial({ color: 0x4af2b2, transparent: true, opacity: 0.45 })
+  ));
+
+  const cargo = new THREE.Mesh(
+    new THREE.SphereGeometry(0.28, 12, 10),
+    new THREE.MeshBasicMaterial({ color: 0xffe47a })
+  );
+  cellGroup.add(cargo);
+  cargoVesicles.push({ mesh: cargo, curve, u: Math.random(), speed: 0.14 + Math.random() * 0.1 });
+  registerScannable(cargo, 'cell', 'KINESIN VESICLE CARGO', 'Molecular motor protein walking step-by-step along a microtubule rail, delivering proteins & lipids across the cytoplasm.');
+}
+
+// Floating Cytoplasm ATP & Ribosome Sparks
+const ATP_COUNT = 120;
+const atpInst = new THREE.InstancedMesh(
+  new THREE.SphereGeometry(0.09, 6, 6),
+  new THREE.MeshBasicMaterial({ color: 0xffe87a }),
+  ATP_COUNT
+);
+cellGroup.add(atpInst);
+const atpData = [];
+for (let i = 0; i < ATP_COUNT; i++) {
+  atpData.push({
+    r: 3.8 + Math.random() * 7.8,
+    theta: Math.random() * 6.28,
+    phi: Math.random() * Math.PI,
+    speed: 0.12 + Math.random() * 0.22
+  });
+}
+
+// Cell Bio-Portals
+createBioPortal(cellGroup, 'cell', 'artery', new THREE.Vector3( 6.6,  0.4, -4.6), new THREE.Vector3(0, 0, 0), 1.15);
+createBioPortal(cellGroup, 'cell', 'heart',  new THREE.Vector3(-6.6,  0.4, -4.6), new THREE.Vector3(0, 0, 0), 1.15);
+createBioPortal(cellGroup, 'cell', 'lungs',  new THREE.Vector3( 5.4,  4.2, -3.2), new THREE.Vector3(0, 0, 0), 1.08);
+createBioPortal(cellGroup, 'cell', 'brain',  new THREE.Vector3(-5.4,  4.2, -3.2), new THREE.Vector3(0, 0, 0), 1.08);
+createBioPortal(cellGroup, 'cell', 'lab',    new THREE.Vector3( 0.0, -2.2,  8.8), new THREE.Vector3(0, 0, 0), 1.15);
+
+// ============================================================================
+// 12. BIO-PULSE ENERGY BOLTS (INTERACTIVE CLOT ZAPPING & SYNAPSE TRIGGERS)
+// ============================================================================
+const activeBolts = [];
+const boltGeo = new THREE.SphereGeometry(0.11, 10, 8);
+const boltMat = new THREE.MeshBasicMaterial({ color: 0x54f0ff });
+
+function fireBioPulse(originWorld, dirWorld) {
+  playTone(760, 260, 0.18, 'triangle', 0.16);
+  const mesh = new THREE.Mesh(boltGeo, boltMat);
+  mesh.position.copy(originWorld);
+  scene.add(mesh);
+  activeBolts.push({ mesh, dir: dirWorld.clone().normalize(), life: 1.4 });
+
+  // Zone-specific ambient bio-reactions
+  if (state.zone === 'brain') {
+    for (const p of actionPulses) p.boost = 1.6;
+    for (const c of synapticClefts) c.burst = 1.0;
+    showToast('⚡ Synaptic Cascade Triggered!');
+  } else if (state.zone === 'cell') {
+    for (const m of mitochondriaList) m.boost = 1.5;
+    showToast('✦ Mitochondria ATP Surge!');
+  } else if (state.zone === 'heart') {
+    state.cardiacPhase = 0.02; // instant Purkinje beat trigger!
+    showToast('❤️ Purkinje Systole Pulse!');
+  } else if (state.zone === 'lungs') {
+    showToast('🫁 O₂ Diffusion Surge!');
+  }
+}
+
+// ============================================================================
+// 13. PIVOT-LOCKED SELF-SCALING (SHRINK / GROW INSIDE THE HUMAN BODY)
+// ============================================================================
+const _headWorld = new THREE.Vector3();
+const _tmpV1 = new THREE.Vector3();
+const _tmpV2 = new THREE.Vector3();
+const _tmpV3 = new THREE.Vector3();
+const _dummy = new THREE.Object3D();
+
+function formatBioSize(zoneId, playerScale) {
+  const cfg = ZONES[zoneId];
+  const um = cfg.baseBioMicrons * playerScale;
+  if (um >= 1000000) return `${(um / 1000000).toFixed(2)} m`;
+  if (um >= 10000)   return `${(um / 10000).toFixed(1)} cm`;
+  if (um >= 1000)    return `${(um / 1000).toFixed(2)} mm`;
+  if (um >= 10)      return `${Math.round(um)} µm`;
+  if (um >= 1)       return `${um.toFixed(1)} µm`;
+  return `${Math.round(um * 1000)} nm`;
+}
+
+function setTargetPlayerScale(nextScale, announce = false) {
+  if (state.zone === 'lab') {
+    if (announce) showToast('Drop into the body first to shrink or grow!');
+    return;
+  }
+  const clamped = Math.max(0.18, Math.min(2.8, nextScale));
+  const shrinking = clamped < state.targetPlayerScale - 0.005;
+  const growing   = clamped > state.targetPlayerScale + 0.005;
+  state.targetPlayerScale = clamped;
+  if (shrinking || growing) playScaleChime(shrinking);
+  syncScaleUI();
+  if (announce) {
+    showToast(`Your Size: ${clamped.toFixed(2)}× (${formatBioSize(state.zone, clamped)})`);
+  }
+}
+
+function applyDynamicSelfScaling(dt) {
+  if (state.zone === 'lab') return;
+  const diff = state.targetPlayerScale - state.playerScale;
+  if (Math.abs(diff) < 0.0005) return;
+
+  const nextScale = state.playerScale + diff * (1 - Math.exp(-9.5 * dt));
+  const activeWorld = bodyWorlds[state.zone];
+  if (!activeWorld) return;
+
+  camera.getWorldPosition(_headWorld);
+  const oldWS = 1.0 / state.playerScale;
+  const newWS = 1.0 / nextScale;
+  const ratio = newWS / oldWS;
+
+  // Keep the exact anatomical point at the player's eyes stationary!
+  activeWorld.position.sub(_headWorld).multiplyScalar(ratio).add(_headWorld);
+  activeWorld.scale.setScalar(newWS);
+  state.playerScale = nextScale;
+}
+
+// ============================================================================
+// 14. ZONE TRANSITIONS: LAB FLOOR DROP SEQUENCE & INTER-ORGAN PORTAL WARP
+// ============================================================================
+const warpFlashEl = document.getElementById('warp-flash');
+let portalExitCooldown = 0;
+
+function setDropTarget(zoneId) {
+  if (!bodyWorlds[zoneId]) return;
+  state.dropTarget = zoneId;
+  if (holoOrganAnchors[zoneId]) {
+    holoTargetReticle.position.copy(holoOrganAnchors[zoneId]);
+  }
+  drawLabConsole();
+  syncZoneButtons();
+  playTone(520, 680, 0.12, 'sine', 0.12);
+  showToast(`Drop Target Locked: ${ZONES[zoneId].name}`);
+}
+
+function enterZoneImmediate(zoneId) {
+  state.zone = zoneId;
+  const cfg = ZONES[zoneId];
+
+  labGroup.visible = (zoneId === 'lab');
+  for (const [id, grp] of Object.entries(bodyWorlds)) {
+    grp.visible = (id === zoneId);
+    grp.scale.setScalar(1.0);
+    grp.position.set(0, 0, 0);
+  }
+
+  state.playerScale = 1.0;
+  state.targetPlayerScale = 1.0;
+  portalExitCooldown = 2.0;
+
+  scene.background.setHex(cfg.bg);
+  scene.fog.color.setHex(cfg.fog);
+  scene.fog.density = cfg.fogDensity;
+
+  // Zone-tailored ambient & key light colors
+  if (zoneId === 'lab') {
+    hemiLight.color.setHex(0x88ccff); hemiLight.groundColor.setHex(0x101c34); hemiLight.intensity = 0.95;
+    dirLight.color.setHex(0xdff4ff); dirLight.intensity = 1.15;
+    headLight.color.setHex(0x9ee8ff); headLight.intensity = 0.7;
+    playerRig.position.copy(cfg.spawnLocal);
+    state.desktopYaw = 0;
+    state.desktopPitch = -0.06;
+    if (!state.inXR) camera.position.set(0, 1.62, 0);
+  } else {
+    if (zoneId === 'artery' || zoneId === 'heart') {
+      hemiLight.color.setHex(0xff8fa3); hemiLight.groundColor.setHex(0x3a0612); hemiLight.intensity = 1.05;
+      dirLight.color.setHex(0xffc0cb); dirLight.intensity = 0.95;
+      headLight.color.setHex(0xffd6de); headLight.intensity = 1.35;
+    } else if (zoneId === 'lungs') {
+      hemiLight.color.setHex(0x9cf4ff); hemiLight.groundColor.setHex(0x4a1632); hemiLight.intensity = 1.1;
+      dirLight.color.setHex(0xd8f8ff); dirLight.intensity = 1.0;
+      headLight.color.setHex(0xb8f6ff); headLight.intensity = 1.25;
+    } else if (zoneId === 'brain') {
+      hemiLight.color.setHex(0x8faaff); hemiLight.groundColor.setHex(0x140a36); hemiLight.intensity = 0.95;
+      dirLight.color.setHex(0x8be4ff); dirLight.intensity = 1.0;
+      headLight.color.setHex(0x88e6ff); headLight.intensity = 1.4;
+    } else if (zoneId === 'cell') {
+      hemiLight.color.setHex(0x6af0d8); hemiLight.groundColor.setHex(0x082636); hemiLight.intensity = 1.1;
+      dirLight.color.setHex(0xfff0c2); dirLight.intensity = 1.05;
+      headLight.color.setHex(0xb8fff0); headLight.intensity = 1.35;
+    }
+    // Place head right at the zone spawn point!
+    const eyeY = state.inXR ? 1.55 : 1.62;
+    playerRig.position.set(cfg.spawnLocal.x, cfg.spawnLocal.y - eyeY, cfg.spawnLocal.z);
+    if (zoneId === 'artery') {
+      // Face cleanly down the sweeping arterial curve!
+      state.desktopYaw = Math.PI * 0.94;
+      state.desktopPitch = 0.0;
+    } else if (zoneId === 'heart') {
+      state.desktopYaw = 0;
+      state.desktopPitch = 0.24;
+    } else {
+      state.desktopYaw = 0;
+      state.desktopPitch = 0.04;
+    }
+  }
+
+  // Update desktop HUD metadata
+  const badge = document.getElementById('hud-badge');
+  badge.textContent = cfg.badge;
+  badge.className = 'pill ' + cfg.badgeClass;
+  document.getElementById('hud-desc').textContent = cfg.desc;
+  document.getElementById('hud-zone-short').textContent = cfg.short;
+  document.getElementById('btn-drop-now').style.display = (zoneId === 'lab') ? 'inline-block' : 'none';
+  syncZoneButtons();
+  syncScaleUI();
+  drawWristHUD();
+  showToast(`Entered ${cfg.name}`);
+}
+
+function triggerPortalDropSequence(explicitTarget = null) {
+  if (state.transition.mode !== 'idle') return;
+  if (explicitTarget && bodyWorlds[explicitTarget]) {
+    state.dropTarget = explicitTarget;
+  }
+  const target = state.dropTarget || 'artery';
+
+  // Physically depress the red Launch Button!
+  launchBtnMesh.position.y = 1.005;
+  setTimeout(() => { launchBtnMesh.position.y = 1.035; }, 350);
+
+  if (state.zone !== 'lab') {
+    warpToZone(target);
+    return;
+  }
+
+  // If player is slightly off the portal pad, smoothly glide onto pad center first, then drop!
+  camera.getWorldPosition(_headWorld);
+  const distToPad = Math.hypot(_headWorld.x - PORTAL_PAD_POS.x, _headWorld.z - PORTAL_PAD_POS.z);
+
+  if (distToPad > 0.45 && !state.inXR) {
+    state.transition.mode = 'aligning';
+    state.transition.t = 0;
+    state.transition.duration = 0.55;
+    state.transition.targetZone = target;
+    state.transition.switched = false;
+    state.transition.startRigPos.copy(playerRig.position);
+    state.transition.alignEndPos.set(PORTAL_PAD_POS.x, 0, PORTAL_PAD_POS.z);
+    showToast('Stepping onto Floor Portal Pad…');
+  } else {
+    beginActualDrop(target);
+  }
+}
+
+function beginActualDrop(target) {
+  state.transition.mode = 'dropping';
+  state.transition.t = 0;
+  state.transition.duration = 2.35;
+  state.transition.targetZone = target;
+  state.transition.switched = false;
+  state.transition.startRigPos.copy(playerRig.position);
+
+  // Align drop tunnel directly beneath the floor portal pad!
+  dropTunnelGroup.position.set(PORTAL_PAD_POS.x, 0.0, PORTAL_PAD_POS.z);
+  dropTunnelGroup.visible = true;
+
+  playMiniaturizationDropSFX();
+  pulseBothHaptics(0.75, 450);
+  showToast(`⬇ MINIATURIZING → DROPPING INTO ${ZONES[target].name.toUpperCase()}!`);
+}
+
+function warpToZone(targetZone) {
+  if (state.transition.mode !== 'idle') return;
+  if (targetZone === state.zone) return;
+  state.transition.mode = 'warping';
+  state.transition.t = 0;
+  state.transition.duration = 0.95;
+  state.transition.targetZone = targetZone;
+  state.transition.switched = false;
+  playTone(340, 880, 0.65, 'triangle', 0.18);
+  pulseBothHaptics(0.55, 200);
+  showToast(targetZone === 'lab' ? '⬆ Extracting to Miniaturization Lab…' : `✦ Warping → ${ZONES[targetZone].name}…`);
+}
+
+function updateTransitions(dt) {
+  const tr = state.transition;
+  if (tr.mode === 'idle') {
+    if (warpFlashEl.style.opacity !== '0') warpFlashEl.style.opacity = '0';
+    return;
+  }
+
+  tr.t += dt;
+  const p = Math.min(1, tr.t / tr.duration);
+
+  if (tr.mode === 'aligning') {
+    const ease = p * p * (3 - 2 * p);
+    playerRig.position.lerpVectors(tr.startRigPos, tr.alignEndPos, ease);
+    if (p >= 1) beginActualDrop(tr.targetZone);
+    return;
+  }
+
+  if (tr.mode === 'dropping') {
+    // Phase 1 (0..0.28): Iris blades open wide + scanner ring sweeps down over player!
+    const irisOpen = Math.min(1, p / 0.28);
+    for (const b of irisBlades) {
+      b.pivot.rotation.y = b.baseAngle + irisOpen * 1.18;
+    }
+    shrinkScanRing.material.opacity = p < 0.36 ? 0.95 : 0;
+    shrinkScanRing.position.y = 2.6 - (p / 0.36) * 2.5;
+    padBeamMat.opacity = 0.26 + Math.sin(p * 30) * 0.1;
+
+    // Phase 2 (0.24..0.78): Plunge straight DOWN into the swirling miniaturization shaft!
+    if (p > 0.24 && !tr.switched) {
+      const dropP = (p - 0.24) / 0.54;
+      const easeDrop = dropP * dropP;
+      playerRig.position.y = tr.startRigPos.y - easeDrop * 16.5;
+
+      // Animate rushing drop tunnel rings
+      for (let i = 0; i < dropTunnelRings.length; i++) {
+        dropTunnelRings[i].rotation.z += dt * (i % 2 === 0 ? 3.2 : -2.6);
+      }
+      // Show live shrinking readout during the plunge!
+      const fakeScaleUm = 1800000 * Math.pow(0.000045, Math.min(1, dropP));
+      document.getElementById('hud-scale').textContent =
+        fakeScaleUm > 10000 ? `${(fakeScaleUm / 10000).toFixed(1)} cm`
+        : fakeScaleUm > 1000 ? `${(fakeScaleUm / 1000).toFixed(2)} mm`
+        : `${Math.max(20, Math.round(fakeScaleUm))} µm`;
+    }
+
+    // Peak luminous flash right as we enter the organ!
+    if (p > 0.68 && p < 0.92) {
+      const flashAlpha = Math.sin(((p - 0.68) / 0.24) * Math.PI);
+      warpFlashEl.style.opacity = String(Math.min(0.95, flashAlpha));
+    } else {
+      warpFlashEl.style.opacity = '0';
+    }
+
+    if (p >= 0.78 && !tr.switched) {
+      tr.switched = true;
+      dropTunnelGroup.visible = false;
+      // Close iris blades cleanly for next lab visit
+      for (const b of irisBlades) b.pivot.rotation.y = b.baseAngle;
+      enterZoneImmediate(tr.targetZone);
+    }
+
+    if (p >= 1) {
+      tr.mode = 'idle';
+      warpFlashEl.style.opacity = '0';
+    }
+    return;
+  }
+
+  if (tr.mode === 'warping') {
+    const flashAlpha = Math.sin(p * Math.PI);
+    warpFlashEl.style.opacity = String(Math.min(0.92, flashAlpha));
+    if (p >= 0.5 && !tr.switched) {
+      tr.switched = true;
+      enterZoneImmediate(tr.targetZone);
+    }
+    if (p >= 1) {
+      tr.mode = 'idle';
+      warpFlashEl.style.opacity = '0';
+    }
+  }
+}
+
+// ============================================================================
+// 15. WEBXR 6DoF CONTROLLERS, INTERACTIVE VR WRIST HUD & TWO-HAND SCALE
+// ============================================================================
+const controllers = [];
+const ctrlState = [
+  { connected: false, handedness: 'left',  trigger: false, squeeze: false, gamepad: null },
+  { connected: false, handedness: 'right', trigger: false, squeeze: false, gamepad: null }
+];
+
+// --- Left-Hand Mounted Holographic Wrist Bio-HUD ---
+const wristHudGroup = new THREE.Group();
+wristHudGroup.position.set(0.02, 0.075, -0.02);
+wristHudGroup.rotation.set(-0.55, 0.28, -0.1);
+
+const wristCanvas = document.createElement('canvas');
+wristCanvas.width = 512; wristCanvas.height = 384;
+const wristCtx = wristCanvas.getContext('2d');
+const wristTex = new THREE.CanvasTexture(wristCanvas);
+const wristScreen = new THREE.Mesh(
+  new THREE.PlaneGeometry(0.24, 0.18),
+  new THREE.MeshBasicMaterial({ map: wristTex, transparent: true })
+);
+wristHudGroup.add(wristScreen);
+
+const WRIST_BUTTONS = [
+  { id: 'shrink', label: '➖ SHRINK', x: 18,  y: 152, w: 148, h: 64 },
+  { id: 'reset',  label: '1.0× STD',  x: 182, y: 152, w: 148, h: 64 },
+  { id: 'grow',   label: '➕ GROW',   x: 346, y: 152, w: 148, h: 64 },
+  { id: 'artery', label: '🩸 Artery', x: 18,  y: 230, w: 148, h: 58 },
+  { id: 'heart',  label: '❤️ Heart',  x: 182, y: 230, w: 148, h: 58 },
+  { id: 'lungs',  label: '🫁 Lungs',  x: 346, y: 230, w: 148, h: 58 },
+  { id: 'brain',  label: '⚡ Brain',  x: 18,  y: 300, w: 148, h: 62 },
+  { id: 'cell',   label: '🧬 Cell',   x: 182, y: 300, w: 148, h: 62 },
+  { id: 'lab',    label: '⬆ LAB',     x: 346, y: 300, w: 148, h: 62 }
+];
+
+function drawWristHUD() {
+  const g = wristCtx;
+  g.fillStyle = 'rgba(6, 13, 28, 0.94)';
+  g.fillRect(0, 0, 512, 384);
+  g.strokeStyle = '#54e0ff';
+  g.lineWidth = 4;
+  g.strokeRect(6, 6, 500, 372);
+
+  const cfg = ZONES[state.zone];
+  g.fillStyle = '#54e0ff';
+  g.font = '800 22px system-ui, sans-serif';
+  g.textAlign = 'left';
+  g.fillText(`BIO-HUD · ${cfg.short}`, 20, 38);
+
+  g.fillStyle = '#ffffff';
+  g.font = '700 26px ui-monospace, monospace';
+  g.fillText(`SIZE: ${formatBioSize(state.zone, state.playerScale)} (${state.playerScale.toFixed(2)}×)`, 20, 78);
+
+  g.fillStyle = state.onPortalPad && state.zone === 'lab' ? '#ffbe5c' : '#9ec4e8';
+  g.font = '700 18px ui-monospace, monospace';
+  const line = (state.zone === 'lab')
+    ? (state.onPortalPad ? 'ON PORTAL PAD · PRESS LAUNCH!' : 'WALK TO PORTAL PAD TO DROP')
+    : `HR: ${state.bpm} BPM · X/Y = SHRINK/GROW`;
+  g.fillText(line, 20, 114);
+
+  g.fillStyle = '#ff98b0';
+  g.font = '600 15px ui-monospace, monospace';
+  g.fillText(state.lastScanTitle ? `SCAN: ${state.lastScanTitle.slice(0, 34)}` : 'AIM RIGHT WAND TO SCAN / PULSE', 20, 140);
+
+  for (const b of WRIST_BUTTONS) {
+    const active = (b.id === state.zone);
+    g.fillStyle = active ? 'rgba(84, 224, 255, 0.32)' : (b.id === 'lab' ? 'rgba(255, 88, 122, 0.28)' : 'rgba(255,255,255,0.08)');
+    g.strokeStyle = active ? '#54e0ff' : 'rgba(130, 190, 255, 0.42)';
+    g.lineWidth = 2.5;
+    g.fillRect(b.x, b.y, b.w, b.h);
+    g.strokeRect(b.x, b.y, b.w, b.h);
+    g.fillStyle = '#ffffff';
+    g.font = '700 20px system-ui, sans-serif';
+    g.textAlign = 'center';
+    g.fillText(b.label, b.x + b.w / 2, b.y + b.h / 2 + 7);
+  }
+  wristTex.needsUpdate = true;
+}
+drawWristHUD();
+
+// --- Right-Hand Bio-Scanner & Laser Pointer Wand ---
+const rightWandGroup = new THREE.Group();
+{
+  const body = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.012, 0.017, 0.14, 14),
+    new THREE.MeshStandardMaterial({ color: 0x243a5e, metalness: 0.85, roughness: 0.3 })
+  );
+  body.rotation.x = Math.PI / 2;
+  body.position.z = -0.05;
+  const tip = new THREE.Mesh(
+    new THREE.TorusGeometry(0.015, 0.003, 8, 20),
+    new THREE.MeshBasicMaterial({ color: 0x54e0ff })
+  );
+  tip.position.z = -0.12;
+  const ray = new THREE.Line(
+    new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, -0.12), new THREE.Vector3(0, 0, -6.5)]),
+    new THREE.LineBasicMaterial({ color: 0x54e0ff, transparent: true, opacity: 0.65 })
+  );
+  rightWandGroup.add(body, tip, ray);
+}
+
+// Left-Hand Glow Glove Ring
+const leftGloveGroup = new THREE.Group();
+{
+  const ring = new THREE.Mesh(
+    new THREE.TorusGeometry(0.036, 0.005, 8, 24),
+    new THREE.MeshBasicMaterial({ color: 0x4af2b2 })
+  );
+  ring.rotation.x = Math.PI / 2;
+  leftGloveGroup.add(ring, wristHudGroup);
+}
+
+const raycaster = new THREE.Raycaster();
+const _rayMat = new THREE.Matrix4();
+const twoHandScale = { active: false, initDist: 1, initScale: 1 };
+let snapTurnCD = 0;
+let btnPressCD = 0;
+
+function pulseHaptics(idx, intensity, ms) {
+  const act = ctrlState[idx]?.gamepad?.hapticActuators?.[0];
+  if (act && act.pulse) { try { act.pulse(Math.min(1, Math.max(0, intensity)), ms); } catch (_) {} }
+}
+function pulseBothHaptics(intensity, ms) {
+  pulseHaptics(0, intensity, ms);
+  pulseHaptics(1, intensity, ms);
+}
+
+function getZoneClickables() {
+  const list = clickableMeshes.filter(m => m.userData._zone === state.zone);
+  if (state.inXR && wristHudGroup.visible) list.push(wristScreen);
+  return list;
+}
+
+function handleWristScreenUV(uv) {
+  const px = uv.x * 512;
+  const py = (1 - uv.y) * 384;
+  for (const b of WRIST_BUTTONS) {
+    if (px >= b.x && px <= b.x + b.w && py >= b.y && py <= b.y + b.h) {
+      if (b.id === 'shrink') setTargetPlayerScale(state.targetPlayerScale * 0.72, true);
+      else if (b.id === 'grow') setTargetPlayerScale(state.targetPlayerScale * 1.38, true);
+      else if (b.id === 'reset') setTargetPlayerScale(1.0, true);
+      else if (b.id === 'lab') warpToZone('lab');
+      else {
+        if (state.zone === 'lab') triggerPortalDropSequence(b.id);
+        else warpToZone(b.id);
+      }
+      drawWristHUD();
+      return true;
+    }
+  }
+  return false;
+}
+
+function raycastFromController(ctrl, objects) {
+  _rayMat.identity().extractRotation(ctrl.matrixWorld);
+  raycaster.ray.origin.setFromMatrixPosition(ctrl.matrixWorld);
+  raycaster.ray.direction.set(0, 0, -1).applyMatrix4(_rayMat);
+  const hits = raycaster.intersectObjects(objects, false);
+  return hits.length > 0 ? hits[0] : null;
+}
+
+function setupXRControllers() {
+  for (let i = 0; i < 2; i++) {
+    const ctrl = renderer.xr.getController(i);
+    playerRig.add(ctrl);
+    controllers.push(ctrl);
+
+    ctrl.addEventListener('connected', (ev) => {
+      const hand = ev.data.handedness || (i === 0 ? 'left' : 'right');
+      ctrlState[i].connected = true;
+      ctrlState[i].handedness = hand;
+      ctrlState[i].gamepad = ev.data.gamepad || null;
+      ctrl.clear();
+      ctrl.add(hand === 'left' ? leftGloveGroup : rightWandGroup);
+    });
+
+    ctrl.addEventListener('disconnected', () => {
+      ctrlState[i].connected = false;
+      ctrlState[i].gamepad = null;
+      ctrl.clear();
+    });
+
+    ctrl.addEventListener('selectstart', () => {
+      ctrlState[i].trigger = true;
+      // Check clickable UI / Launch Button / Portals / Wrist HUD first!
+      const hit = raycastFromController(ctrl, getZoneClickables());
+      if (hit) {
+        pulseHaptics(i, 0.55, 45);
+        if (hit.object === wristScreen) {
+          handleWristScreenUV(hit.uv);
+        } else if (hit.object.userData._clickHandler) {
+          hit.object.userData._clickHandler(hit);
+        }
+        return;
+      }
+      // If standing on Lab portal pad and pulling trigger, drop straight in!
+      if (state.zone === 'lab' && state.onPortalPad) {
+        triggerPortalDropSequence();
+        return;
+      }
+      // Otherwise fire Bio-Pulse from controller muzzle!
+      if (state.zone !== 'lab') {
+        ctrl.getWorldPosition(_tmpV1);
+        _rayMat.identity().extractRotation(ctrl.matrixWorld);
+        _tmpV2.set(0, 0, -1).applyMatrix4(_rayMat).normalize();
+        fireBioPulse(_tmpV1.clone().addScaledVector(_tmpV2, 0.14), _tmpV2);
+        pulseHaptics(i, 0.48, 55);
+      }
+    });
+
+    ctrl.addEventListener('selectend', () => { ctrlState[i].trigger = false; });
+
+    ctrl.addEventListener('squeezestart', () => {
+      ctrlState[i].squeeze = true;
+      if (ctrlState[0].squeeze && ctrlState[1].squeeze && state.zone !== 'lab') {
+        const p0 = controllers[0].getWorldPosition(_tmpV1);
+        const p1 = controllers[1].getWorldPosition(_tmpV2);
+        twoHandScale.active = true;
+        twoHandScale.initDist = Math.max(0.08, p0.distanceTo(p1));
+        twoHandScale.initScale = state.targetPlayerScale;
+      }
+    });
+
+    ctrl.addEventListener('squeezeend', () => {
+      ctrlState[i].squeeze = false;
+      twoHandScale.active = false;
+    });
+  }
+}
+setupXRControllers();
+
+function updateXRInputs(dt) {
+  if (!state.inXR) return;
+  snapTurnCD = Math.max(0, snapTurnCD - dt);
+  btnPressCD = Math.max(0, btnPressCD - dt);
+
+  const leftIdx  = ctrlState[0].handedness === 'left' ? 0 : 1;
+  const rightIdx = 1 - leftIdx;
+  const leftGP   = ctrlState[leftIdx].connected ? ctrlState[leftIdx].gamepad : null;
+  const rightGP  = ctrlState[rightIdx].connected ? ctrlState[rightIdx].gamepad : null;
+
+  // Physical hand touch detection on the Lab's red Launch Button!
+  if (state.zone === 'lab' && state.transition.mode === 'idle' && btnPressCD <= 0) {
+    for (let i = 0; i < 2; i++) {
+      if (!ctrlState[i].connected) continue;
+      controllers[i].getWorldPosition(_tmpV1);
+      if (_tmpV1.distanceTo(LAUNCH_BTN_POS) < 0.19) {
+        btnPressCD = 1.0;
+        pulseHaptics(i, 0.9, 120);
+        triggerPortalDropSequence();
+      }
+    }
+  }
+
+  // Left Thumbstick: Walk on Lab floor OR 6DoF Swim/Fly along gaze inside the Body!
+  if (leftGP && leftGP.axes && leftGP.axes.length >= 4 && state.transition.mode === 'idle') {
+    const sx = leftGP.axes[2] || 0;
+    const sy = leftGP.axes[3] || 0;
+    const mag = Math.hypot(sx, sy);
+    if (mag > 0.14) {
+      const speed = (state.zone === 'lab' ? 2.1 : 3.2) * dt;
+      camera.getWorldDirection(_tmpV1);
+      if (state.zone === 'lab') {
+        _tmpV1.y = 0;
+        if (_tmpV1.lengthSq() > 1e-4) _tmpV1.normalize();
+      } else {
+        _tmpV1.normalize();
+      }
+      _tmpV2.crossVectors(_tmpV1, THREE.Object3D.DEFAULT_UP).normalize();
+      playerRig.position.addScaledVector(_tmpV1, -sy * speed);
+      playerRig.position.addScaledVector(_tmpV2, sx * speed);
+    }
+    // Left X button (buttons[4]) = Shrink, Left Y button (buttons[5]) = Grow!
+    if (state.zone !== 'lab') {
+      if (leftGP.buttons?.[4]?.pressed) setTargetPlayerScale(state.targetPlayerScale * Math.exp(-1.15 * dt), false);
+      if (leftGP.buttons?.[5]?.pressed) setTargetPlayerScale(state.targetPlayerScale * Math.exp( 1.15 * dt), false);
+    }
+  }
+
+  // Right Thumbstick: L/R = 30° Snap Turn, U/D = Vertical Ascend/Descend inside Body!
+  if (rightGP && rightGP.axes && rightGP.axes.length >= 4 && state.transition.mode === 'idle') {
+    const sx = rightGP.axes[2] || 0;
+    const sy = rightGP.axes[3] || 0;
+    if (Math.abs(sx) > 0.65 && snapTurnCD <= 0) {
+      playerRig.rotation.y -= Math.sign(sx) * (Math.PI / 6);
+      snapTurnCD = 0.28;
+    }
+    if (state.zone !== 'lab' && Math.abs(sy) > 0.18) {
+      playerRig.position.y += -sy * 2.5 * dt;
+    }
+    // Right A button (buttons[4]) = press drop button when on pad!
+    if (rightGP.buttons?.[4]?.pressed && state.zone === 'lab' && state.onPortalPad && btnPressCD <= 0) {
+      btnPressCD = 0.8;
+      triggerPortalDropSequence();
+    }
+    // Right B button (buttons[5]) = toggle Wrist HUD visibility
+    if (rightGP.buttons?.[5]?.pressed && btnPressCD <= 0) {
+      btnPressCD = 0.45;
+      wristHudGroup.visible = !wristHudGroup.visible;
+    }
+  }
+
+  // Two-Handed Pinch/Spread Scale Gesture inside the Body!
+  if (twoHandScale.active && state.zone !== 'lab') {
+    const p0 = controllers[0].getWorldPosition(_tmpV1);
+    const p1 = controllers[1].getWorldPosition(_tmpV2);
+    const dist = Math.max(0.08, p0.distanceTo(p1));
+    // Spreading hands apart grows yourself; bringing hands together shrinks yourself!
+    const nextS = twoHandScale.initScale * (dist / twoHandScale.initDist);
+    setTargetPlayerScale(nextS, false);
+  }
+
+  // Right Controller Live Bio-Scanner Hover
+  if (ctrlState[rightIdx].connected) {
+    const scanHit = raycastFromController(controllers[rightIdx], scannableMeshes.filter(m => m.userData._zone === state.zone));
+    if (scanHit && scanHit.object.userData._scanTitle) {
+      showBioScan(scanHit.object.userData._scanTitle, scanHit.object.userData._scanBody);
+    }
+  }
+}
+
+// ============================================================================
+// 16. DESKTOP VR-STYLE CONTROLS (FIRST-PERSON WALK/FLY, DRAG/LOCK LOOK, WHEEL SCALE)
+// ============================================================================
+const keysDown = new Set();
+let isDraggingLook = false;
+let dragMoved = false;
+let lastPtrX = 0, lastPtrY = 0;
+const mouseNdc = new THREE.Vector2();
+const crosshairEl = document.getElementById('crosshair');
+
+window.addEventListener('keydown', (e) => {
+  if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+  keysDown.add(e.code);
+
+  if (e.code === 'KeyE' && state.zone === 'lab' && state.onPortalPad) {
+    e.preventDefault();
+    triggerPortalDropSequence();
+  } else if (e.code === 'Enter' && state.zone === 'lab') {
+    e.preventDefault();
+    triggerPortalDropSequence();
+  } else if (e.code === 'Space') {
+    e.preventDefault();
+    if (state.zone === 'lab' && state.onPortalPad) {
+      triggerPortalDropSequence();
+    } else if (state.zone !== 'lab') {
+      camera.getWorldPosition(_tmpV1);
+      camera.getWorldDirection(_tmpV2);
+      fireBioPulse(_tmpV1.clone().addScaledVector(_tmpV2, 0.35), _tmpV2);
+    }
+  } else if (e.code === 'BracketLeft' || e.code === 'Minus') {
+    setTargetPlayerScale(state.targetPlayerScale * 0.78, true);
+  } else if (e.code === 'BracketRight' || e.code === 'Equal') {
+    setTargetPlayerScale(state.targetPlayerScale * 1.28, true);
+  } else if (e.code === 'Digit0') {
+    setTargetPlayerScale(1.0, true);
+  } else if (e.code === 'KeyR' && state.zone !== 'lab') {
+    warpToZone('lab');
+  }
+});
+window.addEventListener('keyup', (e) => keysDown.delete(e.code));
+
+canvas.addEventListener('pointerdown', (e) => {
+  if (state.inXR) return;
+  if (state.pointerLocked) {
+    // Center reticle click while in Free-Look Pointer Lock!
+    performDesktopClickAtNdc(0, 0);
+    return;
+  }
+  isDraggingLook = true;
+  dragMoved = false;
+  lastPtrX = e.clientX;
+  lastPtrY = e.clientY;
+  canvas.classList.add('dragging');
+});
+
+window.addEventListener('pointermove', (e) => {
+  if (state.inXR) return;
+  if (state.pointerLocked) {
+    state.desktopYaw   -= e.movementX * 0.0024;
+    state.desktopPitch  = Math.max(-1.42, Math.min(1.42, state.desktopPitch - e.movementY * 0.0024));
+    return;
+  }
+  if (isDraggingLook) {
+    const dx = e.clientX - lastPtrX;
+    const dy = e.clientY - lastPtrY;
+    if (Math.hypot(dx, dy) > 3) dragMoved = true;
+    lastPtrX = e.clientX;
+    lastPtrY = e.clientY;
+    state.desktopYaw  -= dx * 0.0038;
+    state.desktopPitch = Math.max(-1.42, Math.min(1.42, state.desktopPitch - dy * 0.0035));
+    return;
+  }
+  // Subtle hover cursor cue over clickable buttons/portals
+  mouseNdc.set((e.clientX / window.innerWidth) * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1);
+  raycaster.setFromCamera(mouseNdc, camera);
+  const hits = raycaster.intersectObjects(getZoneClickables(), false);
+  canvas.classList.toggle('pointer-hover', hits.length > 0);
+});
+
+window.addEventListener('pointerup', (e) => {
+  if (state.inXR) return;
+  if (isDraggingLook) {
+    isDraggingLook = false;
+    canvas.classList.remove('dragging');
+    if (!dragMoved && e.target === canvas) {
+      const nx = (e.clientX / window.innerWidth) * 2 - 1;
+      const ny = -(e.clientY / window.innerHeight) * 2 + 1;
+      performDesktopClickAtNdc(nx, ny);
+    }
+  }
+});
+
+// Mouse wheel smoothly shrinks / grows you while inside the human body!
+canvas.addEventListener('wheel', (e) => {
+  if (state.inXR || state.zone === 'lab') return;
+  e.preventDefault();
+  const factor = e.deltaY > 0 ? 0.88 : 1.14;
+  setTargetPlayerScale(state.targetPlayerScale * factor, false);
+}, { passive: false });
+
+function performDesktopClickAtNdc(nx, ny) {
+  mouseNdc.set(nx, ny);
+  raycaster.setFromCamera(mouseNdc, camera);
+  const hits = raycaster.intersectObjects(getZoneClickables(), false);
+  if (hits.length > 0 && hits[0].object.userData._clickHandler) {
+    hits[0].object.userData._clickHandler(hits[0]);
+    return;
+  }
+  // Otherwise scan / fire Bio-Pulse inside body!
+  const scanHits = raycaster.intersectObjects(scannableMeshes.filter(m => m.userData._zone === state.zone), false);
+  if (scanHits.length > 0 && scanHits[0].object.userData._scanTitle) {
+    showBioScan(scanHits[0].object.userData._scanTitle, scanHits[0].object.userData._scanBody);
+  }
+  if (state.zone !== 'lab') {
+    camera.getWorldPosition(_tmpV1);
+    fireBioPulse(_tmpV1.clone().addScaledVector(raycaster.ray.direction, 0.35), raycaster.ray.direction);
+  }
+}
+
+document.addEventListener('pointerlockchange', () => {
+  state.pointerLocked = (document.pointerLockElement === canvas);
+  document.getElementById('btn-mouselook').textContent = state.pointerLocked
+    ? '🔓 Free-Look Active (ESC exit)'
+    : '🎯 Desktop Free-Look (ESC exit)';
+});
+
+function updateDesktopMovement(dt) {
+  if (state.inXR) return;
+  // Apply smooth VR-style yaw & pitch
+  playerRig.rotation.y = state.desktopYaw;
+  camera.rotation.x = state.desktopPitch;
+
+  if (state.transition.mode !== 'idle') return;
+
+  // Arrow keys for crisp keyboard turning
+  if (keysDown.has('ArrowLeft'))  state.desktopYaw += 1.9 * dt;
+  if (keysDown.has('ArrowRight')) state.desktopYaw -= 1.9 * dt;
+  if (keysDown.has('ArrowUp'))    state.desktopPitch = Math.min(1.42, state.desktopPitch + 1.4 * dt);
+  if (keysDown.has('ArrowDown'))  state.desktopPitch = Math.max(-1.42, state.desktopPitch - 1.4 * dt);
+
+  const boost = keysDown.has('ShiftLeft') || keysDown.has('ShiftRight') ? 1.85 : 1.0;
+  const speed = (state.zone === 'lab' ? 2.55 : 3.4) * boost * dt;
+
+  camera.getWorldDirection(_tmpV1);
+  if (state.zone === 'lab') {
+    _tmpV1.y = 0;
+    if (_tmpV1.lengthSq() > 1e-4) _tmpV1.normalize();
+  } else {
+    _tmpV1.normalize();
+  }
+  _tmpV2.crossVectors(_tmpV1, THREE.Object3D.DEFAULT_UP).normalize();
+
+  if (keysDown.has('KeyW')) playerRig.position.addScaledVector(_tmpV1, speed);
+  if (keysDown.has('KeyS')) playerRig.position.addScaledVector(_tmpV1, -speed);
+  if (keysDown.has('KeyD')) playerRig.position.addScaledVector(_tmpV2, speed);
+  if (keysDown.has('KeyA')) playerRig.position.addScaledVector(_tmpV2, -speed);
+
+  if (state.zone !== 'lab') {
+    if (keysDown.has('KeyE')) playerRig.position.y += speed * 0.85;
+    if (keysDown.has('KeyQ')) playerRig.position.y -= speed * 0.85;
+  }
+
+  // Center-screen Bio-Scanner raycast
+  mouseNdc.set(0, 0);
+  raycaster.setFromCamera(mouseNdc, camera);
+  const scanHits = raycaster.intersectObjects(scannableMeshes.filter(m => m.userData._zone === state.zone), false);
+  if (scanHits.length > 0 && scanHits[0].object.userData._scanTitle) {
+    crosshairEl.classList.add('target-locked');
+    showBioScan(scanHits[0].object.userData._scanTitle, scanHits[0].object.userData._scanBody);
+  } else {
+    crosshairEl.classList.remove('target-locked');
+  }
+}
+
+// ============================================================================
+// 17. ANATOMICAL WORLD SIMULATIONS, PORTAL PROXIMITY & BOUNDARY CLAMPING
+// ============================================================================
+function clampPlayerToZone() {
+  if (state.transition.mode !== 'idle') return;
+  camera.getWorldPosition(_headWorld);
+
+  if (state.zone === 'lab') {
+    playerRig.position.y = 0;
+    const r = Math.hypot(_headWorld.x, _headWorld.z);
+    if (r > 5.4) {
+      const pull = (r - 5.4) / r;
+      playerRig.position.x -= _headWorld.x * pull;
+      playerRig.position.z -= _headWorld.z * pull;
+    }
+    return;
+  }
+
+  // Soft containment inside current organ in organ-local coordinates
+  const activeWorld = bodyWorlds[state.zone];
+  const ws = 1.0 / state.playerScale;
+  _tmpV1.copy(_headWorld).sub(activeWorld.position).divideScalar(ws); // local head pos
+
+  if (state.zone === 'artery') {
+    // Keep explorer comfortably inside the winding arterial loop neighborhood
+    const cx = _tmpV1.x + ARTERY_LOOP_R;
+    const cz = _tmpV1.z;
+    const radial = Math.hypot(cx, cz);
+    if (radial > 0.1) {
+      const minR = ARTERY_LOOP_R - 4.8;
+      const maxR = ARTERY_LOOP_R + 4.8;
+      if (radial < minR || radial > maxR) {
+        const targetR = Math.max(minR, Math.min(maxR, radial));
+        const scale = targetR / radial;
+        const desiredX = cx * scale - ARTERY_LOOP_R;
+        const desiredZ = cz * scale;
+        playerRig.position.x += (desiredX - _tmpV1.x) * ws * 0.25;
+        playerRig.position.z += (desiredZ - _tmpV1.z) * ws * 0.25;
+      }
+    }
+    if (Math.abs(_tmpV1.y) > 5.2) {
+      playerRig.position.y += (Math.sign(_tmpV1.y) * 5.2 - _tmpV1.y) * ws * 0.25;
+    }
+  } else {
+    const maxR = ZONES[state.zone].softRadius - 1.2;
+    const dist = _tmpV1.length();
+    if (dist > maxR) {
+      const push = (maxR / dist - 1.0);
+      playerRig.position.addScaledVector(_tmpV1, push * ws * 0.35);
+    }
+  }
+}
+
+function updateLabRoom(dt) {
+  // Check whether player is standing on the glowing Floor Portal Pad!
+  camera.getWorldPosition(_headWorld);
+  const distToPad = Math.hypot(_headWorld.x - PORTAL_PAD_POS.x, _headWorld.z - PORTAL_PAD_POS.z);
+  state.onPortalPad = (distToPad < PORTAL_PAD_RADIUS);
+
+  if (state.onPortalPad && !state.wasOnPortalPad) {
+    playPortalLockSFX();
+    pulseBothHaptics(0.35, 80);
+    drawLabConsole();
+    drawWristHUD();
+  } else if (!state.onPortalPad && state.wasOnPortalPad) {
+    drawLabConsole();
+    drawWristHUD();
+  }
+  state.wasOnPortalPad = state.onPortalPad;
+
+  // Animate Lab Floor Portal Pad & Hologram
+  padVortexDisc.rotation.z -= dt * (state.onPortalPad ? 1.8 : 0.65);
+  padInnerRing.rotation.z  += dt * (state.onPortalPad ? 1.4 : 0.45);
+  padGlowRingMat.color.setHex(state.onPortalPad ? 0xffbe5c : 0x54e0ff);
+  if (state.transition.mode === 'idle') {
+    padBeamMat.opacity = state.onPortalPad
+      ? 0.18 + 0.06 * Math.sin(state.simTime * 5.5)
+      : 0.055 + 0.02 * Math.sin(state.simTime * 2.2);
+    padBeamMat.color.setHex(state.onPortalPad ? 0xffbe5c : 0x54e0ff);
+  }
+
+  // Pulse red Launch Button brightly when standing on the portal!
+  launchBtnMat.emissiveIntensity = state.onPortalPad
+    ? 1.15 + 0.55 * Math.sin(state.simTime * 7.5)
+    : 0.65 + 0.2 * Math.sin(state.simTime * 2.5);
+
+  // Holographic Human Body breathing, beating heart, rotating target lock
+  holoBodyGroup.rotation.y = Math.sin(state.simTime * 0.38) * 0.35;
+  const heartBeat = 1.0 + 0.22 * Math.pow(Math.max(0, Math.sin(state.cardiacPhase * Math.PI * 2)), 4);
+  holoHeart.scale.set(0.95 * heartBeat, 1.18 * heartBeat, 0.9 * heartBeat);
+  const breath = 1.0 + 0.07 * Math.sin(state.breathPhase);
+  holoLungL.scale.set(0.75 * breath, 1.25 * breath, 0.75 * breath);
+  holoLungR.scale.set(0.75 * breath, 1.25 * breath, 0.75 * breath);
+  holoTargetReticle.rotation.y += dt * 1.9;
+  holoTargetReticle.rotation.x += dt * 1.1;
+  holoScanRing.position.y = 0.2 + ((state.simTime * 0.6) % 2.25);
+
+  // Update Desktop Portal Prompt Banner
+  const promptEl = document.getElementById('portal-prompt');
+  const promptTxt = document.getElementById('portal-prompt-text');
+  const promptBtn = document.getElementById('btn-prompt-drop');
+  if (state.transition.mode === 'idle') {
+    promptEl.classList.add('show');
+    if (state.onPortalPad) {
+      promptEl.classList.add('ready');
+      promptTxt.textContent = `PORTAL LOCKED (${ZONES[state.dropTarget].name}) — Press Red Button or [E] to Drop!`;
+      promptBtn.style.display = 'inline-block';
+    } else {
+      promptEl.classList.remove('ready');
+      promptTxt.textContent = 'Walk onto the glowing Floor Portal Pad ahead (W/A/S/D) & press the Red Launch Button';
+      promptBtn.style.display = 'none';
+    }
+  } else {
+    promptEl.classList.remove('show');
+  }
+}
+
+function updateActiveBodyWorld(dt) {
+  const promptEl = document.getElementById('portal-prompt');
+  promptEl.classList.remove('show');
+
+  // Systolic heartbeat wave factor (0..1)
+  const systole = Math.pow(Math.max(0, Math.sin(state.cardiacPhase * Math.PI * 2)), 3);
+
+  // Animate visible Bio-Portals + check fly-through proximity auto-warp!
+  portalExitCooldown = Math.max(0, portalExitCooldown - dt);
+  camera.getWorldPosition(_headWorld);
+  const activeWorld = bodyWorlds[state.zone];
+  const ws = 1.0 / state.playerScale;
+  const localHead = _tmpV3.copy(_headWorld).sub(activeWorld.position).divideScalar(ws);
+
+  for (const p of allPortals) {
+    if (p.zone !== state.zone) continue;
+    p.ringA.rotation.z += dt * 0.9;
+    p.ringB.rotation.z -= dt * 1.35;
+    p.disc.rotation.z  -= dt * 1.65;
+    if (portalExitCooldown <= 0 && state.transition.mode === 'idle') {
+      if (localHead.distanceTo(p.localPos) < p.radius * 0.92) {
+        warpToZone(p.targetZone);
+      }
+    }
+  }
+
+  // --- ZONE 1: ARTERIAL HIGHWAY ---
+  if (state.zone === 'artery') {
+    // Subtle arterial wall heartbeat pulse
+    arteryWallMat.emissiveIntensity = 0.62 + systole * 0.42;
+    const flowRate = (0.028 + systole * 0.052) * (state.bpm / 68);
+
+    // Update 260 Biconcave Red Blood Cells along laminar Poiseuille profile
+    for (let i = 0; i < RBC_COUNT; i++) {
+      const d = rbcData[i];
+      // Poiseuille laminar flow: fastest at center (radFrac=0), slower near vessel wall
+      const vProfile = 1.0 - 0.62 * d.radFrac * d.radFrac;
+      d.u = (d.u + flowRate * vProfile * dt) % 1.0;
+      const pt = arteryCurve.getPointAt(d.u);
+      const tan = arteryCurve.getTangentAt(d.u);
+      _tmpV1.set(-tan.z, 0.15, tan.x).normalize();
+      _tmpV2.crossVectors(tan, _tmpV1).normalize();
+      const rad = d.radFrac * (ARTERY_RADIUS - 0.65);
+
+      _dummy.position.copy(pt)
+        .addScaledVector(_tmpV1, Math.cos(d.angle) * rad)
+        .addScaledVector(_tmpV2, Math.sin(d.angle) * rad);
+      d.rx += d.spinX * dt;
+      d.ry += d.spinY * dt;
+      _dummy.rotation.set(d.rx, d.ry, d.angle);
+      _dummy.scale.setScalar(d.scale);
+      _dummy.updateMatrix();
+      rbcInstanced.setMatrixAt(i, _dummy.matrix);
+    }
+    rbcInstanced.instanceMatrix.needsUpdate = true;
+
+    // Update 18 Margin-Rolling White Blood Cells
+    for (let i = 0; i < WBC_COUNT; i++) {
+      const w = wbcData[i];
+      w.u = (w.u + flowRate * 0.24 * dt) % 1.0;
+      w.rot += dt * 0.6;
+      const pt = arteryCurve.getPointAt(w.u);
+      const tan = arteryCurve.getTangentAt(w.u);
+      _tmpV1.set(-tan.z, 0.15, tan.x).normalize();
+      _tmpV2.crossVectors(tan, _tmpV1).normalize();
+      const rad = w.radFrac * (ARTERY_RADIUS - 0.72);
+      _dummy.position.copy(pt)
+        .addScaledVector(_tmpV1, Math.cos(w.angle) * rad)
+        .addScaledVector(_tmpV2, Math.sin(w.angle) * rad);
+      _dummy.rotation.set(w.rot, w.rot * 0.7, 0);
+      _dummy.scale.setScalar(1.0);
+      _dummy.updateMatrix();
+      wbcInstanced.setMatrixAt(i, _dummy.matrix);
+    }
+    wbcInstanced.instanceMatrix.needsUpdate = true;
+
+    // Update Platelets & O₂ micro-bubbles
+    for (let i = 0; i < PLAT_COUNT; i++) {
+      const p = platData[i];
+      p.u = (p.u + flowRate * p.speed * dt) % 1.0;
+      const pt = arteryCurve.getPointAt(p.u);
+      const tan = arteryCurve.getTangentAt(p.u);
+      _tmpV1.set(-tan.z, 0.15, tan.x).normalize();
+      _tmpV2.crossVectors(tan, _tmpV1).normalize();
+      const rad = p.radFrac * (ARTERY_RADIUS - 0.5);
+      _dummy.position.copy(pt)
+        .addScaledVector(_tmpV1, Math.cos(p.angle + state.simTime) * rad)
+        .addScaledVector(_tmpV2, Math.sin(p.angle + state.simTime) * rad);
+      _dummy.rotation.set(state.simTime * 2, i, 0);
+      _dummy.scale.setScalar(1.0);
+      _dummy.updateMatrix();
+      platInstanced.setMatrixAt(i, _dummy.matrix);
+    }
+    platInstanced.instanceMatrix.needsUpdate = true;
+
+    // Animate Fibrin Clots & gradual respawn
+    for (const c of fibrinClots) {
+      if (c.alive) {
+        c.group.rotation.y += dt * 0.55;
+        c.group.rotation.x += dt * 0.35;
+      } else {
+        c.respawnTimer -= dt;
+        if (c.respawnTimer <= 0) {
+          c.alive = true;
+          c.group.visible = true;
+        }
+      }
+    }
+  }
+
+  // --- ZONE 2: BEATING HEART ---
+  else if (state.zone === 'heart') {
+    const squeeze = 1.0 - 0.13 * systole;
+    ventricleChamber.scale.set(squeeze, 1.0 - 0.05 * systole, squeeze);
+    ventricleMat.emissiveIntensity = 0.65 + systole * 0.55;
+
+    // Purkinje electrical conduction rings flash bottom-to-top just before systole!
+    for (let i = 0; i < purkinjeRings.length; i++) {
+      const wavePhase = (state.cardiacPhase * 1.4 - i * 0.08 + 1) % 1;
+      const glow = Math.exp(-Math.pow((wavePhase - 0.12) * 14, 2));
+      purkinjeRings[i].material.opacity = 0.08 + glow * 0.85;
+      purkinjeRings[i].scale.setScalar(squeeze);
+    }
+
+    // Tri-leaflet Aortic Valve hinges open upward during systole!
+    const valveOpen = Math.pow(systole, 0.75) * 0.82;
+    for (const pivot of aorticLeaflets) {
+      pivot.rotation.z = valveOpen;
+    }
+
+    // Ventricular Blood Jet surging upward toward the aortic valve
+    for (let i = 0; i < HEART_RBC_COUNT; i++) {
+      const d = heartRbcData[i];
+      d.angle += dt * (0.9 + systole * 2.4) * d.speed;
+      d.y += dt * (1.2 + systole * 8.5) * d.speed;
+      if (d.y > 9.5) d.y = -7.2;
+      const radialSqueeze = d.r * (0.65 + 0.35 * (1 - Math.abs(d.y) / 10.5)) * squeeze;
+      _dummy.position.set(Math.cos(d.angle) * radialSqueeze, d.y, Math.sin(d.angle) * radialSqueeze);
+      _dummy.rotation.set(d.spin + state.simTime * 2, d.angle, state.simTime);
+      _dummy.scale.setScalar(0.95);
+      _dummy.updateMatrix();
+      heartRbcInst.setMatrixAt(i, _dummy.matrix);
+    }
+    heartRbcInst.instanceMatrix.needsUpdate = true;
+  }
+
+  // --- ZONE 3: PULMONARY ALVEOLI ---
+  else if (state.zone === 'lungs') {
+    const breathScale = 1.0 + 0.085 * Math.sin(state.breathPhase);
+    alveoliSacGroup.scale.setScalar(breathScale);
+
+    // O₂ diffuses outward from air center into capillary walls; CO₂ diffuses inward!
+    const half = GAS_COUNT / 2;
+    for (let i = 0; i < half; i++) {
+      const gO2 = gasData[i];
+      gO2.t = (gO2.t + gO2.speed * dt) % 1.0;
+      const rO2 = 1.0 + gO2.t * 8.8 * breathScale;
+      _dummy.position.copy(gO2.dir).multiplyScalar(rO2);
+      _dummy.position.y += Math.sin(state.simTime * 2 + gO2.wobble) * 0.35;
+      _dummy.scale.setScalar(0.85 + 0.35 * Math.sin(gO2.t * Math.PI));
+      _dummy.updateMatrix();
+      o2Inst.setMatrixAt(i, _dummy.matrix);
+
+      const gCO2 = gasData[i + half];
+      gCO2.t = (gCO2.t + gCO2.speed * dt) % 1.0;
+      const rCO2 = (9.6 - gCO2.t * 8.4) * breathScale;
+      _dummy.position.copy(gCO2.dir).multiplyScalar(rCO2);
+      _dummy.position.x += Math.cos(state.simTime * 1.8 + gCO2.wobble) * 0.35;
+      _dummy.scale.setScalar(0.85 + 0.35 * Math.sin(gCO2.t * Math.PI));
+      _dummy.updateMatrix();
+      co2Inst.setMatrixAt(i, _dummy.matrix);
+    }
+    o2Inst.instanceMatrix.needsUpdate = true;
+    co2Inst.instanceMatrix.needsUpdate = true;
+  }
+
+  // --- ZONE 4: NEURAL CORTEX ---
+  else if (state.zone === 'brain') {
+    for (let i = 0; i < ACTION_COUNT; i++) {
+      const p = actionPulses[i];
+      p.boost = Math.max(0, p.boost - dt * 0.9);
+      p.u += (p.speed + p.boost * 0.55) * dt;
+      if (p.u >= 1.0) {
+        p.u = 0;
+        // Trigger synaptic neurotransmitter burst at destination cleft!
+        if (synapticClefts[p.axonIdx]) synapticClefts[p.axonIdx].burst = 1.0;
+      }
+      const pt = axonCurves[p.axonIdx].curve.getPointAt(p.u);
+      _dummy.position.copy(pt);
+      _dummy.scale.setScalar(0.85 + p.boost * 0.65);
+      _dummy.updateMatrix();
+      actionInst.setMatrixAt(i, _dummy.matrix);
+    }
+    actionInst.instanceMatrix.needsUpdate = true;
+
+    for (const c of synapticClefts) {
+      c.burst = Math.max(0.15, c.burst - dt * 0.75);
+    }
+    for (let i = 0; i < NT_COUNT; i++) {
+      const n = ntData[i];
+      const cleft = synapticClefts[n.cleftIdx];
+      n.phase = (n.phase + dt * (0.65 + cleft.burst * 1.6)) % 1.0;
+      const spread = n.phase * (0.7 + cleft.burst * 1.35);
+      _dummy.position.copy(cleft.pos).addScaledVector(n.offset, spread);
+      _dummy.scale.setScalar((1 - n.phase) * (0.8 + cleft.burst * 0.9));
+      _dummy.updateMatrix();
+      ntInst.setMatrixAt(i, _dummy.matrix);
+    }
+    ntInst.instanceMatrix.needsUpdate = true;
+  }
+
+  // --- ZONE 5: LIVING CELL ---
+  else if (state.zone === 'cell') {
+    dnaGroup.rotation.y += dt * 0.48;
+    cellMembraneWire.rotation.y += dt * 0.04;
+
+    for (const m of mitochondriaList) {
+      m.boost = Math.max(0, m.boost - dt * 0.8);
+      const pulse = 1.0 + 0.06 * Math.sin(state.simTime * 3.2 + m.phase) + m.boost * 0.14;
+      m.group.scale.setScalar(pulse);
+      m.group.position.y = m.basePos.y + Math.sin(state.simTime * 0.9 + m.phase) * 0.25;
+    }
+
+    for (const c of cargoVesicles) {
+      c.u = (c.u + c.speed * dt) % 1.0;
+      c.mesh.position.copy(c.curve.getPointAt(c.u));
+    }
+
+    for (let i = 0; i < ATP_COUNT; i++) {
+      const a = atpData[i];
+      a.theta += a.speed * dt;
+      _dummy.position.set(
+        Math.sin(a.phi) * Math.cos(a.theta) * a.r,
+        Math.cos(a.phi) * a.r + Math.sin(state.simTime + i) * 0.3,
+        Math.sin(a.phi) * Math.sin(a.theta) * a.r
+      );
+      _dummy.scale.setScalar(0.75 + 0.45 * Math.sin(state.simTime * 3 + i));
+      _dummy.updateMatrix();
+      atpInst.setMatrixAt(i, _dummy.matrix);
+    }
+    atpInst.instanceMatrix.needsUpdate = true;
+  }
+}
+
+function updateBioBolts(dt) {
+  for (let i = activeBolts.length - 1; i >= 0; i--) {
+    const b = activeBolts[i];
+    b.life -= dt;
+    b.mesh.position.addScaledVector(b.dir, 14.0 * dt);
+
+    // Check collision against Fibrin Clots in Arterial Highway!
+    if (state.zone === 'artery') {
+      const localPos = arteryGroup.worldToLocal(b.mesh.position.clone());
+      for (const clot of fibrinClots) {
+        if (clot.alive && localPos.distanceTo(clot.basePos) < 1.35) {
+          clot.alive = false;
+          clot.group.visible = false;
+          clot.respawnTimer = 14.0;
+          state.clotsCleared++;
+          playTone(880, 1480, 0.25, 'sine', 0.22);
+          pulseBothHaptics(0.65, 110);
+          showToast(`✦ Fibrin Clot Dissolved! (${state.clotsCleared} Cleared)`);
+          b.life = 0;
+          break;
+        }
+      }
+    }
+
+    if (b.life <= 0) {
+      scene.remove(b.mesh);
+      activeBolts.splice(i, 1);
+    }
+  }
+}
+
+// ============================================================================
+// 18. HUD SYNCHRONIZATION, TOASTS & WEBXR SESSION MANAGER
+// ============================================================================
+let toastTimer = null;
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+}
+
+function showBioScan(title, body) {
+  state.lastScanTitle = title;
+  state.lastScanBody = body;
+  state.scanTimer = 3.2;
+  document.getElementById('scan-title').textContent = title;
+  document.getElementById('scan-body').textContent = body;
+  document.getElementById('scan-box').classList.add('visible');
+}
+
+function syncZoneButtons() {
+  document.querySelectorAll('#zone-grid .zone-btn').forEach(btn => {
+    const z = btn.dataset.zone;
+    btn.classList.toggle('active', z === state.zone);
+    btn.classList.toggle('target-selected', state.zone === 'lab' && z === state.dropTarget);
+  });
+}
+
+function syncScaleUI() {
+  const bioStr = formatBioSize(state.zone, state.targetPlayerScale);
+  document.getElementById('hud-scale').textContent = bioStr;
+  document.getElementById('val-scale-bio').textContent = bioStr;
+  document.getElementById('lbl-scale-mult').textContent = `${state.targetPlayerScale.toFixed(2)}×`;
+  document.getElementById('sl-scale').value = state.targetPlayerScale.toFixed(2);
+  document.getElementById('sl-scale').disabled = (state.zone === 'lab');
+}
+
+function toggleAudio() {
+  state.soundEnabled = !state.soundEnabled;
+  if (state.soundEnabled) {
+    initAudio();
+    if (audioCtx?.state === 'suspended') audioCtx.resume();
+    playPortalLockSFX();
+  }
+  const btn = document.getElementById('btn-audio');
+  btn.textContent = state.soundEnabled ? '🔊 Bio-Audio' : '🔇 Bio-Audio';
+  btn.classList.toggle('active', state.soundEnabled);
+}
+
+// Wire Desktop UI Buttons
+document.querySelectorAll('#zone-grid .zone-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const z = btn.dataset.zone;
+    if (z === 'lab') {
+      if (state.zone !== 'lab') warpToZone('lab');
+    } else if (state.zone === 'lab') {
+      // In Lab: clicking an organ selects it on the Hologram & Console (or double-click / click Drop!)
+      setDropTarget(z);
+    } else {
+      warpToZone(z);
+    }
+  });
+});
+
+document.getElementById('btn-drop-now').addEventListener('click', () => triggerPortalDropSequence());
+document.getElementById('btn-prompt-drop').addEventListener('click', () => triggerPortalDropSequence());
+document.getElementById('btn-return-lab').addEventListener('click', () => {
+  if (state.zone !== 'lab') warpToZone('lab');
+  else showToast('Already in Miniaturization Lab!');
+});
+document.getElementById('btn-pulse').addEventListener('click', () => {
+  if (state.zone === 'lab') triggerPortalDropSequence();
+  else {
+    camera.getWorldPosition(_tmpV1);
+    camera.getWorldDirection(_tmpV2);
+    fireBioPulse(_tmpV1.clone().addScaledVector(_tmpV2, 0.35), _tmpV2);
+  }
+});
+document.getElementById('btn-audio').addEventListener('click', toggleAudio);
+document.getElementById('btn-shrink').addEventListener('click', () => setTargetPlayerScale(state.targetPlayerScale * 0.72, true));
+document.getElementById('btn-grow').addEventListener('click',   () => setTargetPlayerScale(state.targetPlayerScale * 1.38, true));
+document.getElementById('btn-scale-reset').addEventListener('click', () => setTargetPlayerScale(1.0, true));
+document.getElementById('sl-scale').addEventListener('input', (e) => setTargetPlayerScale(parseFloat(e.target.value), false));
+document.getElementById('sl-bpm').addEventListener('input', (e) => {
+  state.bpm = parseInt(e.target.value, 10);
+  document.getElementById('val-bpm').textContent = `${state.bpm} BPM`;
+  document.getElementById('hud-bpm').textContent = `${state.bpm} BPM`;
+});
+
+document.getElementById('btn-mouselook').addEventListener('click', () => {
+  if (document.pointerLockElement === canvas) document.exitPointerLock();
+  else canvas.requestPointerLock?.();
+});
+
+// WebXR Detection & Launch
+const btnVR = document.getElementById('btn-enter-vr');
+const statusEl = document.getElementById('xr-status');
+
+async function detectWebXR() {
+  if (!navigator.xr) {
+    statusEl.textContent = 'Desktop VR-Style Mode · Open over HTTPS on Quest 3 for 6DoF WebXR';
+    return;
+  }
+  const vrOk = await navigator.xr.isSessionSupported('immersive-vr').catch(() => false);
+  btnVR.disabled = !vrOk;
+  if (vrOk) {
+    statusEl.textContent = 'WebXR Headset Ready! Click Enter VR.';
+    statusEl.style.color = '#4af2b2';
+  } else {
+    statusEl.textContent = 'Desktop VR-Style Mode · Open in Meta Quest 3 Browser for 6DoF VR';
+  }
+}
+detectWebXR();
+
+btnVR.addEventListener('click', async () => {
+  if (!navigator.xr) return;
+  try {
+    const session = await navigator.xr.requestSession('immersive-vr', {
+      requiredFeatures: ['local-floor'],
+      optionalFeatures: ['bounded-floor', 'hand-tracking']
+    });
+    state.inXR = true;
+    document.body.classList.add('xr-active');
+    camera.position.set(0, 0, 0);
+    camera.rotation.set(0, 0, 0);
+    playerRig.rotation.set(0, 0, 0);
+    if (state.zone === 'lab') playerRig.position.set(0, 0, 1.55);
+
+    session.addEventListener('end', () => {
+      state.inXR = false;
+      document.body.classList.remove('xr-active');
+      camera.position.set(0, 1.62, 0);
+      if (state.zone === 'lab') playerRig.position.set(0, 0, 1.55);
+    });
+    await renderer.xr.setSession(session);
+  } catch (err) {
+    showToast('WebXR Error: ' + err.message);
+  }
+});
+
+window.addEventListener('resize', () => {
+  if (state.inXR) return;
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+// ============================================================================
+// 19. MAIN ANIMATION LOOP (72–90 HZ QUEST 3 STEREO + DESKTOP VR-STYLE)
+// ============================================================================
+enterZoneImmediate('lab');
+
+let prevNow = performance.now();
+let lastWristDraw = 0;
+
+renderer.setAnimationLoop((now) => {
+  const dt = Math.min(0.05, (now - prevNow) * 0.001);
+  prevNow = now;
+  state.simTime += dt;
+
+  // Global Physiology Clocks (Heartbeat + Breathing)
+  const prevPhase = state.cardiacPhase;
+  state.cardiacPhase = (state.cardiacPhase + (state.bpm / 60) * dt) % 1.0;
+  state.breathPhase = (state.breathPhase + dt * 1.25) % (Math.PI * 2);
+
+  // Synced Lub-Dub Heartbeat Audio & Quest 3 Haptic Pulse!
+  if (state.zone === 'heart' || state.zone === 'artery') {
+    const beatNum = Math.floor(state.simTime * (state.bpm / 60));
+    if (prevPhase > 0.85 && state.cardiacPhase < 0.15 && lastLubBeat !== beatNum) {
+      lastLubBeat = beatNum;
+      playHeartbeatThump(true);
+      if (state.zone === 'heart') pulseBothHaptics(0.28, 55);
+    }
+    if (prevPhase < 0.32 && state.cardiacPhase >= 0.32 && lastDubBeat !== beatNum) {
+      lastDubBeat = beatNum;
+      playHeartbeatThump(false);
+    }
+  }
+  updateAmbientAudio();
+
+  // Inputs & Navigation
+  if (state.inXR) updateXRInputs(dt);
+  else updateDesktopMovement(dt);
+
+  // Transitions & Pivot-Locked Dynamic Self-Scaling
+  updateTransitions(dt);
+  applyDynamicSelfScaling(dt);
+  clampPlayerToZone();
+
+  // Active World Animation
+  if (state.zone === 'lab') updateLabRoom(dt);
+  else updateActiveBodyWorld(dt);
+
+  updateBioBolts(dt);
+
+  // Fade out Bio-Scan card smoothly when not scanning
+  if (state.scanTimer > 0) {
+    state.scanTimer -= dt;
+    if (state.scanTimer <= 0) {
+      document.getElementById('scan-box').classList.remove('visible');
+      state.lastScanTitle = '';
+    }
+  }
+
+  // Refresh VR Wrist HUD & Desktop Live Scale at ~6 Hz
+  if (now - lastWristDraw > 165) {
+    lastWristDraw = now;
+    if (state.inXR) drawWristHUD();
+    if (state.transition.mode === 'idle') {
+      document.getElementById('hud-scale').textContent = formatBioSize(state.zone, state.playerScale);
+    }
+  }
+
+  renderer.render(scene, camera);
+});
+</script>
+</body>
+</html>
