@@ -39,5 +39,12 @@ never copied:
   at Steven's invitation ("Pick your church kids"): Gaudí built this church
   as a forest, which is also what this room's second mode does.
 
+## The live relay's player
+
+**hls.js** (https://github.com/video-dev/hls.js), loaded from the jsDelivr
+CDN only when a live HLS service is chosen: the JavaScript HLS player that
+lets Steven's Sunday live relay (an HLS stream from his own server) play in
+browsers with no native HLS. License: **Apache-2.0**.
+
 Everything else in this project — the glass, the room, the code — is the
 project's own work, drawn from St. Paul's Church's iconographic record.

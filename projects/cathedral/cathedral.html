@@ -1076,6 +1076,43 @@ async function setupMedia() {
     screenNote('THE SERVICE', ['The room could not place this kind of link,', 'so it plays in the corner window if the site', 'allows it. A direct audio or video link', 'plays properly in the room itself.']);
     return;
   }
+  /* a live HLS relay (Steven's Sunday relay): the sound of a live service,
+     carried as HLS. Native where the browser can (Safari), hls.js elsewhere. */
+  if (/\.m3u8(\?|#|$)/i.test(STREAM)) {
+    const cors = await corsProbe(STREAM);
+    const el = document.createElement('video');
+    el.preload = 'auto'; el.playsInline = true; el.volume = S.volume;
+    if (cors) el.crossOrigin = 'anonymous';
+    el.style.display = 'none';
+    document.body.appendChild(el);
+    S.media = el;
+    el.addEventListener('play', () => { S.playing = true; drawConsole(); });
+    el.addEventListener('pause', () => { S.playing = false; drawConsole(); });
+    screenNote('THE LIVE SERVICE', ['The sound of the service, live from', 'St. Paul\u2019s, fills this room. There is', 'nothing to watch \u2014 the glass is what', 'there is to see.', 'The console by the door plays and pauses it.']);
+    const s = document.createElement('script');
+    s.src = 'https://cdn.jsdelivr.net/npm/hls.js@1';
+    s.onload = () => {
+      try {
+        if (window.Hls && Hls.isSupported()) {
+          const hls = new Hls({ liveSyncDurationCount: 2, maxLiveSyncPlaybackRate: 1.5 });
+          hls.loadSource(STREAM);
+          hls.attachMedia(el);
+          S.hls = hls;
+        } else if (el.canPlayType('application/vnd.apple.mpegurl')) {
+          el.src = STREAM;
+        } else {
+          screenNote('THE LIVE SERVICE', ['The live sound could not be started', 'in this browser.']);
+        }
+      } catch (e) { screenNote('THE LIVE SERVICE', ['The live sound could not be started', 'in this browser.']); }
+    };
+    s.onerror = () => {
+      if (el.canPlayType('application/vnd.apple.mpegurl')) el.src = STREAM;
+      else screenNote('THE LIVE SERVICE', ['The live sound could not be started', 'in this browser.']);
+    };
+    document.head.appendChild(s);
+    if (cors) wireWash(el);
+    return;
+  }
   /* audio or video: a direct stream. Probe CORS, then choose the honest route. */
   const cors = await corsProbe(STREAM);
   const el = document.createElement(KIND === 'video' ? 'video' : 'audio');

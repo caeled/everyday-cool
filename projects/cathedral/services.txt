@@ -10,6 +10,7 @@
 # — From Steven's own archive at caeled.geekgalaxy.com (services he saved
 #   before Facebook deleted them). These are direct video files, so the room
 #   plays them itself — no Facebook player involved.
+LIVE - Sunday Service (live relay) | https://caeled.geekgalaxy.com/web/stpauls/live/stream.m3u8
 November 29, 2026 | https://caeled.geekgalaxy.com/web/stpauls/Sunday%20November%2029th%202026.mp4
 November 22, 2026 — Christ the King | https://caeled.geekgalaxy.com/web/stpauls/Christ%20the%20King%20Sunday%2011-22.mp4
 November 15, 2026 — 25th Sunday after Pentecost | https://caeled.geekgalaxy.com/web/stpauls/November%2015th%2C%2025th%20Sunday%20after%20Pentecost.mp4
