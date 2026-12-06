@@ -106,7 +106,7 @@ hurts in 3 LIVES mode if it closes faster than 6 m/s — slower is just a bump. 
   }
   function drawMainPanel() {
     if (!mainPanel) return;
-    if (S.phase === 'over') drawPanelBase(mainPanel, 'SHIP DOWN', ['score ' + S.score + ' · wave ' + S.wave, 'press — fly again'], '#ff7a7a');
+    if (S.phase === 'over') drawPanelBase(mainPanel, 'SHIP DOWN', [S.beat ? 'NEW BEST ' + S.score + ' · wave ' + S.wave : 'score ' + S.score + ' · wave ' + S.wave + ' · best ' + S.hi, 'press — fly again'], '#ff7a7a');
     else if (S.phase === 'run') drawPanelBase(mainPanel, 'SHARDSTORM', ['wave ' + S.wave + ' — good hunting', 'the volume is yours'], '#58dcff');
     else drawPanelBase(mainPanel, 'SHARDSTORM VR', ['you are the ship', 'press — launch'], '#58dcff');
   }
@@ -205,9 +205,12 @@ hurts in 3 LIVES mode if it closes faster than 6 m/s — slower is just a bump. 
     dot.position.set(0, 0, -3); cam3.add(dot);
     var dp = panelMesh(0.52, 0.26, 512, 256);
     dashCtx = dp.ctx; dashTex = dp.tex;
-    dp.mesh.position.set(0, -0.46, -0.66); dp.mesh.rotation.x = 0.5;
+    // raised Dec 6, 2026 on Steven's field report: at -0.46 the dash sat about
+    // 35 degrees below his gaze and he could barely look down at it; -0.30 is
+    // about 24 degrees — still a dash, but readable without craning
+    dp.mesh.position.set(0, -0.30, -0.66); dp.mesh.rotation.x = 0.40;
     cam3.add(dp.mesh);
-    drawDash('SHARDSTORM VR', 'you are the ship');
+    drawDash('SHARDSTORM VR', S.hi > 0 ? 'best ' + S.hi + ' — beat it' : 'you are the ship');
     // the derez flash, softened the way Light Cycles taught us
     flashMesh = new T.Mesh(new T.PlaneGeometry(4, 4),
       new T.MeshBasicMaterial({ color: 0xff4444, transparent: true, opacity: 0, depthTest: false }));
@@ -233,7 +236,7 @@ hurts in 3 LIVES mode if it closes faster than 6 m/s — slower is just a bump. 
       g.fillText(String(S.score).padStart(6, '0'), 22, 72);
       g.font = '26px system-ui'; g.fillStyle = '#8fa3c8';
       g.fillText('WAVE ' + S.wave + ' · ROCKS ' + S.rocks.length + ' · ' + Math.round(S.vel.length() * 10) / 10 + ' m/s', 22, 112);
-      g.fillText(S.mode === 'flow' ? 'FLOW — bumps only' : 'LIVES ' + '♥'.repeat(Math.max(0, S.lives)) + (S.shield > 0 ? ' · SHIELD' : ''), 22, 148);
+      g.fillText((S.mode === 'flow' ? 'FLOW — bumps only' : 'LIVES ' + '♥'.repeat(Math.max(0, S.lives)) + (S.shield > 0 ? ' · SHIELD' : '')) + ' · BEST ' + String(S.hi).padStart(6, '0'), 22, 148);
       if (S.msgT > 0) { g.fillStyle = '#ffd166'; g.font = 'bold 40px system-ui'; g.textAlign = 'center'; g.fillText(S.msg, 256, 210); }
     }
     dashTex.needsUpdate = true;
@@ -377,10 +380,11 @@ hurts in 3 LIVES mode if it closes faster than 6 m/s — slower is just a bump. 
   }
   function gameOver() {
     S.phase = 'over';
-    if (S.score > S.hi) { S.hi = S.score; try { localStorage.setItem('shardstormvr-hi', String(S.hi)); } catch (e) {} }
+    S.beat = S.score > S.hi;
+    if (S.beat) { S.hi = S.score; try { localStorage.setItem('shardstormvr-hi', String(S.hi)); } catch (e) {} }
     drawMainPanel();
     if (mainPanel) mainPanel.holder.setAttribute('position', '0 0.4 -6');
-    drawDash('SHIP DOWN', 'score ' + S.score + ' · wave ' + S.wave);
+    drawDash('SHIP DOWN', S.beat ? 'new best ' + S.score + ' · wave ' + S.wave : 'score ' + S.score + ' · wave ' + S.wave + ' · best ' + S.hi);
   }
   function newGame() {
     S.rocks.slice().forEach(removeRock);
