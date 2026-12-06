@@ -116,6 +116,10 @@ document.addEventListener('DOMContentLoaded', () => {
   shields on the door itself. The dome's crown carries the cross and flame.
   <b>Left stick</b> walks; <b>point + trigger</b> works the console by the door; on a monitor,
   WASD + mouse, and <b>Space</b> presses what you are looking at.<br>
+  The console's lower half works the playback: <b>−30 SEC</b> and <b>+30 SEC</b> skip,
+  <b>±5 MIN</b> leap, and a <b>progress bar</b> — press along it to jump to that part
+  of the service. It wakes when a service or a story is playing; a live service
+  cannot be rewound.<br>
   The console is also a touch pad with three rooms in it: <b>A — the Church</b> (as you find it),
   <b>B — the Forest</b>: the walls dissolve away and you are sitting in a redwood forest, the glass
   standing between the trees and the service floating above the clearing, its sound coming down
@@ -1088,6 +1092,7 @@ async function setupMedia() {
     S.media = el;
     el.addEventListener('play', () => { S.playing = true; drawConsole(); });
     el.addEventListener('pause', () => { S.playing = false; drawConsole(); });
+    el.addEventListener('seeked', drawConsole); el.addEventListener('loadedmetadata', drawConsole);
     screenNote('THE LIVE SERVICE', ['The sound of the service, live from', 'St. Paul\u2019s, fills this room. There is', 'nothing to watch \u2014 the glass is what', 'there is to see.', 'The console by the door plays and pauses it.']);
     const s = document.createElement('script');
     s.src = 'https://cdn.jsdelivr.net/npm/hls.js@1';
@@ -1124,6 +1129,7 @@ async function setupMedia() {
   S.media = el;
   el.addEventListener('play', () => { S.playing = true; drawConsole(); });
   el.addEventListener('pause', () => { S.playing = false; drawConsole(); });
+  el.addEventListener('seeked', drawConsole); el.addEventListener('loadedmetadata', drawConsole);
   if (KIND === 'audio') {
     screenNote('THE SERVICE, IN THE DOME', ['The sound of ' + (hostOf(STREAM) || 'the stream'), 'fills this room. There is nothing to watch —', 'the glass is what there is to see.', 'The console by the door plays and pauses it.']);
   } else if (cors) {
@@ -1145,6 +1151,10 @@ async function setupMedia() {
 let conCtx = null, conTex = null;
 const BUTTONS = [
   { id: 'play',   u: 0.50, v: 0.315, w: 0.52, h: 0.115, label: () => S.playing ? '❚❚  PAUSE' : '▶  PLAY' },
+  { id: 'sk-b5',  u: 0.155, v: 0.20, w: 0.27, h: 0.075, font: 22, seekctl: true, label: () => '⏮ −5 MIN' },
+  { id: 'sk-b30', u: 0.415, v: 0.20, w: 0.24, h: 0.075, font: 22, seekctl: true, label: () => '−30 SEC' },
+  { id: 'sk-f30', u: 0.585, v: 0.20, w: 0.24, h: 0.075, font: 22, seekctl: true, label: () => '+30 SEC' },
+  { id: 'sk-f5',  u: 0.845, v: 0.20, w: 0.27, h: 0.075, font: 22, seekctl: true, label: () => '+5 MIN ⏭' },
   { id: 'voldn',  u: 0.28, v: 0.46, w: 0.30, h: 0.10, label: () => 'VOLUME −' },
   { id: 'volup',  u: 0.72, v: 0.46, w: 0.30, h: 0.10, label: () => 'VOLUME +' },
   { id: 'screen', u: 0.28, v: 0.585, w: 0.30, h: 0.10, label: () => 'SCREEN' },
@@ -1157,10 +1167,25 @@ const BUTTONS = [
   { id: 'm-patricks', u: 0.625, v: 0.855, w: 0.23, h: 0.105, font: 14, label: () => "P · ST. PATRICK'S →" },
   { id: 'm-sagrada', u: 0.875, v: 0.855, w: 0.23, h: 0.105, font: 14, label: () => 'S · SAGRADA →' },
 ];
+/* the progress bar is a slider in ten touches: ten plain hit panels over one drawn rail */
+for (let i = 0; i < 10; i++) BUTTONS.push({ id: 'seek' + i, u: 0.06 + (i + 0.5) * 0.088, v: 0.115, w: 0.088, h: 0.075, track: true, label: () => '' });
 function kindLine() {
   return { none: 'NO STREAM — THE QUIET ROOM', fb: 'THE SERVICE — FACEBOOK\u2019S PLAYER',
            yt: 'THE SERVICE — YOUTUBE\u2019S PLAYER', audio: 'THE SERVICE — SOUND IN THE DOME',
            video: 'THE SERVICE — ON THE SCREEN', unknown: 'THE SERVICE — THE CORNER WINDOW' }[KIND];
+}
+function seekable() { return !!(S.media && isFinite(S.media.duration) && S.media.duration > 0); }
+function fmtT(sec) {
+  if (!isFinite(sec) || sec < 0) sec = 0;
+  sec = Math.floor(sec);
+  const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), ss = sec % 60;
+  return (h ? h + ':' + String(m).padStart(2, '0') : String(m)) + ':' + String(ss).padStart(2, '0');
+}
+function seekBy(d) {
+  if (!seekable()) return;
+  const dur = S.media.duration;
+  S.media.currentTime = Math.max(0, Math.min(dur - 0.25, S.media.currentTime + d));
+  drawConsole();
 }
 function drawConsole() {
   if (!conCtx) return;
@@ -1182,13 +1207,36 @@ function drawConsole() {
   x.fillStyle = '#8a6d2f'; x.fillRect(312, 156, 400, 8);
   x.fillStyle = '#e8b93e'; x.fillRect(312, 156, 400 * S.volume, 8);
   BUTTONS.forEach(b => {
+    if (b.track) return;
     const bx = (b.u - b.w / 2) * W, by = (1 - b.v - b.h / 2) * H, bw = b.w * W, bh = b.h * H;
     const active = b.id === 'm-' + modeNow;
-    x.fillStyle = active ? '#5a4310' : '#2b1d0e'; x.fillRect(bx, by, bw, bh);
-    x.strokeStyle = active ? '#ffe9a8' : '#c8a24a'; x.lineWidth = active ? 5 : 3; x.strokeRect(bx, by, bw, bh);
-    x.fillStyle = '#ffe9b0'; x.font = 'bold ' + (b.font || 30) + 'px Georgia';
+    const dim = b.seekctl && !seekable();
+    x.fillStyle = active ? '#5a4310' : dim ? '#1a1208' : '#2b1d0e'; x.fillRect(bx, by, bw, bh);
+    x.strokeStyle = active ? '#ffe9a8' : dim ? '#6b5626' : '#c8a24a'; x.lineWidth = active ? 5 : 3; x.strokeRect(bx, by, bw, bh);
+    x.fillStyle = dim ? '#8d8570' : '#ffe9b0'; x.font = 'bold ' + (b.font || 30) + 'px Georgia';
     x.fillText(b.label(), bx + bw / 2, by + bh / 2 + (b.font ? 9 : 11));
   });
+  /* the progress rail under the skip row: filled to the playhead, ticked in tenths */
+  const tx0 = 0.06 * W, tx1 = 0.94 * W, tyc = (1 - 0.115) * H, th = 16;
+  x.fillStyle = '#1a1208'; x.fillRect(tx0, tyc - th / 2, tx1 - tx0, th);
+  x.strokeStyle = '#c8a24a'; x.lineWidth = 2; x.strokeRect(tx0, tyc - th / 2, tx1 - tx0, th);
+  x.strokeStyle = 'rgba(200,162,74,0.45)'; x.lineWidth = 2;
+  for (let i = 1; i < 10; i++) { const tx = tx0 + (tx1 - tx0) * i / 10; x.beginPath(); x.moveTo(tx, tyc - th / 2); x.lineTo(tx, tyc + th / 2); x.stroke(); }
+  x.font = '23px Georgia'; x.textAlign = 'center';
+  if (seekable()) {
+    const frac = Math.max(0, Math.min(1, S.media.currentTime / S.media.duration));
+    x.fillStyle = '#e8b93e'; x.fillRect(tx0, tyc - th / 2, (tx1 - tx0) * frac, th);
+    x.beginPath(); x.arc(tx0 + (tx1 - tx0) * frac, tyc, 13, 0, Math.PI * 2); x.fillStyle = '#ffe9a8'; x.fill();
+    x.strokeStyle = '#8a6d2f'; x.lineWidth = 3; x.stroke();
+    x.fillStyle = '#e9e4d8';
+    x.fillText(fmtT(S.media.currentTime) + '  /  ' + fmtT(S.media.duration), W / 2, 616);
+  } else if (S.media) {
+    x.fillStyle = '#8d8570';
+    x.fillText('LIVE — a live service cannot be rewound', W / 2, 616);
+  } else {
+    x.fillStyle = '#8d8570';
+    x.fillText('The progress bar wakes when a service or a story is playing', W / 2, 616);
+  }
   if (conTex) conTex.needsUpdate = true;
 }
 function buildButtons() {
@@ -1227,6 +1275,15 @@ function press(id) {
   if (id === 'm-notredame') { window.location.href = 'https://mcid.mcah.columbia.edu/media/panos/pano-tours/Paris-Notre-Dame/'; return; }
   if (id === 'm-patricks') { window.location.href = 'https://www.google.com/maps/@40.7586633,-73.976175,0a,73.7y,90t/data=!3m4!1e1!3m2!1sCIHM0ogKEICAgIDEg5Sa4AE!2e10?source=apiv3'; return; }
   if (id === 'm-sagrada') { window.location.href = 'https://www.google.com/maps/@41.403370585026764,2.1745721038720482,3a,75y,293.48h,75t/data=!3m6!1e1!3m4!1sXDtIb1mTfJoIX6NYm27fUA!2e0!7i13312!8i6656'; return; }
+  if (id.indexOf('sk-') === 0) {
+    seekBy(id === 'sk-b5' ? -300 : id === 'sk-b30' ? -30 : id === 'sk-f30' ? 30 : 300);
+    return;
+  }
+  if (id.indexOf('seek') === 0) {
+    const n = parseInt(id.slice(4), 10);
+    if (seekable() && !isNaN(n)) { S.media.currentTime = (n + 0.5) / 10 * S.media.duration; drawConsole(); }
+    return;
+  }
   if (id === 'zone') { window.location.href = '../vr-zone/index.html'; return; }
   if (id === 'screen') {
     S.screenOn = !S.screenOn;
@@ -1260,6 +1317,8 @@ window.__cath = {
 buildPanels();
 buildFittings();
 setupMedia();
+/* keep the progress knob honest while something plays */
+setInterval(() => { if (S.media && !S.media.paused) drawConsole(); }, 1000);
 (function tryBoot(n) {
   let ok = false;
   try { ok = buildButtons(); } catch (e) { ok = false; }
