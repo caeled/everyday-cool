@@ -301,6 +301,19 @@
     an aiming contest. The bench proved it through the real event path: a trigger pull aimed at the ceiling
     served the first ball, and a laser aimed at the board flipped AUTO on. The physics, the cast and the
     Shift never moved; only the furniture did.</p>
+    <p>His third report (just after midnight, 6 December 2026) was worse: &ldquo;the button is right there
+    but it won't let me click it — the trigger does nothing.&rdquo; The board stood in front of him and the
+    bench still passed every synthetic test — because the bench dispatches the very event whose delivery
+    was failing. On this page, in his headset, the hands' <em>triggerdown</em> event never arrived at all,
+    and a bench that fires that event itself cannot see its absence. The fix removes the dependency: the
+    frame loop now polls the raw controller trigger directly, every frame, and on the press edge it fires
+    the same panel logic the event was supposed to trigger — the Cathedral's belt-and-suspenders pattern,
+    where the poll is the primary path and the event is the spare. The bench proof for the fix never
+    dispatches an event: it feeds the poll a live gamepad with its trigger down, and the game serves; a
+    second press mid-game does not restart it. His words on the standard, the same night: &ldquo;I don't
+    get a lot of time with the headset so we can't keep having this just not work.&rdquo; Noted, and the
+    rule it makes: a start control is proven by the path the player's hands actually travel, or it is not
+    proven.</p>
   </div>
 
   <p style="margin-top:22px"><a class="play" href="pingball.html">▶ Play Pingball</a> &nbsp;·&nbsp; <a class="play" href="pingball-vr.html">🥽 Stand at it in VR</a></p>
