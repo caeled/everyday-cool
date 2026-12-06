@@ -318,8 +318,9 @@ function makeRockPoly(cx, cy, sides, radius) {
 /* ---------- game state ---------- */
 var ship, rocks, bullets, sparks, keys = {};
 var score, lives, wave, state, fireCooldown, respawnTimer, nextExtra;
-var mode = 'flow', bestLives = 0;
+var mode = 'flow', bestLives = 0, bestFlow = 0;
 try { bestLives = Number(localStorage.getItem('shardstorm-best-lives')) || 0; } catch (e) {}
+try { bestFlow = Number(localStorage.getItem('shardstorm-best-flow')) || 0; } catch (e) {}
 var started = false;
 var xray = false, chords = true, cutNotes = [];
 function fmt(n) { return Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
@@ -642,7 +643,7 @@ function step(dt) {
             var va2 = rnd() * Math.PI * 2, sp2 = 40 + rnd() * 120;
             sparks.push({ x: ship.x, y: ship.y, vx: Math.cos(va2) * sp2, vy: Math.sin(va2) * sp2, life: 0.8 });
           }
-          if (lives <= 0) { state = 'over'; if (mode === 'lives' && score > bestLives) { bestLives = score; try { localStorage.setItem('shardstorm-best-lives', String(bestLives)); } catch (e) {} } }
+          if (lives <= 0) { state = 'over'; if (mode === 'lives' && score > bestLives) { bestLives = score; try { localStorage.setItem('shardstorm-best-lives', String(bestLives)); } catch (e) {} } if (mode === 'flow' && score > bestFlow) { bestFlow = score; try { localStorage.setItem('shardstorm-best-flow', String(bestFlow)); } catch (e) {} } }
           else { resetShip(); }
         } else {
           var mShip = 1, mRock = Math.max(0.35, polyArea(rk.pts) / 2500);
@@ -840,12 +841,12 @@ function draw() {
     ctx.font = '17px "Segoe UI",system-ui,sans-serif'; ctx.fillStyle = '#9aa7bd';
     ctx.fillText('Press ENTER to play — every bullet draws the chord that cuts.', W / 2, H / 2 + 6);
     ctx.font = '15px "Segoe UI",system-ui,sans-serif';
-    ctx.fillText(mode === 'lives' ? 'MODE: 3 LIVES — any full contact costs a ship. Best: ' + bestLives + ' · M switches mode' : 'MODE: FLOW — bumps trade momentum; only a spear-hit costs a ship · M switches to 3 LIVES', W / 2, H / 2 + 32);
+    ctx.fillText(mode === 'lives' ? 'MODE: 3 LIVES — any full contact costs a ship. Best: ' + bestLives + ' · M switches mode' : 'MODE: FLOW — bumps trade momentum; only a spear-hit costs a ship. Best: ' + bestFlow + ' · M switches to 3 LIVES', W / 2, H / 2 + 32);
   } else if (state === 'over') {
     ctx.fillText('GAME OVER', W / 2, H / 2 - 24);
     ctx.font = '17px "Segoe UI",system-ui,sans-serif'; ctx.fillStyle = '#9aa7bd';
     ctx.fillText('Final score ' + score + ' · press ENTER to play again', W / 2, H / 2 + 12);
-    if (mode === 'lives') ctx.fillText('BEST (3 LIVES): ' + bestLives, W / 2, H / 2 + 38);
+    if (mode === 'lives') ctx.fillText('BEST (3 LIVES): ' + bestLives, W / 2, H / 2 + 38); else ctx.fillText('BEST (FLOW): ' + bestFlow, W / 2, H / 2 + 38);
   } else if (state === 'paused') {
     ctx.fillText('PAUSED', W / 2, H / 2);
   }
@@ -988,7 +989,7 @@ window.__shard = {
   makeRockPoly: makeRockPoly,
   state: function () {
     return {
-      state: state, score: score, lives: lives, wave: wave, mode: mode, bestLives: bestLives, xray: xray, chords: chords, notes: cutNotes.length,
+      state: state, score: score, lives: lives, wave: wave, mode: mode, bestLives: bestLives, bestFlow: bestFlow, xray: xray, chords: chords, notes: cutNotes.length,
       rocks: rocks.map(function (r) { var c = polyCentroid(r.pts); return { sides: r.pts.length, area: Math.round(polyArea(r.pts)), cx: Math.round(c.x), cy: Math.round(c.y), vx: Math.round(r.vx * 10) / 10, vy: Math.round(r.vy * 10) / 10 }; }),
       ship: { x: Math.round(ship.x), y: Math.round(ship.y), vx: Math.round(ship.vx * 10) / 10, vy: Math.round(ship.vy * 10) / 10 },
       bullets: bullets.length

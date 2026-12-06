@@ -218,3 +218,7 @@ David's verdict on the new look is the open receipt.
 ## Addendum — the mirrored walk, fixed (2026-12-04 late)
 
 `vr-room.html` carried the same stick-move inversion Steven reported across the walkable rooms (the camera entity Group's +Z points behind the view; the direction is now negated — mechanism and bench proof in the vr-zone COLLECTION.md; this room was one of the two driven in the proof, dot product 1.000 on both axes). Service worker cache bumped `davids-arcade-v20` → `davids-arcade-v21` for the change. Files: `vr-room.html`, `sw.js`, `COLLECTION.md`.
+
+## Addendum — Shardstorm cabinet: Flow keeps its best (2026-12-06)
+
+The Shardstorm cabinet received the same change as its home room the same day (record in the Nerd Heaven COLLECTION.md): Flow mode now keeps a best score on the device, shown on the title and game-over screens. Service worker cache bumped `davids-arcade-v22` → `davids-arcade-v23`. Files: `games/shardstorm.html`, `sw.js`, `COLLECTION.md`.
