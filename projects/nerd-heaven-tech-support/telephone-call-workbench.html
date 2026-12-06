@@ -582,6 +582,49 @@
       </table>
     </div>
   </section>
+  <!-- Inside the Switch: the fabric, live (added by Muse, Dec 6 2026) -->
+  <section class="panel" id="fabric-panel">
+    <div class="panel-head">
+      <h2>Inside the Switch — The Fabric, Live <span class="tag-badge violet">MANY CALLS AT ONCE</span></h2>
+      <span class="tag-badge" id="fabric-mode-pill">CIRCUIT · CROSSBAR</span>
+    </div>
+    <p style="color:var(--dim);font-size:13px;max-width:110ch;margin-bottom:10px;">
+      The rest of this bench follows <em>one</em> call. A real switch never gets that luxury: it is a shared machine,
+      and its whole art is contention — who gets a path, who gets a trunk, and who hears the busy signal.
+      Below, ten subscriber lines throw calls at six outgoing trunks. In <strong style="color:var(--text);">circuit mode</strong> a call
+      seizes a crosspoint and <em>holds its trunk for the whole conversation</em>, silent gaps and all; when the trunks are gone,
+      the next caller is blocked, and the odds of that are not a guess — they are the Erlang B formula, computed live beside the count.
+      Flip to <strong style="color:var(--text);">packet mode</strong> and the holding stops: calls are chopped into packets that share the
+      pipes, blocking all but vanishes — and jitter appears in its place. That trade, circuits for packets, is the last forty years of telephony.
+      <span style="color:var(--muted);">(Time is compressed: calls last seconds here so the traffic can be watched.)</span>
+    </p>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px;">
+      <div class="seg-row" id="fabric-seg">
+        <button class="seg-btn active" data-fmode="circuit">Circuit — hold the path</button>
+        <button class="seg-btn" data-fmode="packet">Packet — share the pipe</button>
+      </div>
+      <label style="font-size:12px;color:var(--dim);display:flex;align-items:center;gap:8px;">
+        Offered traffic
+        <input id="fabric-load" type="range" min="20" max="250" value="80" style="width:170px;" />
+        <span id="fabric-load-val" class="val" style="font-family:var(--mono);color:var(--cyan);">4.0 Erlangs</span>
+      </label>
+      <button class="btn" id="fabric-reset">Reset counters</button>
+    </div>
+    <canvas id="fabric-canvas" style="width:100%;height:360px;display:block;background:rgba(6,11,24,0.65);border:1px solid var(--border);border-radius:10px;"></canvas>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;" id="fabric-stats">
+      <span class="kpi-pill">IN PROGRESS <span id="fs-active">0</span></span>
+      <span class="kpi-pill good">COMPLETED <span id="fs-done">0</span></span>
+      <span class="kpi-pill bad">BLOCKED <span id="fs-blocked">0</span></span>
+      <span class="kpi-pill">MEASURED BLOCKING <span id="fs-meas">—</span></span>
+      <span class="kpi-pill warn">ERLANG B PREDICTS <span id="fs-erlang">—</span></span>
+      <span class="kpi-pill">DIGIT REGISTER <span id="fs-digits">—</span></span>
+      <span class="kpi-pill" id="fs-jitter-pill" style="display:none;">JITTER <span id="fs-jitter">0 ms</span></span>
+    </div>
+    <div id="fabric-tdm" style="margin-top:10px;">
+      <div style="font-size:11px;color:var(--muted);letter-spacing:0.08em;margin-bottom:4px;">OUTGOING T1 FRAME — 24 TIME SLOTS, ONE OWNED PER LIVE CALL · FRAME <span id="fs-frame" style="color:var(--cyan);font-family:var(--mono);">0</span></div>
+      <canvas id="fabric-tdm-canvas" style="width:100%;height:34px;display:block;background:rgba(6,11,24,0.65);border:1px solid var(--border);border-radius:8px;"></canvas>
+    </div>
+  </section>
 </main>
 
 <script>
@@ -2307,5 +2350,272 @@ function loop(now) {
 requestAnimationFrame(loop);
 })();
 </script>
+<script>
+// ============================================================================
+// INSIDE THE SWITCH — THE FABRIC, LIVE (added by Muse, Dec 6 2026)
+// A shared-machine companion to the single-call bench above: ten lines,
+// six trunks, live traffic, blocking measured against Erlang B, and a
+// packet mode that trades blocking for jitter. Self-contained; touches
+// nothing in the bench's own script.
+// ============================================================================
+(() => {
+  const cv = document.getElementById('fabric-canvas');
+  const tdm = document.getElementById('fabric-tdm-canvas');
+  if (!cv || !tdm) return;
+  const ctx = cv.getContext('2d');
+  const tctx = tdm.getContext('2d');
+  const $ = id => document.getElementById(id);
+
+  const LINES = 10, TRUNKS = 6, MEAN_HOLD = 5.0; // seconds (compressed time)
+  const PALETTE = ['#54e0ff','#4af2b2','#ffbe5c','#b18cff','#ff8c42','#7ec8ff','#ffd166','#95f2c8','#f2a2ff','#a2d2ff'];
+  const ROUTES = [
+    { p: '419', label: '419 → Toledo tandem' },
+    { p: '216', label: '216 → Cleveland tandem' },
+    { p: '800', label: '800 → toll-free platform' },
+    { p: '011', label: '011 → international gateway' },
+    { p: '555', label: '555 → local tandem' },
+  ];
+
+  let mode = 'circuit';
+  let loadErlangs = 4.0;
+  let calls = [];        // active call objects
+  let packets = [];      // packet mode particles
+  let nextArrival = 0.4;
+  let stats = { done: 0, blocked: 0, attempts: 0, lost: 0 };
+  let lastDigits = '—', frameNo = 0, jitterMs = 0, lastT = performance.now();
+
+  function erlangB(A, N) {
+    let b = 1;
+    for (let n = 1; n <= N; n++) b = (A * b) / (n + A * b);
+    return b;
+  }
+  function newNumber() {
+    const r = ROUTES[Math.floor(Math.random() * ROUTES.length)];
+    const rest = String(Math.floor(1000000 + Math.random() * 8999999));
+    return { num: r.p + '-' + rest.slice(0, 3) + '-' + rest.slice(3), route: r.label };
+  }
+  function spawnCall(now) {
+    const freeLine = [];
+    for (let i = 0; i < LINES; i++) if (!calls.some(c => c.line === i)) freeLine.push(i);
+    if (!freeLine.length) return;
+    const line = freeLine[Math.floor(Math.random() * freeLine.length)];
+    const { num, route } = newNumber();
+    calls.push({
+      line, num, route, color: PALETTE[line % PALETTE.length],
+      phase: 'dial', tPhase: 0, dialDur: 0.5 + Math.random() * 0.5,
+      holdDur: MEAN_HOLD * (0.4 + Math.random() * 1.4),
+      trunk: -1, slot: -1, spurt: Math.random() * 6.28, flash: 0,
+    });
+    lastDigits = num + '  ·  ' + route;
+  }
+  function seize(c) {
+    stats.attempts++;
+    if (mode === 'circuit') {
+      const used = calls.filter(x => x.trunk >= 0).map(x => x.trunk);
+      const free = [];
+      for (let t = 0; t < TRUNKS; t++) if (!used.includes(t)) free.push(t);
+      if (!free.length) { stats.blocked++; c.phase = 'blocked'; c.tPhase = 0; c.flash = 1; return; }
+      c.trunk = free[Math.floor(Math.random() * free.length)];
+      c.slot = c.trunk; // one T1 slot per live circuit call, first-come
+    }
+    c.phase = 'talk'; c.tPhase = 0;
+  }
+  function step(now) {
+    const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
+    // arrivals: Poisson with rate lambda = A / mean hold
+    nextArrival -= dt;
+    if (nextArrival <= 0) {
+      spawnCall(now);
+      const lambda = loadErlangs / MEAN_HOLD;
+      nextArrival = -Math.log(1 - Math.random()) / lambda;
+    }
+    for (const c of calls) {
+      c.tPhase += dt;
+      if (c.phase === 'dial' && c.tPhase >= c.dialDur) seize(c);
+      else if (c.phase === 'talk' && c.tPhase >= c.holdDur) { c.phase = 'done'; stats.done++; }
+      else if (c.phase === 'blocked' && c.tPhase >= 0.9) c.phase = 'done';
+      if (c.flash > 0) c.flash = Math.max(0, c.flash - dt * 1.4);
+    }
+    calls = calls.filter(c => c.phase !== 'done');
+    // packet particles
+    if (mode === 'packet') {
+      for (const c of calls) if (c.phase === 'talk' && Math.random() < dt * 14) {
+        packets.push({ c, x: 0, pipe: Math.floor(Math.random() * 2), speed: 0.55 + Math.random() * 0.5 });
+      }
+      jitterMs = Math.max(0, jitterMs * 0.96 + (Math.random() - 0.5) * 3 + calls.filter(c => c.phase === 'talk').length * 0.35);
+    }
+    packets = packets.filter(p => p.x <= 1);
+    for (const p of packets) p.x += dt * p.speed;
+    draw();
+    requestAnimationFrame(step);
+  }
+  function geom() {
+    const W = cv.width, H = cv.height;
+    return {
+      W, H,
+      lineX: 64, trunkX: W - 70,
+      gridL: 190, gridR: W - 200,
+      lineY: i => 34 + i * ((H - 68) / (LINES - 1)),
+      trunkY: t => 44 + t * ((H - 88) / (TRUNKS - 1)),
+      colX: t => 190 + t * ((W - 390) / (TRUNKS - 1)),
+    };
+  }
+  function draw() {
+    const g = geom(), W = g.W, H = g.H;
+    ctx.clearRect(0, 0, W, H);
+    ctx.font = '11px ui-monospace, monospace';
+    // headers
+    ctx.fillStyle = '#667ca3';
+    ctx.fillText('SUBSCRIBER LINES', 18, 18);
+    ctx.fillText(mode === 'circuit' ? 'TRUNKS OUT' : 'PACKET PIPES', g.trunkX - 26, 18);
+    ctx.fillText(mode === 'circuit' ? 'CROSSBAR FABRIC — 10 × 6 CROSSPOINTS' : 'SHARED FABRIC — PACKETS INTERLEAVE', g.gridL, 18);
+    // fabric grid
+    if (mode === 'circuit') {
+      for (let i = 0; i < LINES; i++) {
+        ctx.strokeStyle = 'rgba(130,178,255,0.10)';
+        ctx.beginPath(); ctx.moveTo(g.lineX + 14, g.lineY(i)); ctx.lineTo(g.gridR + 10, g.lineY(i)); ctx.stroke();
+      }
+      for (let t = 0; t < TRUNKS; t++) {
+        ctx.strokeStyle = 'rgba(130,178,255,0.10)';
+        ctx.beginPath(); ctx.moveTo(g.colX(t), 26); ctx.lineTo(g.colX(t), H - 14); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(g.colX(t), g.trunkY(t)); ctx.lineTo(g.trunkX - 14, g.trunkY(t)); ctx.stroke();
+      }
+      for (let i = 0; i < LINES; i++) for (let t = 0; t < TRUNKS; t++) {
+        ctx.fillStyle = 'rgba(130,178,255,0.22)';
+        ctx.beginPath(); ctx.arc(g.colX(t), g.lineY(i), 2, 0, 6.29); ctx.fill();
+      }
+    } else {
+      for (let p = 0; p < 2; p++) {
+        const y = H * (p === 0 ? 0.36 : 0.64);
+        ctx.strokeStyle = 'rgba(84,224,255,0.35)'; ctx.lineWidth = 16;
+        ctx.beginPath(); ctx.moveTo(g.gridL - 30, y); ctx.lineTo(g.gridR + 40, y); ctx.stroke();
+        ctx.lineWidth = 1;
+        ctx.fillStyle = '#667ca3'; ctx.fillText('PIPE ' + (p + 1) + ' — shared, first-come', g.gridL - 28, y - 14);
+      }
+    }
+    // trunks / pipes endpoints
+    for (let t = 0; t < TRUNKS; t++) {
+      const busy = calls.some(c => c.trunk === t && c.phase === 'talk');
+      ctx.fillStyle = busy ? '#ffbe5c' : 'rgba(130,178,255,0.35)';
+      ctx.beginPath(); ctx.arc(g.trunkX, g.trunkY(t), 7, 0, 6.29); ctx.fill();
+      ctx.fillStyle = '#9ab0d4'; ctx.fillText('T' + (t + 1), g.trunkX + 12, g.trunkY(t) + 4);
+    }
+    // calls
+    const now = performance.now() / 1000;
+    for (const c of calls) {
+      const y = g.lineY(c.line);
+      // line node
+      ctx.fillStyle = c.phase === 'blocked' ? '#ff6088' : (c.phase === 'dial' ? '#ffbe5c' : c.color);
+      ctx.beginPath(); ctx.arc(g.lineX, y, 8, 0, 6.29); ctx.fill();
+      ctx.fillStyle = '#050914'; ctx.font = 'bold 9px ui-monospace, monospace';
+      ctx.fillText(String(c.line + 1), g.lineX - (c.line < 9 ? 3 : 6), y + 3);
+      ctx.font = '11px ui-monospace, monospace';
+      if (c.phase === 'dial') {
+        const shown = c.num.slice(0, Math.max(1, Math.floor((c.tPhase / c.dialDur) * c.num.length)));
+        ctx.fillStyle = '#ffbe5c'; ctx.fillText('☎ ' + shown, g.lineX + 16, y + 4);
+      }
+      if (c.phase === 'blocked') {
+        ctx.fillStyle = 'rgba(255,96,136,' + (0.5 + 0.5 * Math.abs(Math.sin(now * 9))) + ')';
+        ctx.fillText('BUSY — no trunk free', g.lineX + 16, y + 4);
+      }
+      if (c.phase === 'talk' && mode === 'circuit' && c.trunk >= 0) {
+        const cx = g.colX(c.trunk), ty = g.trunkY(c.trunk);
+        ctx.strokeStyle = c.color; ctx.lineWidth = 2.4;
+        ctx.shadowColor = c.color; ctx.shadowBlur = 7;
+        ctx.beginPath(); ctx.moveTo(g.lineX + 10, y); ctx.lineTo(cx, y); ctx.lineTo(cx, ty); ctx.lineTo(g.trunkX - 9, ty); ctx.stroke();
+        ctx.shadowBlur = 0; ctx.lineWidth = 1;
+        ctx.fillStyle = c.color;
+        ctx.beginPath(); ctx.arc(cx, y, 4.5, 0, 6.29); ctx.fill();
+        // talk-spurt pulse travelling the path
+        const sp = (Math.sin(now * 2.2 + c.spurt) > 0.25);
+        if (sp) {
+          const total = (cx - g.lineX) + Math.abs(ty - y) + (g.trunkX - cx);
+          let d = ((now * 130 + c.spurt * 60) % total);
+          let px, py;
+          if (d < cx - g.lineX) { px = g.lineX + d; py = y; }
+          else if (d < (cx - g.lineX) + Math.abs(ty - y)) { px = cx; py = y + Math.sign(ty - y) * (d - (cx - g.lineX)); }
+          else { px = cx + (d - (cx - g.lineX) - Math.abs(ty - y)); py = ty; }
+          ctx.beginPath(); ctx.arc(px, py, 3.4, 0, 6.29); ctx.fill();
+        }
+        // remaining-hold bar under the line node
+        const frac = 1 - c.tPhase / c.holdDur;
+        ctx.fillStyle = 'rgba(130,178,255,0.25)'; ctx.fillRect(g.lineX - 14, y + 13, 30, 3);
+        ctx.fillStyle = c.color; ctx.fillRect(g.lineX - 14, y + 13, 30 * frac, 3);
+      }
+      if (c.phase === 'talk' && mode === 'packet') {
+        ctx.fillStyle = c.color; ctx.fillText('▮▮▮ ' + c.num, g.lineX + 16, y + 4);
+      }
+    }
+    // packets
+    if (mode === 'packet') {
+      for (const p of packets) {
+        const y = H * (p.pipe === 0 ? 0.36 : 0.64);
+        const x = (g.gridL - 30) + p.x * ((g.gridR + 40) - (g.gridL - 30));
+        ctx.fillStyle = p.c.color;
+        ctx.fillRect(x, y - 5, 9, 10);
+      }
+    }
+    drawTdm();
+    updateStats();
+  }
+  function drawTdm() {
+    const W = tdm.width, H = tdm.height;
+    tctx.clearRect(0, 0, W, H);
+    const slots = 24, sw = W / slots;
+    frameNo++;
+    for (let s = 0; s < slots; s++) {
+      const owner = mode === 'circuit' ? calls.find(c => c.phase === 'talk' && c.slot === s) : null;
+      tctx.fillStyle = owner ? owner.color : 'rgba(130,178,255,0.10)';
+      tctx.fillRect(s * sw + 1.5, 5, sw - 3, H - 10);
+      if (owner) { tctx.fillStyle = '#050914'; tctx.font = 'bold 9px ui-monospace, monospace'; tctx.fillText(String(owner.line + 1), s * sw + sw / 2 - 3, H / 2 + 3); }
+    }
+    const f = $('fs-frame'); if (f) f.textContent = frameNo;
+  }
+  let statTick = 0;
+  function updateStats() {
+    if ((statTick++ & 15) !== 0) return;
+    const active = calls.filter(c => c.phase === 'talk').length;
+    $('fs-active').textContent = active;
+    $('fs-done').textContent = stats.done;
+    $('fs-blocked').textContent = stats.blocked;
+    $('fs-meas').textContent = stats.attempts ? (100 * stats.blocked / stats.attempts).toFixed(1) + '%' : '—';
+    $('fs-erlang').textContent = mode === 'circuit' ? (100 * erlangB(loadErlangs, TRUNKS)).toFixed(1) + '% · ' + TRUNKS + ' trunks' : 'n/a — no holding';
+    $('fs-digits').textContent = lastDigits;
+    $('fs-jitter').textContent = Math.max(0, jitterMs).toFixed(0) + ' ms';
+  }
+  function fit() {
+    for (const c of [cv, tdm]) {
+      const r = c.getBoundingClientRect();
+      c.width = Math.max(300, Math.floor(r.width));
+      c.height = Math.floor(r.height);
+    }
+  }
+  window.addEventListener('resize', fit);
+  fit();
+  document.querySelectorAll('#fabric-seg .seg-btn').forEach(b => {
+    b.addEventListener('click', () => {
+      document.querySelectorAll('#fabric-seg .seg-btn').forEach(x => x.classList.remove('active'));
+      b.classList.add('active');
+      mode = b.dataset.fmode;
+      for (const c of calls) { c.trunk = -1; c.slot = -1; }
+      packets = [];
+      $('fabric-mode-pill').textContent = mode === 'circuit' ? 'CIRCUIT · CROSSBAR' : 'PACKET · SHARED PIPES';
+      $('fs-jitter-pill').style.display = mode === 'packet' ? '' : 'none';
+      $('fabric-tdm').style.opacity = mode === 'packet' ? '0.35' : '1';
+      // re-seize live calls under the new rules
+      for (const c of calls) if (c.phase === 'talk') { c.phase = 'dial'; c.tPhase = c.dialDur; }
+    });
+  });
+  $('fabric-load').addEventListener('input', e => {
+    loadErlangs = e.target.value * 0.05;
+    loadErlangs = Math.round(loadErlangs * 10) / 10;
+    $('fabric-load-val').textContent = loadErlangs.toFixed(1) + ' Erlangs';
+  });
+  $('fabric-reset').addEventListener('click', () => { stats = { done: 0, blocked: 0, attempts: 0, lost: 0 }; });
+  $('fabric-load-val').textContent = loadErlangs.toFixed(1) + ' Erlangs';
+  requestAnimationFrame(step);
+})();
+</script>
 </body>
+
 </html>
