@@ -5,7 +5,7 @@
   "sourceType": "original Everyday Cool workshop",
   "origin": "Built by Muse (AI assistant) on 15 November 2026 at Steven Powell's request for a map room: a live OpenStreetMap with find-me and ZIP search, map-reading and trail-skills lessons under his title 'Useful Maps', and a compass-rose trainer. No upstream original exists; the collection copy is the maintained original.",
   "files": {
-    "COLLECTION.md": "e375198cf7732ea5712b9cd07bd1a89bd966e0d1cc80352bc6b4f6b193f2818d",
+    "COLLECTION.md": "29187d89f92aa3fca98c5a4dd9997f3b8c33fc5a91e32b851f9263d8f16b7553",
     "LICENSE": "b905e4d256fe4344267c33fee7695435013df8755dcb3055f9485ffbe7d4e97e",
     "LICENSE-CONTENT.md": "200ae3bc34587bdb4c43b7d5d968168b759015980968356501097769ba0cb092",
     "README.md": "be9a445b332c5853f6bced1c17651c3c66c925de60683fbc491abe2aee764e76",
@@ -22,6 +22,6 @@
     "sample-square.csv": "e3c5c44f17565e85942f419ad052f2b96b4c8abd4cf59fb7e022cda1d0967e6f",
     "style.css": "ff4d6ad85c3e8d2229b29dddcdcd6ced6f48cf2c6f5ed48b082fad49457b64eb",
     "test.cjs": "d9de3a1f91d971d36be910aeac6035f47f51e9f19889cc98aa1de520a45407e3",
-    "map-vr.html": "003bae409af2f1450fb4daf53ee80e991fa5f84f1b6f0c5e08cd12b858c7e253"
+    "map-vr.html": "74b72af4c044cee3ba9d2fc7a6058a6041b26418eca88af5079e3beee2c6a353"
   }
 }

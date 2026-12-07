@@ -376,7 +376,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const pm = panel.getObject3D('mesh') || panel.object3D;
     BUTTONS.forEach(b => {
       const u = (b.x + b.w / 2) / 1024 - 0.5, v = 0.5 - (b.y + b.h / 2) / 640;
-      const local = new T.Vector3(u * 2.2, 1.28 + v * 1.375, 0.035);
+      const local = new T.Vector3(u * 2.2, v * 1.375, 0.035);
       const p = document.createElement('a-plane');
       p.setAttribute('class', 'clickable'); p.setAttribute('data-press', b.id);
       p.setAttribute('width', (b.w / 1024 * 2.2).toFixed(3)); p.setAttribute('height', (b.h / 640 * 1.375).toFixed(3));
