@@ -30,6 +30,75 @@ AFRAME.registerComponent('stick-move', {
     rig.setAttribute('position', pos);
   }
 });
+/* Body turning (Steven's ask, 2026-12-07): these rooms are met first on a desktop
+   browser — and tested there — so the BODY must turn from the keyboard; the Quest gets
+   the same turn on the right thumbstick. The turn rotates the RIG around Y, never the
+   camera: look-controls owns the camera's own yaw and pitch, rig yaw and camera yaw
+   compose, and stick-move reads the scene camera's world direction, so walking follows
+   the turn on its own. Deliberately self-contained — window.__bodyturn is the whole
+   state — so the pattern lifts into the other VR rooms unchanged. */
+window.__bodyturn = {
+  yaw: 0,               /* the rig's yaw in degrees, continuous, never wrapped */
+  keys: new Set(),      /* turn keys currently held */
+  apply: function (deg) {
+    if (!deg) return;
+    this.yaw += deg;
+    const rig = document.querySelector('#rig');
+    if (rig) rig.setAttribute('rotation', '0 ' + this.yaw + ' 0');
+  }
+};
+(function () {
+  const TURN_KEYS = ['ArrowLeft', 'ArrowRight', 'KeyQ', 'KeyE'];
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') {
+      e.preventDefault();
+      /* wasd-controls reads these same two arrows as strafe (measured: a 1.5 s
+         ArrowRight hold slid the camera 3.7 m sideways while it turned). This
+         listener is registered first — this script runs before the scene's
+         components initialise — so stopping the event here keeps Left/Right a
+         pure turn. The letter keys and Up/Down keep their walking. */
+      e.stopImmediatePropagation();
+    }
+    if (e.repeat) return;
+    if (TURN_KEYS.indexOf(e.code) > -1) window.__bodyturn.keys.add(e.code);
+  });
+  window.addEventListener('keyup', (e) => { window.__bodyturn.keys.delete(e.code); });
+  window.addEventListener('blur', () => window.__bodyturn.keys.clear());
+})();
+/* The right hand's thumbstick X: the right laser hand's tracked-controls gamepad first
+   (xr-standard mapping: thumbstick is axes[2]), then any gamepad that calls itself the
+   right hand. No gamepad — a desktop with none plugged in — reads 0 and costs nothing. */
+function rightStickX() {
+  try {
+    const hand = document.querySelector('#hand-r');
+    const tc = hand && hand.components && hand.components['tracked-controls'];
+    const gp = tc && tc.controller;
+    if (gp && gp.axes && gp.axes.length > 2) return gp.axes[2] || 0;
+    const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+    for (let i = 0; i < pads.length; i++) {
+      const p = pads[i];
+      if (p && p.axes && p.axes.length > 2 &&
+          (p.handedness === 'right' || /right/i.test(p.id || ''))) return p.axes[2] || 0;
+    }
+  } catch (e) {}
+  return 0;
+}
+AFRAME.registerComponent('body-turn', {
+  tick: function (time, delta) {
+    if (!delta) return;
+    const dt = Math.min(delta, 50) / 1000;
+    let rate = 0;
+    const keys = window.__bodyturn.keys;
+    if (keys.has('ArrowLeft') || keys.has('KeyQ')) rate += 100;
+    if (keys.has('ArrowRight') || keys.has('KeyE')) rate -= 100;
+    const ax = rightStickX();
+    if (Math.abs(ax) > 0.25) {
+      const mag = Math.min(1, (Math.abs(ax) - 0.25) / 0.75);
+      rate -= 80 * Math.sign(ax) * mag;
+    }
+    if (rate) window.__bodyturn.apply(rate * dt);
+  }
+});
 /* One activation path for every pointer the room has — mouse click, headset trigger, and
    (Steven's ask, 2026-12-05) the SPACEBAR for previewing in a desktop browser: look at a
    panel, press Space, it fires. Clicks are DELEGATED at document level, because the desks
@@ -94,7 +163,7 @@ document.addEventListener('DOMContentLoaded', () => {
   (Start-RadioStarter.ps1 on the server; the table can fetch both scripts). On your home network
   the room can point at the server's LAN address instead — STARTER_URL sits at the top of this
   page's script. On a monitor: WASD + mouse — centre a desk or button in view and press
-  <b>Space</b> (or click).<br>
+  <b>Space</b> (or click). <b>Turn:</b> arrow keys or Q / E (right thumbstick in the headset).<br>
   <a href="index.html">The flat Radio Room</a> · <a href="../vr-zone/index.html">← The VR Zone</a>
 </div>
 
@@ -103,7 +172,7 @@ document.addEventListener('DOMContentLoaded', () => {
     <img id="poster-img" src="radio-telescope-poster.jpg" crossorigin="anonymous">
     <img id="plate-img" src="wa6zmv-plate.jpg" crossorigin="anonymous">
   </a-assets>
-  <a-entity id="rig" position="0 0 5.6">
+  <a-entity id="rig" position="0 0 5.6" body-turn>
     <a-entity id="cam" camera look-controls wasd-controls="acceleration: 15" position="0 1.6 0">
       <a-cursor raycaster="objects: .clickable" color="#ffd94d"></a-cursor>
     </a-entity>
@@ -568,7 +637,10 @@ document.addEventListener('DOMContentLoaded', () => {
     },
     state: () => ({ listening: S.listening, relayUrl: RELAY_URL, starter: S.starter,
                     station: S.station, starterStation: S.starterStation,
-                    playStatus: S.playStatus, starterText: starterText() })
+                    playStatus: S.playStatus, starterText: starterText(),
+                    turnDeg: window.__bodyturn ? window.__bodyturn.yaw : 0 }),
+    /* an instantaneous yaw through the same apply() the smooth turn uses */
+    turn: (deg) => { if (window.__bodyturn) window.__bodyturn.apply(Number(deg) || 0); }
   };
 
   /* the plaque under Henry's plate */
