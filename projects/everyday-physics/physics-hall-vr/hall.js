@@ -792,12 +792,12 @@
     const t = (-b - Math.sqrt(disc)) / (2 * a);
     if (t < 0 || t > 1) return false;
     const v = d.clone().divideScalar(Math.max(dt, 1e-4));
-    const axial = v.dot(axis);
-    if (axial < 0.15) return false;                        // a brush, not a stroke
+    const speed = v.length();
+    if (speed < 0.15) return false;                        // a brush, not a stroke
     const hx = axis.x, hz = axis.z, hl = Math.hypot(hx, hz);
     if (hl < 0.2) return false;                            // straight down onto the ball: no shot
-    const power = clamp(axial * STRIKE_K / PX / 60, 0.6, MAX_POWER);
-    shoot({ x: hx / hl, y: hz / hl }, power, { tipSpeed: axial, who });
+    const power = clamp(speed * STRIKE_K / PX / 60, 0.6, MAX_POWER);
+    shoot({ x: hx / hl, y: hz / hl }, power, { tipSpeed: speed, who });
     return true;
   }
   function shoot(d, power, info) {
