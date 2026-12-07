@@ -31,6 +31,18 @@ function Find-Tool($name) {
     if (Test-Path $local) { return $local }
     $cmd = Get-Command $name -ErrorAction SilentlyContinue
     if ($cmd) { return $cmd.Source }
+    # WinGet installs are often invisible to windows opened before the
+    # install (the PATH never refreshes in them). Look where winget
+    # actually put it: the Links shim, then the package folder itself.
+    $links = Join-Path $env:LOCALAPPDATA "Microsoft\WinGet\Links\$name"
+    if (Test-Path $links) { return $links }
+    $pkgRoot = Join-Path $env:LOCALAPPDATA "Microsoft\WinGet\Packages"
+    if (Test-Path $pkgRoot) {
+        $hit = Get-ChildItem $pkgRoot -Directory -Filter "Gyan.FFmpeg*" -ErrorAction SilentlyContinue |
+            ForEach-Object { Get-ChildItem $_.FullName -Recurse -Filter $name -ErrorAction SilentlyContinue } |
+            Select-Object -First 1
+        if ($hit) { return $hit.FullName }
+    }
     return $null
 }
 

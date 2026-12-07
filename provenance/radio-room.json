@@ -1,7 +1,7 @@
 {
   "commit": null,
   "files": {
-    "COLLECTION.md": "dcdbddfa04830cca370acc065b25145b8f1b87e8f3d951cd5fd1bf980cada955",
+    "COLLECTION.md": "82e2535d1fa67178df3b4cd92261051dbc5313b7f5536e99733aa6134cc743ce",
     "LICENSE": "b905e4d256fe4344267c33fee7695435013df8755dcb3055f9485ffbe7d4e97e",
     "LICENSE-CONTENT.md": "200ae3bc34587bdb4c43b7d5d968168b759015980968356501097769ba0cb092",
     "README.md": "e369afc810aff2f7abe033db348ba63e903cd4262b54e9494d686171a0ddaaf6",
@@ -21,10 +21,10 @@
     "skip.html": "16c8402881365698d3440a442220e4f9f9e5c29e8f3219dcfabd01a414fc591c",
     "style.css": "23d30336b727fa8c6ba6863618769a245855a1e9d79668bb2c435d5fedecf091",
     "test.cjs": "ba4f0cc274ee5abe3e95ddc71582f508e8388325c139e5dd6b36bf42e46b01ad",
-    "Start-RadioRelay.ps1": "332f63077b73c90823beca3f892c638fb68ff44df1f7262ce9b60ea96da5a99c",
-    "Start-RadioStarter.ps1": "b6af74e1df4f12efe19b0ed116d4430cc660724fb823dd15e378b73b5e339295",
+    "Start-RadioRelay.ps1": "c5fcf3aaf6bd8720075a89c108ebe6d4fefacf58dcea865e5a109e75c9ff3738",
+    "Start-RadioStarter.ps1": "65abf4ee6e4571903d30bdd9e6e48e8f9f86a7b76344b592794640a75bc2391a",
     "radio-telescope-poster.jpg": "ebfc727ae00cc611bee4cad27d07abb71de675524f475da70a84977da6c24b8e",
-    "radio-vr.html": "efab170d668a7d3fd088987181ba64c64a27a6c064b60228233d639504b966ab",
+    "radio-vr.html": "eca6c1bc47ed7ef5c8ff16ed8358c0265f65fc49c119a9da70687d036174d7a3",
     "wa6zmv-plate.jpg": "3f686e2f1f83234234e156584fa51eece9f47241dab3d0435356f7ae00c5524b"
   },
   "format": "sha256",

@@ -448,8 +448,13 @@ document.addEventListener('DOMContentLoaded', () => {
     g.fillStyle = '#ffb35c'; g.font = 'bold 42px system-ui, sans-serif'; g.textAlign = 'center';
     g.fillText('START THE RADIO', 512, 56);
     stationRows(g, 88, 54, 10, S.station, S.starter === 'running' ? S.starterStation : null);
-    g.fillStyle = '#f5e9d5'; g.font = '27px system-ui, sans-serif';
-    wrapText(g, starterText(), 512, 372, 950, 34, 2);
+    /* The status band is the 70 px between the last station row (bottom 334) and
+       the START/STOP row (top 404). At 27px/34 the second wrapped line's baseline
+       sat at 406 — under the buttons, which paint after the text and buried it
+       (Steven's screenshot, 2026-12-07). Two lines at 24px/29 (baselines 362/391)
+       keep the ink inside the band, ~344 to ~397, clear of both neighbours. */
+    g.fillStyle = '#f5e9d5'; g.font = '24px system-ui, sans-serif';
+    wrapText(g, starterText(), 512, 362, 950, 29, 2);
     drawButton(g, btn(START_BUTTONS, 'start'), '#1d5c33', '#7ee2a0', 'START RELAY', 32);
     drawButton(g, btn(START_BUTTONS, 'stoprelay'), '#5c1d1d', '#ff8a6a', 'STOP', 32);
     drawButton(g, btn(START_BUTTONS, 'dl-relay'), '#241708', '#a8742a', 'GET THE RELAY SCRIPT', 23);
