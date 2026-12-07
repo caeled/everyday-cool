@@ -65,6 +65,8 @@
       <span>SCORE <b id="hud-score">0</b></span>
       <span>LIVES <b id="hud-lives">3</b></span>
       <span>WAVE <b id="hud-wave">1</b></span>
+      <span>SHOTS <b id="hud-shots">0</b></span>
+      <span>ACCURACY <b id="hud-acc">—</b></span>
       <span class="sides">SIDES ON FIELD <b id="hud-sides">0</b></span>
       <span><button id="xray-btn" type="button">X-RAY: OFF</button></span>
       <span><button id="chords-btn" type="button">CHORDS: ON</button></span>
@@ -319,12 +321,17 @@ function makeRockPoly(cx, cy, sides, radius) {
 var ship, rocks, bullets, sparks, keys = {};
 var score, lives, wave, state, fireCooldown, respawnTimer, nextExtra;
 var mode = 'flow', bestLives = 0, bestFlow = 0, bestLivesIni = '', bestFlowIni = '', signing = null;
-function loadBest(key) { try { var v = localStorage.getItem(key); if (!v) return { s: 0, i: '' }; if (v.charAt(0) === '{') { var o = JSON.parse(v); return { s: Number(o.s) || 0, i: String(o.i || '') }; } return { s: Number(v) || 0, i: '' }; } catch (e) { return { s: 0, i: '' }; } }
-function saveBest(key, s, i) { try { localStorage.setItem(key, JSON.stringify({ s: s, i: i })); } catch (e) {} }
-var _bl = loadBest('shardstorm-best-lives'); bestLives = _bl.s; bestLivesIni = _bl.i;
-var _bf = loadBest('shardstorm-best-flow'); bestFlow = _bf.s; bestFlowIni = _bf.i;
+/* Shot tally (Steven's ask, 2026-12-07): a score now carries how many shots it
+   took — "Ya you got to 10k, but with 20k shots." Shots count on the real fire
+   path, hits count where a bullet meets a rock, and a best keeps its tally. */
+var shots = 0, hits = 0, bestLivesSh = null, bestLivesHt = null, bestFlowSh = null, bestFlowHt = null;
+function accStr(sh, ht) { return (!sh && sh !== 0) || sh === null ? '' : (sh === 0 ? 'no shots' : Math.round(100 * ht / sh) + '% on ' + fmt(sh) + ' shots'); }
+function loadBest(key) { try { var v = localStorage.getItem(key); if (!v) return { s: 0, i: '', sh: null, ht: null }; if (v.charAt(0) === '{') { var o = JSON.parse(v); return { s: Number(o.s) || 0, i: String(o.i || ''), sh: (o.sh === undefined || o.sh === null) ? null : Number(o.sh) || 0, ht: (o.ht === undefined || o.ht === null) ? null : Number(o.ht) || 0 }; } return { s: Number(v) || 0, i: '', sh: null, ht: null }; } catch (e) { return { s: 0, i: '', sh: null, ht: null }; } }
+function saveBest(key, s, i, sh, ht) { try { localStorage.setItem(key, JSON.stringify(sh === null || sh === undefined ? { s: s, i: i } : { s: s, i: i, sh: sh, ht: ht })); } catch (e) {} }
+var _bl = loadBest('shardstorm-best-lives'); bestLives = _bl.s; bestLivesIni = _bl.i; bestLivesSh = _bl.sh; bestLivesHt = _bl.ht;
+var _bf = loadBest('shardstorm-best-flow'); bestFlow = _bf.s; bestFlowIni = _bf.i; bestFlowSh = _bf.sh; bestFlowHt = _bf.ht;
 function signIni() { return signing === 'lives' ? bestLivesIni : bestFlowIni; }
-function signSet(v) { if (signing === 'lives') { bestLivesIni = v; saveBest('shardstorm-best-lives', bestLives, v); } else if (signing === 'flow') { bestFlowIni = v; saveBest('shardstorm-best-flow', bestFlow, v); } }
+function signSet(v) { if (signing === 'lives') { bestLivesIni = v; saveBest('shardstorm-best-lives', bestLives, v, bestLivesSh, bestLivesHt); } else if (signing === 'flow') { bestFlowIni = v; saveBest('shardstorm-best-flow', bestFlow, v, bestFlowSh, bestFlowHt); } }
 var started = false;
 var xray = false, chords = true, cutNotes = [];
 function fmt(n) { return Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
@@ -361,6 +368,7 @@ function newGame() {
   gamesStarted++;
   srand((20261125 + gamesStarted * 7919) >>> 0);
   score = 0; lives = 3; wave = 1; nextExtra = 10000;
+  shots = 0; hits = 0;
   bullets = []; sparks = []; fireCooldown = 0; respawnTimer = 0;
   recoilOn = true; tickCount = 0;
   resetShip(); spawnWave(wave);
@@ -384,6 +392,7 @@ function vaporize(rock, idx) {
   rocks.splice(idx, 1);
 }
 function hitRock(bullet, idx) {
+  hits++;
   var rock = rocks[idx];
   var area = polyArea(rock.pts);
   var nSides = rock.pts.length, cen0 = polyCentroid(rock.pts);
@@ -597,6 +606,7 @@ function step(dt) {
       vx: Math.cos(ship.ang) * 540 + ship.vx * 0.35,
       vy: Math.sin(ship.ang) * 540 + ship.vy * 0.35, life: 0.95
     });
+    shots++;
     /* recoil — Newton's third law, kept slight: 5 px/s a shot (a branchable rule) */
     if (recoilOn) {
       ship.vx -= Math.cos(ship.ang) * 5;
@@ -647,7 +657,7 @@ function step(dt) {
             var va2 = rnd() * Math.PI * 2, sp2 = 40 + rnd() * 120;
             sparks.push({ x: ship.x, y: ship.y, vx: Math.cos(va2) * sp2, vy: Math.sin(va2) * sp2, life: 0.8 });
           }
-          if (lives <= 0) { state = 'over'; if (mode === 'lives' && score > bestLives) { bestLives = score; bestLivesIni = ''; saveBest('shardstorm-best-lives', bestLives, ''); signing = 'lives'; } if (mode === 'flow' && score > bestFlow) { bestFlow = score; bestFlowIni = ''; saveBest('shardstorm-best-flow', bestFlow, ''); signing = 'flow'; } }
+          if (lives <= 0) { state = 'over'; if (mode === 'lives' && score > bestLives) { bestLives = score; bestLivesIni = ''; bestLivesSh = shots; bestLivesHt = hits; saveBest('shardstorm-best-lives', bestLives, '', shots, hits); signing = 'lives'; } if (mode === 'flow' && score > bestFlow) { bestFlow = score; bestFlowIni = ''; bestFlowSh = shots; bestFlowHt = hits; saveBest('shardstorm-best-flow', bestFlow, '', shots, hits); signing = 'flow'; } }
           else { resetShip(); }
         } else {
           var mShip = 1, mRock = Math.max(0.35, polyArea(rk.pts) / 2500);
@@ -845,13 +855,14 @@ function draw() {
     ctx.font = '17px "Segoe UI",system-ui,sans-serif'; ctx.fillStyle = '#9aa7bd';
     ctx.fillText('Press ENTER to play — every bullet draws the chord that cuts.', W / 2, H / 2 + 6);
     ctx.font = '15px "Segoe UI",system-ui,sans-serif';
-    ctx.fillText(mode === 'lives' ? 'MODE: 3 LIVES — any full contact costs a ship. Best: ' + bestLives + (bestLivesIni ? ' (' + bestLivesIni + ')' : '') + ' · M switches mode' : 'MODE: FLOW — bumps trade momentum; only a spear-hit costs a ship. Best: ' + bestFlow + (bestFlowIni ? ' (' + bestFlowIni + ')' : '') + ' · M switches to 3 LIVES', W / 2, H / 2 + 32);
+    ctx.fillText(mode === 'lives' ? 'MODE: 3 LIVES — any full contact costs a ship. Best: ' + bestLives + (bestLivesIni ? ' (' + bestLivesIni + ')' : '') + (bestLivesSh !== null ? ' · ' + accStr(bestLivesSh, bestLivesHt) : '') + ' · M switches mode' : 'MODE: FLOW — bumps trade momentum; only a spear-hit costs a ship. Best: ' + bestFlow + (bestFlowIni ? ' (' + bestFlowIni + ')' : '') + (bestFlowSh !== null ? ' · ' + accStr(bestFlowSh, bestFlowHt) : '') + ' · M switches to 3 LIVES', W / 2, H / 2 + 32);
   } else if (state === 'over') {
     ctx.fillText('GAME OVER', W / 2, H / 2 - 24);
     ctx.font = '17px "Segoe UI",system-ui,sans-serif'; ctx.fillStyle = '#9aa7bd';
     ctx.fillText(signing ? 'NEW BEST! Type your initials — ENTER when done' : 'Final score ' + score + ' · press ENTER to play again', W / 2, H / 2 + 12);
-    if (signing) ctx.fillText('SIGNING: ' + (signIni() || '...'), W / 2, H / 2 + 38);
-    else if (mode === 'lives') ctx.fillText('BEST (3 LIVES): ' + bestLives + (bestLivesIni ? ' · ' + bestLivesIni : ''), W / 2, H / 2 + 38); else ctx.fillText('BEST (FLOW): ' + bestFlow + (bestFlowIni ? ' · ' + bestFlowIni : ''), W / 2, H / 2 + 38);
+    ctx.fillText('SHOTS ' + fmt(shots) + ' · HITS ' + fmt(hits) + ' · ' + (shots ? Math.round(100 * hits / shots) + '% ON TARGET' : 'NO SHOTS FIRED'), W / 2, H / 2 + 38);
+    if (signing) ctx.fillText('SIGNING: ' + (signIni() || '...'), W / 2, H / 2 + 64);
+    else if (mode === 'lives') ctx.fillText('BEST (3 LIVES): ' + bestLives + (bestLivesIni ? ' · ' + bestLivesIni : '') + (bestLivesSh !== null ? ' · ' + accStr(bestLivesSh, bestLivesHt) : ''), W / 2, H / 2 + 64); else ctx.fillText('BEST (FLOW): ' + bestFlow + (bestFlowIni ? ' · ' + bestFlowIni : '') + (bestFlowSh !== null ? ' · ' + accStr(bestFlowSh, bestFlowHt) : ''), W / 2, H / 2 + 64);
   } else if (state === 'paused') {
     ctx.fillText('PAUSED', W / 2, H / 2);
   }
@@ -861,6 +872,8 @@ function draw() {
   }
   /* HUD */
   document.getElementById('hud-score').textContent = score;
+  document.getElementById('hud-shots').textContent = shots;
+  document.getElementById('hud-acc').textContent = shots ? Math.round(100 * hits / shots) + '%' : '—';
   document.getElementById('hud-lives').textContent = Math.max(0, lives);
   document.getElementById('hud-wave').textContent = wave;
   var sides = 0;
@@ -1000,7 +1013,7 @@ window.__shard = {
   makeRockPoly: makeRockPoly,
   state: function () {
     return {
-      state: state, score: score, lives: lives, wave: wave, mode: mode, bestLives: bestLives, bestFlow: bestFlow, bestLivesIni: bestLivesIni, bestFlowIni: bestFlowIni, signing: signing, xray: xray, chords: chords, notes: cutNotes.length,
+      state: state, score: score, lives: lives, wave: wave, mode: mode, bestLives: bestLives, bestFlow: bestFlow, bestLivesIni: bestLivesIni, bestFlowIni: bestFlowIni, signing: signing, xray: xray, chords: chords, notes: cutNotes.length, shots: shots, hits: hits, bestLivesSh: bestLivesSh, bestLivesHt: bestLivesHt, bestFlowSh: bestFlowSh, bestFlowHt: bestFlowHt,
       rocks: rocks.map(function (r) { var c = polyCentroid(r.pts); return { sides: r.pts.length, area: Math.round(polyArea(r.pts)), cx: Math.round(c.x), cy: Math.round(c.y), vx: Math.round(r.vx * 10) / 10, vy: Math.round(r.vy * 10) / 10 }; }),
       ship: { x: Math.round(ship.x), y: Math.round(ship.y), vx: Math.round(ship.vx * 10) / 10, vy: Math.round(ship.vy * 10) / 10 },
       bullets: bullets.length

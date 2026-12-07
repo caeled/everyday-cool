@@ -61,16 +61,16 @@ hurts in 3 LIVES mode if it closes faster than 6 m/s — slower is just a bump. 
   function loadHi() {
     try {
       var v = localStorage.getItem('shardstormvr-hi');
-      if (!v) return { s: 0, i: '' };
-      if (v.charAt(0) === '{') { var o = JSON.parse(v); return { s: Number(o.s) || 0, i: String(o.i || '') }; }
-      return { s: Number(v) || 0, i: '' };
-    } catch (e) { return { s: 0, i: '' }; }
+      if (!v) return { s: 0, i: '', sh: null, ht: null };
+      if (v.charAt(0) === '{') { var o = JSON.parse(v); return { s: Number(o.s) || 0, i: String(o.i || ''), sh: (o.sh === undefined || o.sh === null) ? null : Number(o.sh) || 0, ht: (o.ht === undefined || o.ht === null) ? null : Number(o.ht) || 0 }; }
+      return { s: Number(v) || 0, i: '', sh: null, ht: null };
+    } catch (e) { return { s: 0, i: '', sh: null, ht: null }; }
   }
   var HI0 = loadHi();
   var S = {
     phase: 'title',                    // title | run | over
     mode: (localStorage.getItem('shardstormvr-mode') === 'lives') ? 'lives' : 'flow',
-    wave: 0, score: 0, hi: HI0.s, hiIni: HI0.i, signing: null, signT: 0,
+    wave: 0, score: 0, hi: HI0.s, hiIni: HI0.i, hiSh: HI0.sh, hiHt: HI0.ht, shots: 0, hits: 0, signing: null, signT: 0,
     lives: 3, shield: 0, cool: 0, msg: '', msgT: 0, waveT: 0,
     rocks: [], bursts: [], vel: null, keys: {}, btnLatch: {}, brake: false
   };
@@ -115,7 +115,7 @@ hurts in 3 LIVES mode if it closes faster than 6 m/s — slower is just a bump. 
   }
   function drawMainPanel() {
     if (!mainPanel) return;
-    if (S.phase === 'over') drawPanelBase(mainPanel, 'SHIP DOWN', S.signing ? ['NEW BEST ' + S.score + ' · wave ' + S.wave, 'sign it on the dash below'] : [S.beat ? 'NEW BEST ' + S.score + ' · wave ' + S.wave + (S.hiIni ? ' · ' + S.hiIni : '') : 'score ' + S.score + ' · wave ' + S.wave + ' · best ' + S.hi + (S.hiIni ? ' (' + S.hiIni + ')' : ''), 'press — fly again'], '#ff7a7a');
+    if (S.phase === 'over') drawPanelBase(mainPanel, 'SHIP DOWN', S.signing ? ['NEW BEST ' + S.score + ' · wave ' + S.wave + (S.shots ? ' · ' + Math.round(100 * S.hits / S.shots) + '% on ' + S.shots + ' shots' : ''), 'sign it on the dash below'] : [S.beat ? 'NEW BEST ' + S.score + ' · wave ' + S.wave + (S.hiIni ? ' · ' + S.hiIni : '') + (S.shots ? ' · ' + Math.round(100 * S.hits / S.shots) + '% on ' + S.shots + ' shots' : '') : 'score ' + S.score + ' · wave ' + S.wave + ' · best ' + S.hi + (S.hiIni ? ' (' + S.hiIni + ')' : '') + (S.shots ? ' · you ' + Math.round(100 * S.hits / S.shots) + '% on ' + S.shots + ' shots' : ''), 'press — fly again'], '#ff7a7a');
     else if (S.phase === 'run') drawPanelBase(mainPanel, 'SHARDSTORM', ['wave ' + S.wave + ' — good hunting', 'the volume is yours'], '#58dcff');
     else drawPanelBase(mainPanel, 'SHARDSTORM VR', ['you are the ship', 'press — launch'], '#58dcff');
   }
@@ -220,7 +220,7 @@ hurts in 3 LIVES mode if it closes faster than 6 m/s — slower is just a bump. 
     // about 24 degrees — still a dash, but readable without craning
     dp.mesh.position.set(0, -0.30, -0.66); dp.mesh.rotation.x = 0.40;
     cam3.add(dp.mesh);
-    drawDash('SHARDSTORM VR', S.hi > 0 ? 'best ' + S.hi + (S.hiIni ? ' (' + S.hiIni + ')' : '') + ' — beat it' : 'you are the ship');
+    drawDash('SHARDSTORM VR', S.hi > 0 ? 'best ' + S.hi + (S.hiIni ? ' (' + S.hiIni + ')' : '') + (S.hiSh ? ' · ' + Math.round(100 * S.hiHt / S.hiSh) + '%' : '') + ' — beat it' : 'you are the ship');
     // the derez flash, softened the way Light Cycles taught us
     flashMesh = new T.Mesh(new T.PlaneGeometry(4, 4),
       new T.MeshBasicMaterial({ color: 0xff4444, transparent: true, opacity: 0, depthTest: false }));
@@ -248,6 +248,7 @@ hurts in 3 LIVES mode if it closes faster than 6 m/s — slower is just a bump. 
       g.fillText('WAVE ' + S.wave + ' · ROCKS ' + S.rocks.length + ' · ' + Math.round(S.vel.length() * 10) / 10 + ' m/s', 22, 112);
       g.fillText((S.mode === 'flow' ? 'FLOW — bumps only' : 'LIVES ' + '♥'.repeat(Math.max(0, S.lives)) + (S.shield > 0 ? ' · SHIELD' : '')) + ' · BEST ' + String(S.hi).padStart(6, '0') + (S.hiIni ? ' ' + S.hiIni : ''), 22, 148);
       if (S.msgT > 0) { g.fillStyle = '#ffd166'; g.font = 'bold 40px system-ui'; g.textAlign = 'center'; g.fillText(S.msg, 256, 210); }
+      else { g.fillStyle = '#8fa3c8'; g.font = '26px system-ui'; g.fillText('SHOTS ' + S.shots + ' · HITS ' + S.hits + (S.shots ? ' · ' + Math.round(100 * S.hits / S.shots) + '% ON TARGET' : ''), 22, 210); }
     }
     dashTex.needsUpdate = true;
   }
@@ -332,6 +333,7 @@ hurts in 3 LIVES mode if it closes faster than 6 m/s — slower is just a bump. 
     if (S.signing) { signAdvance(); return; }
     if (S.phase !== 'run' || S.cool > 0) return;
     S.cool = 0.22;
+    S.shots++;
     var cam3 = camEl.object3D;
     var origin = new T.Vector3(); cam3.getWorldPosition(origin);
     var dir = new T.Vector3(); cam3.getWorldDirection(dir); dir.multiplyScalar(-1).normalize();
@@ -352,7 +354,7 @@ hurts in 3 LIVES mode if it closes faster than 6 m/s — slower is just a bump. 
     attr.needsUpdate = true;
     tracer.material.opacity = 0.95; tracerT = 0.09;
     beep(920, 0.06, 'square', 0.025);
-    if (best) splitRock(best, end, dir);
+    if (best) { S.hits++; splitRock(best, end, dir); }
     if (!S.rocks.length && S.phase === 'run') { S.waveT = 1.4; S.msg = 'WAVE CLEAR'; S.msgT = 1.4; }
   }
   /* Tai Chi, in three dimensions: contact is not death. A rock that
@@ -389,7 +391,7 @@ hurts in 3 LIVES mode if it closes faster than 6 m/s — slower is just a bump. 
       C.copy(ship).addScaledVector(n, min + 0.05);
     });
   }
-  function saveHi() { try { localStorage.setItem('shardstormvr-hi', JSON.stringify({ s: S.hi, i: S.hiIni || '' })); } catch (e) {} }
+  function saveHi() { try { localStorage.setItem('shardstormvr-hi', JSON.stringify(S.hiSh === null || S.hiSh === undefined ? { s: S.hi, i: S.hiIni || '' } : { s: S.hi, i: S.hiIni || '', sh: S.hiSh, ht: S.hiHt })); } catch (e) {} }
   var SIGN_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
   function signCycle(d) {
     var sg = S.signing; if (!sg) return;
@@ -407,7 +409,7 @@ hurts in 3 LIVES mode if it closes faster than 6 m/s — slower is just a bump. 
       S.signing = null;
       saveHi();
       drawMainPanel();
-      drawDash('SHIP DOWN', 'new best ' + S.score + ' · ' + S.hiIni);
+      drawDash('SHIP DOWN', 'new best ' + S.score + ' · ' + S.hiIni + (S.shots ? ' · ' + Math.round(100 * S.hits / S.shots) + '%' : ''));
     } else drawPicker();
   }
   function drawPicker() {
@@ -418,16 +420,16 @@ hurts in 3 LIVES mode if it closes faster than 6 m/s — slower is just a bump. 
   function gameOver() {
     S.phase = 'over';
     S.beat = S.score > S.hi;
-    if (S.beat) { S.hi = S.score; S.hiIni = ''; S.signing = { slot: 0, letters: ['A', 'A', 'A'] }; saveHi(); }
+    if (S.beat) { S.hi = S.score; S.hiIni = ''; S.hiSh = S.shots; S.hiHt = S.hits; S.signing = { slot: 0, letters: ['A', 'A', 'A'] }; saveHi(); }
     drawMainPanel();
     if (mainPanel) mainPanel.holder.setAttribute('position', '0 0.4 -6');
     if (S.signing) drawPicker();
-    else drawDash('SHIP DOWN', S.beat ? 'new best ' + S.score + ' · wave ' + S.wave + (S.hiIni ? ' · ' + S.hiIni : '') : 'score ' + S.score + ' · wave ' + S.wave + ' · best ' + S.hi + (S.hiIni ? ' (' + S.hiIni + ')' : ''));
+    else drawDash('SHIP DOWN', S.beat ? 'new best ' + S.score + ' · wave ' + S.wave + (S.hiIni ? ' · ' + S.hiIni : '') + (S.shots ? ' · ' + Math.round(100 * S.hits / S.shots) + '%' : '') : 'score ' + S.score + ' · wave ' + S.wave + ' · best ' + S.hi + (S.hiIni ? ' (' + S.hiIni + ')' : '') + (S.shots ? ' · you ' + Math.round(100 * S.hits / S.shots) + '%' : ''));
   }
   function newGame() {
     S.rocks.slice().forEach(removeRock);
     S.signing = null;
-    S.score = 0; S.wave = 1; S.lives = 3; S.shield = 0;
+    S.score = 0; S.wave = 1; S.lives = 3; S.shield = 0; S.shots = 0; S.hits = 0;
     S.vel.set(0, 0, 0);
     rigEl.setAttribute('position', '0 0 0');
     S.phase = 'run';
@@ -557,7 +559,7 @@ hurts in 3 LIVES mode if it closes faster than 6 m/s — slower is just a bump. 
       var counts = { L: 0, M: 0, S: 0 };
       S.rocks.forEach(function (r) { counts[r.size]++; });
       var p = rigEl ? rigEl.object3D.position : { x: 0, y: 0, z: 0 };
-      return { phase: S.phase, mode: S.mode, wave: S.wave, score: S.score, hi: S.hi, hiIni: S.hiIni, signing: !!S.signing,
+      return { phase: S.phase, mode: S.mode, wave: S.wave, score: S.score, hi: S.hi, hiIni: S.hiIni, hiSh: S.hiSh, hiHt: S.hiHt, shots: S.shots, hits: S.hits, signing: !!S.signing,
         lives: S.lives, shield: Math.round(S.shield * 10) / 10,
         rocks: { L: counts.L, M: counts.M, S: counts.S, total: S.rocks.length },
         ship: [Math.round(p.x * 10) / 10, Math.round(p.y * 10) / 10, Math.round(p.z * 10) / 10],

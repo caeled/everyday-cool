@@ -226,3 +226,7 @@ The Shardstorm cabinet received the same change as its home room the same day (r
 ## Addendum — Shardstorm cabinet: initials (2026-12-06, evening)
 
 The cabinet received the evening's initials change with its home room (record in the Nerd Heaven COLLECTION.md): a new best is signed — typed at the game-over screen — and the signed mark shows on the title and game-over screens. The two flat copies share one board on the same browser. Service worker cache bumped `davids-arcade-v23` → `davids-arcade-v24`. Files: `games/shardstorm.html`, `sw.js`, `COLLECTION.md`.
+
+## Addendum — Shardstorm cabinet: the shot tally (2026-12-07)
+
+The cabinet received the shot tally with its home room (record in the Nerd Heaven COLLECTION.md): shots and hits are counted, the percentage rides with the score on the HUD and the game-over screen, and a best keeps its tally in the stored record beside the score and initials. Service worker cache bumped `davids-arcade-v24` → `davids-arcade-v25`. Files: `games/shardstorm.html`, `sw.js`, `COLLECTION.md`.
