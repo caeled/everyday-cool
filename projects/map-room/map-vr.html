@@ -266,6 +266,15 @@ document.addEventListener('DOMContentLoaded', () => {
       mg.beginPath(); mg.moveTo(0, i * CANVAS / n); mg.lineTo(CANVAS, i * CANVAS / n); mg.stroke();
     }
     S.tilesDrawn = 0; S.tilesPending = n * n;
+    /* The floor paints as tiles land, not only when the whole set is home: one slow
+       or hung tile must not freeze the room on the previous world (Steven, in the
+       headset 2026-12-07: Mars and the Moon never appeared, Defiance stayed up).
+       A 12 s watchdog settles the render anyway; a tile that lands after the
+       settle redraws the overlays over itself. */
+    let lastPoke = 0, settled = false;
+    const poke = () => { const now = performance.now(); if (now - lastPoke > 200) { lastPoke = now; mapTex.needsUpdate = true; } };
+    const settle = () => { if (gen !== renderGen || settled) return; settled = true; drawOverlays(); mapTex.needsUpdate = true; drawConsole(); };
+    setTimeout(() => { if (gen === renderGen && !settled) { S.tilesPending = 0; settle(); } }, 12000);
     const maxT = Math.pow(2, z);
     for (let ix = 0; ix < n; ix++) for (let iy = 0; iy < n; iy++) {
       const tx = Math.floor(x0) + ix, ty = Math.floor(y0) + iy;
@@ -273,12 +282,13 @@ document.addEventListener('DOMContentLoaded', () => {
       if (tx < 0 || ty < 0 || tx >= maxT || ty >= maxT) { S.tilesPending--; continue; }
       const img = new Image(); img.crossOrigin = 'anonymous';
       img.onload = () => { if (gen !== renderGen) return;
-        mg.drawImage(img, dx, dy, dw, dw); S.tilesDrawn++; S.tilesPending--; finish(); };
-      img.onerror = () => { if (gen !== renderGen) return; S.tilesPending--; finish(); };
+        mg.drawImage(img, dx, dy, dw, dw); S.tilesDrawn++; if (S.tilesPending > 0) S.tilesPending--;
+        if (settled) { drawOverlays(); mapTex.needsUpdate = true; }
+        else { poke(); if (S.tilesPending <= 0) settle(); } };
+      img.onerror = () => { if (gen !== renderGen) return; if (S.tilesPending > 0) S.tilesPending--; if (!settled && S.tilesPending <= 0) settle(); };
       img.src = tileURL(z, tx, ty);
     }
-    finish();
-    function finish() { if (gen === renderGen && S.tilesPending <= 0) { drawOverlays(); mapTex.needsUpdate = true; drawConsole(); } }
+    if (S.tilesPending <= 0) settle();
   }
   function drawOverlays() {
     // centre marker + scale bar + attribution, drawn over the tiles
