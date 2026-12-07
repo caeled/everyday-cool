@@ -24,6 +24,8 @@ Cryptography and packet checksums need Web Crypto. Modern browsers may allow it 
 
 **Also in the Transfer Station:** **Dead Drop** (`dead-drop.html`) — Steven Powell's own sneakernet workbench, a single offline file with four channels for passing a note across an air gap: image LSB steganography, QR, Morse, and numbers stations, with its back-door lesson (`dead-drop-lesson.html`) on what each channel actually does and the audit that drove all four of them. Its built-in self-test passes 4/4, with 50 independent checks besides.
 
+**Also in the Transfer Station:** **Watermark Audit** (`watermark-audit.html`) — a breakage bench for text watermarks: paste a passage and it flags the ordinary words a statistical watermark would lean on, offers synonyms for each, and meters how far the wording drifts from its baseline while the meaning stays put — the mark lives in the surface, and ordinary editing waters it away. Its back-door lesson (`watermark-audit-lesson.html`) covers the green-list scheme, the driven audit, and its honest limits. It is linked both ways with Dead Drop, the room's other exhibit about marks hidden inside ordinary-looking carriers.
+
 **Cross-room feature — Morse:** code-sending is this room's subject, so the Transfer Station also features the Morse sender — but the sender itself lives in the Radio Room (`../radio-room/morse.html`, with its lesson at `../radio-room/morse-lesson.html`), on the same table and at the same timing as its sibling Skip.
 
 ## Compatibility
