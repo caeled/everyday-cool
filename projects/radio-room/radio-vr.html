@@ -262,6 +262,7 @@ document.addEventListener('DOMContentLoaded', () => {
     <a-plane id="startpanel" position="0 1.30 -0.06" rotation="-16 0 0" width="1.9" height="1.1875" color="#160e05"></a-plane>
   </a-entity>
   <a-entity id="startbuttons"></a-entity>
+  <a-entity id="startrows"></a-entity>
 
   <!-- the listening desk (southeast): ON AIR -->
   <a-entity id="onair" position="5.8 0 4.6" rotation="0 -128.4 0">
@@ -285,18 +286,25 @@ document.addEventListener('DOMContentLoaded', () => {
      this can be the server's LAN address instead — it is the one line to change. */
   const STARTER_URL = 'http://caeled.geekgalaxy.com:8921';
 
-  const STATIONS = [
+  const BUILTIN_STATIONS = [
     { id: 'noaa',  label: 'NOAA WEATHER RADIO' },
     { id: 'slot2', label: 'STATION SLOT 2' },
     { id: 'slot3', label: 'STATION SLOT 3' },
     { id: 'slot4', label: 'STATION SLOT 4' }
   ];
+  /* The entrance table's rows are DYNAMIC: when the starter answers, the table
+     asks it for its station list (GET /stations — the one updatable table at
+     the top of Start-RadioStarter.ps1) and shows those stations instead. When
+     the starter is not answering, the built-in rows above are the fallback,
+     exactly as the room first shipped. */
+  let STATIONS = BUILTIN_STATIONS.slice();
   const stationLabel = (id) => { const s = STATIONS.find(q => q.id === id); return s ? s.label : (id || ''); };
 
   const S = {
     station: 'noaa',            // the entrance table's selected station
     starter: 'unknown',         // 'unknown' | 'down' | 'running' | 'stopped'
     starterStation: '',         // what the starter says the relay is carrying
+    dynamicStations: false,     // true while the rows come from the starter's list
     starting: false,
     listening: false,
     playStatus: 'Stopped. The relay sound plays here, in the room.'
@@ -398,16 +406,29 @@ document.addEventListener('DOMContentLoaded', () => {
     lines.slice(0, maxLines).forEach((ln, i) => g.fillText(ln, cx, y + i * lh));
     return lines.length;
   }
-  function stationRows(g, y0, h, gap, selectedId, carriedId) {
-    STATIONS.forEach((s, i) => {
-      const y = y0 + i * (h + gap);
-      const sel = s.id === selectedId, carried = s.id === carriedId;
+  /* Row geometry for both consoles: rows live between y0 and bottom on the
+     canvas, up to 8 of them — the row height shrinks to fit, the gap with
+     it, and the font follows the height. With the four built-in rows this
+     reproduces the original layout exactly; the START panel's status band
+     below the rows (bottom 334, buttons at 404) is untouched by any count. */
+  function rowGeom(y0, bottom, maxH, gapPref) {
+    const n = Math.max(1, STATIONS.length);
+    let gap = gapPref;
+    let h = Math.min(maxH, Math.floor((bottom - y0 - (n - 1) * gap) / n));
+    if (h < 18) { gap = 4; h = Math.floor((bottom - y0 - (n - 1) * gap) / n); }
+    return STATIONS.map((s, i) => ({ id: s.id, x: 24, y: y0 + i * (h + gap), w: 976, h }));
+  }
+  function stationRows(g, y0, bottom, maxH, gapPref, selectedId, carriedId) {
+    rowGeom(y0, bottom, maxH, gapPref).forEach(r => {
+      const s = STATIONS.find(q => q.id === r.id);
+      const sel = r.id === selectedId, carried = r.id === carriedId;
+      const fontPx = Math.max(16, Math.round(r.h * 0.5));
       g.fillStyle = sel ? '#5c3a10' : '#241708';
-      g.fillRect(24, y, 976, h);
+      g.fillRect(r.x, r.y, r.w, r.h);
       g.strokeStyle = carried ? '#7ee2a0' : sel ? '#ffb35c' : '#a8742a';
-      g.lineWidth = 3; g.strokeRect(24, y, 976, h);
-      g.fillStyle = '#ffffff'; g.font = 'bold 27px system-ui, sans-serif'; g.textAlign = 'center';
-      g.fillText(s.label + (carried ? '  ·  ON AIR' : ''), 512, y + h / 2 + 10);
+      g.lineWidth = 3; g.strokeRect(r.x, r.y, r.w, r.h);
+      g.fillStyle = '#ffffff'; g.font = 'bold ' + fontPx + 'px system-ui, sans-serif'; g.textAlign = 'center';
+      g.fillText(s.label + (carried ? '  ·  ON AIR' : ''), 512, r.y + r.h / 2 + fontPx * 0.36);
     });
   }
   function drawButton(g, b, fill, stroke, label, fontPx) {
@@ -418,10 +439,6 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   const START_BUTTONS = [
-    { id: 'st-noaa',  x: 24, y: 88,  w: 976, h: 54 },
-    { id: 'st-slot2', x: 24, y: 152, w: 976, h: 54 },
-    { id: 'st-slot3', x: 24, y: 216, w: 976, h: 54 },
-    { id: 'st-slot4', x: 24, y: 280, w: 976, h: 54 },
     { id: 'start',     x: 24,  y: 404, w: 472, h: 92 },
     { id: 'stoprelay', x: 528, y: 404, w: 472, h: 92 },
     { id: 'dl-relay',   x: 24,  y: 516, w: 472, h: 60 },
@@ -447,7 +464,7 @@ document.addEventListener('DOMContentLoaded', () => {
     g.strokeStyle = '#a8742a'; g.lineWidth = 6; g.strokeRect(6, 6, 1012, 628);
     g.fillStyle = '#ffb35c'; g.font = 'bold 42px system-ui, sans-serif'; g.textAlign = 'center';
     g.fillText('START THE RADIO', 512, 56);
-    stationRows(g, 88, 54, 10, S.station, S.starter === 'running' ? S.starterStation : null);
+    stationRows(g, 88, 334, 54, 10, S.station, S.starter === 'running' ? S.starterStation : null);
     /* The status band is the 70 px between the last station row (bottom 334) and
        the START/STOP row (top 404). At 27px/34 the second wrapped line's baseline
        sat at 406 — under the buttons, which paint after the text and buried it
@@ -460,7 +477,7 @@ document.addEventListener('DOMContentLoaded', () => {
     drawButton(g, btn(START_BUTTONS, 'dl-relay'), '#241708', '#a8742a', 'GET THE RELAY SCRIPT', 23);
     drawButton(g, btn(START_BUTTONS, 'dl-starter'), '#241708', '#a8742a', 'GET THE STARTER SCRIPT', 23);
     g.fillStyle = '#cdb894'; g.font = '20px system-ui, sans-serif';
-    g.fillText('Slots 2-4 are named in Start-RadioStarter.ps1, on the server. This table just talks to it.', 512, 618);
+    g.fillText('The station list lives in Start-RadioStarter.ps1, on the server — this table just talks to it.', 512, 618);
     startCv.tex.needsUpdate = true;
   }
   function drawOnAir() {
@@ -469,7 +486,7 @@ document.addEventListener('DOMContentLoaded', () => {
     g.strokeStyle = '#a8742a'; g.lineWidth = 6; g.strokeRect(6, 6, 1012, 628);
     g.fillStyle = '#ffb35c'; g.font = 'bold 42px system-ui, sans-serif'; g.textAlign = 'center';
     g.fillText('ON AIR — THE LISTENING DESK', 512, 56);
-    stationRows(g, 88, 50, 8, S.starter === 'running' ? S.starterStation : S.station,
+    stationRows(g, 88, 330, 50, 8, S.starter === 'running' ? S.starterStation : S.station,
                 S.listening ? (S.starterStation || S.station) : null);
     g.fillStyle = '#cdb894'; g.font = '24px system-ui, sans-serif';
     g.fillText('Relay: ' + (S.starter === 'running' ? 'running' : S.starter === 'stopped' ? 'stopped'
@@ -513,6 +530,45 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
+  /* The station rows' hit planes are rebuilt whenever the list changes —
+     they live in their own holder, apart from the fixed START / STOP /
+     download planes buildButtons makes at boot. Same panel-local
+     placement as buildButtons (see its comment): a row plane sits on its
+     drawn row, 3.5 cm off the panel face. */
+  function buildStationRowPlanes() {
+    const holder = document.querySelector('#startrows');
+    if (!holder) return;
+    while (holder.firstChild) holder.removeChild(holder.firstChild);
+    const panel = document.querySelector('#startpanel');
+    panel.parentNode.object3D.updateMatrixWorld(true);
+    const pm = panel.getObject3D('mesh') || panel.object3D;
+    rowGeom(88, 334, 54, 10).forEach(r => {
+      const u = (r.x + r.w / 2) / 1024 - 0.5, v = 0.5 - (r.y + r.h / 2) / 640;
+      const local = new T.Vector3(u * PANEL_W, v * PANEL_H, 0.035);
+      const p = document.createElement('a-plane');
+      p.setAttribute('class', 'clickable'); p.setAttribute('data-press', 'st-' + r.id);
+      p.setAttribute('width', (r.w / 1024 * PANEL_W).toFixed(3));
+      p.setAttribute('height', (r.h / 640 * PANEL_H).toFixed(3));
+      p.setAttribute('material', 'transparent: true; opacity: 0');
+      const wp = pm.localToWorld(local.clone());
+      p.setAttribute('position', wp.x.toFixed(3) + ' ' + wp.y.toFixed(3) + ' ' + wp.z.toFixed(3));
+      holder.appendChild(p);
+      p.addEventListener('loaded', () => {
+        const q = new T.Quaternion();
+        pm.getWorldQuaternion(q);
+        p.object3D.quaternion.copy(q);
+      });
+    });
+  }
+  function setStations(list) {
+    STATIONS = list;
+    if (!STATIONS.find(s => s.id === S.station)) {
+      S.station = STATIONS.length ? STATIONS[0].id : 'noaa';
+    }
+    buildStationRowPlanes();
+    drawStart(); drawOnAir();
+  }
+
   /* ---------------- the starter client ---------------- */
   function fetchTimeout(url, ms) {
     const ctl = new AbortController();
@@ -520,17 +576,40 @@ document.addEventListener('DOMContentLoaded', () => {
     return fetch(url, { signal: ctl.signal, cache: 'no-store' })
       .then(r => { clearTimeout(t); return r; }, e => { clearTimeout(t); throw e; });
   }
+  /* The station list itself: GET /stations on the starter. The answer
+     replaces the table's rows (names and ids — START then sends the id
+     back). Anything wrong with the answer and the rows simply stay as
+     they are. */
+  function refreshStations() {
+    fetchTimeout(STARTER_URL + '/stations', 4000)
+      .then(r => r.json())
+      .then(j => {
+        if (!Array.isArray(j) || !j.length) return;
+        const list = j.filter(s => s && s.id && s.name).slice(0, 8)
+                      .map(s => ({ id: String(s.id), label: String(s.name) }));
+        if (!list.length) return;
+        S.dynamicStations = true;
+        setStations(list);
+      })
+      .catch(() => {});
+  }
   function pollStatus() {
+    const prev = S.starter;
     return fetchTimeout(STARTER_URL + '/status', 4000)
       .then(r => r.json())
       .then(j => {
         S.starter = (j && j.running) ? 'running' : 'stopped';
         S.starterStation = (j && j.station) || '';
         if (S.starter === 'running') { S.starting = false; S.startNote = ''; }
+        /* the starter just started answering (or the list was never
+           fetched): ask it for its station list */
+        if (prev === 'down' || prev === 'unknown' || !S.dynamicStations) refreshStations();
         drawStart(); drawOnAir();
       })
       .catch(() => {
         S.starter = 'down'; S.starterStation = '';
+        /* not answering: the rows fall back to the built-in four */
+        if (S.dynamicStations) { S.dynamicStations = false; setStations(BUILTIN_STATIONS.slice()); }
         drawStart(); drawOnAir();
       });
   }
@@ -543,7 +622,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (j && j.ok === false) {
           S.starting = false;
           S.startNote = j.error === 'station not set'
-            ? 'That station slot is not set in the starter yet — pick another, or set it in Start-RadioStarter.ps1.'
+            ? 'That station is not set in the starter yet — pick another, or set it in Start-RadioStarter.ps1.'
             : 'The starter said no: ' + (j.error || 'unknown error');
           drawStart();
           setTimeout(pollStatus, 800);
@@ -671,6 +750,7 @@ document.addEventListener('DOMContentLoaded', () => {
     },
     state: () => ({ listening: S.listening, relayUrl: RELAY_URL, starter: S.starter,
                     station: S.station, starterStation: S.starterStation,
+                    stations: STATIONS.map(s => s.label),
                     playStatus: S.playStatus, starterText: starterText(),
                     turnDeg: window.__bodyturn ? window.__bodyturn.yaw : 0 }),
     /* an instantaneous yaw through the same apply() the smooth turn uses */
@@ -706,6 +786,7 @@ document.addEventListener('DOMContentLoaded', () => {
     buildPlaque();
     buildButtons('#startpanel', '#startbuttons', START_BUTTONS);
     buildButtons('#onairpanel', '#onairbuttons', ONAIR_BUTTONS);
+    buildStationRowPlanes();
     drawStart(); drawOnAir();
     pollStatus();
     setInterval(pollStatus, 15000);

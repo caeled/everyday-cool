@@ -3,6 +3,8 @@
 # Run this ONCE on the server and leave it running. It listens on port 8921
 # and answers the Radio Room's entrance table (START THE RADIO):
 #   GET /status            -> is the relay running, and carrying what?
+#   GET /stations          -> the station table below, as JSON, so the
+#                             room's entrance table can show it
 #   GET /start?station=ID  -> start the relay on that station (or restart
 #                             it on the new one if it is already running)
 #   GET /stop              -> stop the relay
@@ -16,24 +18,40 @@
 # (/web/radio/ on the server). It listens through a plain socket, NOT
 # Windows' HTTP service, so it needs no administrator rights and no
 # one-time port reservation - double-click RUN-RADIO.cmd and it runs.
-# The station list is the table below - edit the links to taste. A slot
-# left blank is honestly "not set": the room will say so.
+# The station list is the table below - the one updatable list, in the
+# spirit of the Cathedral's services.txt. The room's entrance table asks
+# this starter for the list and shows what is written here.
 
 $ErrorActionPreference = "Stop"
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
 $relayScript = Join-Path $here "Start-RadioRelay.ps1"
 $Port = 8921
 
-# Station id -> DIRECT stream link (Icecast / MP3 / HLS). The room's table
-# sends the id; the link stays here, on the server, where it belongs.
-$Stations = @{
+# THE STATION TABLE. Edit names, tunes and links to taste, then restart
+# the starter - the room's table follows this list.
+#   Kind 'stream': Url is a DIRECT stream link (Icecast / MP3 / HLS). A
+#                  stream left with an empty Url is honestly "not set":
+#                  the room will say so.
+#   Kind 'kiwi':   a public KiwiSDR - Host, Port (usually 8073), Freq in
+#                  kHz, Mode (am / lsb / usb / cw). The relay reaches it
+#                  through the bridge in the sdr-bridge folder.
+# Checked 2026-12-07: the Kiwi below answered its /status probe as a live
+# KiwiSDR. Five more receivers from the Receiver Atlas did NOT answer
+# that day - kiwisdr.openham.net (Raleigh, NC), rvk.utvarp.com
+# (Reykjavik), websdr.sm7iun.se (Bjarred, Sweden), kwsdr.db0nas.de
+# (Niendorf, Germany), sdr.shortwave.am (Southport, England). Add one
+# back, in the same shape as the k8bmz line, whenever it answers again.
+$Stations = @(
     # NOAA Weather Radio, via the GWES volunteer relay (this one is
     # Sutton, WV). Swap in your own transmitter's stream - Ohio's are
     # listed at noaaweatherradio.org.
-    'noaa'  = 'https://wxr.gwes-cdn.net/WXM74'
-    'slot2' = ''
-    'slot3' = ''
-    'slot4' = ''
+    @{ Id = 'noaa';  Name = 'NOAA WEATHER RADIO';        Kind = 'stream'; Url = 'https://wxr.gwes-cdn.net/WXM74' }
+    @{ Id = 'k8bmz'; Name = 'K8BMZ - TRAVERSE CITY, MI'; Kind = 'kiwi'; Host = 'kiwi.k8bmz.net'; Port = 8073; Freq = 7200; Mode = 'lsb' }
+)
+
+function Find-Station($id) {
+    foreach ($s in $Stations) { if ($s.Id -eq $id) { return $s } }
+    return $null
 }
 
 $script:RelayProc = $null
@@ -54,8 +72,7 @@ function Stop-Relay {
     $script:Station = ''
 }
 
-function Send-Json($stream, $obj, $code) {
-    $json = $obj | ConvertTo-Json -Compress
+function Send-RawJson($stream, $json, $code) {
     $body = [System.Text.Encoding]::UTF8.GetBytes($json)
     $reason = $(if ($code -eq 200) { "OK" } elseif ($code -eq 404) { "Not Found" } else { "Internal Server Error" })
     $head = "HTTP/1.1 $code $reason`r`nContent-Type: application/json`r`nAccess-Control-Allow-Origin: *`r`nContent-Length: $($body.Length)`r`nConnection: close`r`n`r`n"
@@ -63,6 +80,10 @@ function Send-Json($stream, $obj, $code) {
     $stream.Write($headBytes, 0, $headBytes.Length)
     $stream.Write($body, 0, $body.Length)
     $stream.Flush()
+}
+
+function Send-Json($stream, $obj, $code) {
+    Send-RawJson $stream ($obj | ConvertTo-Json -Compress) $code
 }
 
 function Read-Request($stream) {
@@ -123,23 +144,37 @@ try {
                     $running = Test-RelayRunning
                     Send-Json $stream @{ running = $running; station = $(if ($running) { $script:Station } else { '' }) } 200
                 }
+                '/stations' {
+                    $list = @($Stations | ForEach-Object { @{ id = $_.Id; name = $_.Name; kind = $_.Kind } })
+                    Send-RawJson $stream (ConvertTo-Json -InputObject $list -Compress -Depth 4) 200
+                }
                 '/start' {
                     $id = $req.Query['station']
-                    if (-not $id -or -not $Stations.ContainsKey($id)) {
+                    $st = $(if ($id) { Find-Station $id } else { $null })
+                    if (-not $st) {
                         Send-Json $stream @{ ok = $false; error = 'unknown station' } 200
                         break
                     }
-                    $url = $Stations[$id]
-                    if (-not $url) {
-                        Send-Json $stream @{ ok = $false; error = 'station not set' } 200
-                        break
+                    if ($st.Kind -eq 'kiwi') {
+                        # A KiwiSDR is handed to the relay as one address;
+                        # the relay's bridge (sdr-bridge folder) does the
+                        # tuning and the carrying from there.
+                        $kport = $(if ($st.Port) { [int]$st.Port } else { 8073 })
+                        $kfreq = ([double]$st.Freq).ToString([System.Globalization.CultureInfo]::InvariantCulture)
+                        $arg = "kiwi://$($st.Host):$kport/$kfreq/$($st.Mode)"
+                    } else {
+                        $arg = $st.Url
+                        if (-not $arg) {
+                            Send-Json $stream @{ ok = $false; error = 'station not set' } 200
+                            break
+                        }
                     }
                     if (-not (Test-Path $relayScript)) {
                         Send-Json $stream @{ ok = $false; error = 'relay script missing' } 200
                         break
                     }
                     if (Test-RelayRunning) { Stop-Relay }
-                    $proc = Start-Process powershell.exe -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $relayScript, $url) -PassThru
+                    $proc = Start-Process powershell.exe -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $relayScript, $arg) -PassThru
                     $script:RelayProc = $proc
                     $script:Station = $id
                     Start-Sleep -Milliseconds 800

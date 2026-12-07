@@ -1,0 +1,37 @@
+THE SDR BRIDGE - VENDORED FROM KIWICLIENT
+==========================================
+
+The files in this folder are a vendored copy of kiwiclient, the reference
+Python client for the KiwiSDR, by John Seamons and the KiwiSDR project:
+
+    https://github.com/jks-prv/kiwiclient
+
+kiwirecorder.py connects to a public KiwiSDR, tunes it, and writes the
+received audio as a WAV stream on its standard output. Start-RadioRelay.ps1
+pipes that stream into ffmpeg, which republishes it as the live HLS the
+Radio Room's ON AIR desk plays. That is the whole bridge: no separate
+program to run - the starter starts the relay, the relay runs this.
+
+Copied here (from kiwiclient master, December 2026), the minimal set
+kiwirecorder.py imports:
+    kiwirecorder.py     the recorder itself
+    png.py              its PNG helper (waterfall snapshots)
+    kiwi/               the client library (client, worker, wsclient,
+                        wavreader, rigctld)
+    mod_pywebsocket/    the WebSocket library the client speaks
+                        (originally by Google, BSD-licensed - see the
+                        copyright headers in those files)
+    chunk/              a copy of Python's old standard-library chunk
+                        module (see chunk/COPIED_FROM.txt and
+                        chunk/LICENSE)
+
+Licence: kiwiclient is distributed by its author under the GNU General
+Public License (the KiwiSDR project is GPL software; the kiwiclient
+repository carries no separate top-level LICENSE file, so none is
+reproduced here). This copy is kept so the Radio Room's server folder is
+self-contained; for the canonical source, updates, and the licence text
+of the wider KiwiSDR project, go to the repository above and to
+kiwisdr.com.
+
+Runtime needs (checked by Start-RadioRelay.ps1, not vendored): Python 3
+and the numpy package (pip install numpy).
