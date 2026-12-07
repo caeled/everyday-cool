@@ -475,7 +475,7 @@
   function openSpot(id, o) {
     o = o || {};
     var sp = spotById[id]; if (!sp) return false;
-    S.spot = { id: id, kind: sp.kind, title: spotTitle(sp), line: o.line || sp.line, credit: sp.credit, lic: sp.lic, img: sp.img, fov: sp.fov };
+    S.spot = { id: id, kind: sp.kind, title: spotTitle(sp), line: o.line || sp.line, credit: sp.credit, lic: sp.lic, img: sp.img, globe: sp.globe, fov: sp.fov };
     showPicture(S.spot); aimPointer(S.spot); refresh(); return true;
   }
   function openCard(t, title, line) { S.spot = Object.assign({ title: title, line: line, img: null, noPic: true }, t); showPicture(S.spot); aimPointer(S.spot); refresh(); }
@@ -486,11 +486,45 @@
     x.fillStyle = '#0c1628'; x.fillRect(0, 0, 512, 512); x.fillStyle = '#9fb3d6'; x.font = '700 40px ' + FONT; x.textAlign = 'center'; x.fillText(text, 256, 256);
     return tex(c);
   }
+  /* Render a planet globe once, off-screen: sphere + colour map + bump map, lit from the upper left, then copied to a plain canvas
+     so the dome's own renderer only ever sees a flat picture. Equirectangular maps, lon 0 in the centre; opts.lon/lat = the view centre. */
+  function buildGlobe(o, ok, fail) {
+    var maps = {}, left = o.bump ? 2 : 1, dead = false;
+    function done() {
+      if (dead || --left > 0) return;
+      var N = 1024, r = null;
+      try {
+        var cv = document.createElement('canvas'); cv.width = cv.height = N;
+        r = new THREE.WebGLRenderer({ canvas: cv, antialias: true, preserveDrawingBuffer: true });
+        r.setPixelRatio(1); r.setSize(N, N, false); r.outputColorSpace = THREE.SRGBColorSpace; r.setClearColor(0x05080f, 1);
+        var sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(24, 1, 0.1, 50);
+        var lon = (o.lon || 0) * D2R, lat = (o.lat || 0) * D2R, d = 5.2;
+        cam.position.set(Math.cos(lon) * Math.cos(lat) * d, Math.sin(lat) * d, -Math.sin(lon) * Math.cos(lat) * d); cam.lookAt(0, 0, 0);
+        var mat = new THREE.MeshStandardMaterial({ map: maps.map, roughness: 1, metalness: 0 });
+        if (maps.bump) { mat.bumpMap = maps.bump; mat.bumpScale = o.bumpScale || 4; }
+        sc.add(new THREE.Mesh(new THREE.SphereGeometry(1, 128, 96), mat));
+        sc.add(new THREE.AmbientLight(0xffffff, 0.35));
+        var sun = new THREE.DirectionalLight(0xfff4e6, 3.1);
+        var right = new THREE.Vector3(-Math.sin(lon), 0, -Math.cos(lon));   /* east, as seen from the camera */
+        sun.position.copy(cam.position).add(right.multiplyScalar(-3.2)).add(new THREE.Vector3(0, 2.6, 0)); sc.add(sun);
+        r.render(sc, cam);
+        var out = document.createElement('canvas'); out.width = out.height = N; out.getContext('2d').drawImage(cv, 0, 0);
+        mat.dispose(); maps.map.dispose(); if (maps.bump) maps.bump.dispose(); r.dispose(); if (r.forceContextLoss) r.forceContextLoss();
+        ok(out);
+      } catch (e) { try { if (r) r.dispose(); } catch (e2) {} fail(e); }
+    }
+    function load(name, key, srgb) {
+      texLoader.load('theatre-img/' + name, function (t) { if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; maps[key] = t; done(); },
+        undefined, function () { if (!dead) { dead = true; fail(new Error('globe map missing: ' + name)); } });
+    }
+    load(o.map, 'map', true); if (o.bump) load(o.bump, 'bump', false);
+  }
   function showPicture(sp) {
     var url = null, credit = sp.credit, live = false;
     if (sp.noPic) { picState.key = 'none'; picState.url = null; refresh(); return; }
     var useLive = (S.spotLive && sp.kind === 'deep') || (!sp.img && sp.kind === 'deep');
     if (useLive) { var d = deepById[sp.id]; if (d) { url = TD.cutoutUrl(d.ra, d.dec, sp.fov || 1.5); credit = TD.cutoutCredit(sp.fov || 1.5); live = true; } }
+    else if (sp.globe) url = 'theatre-img/' + sp.globe.map;
     else if (sp.img) url = 'theatre-img/' + sp.img;
     sp.shownCredit = credit; sp.live = live;
     if (!url) { picState.key = 'none'; refresh(); return; }
@@ -508,6 +542,17 @@
       });
     };
     var fb = live ? url.replace('alasky.cds', 'alaskybis.cds') : null;
+    if (sp.globe) {   /* a lit 3D globe from an equirectangular map (+ optional bump map); the flat photo is the fallback */
+      buildGlobe(sp.globe, function (cv) {
+        var t = tex(cv); picCache[url] = { t: t, a: 1 };
+        if (picState.key === url) { picState.status = 'ready'; setPicTexture(t, 1); }
+      }, function () {
+        if (picState.key !== url) return;
+        if (sp.globe.fallbackCredit) sp.shownCredit = sp.globe.fallbackCredit;
+        tryLoad('theatre-img/' + sp.img, null);
+      });
+      return;
+    }
     tryLoad(url, fb);
   }
 
