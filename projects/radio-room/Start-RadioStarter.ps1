@@ -41,10 +41,14 @@ $Port = 8921
 # are included at Steven's word - if one is truly down, the relay says
 # so when you pick it, in plain words. Same shape for any you add.
 $Stations = @(
-    # NOAA Weather Radio, via the GWES volunteer relay (this one is
-    # Sutton, WV). Swap in your own transmitter's stream - Ohio's are
-    # listed at noaaweatherradio.org.
-    @{ Id = 'noaa';      Name = 'NOAA WEATHER RADIO';        Kind = 'stream'; Url = 'https://wxr.gwes-cdn.net/WXM74' }
+    # NOAA Weather Radio, via the GWES volunteer relays: WXJ93 is
+    # Toledo, WXM99 is Fort Wayne - Steven's own corner of the map.
+    # (The original pick, Sutton WV's WXM74, was 404 when his first
+    # field test ran on 2026-12-07 - the volunteer relay was down,
+    # and these two answered live the same evening.) Any transmitter
+    # on weatherradio.org swaps in the same way.
+    @{ Id = 'noaa';      Name = 'NOAA - TOLEDO, OH';         Kind = 'stream'; Url = 'https://wxr.gwes-cdn.net/WXJ93' }
+    @{ Id = 'noaa-fw';   Name = 'NOAA - FORT WAYNE, IN';     Kind = 'stream'; Url = 'https://wxr.gwes-cdn.net/WXM99' }
     @{ Id = 'k8bmz';     Name = 'K8BMZ - TRAVERSE CITY, MI'; Kind = 'kiwi'; Host = 'kiwi.k8bmz.net';    Port = 8073; Freq = 7200; Mode = 'lsb' }
     @{ Id = 'raleigh';   Name = 'RALEIGH, NC';               Kind = 'kiwi'; Host = 'kiwisdr.openham.net'; Port = 8073; Freq = 7200; Mode = 'lsb' }
     @{ Id = 'reykjavik'; Name = 'REYKJAVIK, ICELAND';        Kind = 'kiwi'; Host = 'rvk.utvarp.com';      Port = 8073; Freq = 7200; Mode = 'lsb' }
