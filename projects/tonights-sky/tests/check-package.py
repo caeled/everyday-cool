@@ -38,6 +38,8 @@ for js in ['app.js', 'astro.js', 'objects.js', 'radio.js', 'satpass.js']:
     urls = set(re.findall(r'https?://[^\s\'")]+', (root / js).read_text(encoding='utf-8')))
     assert urls <= {'https://celestrak.org/NORAD/elements/gp.php?FORMAT=tle&GROUP='}, (js, urls)
 assert 'fetch(' not in (root / 'astro.js').read_text() and 'fetch(' not in (root / 'satpass.js').read_text()
+for name in ['theatre-img/mars.jpg', 'theatre-img/mars-color-4096.jpg', 'theatre-img/mars-bump-2048.jpg']:
+    assert (root / name).is_file(), name   # Mars globe maps + the flat-photo fallback
 pdf = (root / 'downloads/backyard-radio-telescope-plan.pdf').read_bytes()
 assert hashlib.sha256(pdf).hexdigest() == '39c0ba35b5d77253b28e2634026b4e809469306ede09c3233ea096e019c6eaec', 'plan PDF changed'
 print(f'Package verified: {len(p.ids)} unique IDs, {len(p.refs)} links/assets, only the documented CelesTrak request, plan PDF unchanged.')
