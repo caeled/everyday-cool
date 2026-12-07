@@ -222,3 +222,7 @@ David's verdict on the new look is the open receipt.
 ## Addendum — Shardstorm cabinet: Flow keeps its best (2026-12-06)
 
 The Shardstorm cabinet received the same change as its home room the same day (record in the Nerd Heaven COLLECTION.md): Flow mode now keeps a best score on the device, shown on the title and game-over screens. Service worker cache bumped `davids-arcade-v22` → `davids-arcade-v23`. Files: `games/shardstorm.html`, `sw.js`, `COLLECTION.md`.
+
+## Addendum — Shardstorm cabinet: initials (2026-12-06, evening)
+
+The cabinet received the evening's initials change with its home room (record in the Nerd Heaven COLLECTION.md): a new best is signed — typed at the game-over screen — and the signed mark shows on the title and game-over screens. The two flat copies share one board on the same browser. Service worker cache bumped `davids-arcade-v23` → `davids-arcade-v24`. Files: `games/shardstorm.html`, `sw.js`, `COLLECTION.md`.
