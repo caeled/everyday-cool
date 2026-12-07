@@ -35,18 +35,22 @@ $Port = 8921
 #   Kind 'kiwi':   a public KiwiSDR - Host, Port (usually 8073), Freq in
 #                  kHz, Mode (am / lsb / usb / cw). The relay reaches it
 #                  through the bridge in the sdr-bridge folder.
-# Checked 2026-12-07: the Kiwi below answered its /status probe as a live
-# KiwiSDR. Five more receivers from the Receiver Atlas did NOT answer
-# that day - kiwisdr.openham.net (Raleigh, NC), rvk.utvarp.com
-# (Reykjavik), websdr.sm7iun.se (Bjarred, Sweden), kwsdr.db0nas.de
-# (Niendorf, Germany), sdr.shortwave.am (Southport, England). Add one
-# back, in the same shape as the k8bmz line, whenever it answers again.
+# Checked 2026-12-07: K8BMZ answered its /status probe as a live KiwiSDR.
+# The other five Atlas receivers below did not answer that probe from
+# Muse's sandbox (its network is restricted; Steven's is not), so they
+# are included at Steven's word - if one is truly down, the relay says
+# so when you pick it, in plain words. Same shape for any you add.
 $Stations = @(
     # NOAA Weather Radio, via the GWES volunteer relay (this one is
     # Sutton, WV). Swap in your own transmitter's stream - Ohio's are
     # listed at noaaweatherradio.org.
-    @{ Id = 'noaa';  Name = 'NOAA WEATHER RADIO';        Kind = 'stream'; Url = 'https://wxr.gwes-cdn.net/WXM74' }
-    @{ Id = 'k8bmz'; Name = 'K8BMZ - TRAVERSE CITY, MI'; Kind = 'kiwi'; Host = 'kiwi.k8bmz.net'; Port = 8073; Freq = 7200; Mode = 'lsb' }
+    @{ Id = 'noaa';      Name = 'NOAA WEATHER RADIO';        Kind = 'stream'; Url = 'https://wxr.gwes-cdn.net/WXM74' }
+    @{ Id = 'k8bmz';     Name = 'K8BMZ - TRAVERSE CITY, MI'; Kind = 'kiwi'; Host = 'kiwi.k8bmz.net';    Port = 8073; Freq = 7200; Mode = 'lsb' }
+    @{ Id = 'raleigh';   Name = 'RALEIGH, NC';               Kind = 'kiwi'; Host = 'kiwisdr.openham.net'; Port = 8073; Freq = 7200; Mode = 'lsb' }
+    @{ Id = 'reykjavik'; Name = 'REYKJAVIK, ICELAND';        Kind = 'kiwi'; Host = 'rvk.utvarp.com';      Port = 8073; Freq = 7200; Mode = 'lsb' }
+    @{ Id = 'bjarred';   Name = 'BJARRED, SWEDEN';           Kind = 'kiwi'; Host = 'websdr.sm7iun.se';    Port = 8073; Freq = 7200; Mode = 'lsb' }
+    @{ Id = 'niendorf';  Name = 'NIENDORF, GERMANY';         Kind = 'kiwi'; Host = 'kwsdr.db0nas.de';     Port = 8073; Freq = 7200; Mode = 'lsb' }
+    @{ Id = 'southport'; Name = 'SOUTHPORT, ENGLAND';        Kind = 'kiwi'; Host = 'sdr.shortwave.am';    Port = 8073; Freq = 7200; Mode = 'lsb' }
 )
 
 function Find-Station($id) {
