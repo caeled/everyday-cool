@@ -83,3 +83,7 @@ At Steven's order ("put cathedral in the dream room"), `dream-room.html` gained 
 ## The fifteenth target: Fantastic Voyage VR (2026-12-06)
 
 At Steven's word ("add body to VR zone"), the Zone gained a door on the north wall east of the gold exit: FANTASTIC VOYAGE VR, pink #ff8fa3, to `../everyday-body/fantastic-voyage-vr.html` — Everyday Body's first VR room, Antigravity's build, shelved in its own project the same pass. `__zone.doors()` now returns 15 targets; the about page counts fourteen doors and carries its card. The room itself carries the return link, per the path rule.
+
+## The sixteenth target: the VR Radio Room (2026-12-07)
+
+At Steven's word, the Zone gained a door on the south wall, centre, between the Dream Room and the Map Room: THE RADIO ROOM, to `../radio-room/radio-vr.html` — the Radio Room's own VR room (desks for its benches, the backyard radio telescope poster, the WA6ZMV plate, and the relay listening desk). `__zone.doors()` now returns 16 targets; the 'Fourteen doors' wording became 'Fifteen doors' (the count names the wall doors besides the gold exit, as before). The room itself carries the gold return panel, per the path rule.
