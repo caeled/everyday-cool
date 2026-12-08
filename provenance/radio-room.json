@@ -1,7 +1,7 @@
 {
   "commit": null,
   "files": {
-    "COLLECTION.md": "1934816dbf4fd1449231eba68a57a68eb86a66bd653aa92e4c38b0c45e7fdc96",
+    "COLLECTION.md": "23db4118708f304df7a6239bdeba68e5583c445f3ca632c881d82923ed7b002f",
     "LICENSE": "b905e4d256fe4344267c33fee7695435013df8755dcb3055f9485ffbe7d4e97e",
     "LICENSE-CONTENT.md": "200ae3bc34587bdb4c43b7d5d968168b759015980968356501097769ba0cb092",
     "README.md": "e369afc810aff2f7abe033db348ba63e903cd4262b54e9494d686171a0ddaaf6",
@@ -24,7 +24,7 @@
     "Start-RadioRelay.ps1": "1a657e922b10a5751d3d10efabf866584fe3700e6e343ef4f12d4e3945d1f1a5",
     "Start-RadioStarter.ps1": "ab7a36dd83bcc4ec7b66cbe2c6a7f1019b8001dc59f0179486a76b7e4f23e9a9",
     "radio-telescope-poster.jpg": "ebfc727ae00cc611bee4cad27d07abb71de675524f475da70a84977da6c24b8e",
-    "radio-vr.html": "5351261111400ff8eb5b9c667ffc261a2110b93cd6cad10709cc4a1d5644d8b1",
+    "radio-vr.html": "95d173c414055fa357218f7df96e0f9d1953715c3d3358b9be38667b0ba57130",
     "wa6zmv-plate.jpg": "3f686e2f1f83234234e156584fa51eece9f47241dab3d0435356f7ae00c5524b",
     "sdr-bridge/CREDITS.txt": "ee2bdf46bdf3cb94b286cd4da1bffb6e2c3bc1b369e6828d1204dbfd8e222029",
     "sdr-bridge/chunk/COPIED_FROM.txt": "4212cdc30281f557c808cebc2038182aa41ee50433f416307b97dadf533eeb8c",

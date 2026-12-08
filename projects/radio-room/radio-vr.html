@@ -185,7 +185,7 @@ document.addEventListener('DOMContentLoaded', () => {
 <div id="help">
   <button class="x" onclick="document.getElementById('help').style.display='none'">×</button>
   <b>📻 THE RADIO ROOM · VR</b> — the listening shack. Every bench in the flat Radio Room has a
-  desk here, plus the TelecomLab three and Satellite Watch: <b>point + trigger</b> at a desk to
+  desk here, plus the TelecomLab three, Satellite Watch and the Tesla Chamber: <b>point + trigger</b> at a desk to
   open its bench. <b>Left stick</b> walks. The table by the door — <b>START THE RADIO</b> — talks
   to the starter on your server: pick a station, press START RELAY, then walk to the
   <b>ON AIR</b> desk and press PLAY to listen in the room. The starter has to be running first
@@ -329,7 +329,9 @@ document.addEventListener('DOMContentLoaded', () => {
     { label: 'RF VISION', title: 'RF VISION', url: '../robot-room/everyday-rf-vision.html', color: '#f472b6',
       sub: 'What the RF camera sees', wall: 'E', z: 4.5 },
     { label: 'SATELLITE WATCH', title: 'SATELLITE WATCH', url: '../satellite-watch/index.html', color: '#a78bfa',
-      sub: 'Catch the next pass overhead', wall: 'N', x: -6.5 }
+      sub: 'Catch the next pass overhead', wall: 'N', x: -6.5 },
+    { label: 'TESLA CHAMBER', title: 'TESLA CHAMBER', url: '../everyday-physics/magnetic-chamber-vr.html', color: '#a78bfa',
+      sub: 'A magnetic field you can stand in', wall: 'N', x: 3.2 }
   ];
   function deskTexture(d) {
     const c = document.createElement('canvas'); c.width = 512; c.height = 320;
