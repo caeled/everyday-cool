@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Kiss the Pocket VR — Bowling Is Geometry · Nerd Heaven</title>
+<script src="https://aframe.io/releases/1.7.0/aframe.min.js"></script>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0a0714; }
+  #help { position: fixed; left: 10px; bottom: 10px; z-index: 10; max-width: 400px;
+    background: rgba(6,10,24,.82); color: #d6def5; border: 1px solid #2a3644; border-radius: 10px;
+    padding: 10px 12px; font: 13px/1.5 system-ui, sans-serif; }
+  #help a { color: #7ec8ff; }
+  #help b { color: #fff; }
+</style>
+</head>
+<body>
+<div id="help"><b>Kiss the Pocket VR.</b> Bowling is all about angles and force and learning to
+kiss a pin in the right way. You stand at the foul line; the lane does the teaching.
+<b>Headset:</b> hold the right trigger to grip the ball, swing, and <b>release the trigger</b> to throw —
+your arm supplies the angle and the force together. <b>Desktop:</b> set stance, aim and power on the
+side panels, then press THROW (or hit <b>Space</b>). Watch the scoreboard after every ball:
+it counts the pins <i>you</i> touched — the chain takes the rest.
+<a href="kiss-the-pocket.html">Flat version</a> · <a href="kiss-the-pocket-lesson.html">The lesson</a></div>
+
+<a-scene kissvr renderer="antialias: true" background="color: #0a0714"
+         vr-mode-ui="enabled: true" device-orientation-permission-ui="enabled: false">
+  <a-entity id="world"></a-entity>
+  <a-entity id="rig" position="0 0 0">
+    <a-entity id="cam" camera="near: 0.05; far: 200" position="0 1.6 0" look-controls="pointerLockEnabled: false"></a-entity>
+    <a-entity id="leftHand" laser-controls="hand: left" raycaster="objects: .clickable; far: 40"></a-entity>
+    <a-entity id="rightHand" laser-controls="hand: right" raycaster="objects: .clickable; far: 40"></a-entity>
+  </a-entity>
+  <a-entity cursor="rayOrigin: mouse" raycaster="objects: .clickable; far: 80"></a-entity>
+  <a-entity light="type: hemisphere; color: #ffe9c9; groundColor: #241a3a; intensity: 0.9"></a-entity>
+  <a-entity light="type: directional; color: #ffffff; intensity: 1.0" position="4 9 4"></a-entity>
+  <a-entity light="type: point; color: #ffb35c; intensity: 0.7; distance: 30" position="0 4 -16"></a-entity>
+</a-scene>
+
+<script>
+(function () {
+  'use strict';
+  /* ================================================================
+     KISS THE POCKET VR — Steven's original (Dec 8, 2026): "Bowling is
+     all about angles and force and learning to kiss a pin in the
+     right way. It's another one of the simple games."
+     The geometry is the game: the ball enters the pocket at an angle,
+     touches only the pins it touches, and the CHAIN — pin kissing pin
+     at the angle that passes the force along — does the rest. The
+     scoreboard says so after every ball: pins down, the entry angle,
+     and "the ball touched N — the chain took M."
+     In the headset your arm is the input: grip, swing, release, and
+     the release velocity IS your angle and force, unmediated. On the
+     desktop the same two numbers are set on panels and Space throws.
+     ================================================================ */
+  var LANE_HALF = 0.55;              // half the lane width, metres
+  var BALL_R = 0.108, PIN_R = 0.06;
+  var HEADPIN_Z = -16.5;             // the headpin line
+  var PIT_Z = -18.8;
+  var PIN_ROWS = [
+    [0],
+    [-0.152, 0.152],
+    [-0.305, 0, 0.305],
+    [-0.457, -0.152, 0.152, 0.457]
+  ];
+  var ROW_DZ = 0.264;
+
+  var SET = { stance: -0.21, aim: 1, power: 9 };   // desktop throw settings — the default line finds the 1-3 pocket
+  var G = {
+    phase: 'ready',                  // ready | held | rolling | settle | over
+    frame: 1, throwInFrame: 0, rolls: [], frameStartRoll: 0,
+    tenthFirst: 0, tenthFirstStrike: false,
+    score: 0, hi: 0,
+    lastThrow: null,                 // {down, entry, touched, chain}
+    throwT: 0, settleT: 0
+  };
+  try { G.hi = Number(localStorage.getItem('kisspocketvr-hi')) || 0; } catch (e) {}
+
+  var AC = null;
+  function beep(f, d, type, g) {
+    try {
+      AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+      var o = AC.createOscillator(), gn = AC.createGain();
+      o.type = type || 'square'; o.frequency.value = f; gn.gain.value = g || 0.03;
+      o.connect(gn); gn.connect(AC.destination); o.start(); o.stop(AC.currentTime + (d || 0.08));
+    } catch (e) {}
+  }
+  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+  function r1(v) { return Math.round(v * 10) / 10; }
+
+  /* ---------------- scoring: the standard game ----------------
+     Rolls are recorded per ball, exactly as thrown; the score walks
+     them the way every bowling scorer does — strike takes the next
+     two balls, spare takes the next one, the tenth takes all three. */
+  function computeScore() {
+    var r = G.rolls, total = 0, ri = 0;
+    function at(i) { return r[i] || 0; }
+    for (var f = 0; f < 10; f++) {
+      if (f < 9) {
+        if (at(ri) === 10) { total += 10 + at(ri + 1) + at(ri + 2); ri += 1; }
+        else if (at(ri) + at(ri + 1) === 10) { total += 10 + at(ri + 2); ri += 2; }
+        else { total += at(ri) + at(ri + 1); ri += 2; }
+      } else {
+        total += at(ri) + at(ri + 1) + at(ri + 2);
+      }
+    }
+    return total;
+  }
+  function endFrame() {
+    G.frame++;
+    G.throwInFrame = 0;
+    G.tenthFirst = 0; G.tenthFirstStrike = false;
+    G.frameStartRoll = G.rolls.length;
+    fullRack();
+  }
+  function gameOver() {
+    G.phase = 'over';
+    G.score = computeScore();
+    if (G.score > G.hi) {
+      G.hi = G.score;
+      try { localStorage.setItem('kisspocketvr-hi', String(G.hi)); } catch (e) {}
+    }
+    beep(392, 0.16, 'triangle', 0.04);
+    setTimeout(function () { beep(523, 0.2, 'triangle', 0.04); }, 150);
+  }
+  function recordThrow(down) {
+    G.rolls.push(down);
+    if (G.frame < 10) {
+      if (G.throwInFrame === 0) {
+        if (down === 10) { beep(880, 0.14, 'triangle', 0.045); endFrame(); }
+        else G.throwInFrame = 1;                 // standing pins stay for ball two
+      } else endFrame();
+    } else {
+      // the tenth: strikes and spares earn the extra balls, and a strike
+      // is bowled at a fresh rack — the rack logic mirrors the real game
+      if (G.throwInFrame === 0) {
+        G.tenthFirst = down;
+        G.tenthFirstStrike = (down === 10);
+        if (down === 10) fullRack();
+        G.throwInFrame = 1;
+      } else if (G.throwInFrame === 1) {
+        if (G.tenthFirstStrike) {
+          if (down === 10) fullRack();           // fresh rack again for ball three
+          G.throwInFrame = 2;                    // otherwise ball three shoots at what is left
+        } else if (G.tenthFirst + down === 10) {
+          fullRack();                            // spare: ball three at a fresh rack
+          G.throwInFrame = 2;
+        } else { gameOver(); return; }
+      } else { gameOver(); return; }
+    }
+    G.score = computeScore();
+    if (G.phase !== 'over') G.phase = 'ready';
+  }
+  function newGame() {
+    G.rolls = []; G.frame = 1; G.throwInFrame = 0; G.frameStartRoll = 0;
+    G.tenthFirst = 0; G.tenthFirstStrike = false;
+    G.score = 0; G.lastThrow = null;
+    fullRack();
+    resetBall();
+    G.phase = 'ready';
+    drawAll();
+    beep(660, 0.1, 'triangle', 0.035);
+  }
+
+  /* ---------------- the room ---------------- */
+  var T = null, world3, rigEl, camEl, rightHandEl;
+  var pins = [];                     // {grp, tipper, x, z, hx, hz, vx, vz, standing, fellBy, fallT, axis}
+  var ball = null;                   // {mesh, x, z, vx, vz, state, touched:Set, downAtStart, entry, entryDone}
+  var panels = {};
+  var aimLine = null;
+
+  function panelMesh(w, h, cw, ch) {
+    var c = document.createElement('canvas'); c.width = cw; c.height = ch;
+    var tex = new T.CanvasTexture(c);
+    var mesh = new T.Mesh(new T.PlaneGeometry(w, h),
+      new T.MeshBasicMaterial({ map: tex, transparent: true, side: T.DoubleSide }));
+    return { mesh: mesh, canvas: c, ctx: c.getContext('2d'), tex: tex };
+  }
+  function holder(x, y, z, ry) {
+    var el = document.createElement('a-entity');
+    el.setAttribute('position', x + ' ' + y + ' ' + z);
+    if (ry) el.setAttribute('rotation', '0 ' + ry + ' 0');
+    el.classList.add('clickable');
+    document.querySelector('a-scene').appendChild(el);
+    return el;
+  }
+  function drawPanelBase(p, title, lines, accent) {
+    var g = p.ctx, cw = p.canvas.width, ch = p.canvas.height;
+    g.fillStyle = 'rgba(6,10,24,0.92)'; g.fillRect(0, 0, cw, ch);
+    g.strokeStyle = accent; g.lineWidth = 6; g.strokeRect(4, 4, cw - 8, ch - 8);
+    g.fillStyle = accent; g.font = 'bold 54px system-ui'; g.textAlign = 'center';
+    g.fillText(title, cw / 2, 84);
+    g.fillStyle = '#d6def5'; g.font = '34px system-ui';
+    lines.forEach(function (l, i) { g.fillText(l, cw / 2, 150 + i * 46); });
+    p.tex.needsUpdate = true;
+  }
+  function mkPanel(id, w, h, x, y, z, ry, onPress) {
+    var p = panelMesh(w, h, 640, 320);
+    var hd = holder(x, y, z, ry);
+    hd.object3D.add(p.mesh);
+    if (onPress) hd.addEventListener('click', function () { press(id); });
+    p.holder = hd;
+    panels[id] = p;
+    return p;
+  }
+
+  function laneTexture() {
+    var c = document.createElement('canvas'); c.width = 256; c.height = 2048;
+    var g = c.getContext('2d');
+    g.fillStyle = '#c9a15f'; g.fillRect(0, 0, 256, 2048);
+    for (var i = 0; i < 12; i++) {                       // the boards
+      g.fillStyle = i % 2 ? 'rgba(120,72,20,0.20)' : 'rgba(255,235,190,0.13)';
+      g.fillRect(i * 22, 0, 11, 2048);
+    }
+    g.strokeStyle = 'rgba(90,50,10,0.35)'; g.lineWidth = 2;
+    for (var b = 0; b <= 12; b++) { g.beginPath(); g.moveTo(b * 22, 0); g.lineTo(b * 22, 2048); g.stroke(); }
+    // the arrows, a quarter of the way down — the near target a bowler
+    // actually aims at (the lesson, painted on the lane itself)
+    g.fillStyle = 'rgba(60,30,5,0.55)';
+    [-0.36, -0.18, 0, 0.18, 0.36].forEach(function (fx) {
+      var ax = 128 + fx * 220, ay = 2048 * 0.72;
+      g.beginPath(); g.moveTo(ax - 7, ay + 60); g.lineTo(ax + 7, ay + 60); g.lineTo(ax, ay - 60); g.closePath(); g.fill();
+    });
+    var tex = new T.CanvasTexture(c);
+    tex.colorSpace = T.SRGBColorSpace;
+    return tex;
+  }
+  function pinTexture() {
+    var c = document.createElement('canvas'); c.width = 128; c.height = 256;
+    var g = c.getContext('2d');
+    g.fillStyle = '#f7f3ea'; g.fillRect(0, 0, 128, 256);
+    g.fillStyle = '#d23b3b'; g.fillRect(0, 52, 128, 16); g.fillRect(0, 76, 128, 16);  // the neck stripes
+    g.fillStyle = 'rgba(0,0,0,0.06)'; g.fillRect(0, 200, 128, 56);
+    var tex = new T.CanvasTexture(c);
+    tex.colorSpace = T.SRGBColorSpace;
+    return tex;
+  }
+
+  function buildRoom() {
+    var scene = document.querySelector('a-scene');
+    world3 = document.querySelector('#world').object3D;
+    rigEl = document.querySelector('#rig'); camEl = document.querySelector('#cam');
+    rightHandEl = document.getElementById('rightHand');
+    var std = function (color, rough, emissive, ei) {
+      var m = new T.MeshStandardMaterial({ color: color, roughness: rough == null ? 0.6 : rough, metalness: 0.15 });
+      if (emissive) { m.emissive = new T.Color(emissive); m.emissiveIntensity = ei == null ? 0.35 : ei; }
+      return m;
+    };
+    // the floor of the alley, and the approach you stand on
+    var floor = new T.Mesh(new T.PlaneGeometry(16, 30), std(0x17102a, 0.95));
+    floor.rotation.x = -Math.PI / 2; floor.position.set(0, -0.02, -9); world3.add(floor);
+    var approach = new T.Mesh(new T.BoxGeometry(3.4, 0.04, 3.2), std(0x8a5f30, 0.7));
+    approach.position.set(0, 0, 1.2); world3.add(approach);
+    // the lane: foul line at z = -0.8, pit at the far end
+    var lane = new T.Mesh(new T.BoxGeometry(LANE_HALF * 2, 0.04, 18.4),
+      new T.MeshStandardMaterial({ map: laneTexture(), roughness: 0.35, metalness: 0.05 }));
+    lane.position.set(0, 0, -9.6); world3.add(lane);
+    var foul = new T.Mesh(new T.BoxGeometry(LANE_HALF * 2 + 0.3, 0.045, 0.05),
+      new T.MeshBasicMaterial({ color: 0xfff2cf }));
+    foul.position.set(0, 0.005, -0.8); world3.add(foul);
+    // gutters and the walls beyond them
+    [-1, 1].forEach(function (s) {
+      var gut = new T.Mesh(new T.BoxGeometry(0.24, 0.02, 18.4), std(0x3a3f4d, 0.4));
+      gut.position.set(s * (LANE_HALF + 0.13), -0.005, -9.6); world3.add(gut);
+      var wall = new T.Mesh(new T.BoxGeometry(0.18, 1.1, 18.4), std(0x241a44, 0.8, 0x6a4dff, 0.06));
+      wall.position.set(s * (LANE_HALF + 0.36), 0.55, -9.6); world3.add(wall);
+    });
+    var pit = new T.Mesh(new T.BoxGeometry(2.2, 1.6, 0.3), std(0x0c0918, 0.9));
+    pit.position.set(0, 0.8, -19.2); world3.add(pit);
+    var sign = panelMesh(3.4, 0.85, 1024, 256);
+    sign.mesh.position.set(0, 2.1, -19.0); world3.add(sign.mesh);
+    drawPanelBase(sign, 'KISS THE POCKET', ['angles · force · the kiss'], '#ffb35c');
+
+    // the pins: a group at the base, a tipper inside it, so a struck pin
+    // rotates around its own base as it slides — the way a pin goes
+    var ptex = pinTexture();
+    var pgeo = new T.CylinderGeometry(0.036, 0.06, 0.38, 14);
+    var pmat = new T.MeshStandardMaterial({ map: ptex, roughness: 0.35 });
+    PIN_ROWS.forEach(function (row, r) {
+      row.forEach(function (px) {
+        var grp = new T.Group(); grp.position.set(px, 0.02, HEADPIN_Z - r * ROW_DZ);
+        var tipper = new T.Group(); grp.add(tipper);
+        var mesh = new T.Mesh(pgeo, pmat); mesh.position.y = 0.19; tipper.add(mesh);
+        world3.add(grp);
+        pins.push({ grp: grp, tipper: tipper, x: px, z: HEADPIN_Z - r * ROW_DZ,
+          hx: px, hz: HEADPIN_Z - r * ROW_DZ, vx: 0, vz: 0,
+          standing: true, fellBy: null, fallT: 0, axis: new T.Vector3(1, 0, 0) });
+      });
+    });
+    // the ball
+    var bmesh = new T.Mesh(new T.SphereGeometry(BALL_R, 24, 18),
+      std(0x27335e, 0.25, 0x58dcff, 0.08));
+    world3.add(bmesh);
+    ball = { mesh: bmesh, x: SET.stance, z: -0.35, vx: 0, vz: 0, state: 'rest',
+      touched: {}, downAtStart: 0, entry: null, entryDone: false };
+    // the aim guide: a thin line on the lane showing where the desktop
+    // throw is pointed — stance and aim made visible before the throw
+    var lg = new T.BufferGeometry();
+    lg.setAttribute('position', new T.BufferAttribute(new Float32Array(6), 3));
+    aimLine = new T.Line(lg, new T.LineBasicMaterial({ color: 0xffd166, transparent: true, opacity: 0.8 }));
+    world3.add(aimLine);
+    buildPanels();
+    resetBall();
+    drawAll();
+  }
+
+  function buildPanels() {
+    // the scoreboard, high over the pins where a bowler's eyes already are
+    mkPanel('score', 3.6, 1.8, 0, 3.1, -10.5, 0, null);
+    // THROW, front and centre
+    mkPanel('throw', 1.7, 0.85, 0, 0.8, -2.3, 0, true);
+    // stance and aim columns
+    mkPanel('stance-', 1.3, 0.65, -2.1, 1.8, -2.2, 30, true);
+    mkPanel('stance+', 1.3, 0.65, -2.1, 1.05, -2.2, 30, true);
+    mkPanel('aim-', 1.3, 0.65, 2.1, 1.8, -2.2, -30, true);
+    mkPanel('aim+', 1.3, 0.65, 2.1, 1.05, -2.2, -30, true);
+    // power, low on either side of the throw panel
+    mkPanel('power-', 0.95, 0.5, -1.25, 0.5, -2.3, 15, true);
+    mkPanel('power+', 0.95, 0.5, 1.25, 0.5, -2.3, -15, true);
+    // rack and game, out at the sides
+    mkPanel('rerack', 1.4, 0.7, -3.2, 1.5, -3.6, 40, true);
+    mkPanel('newgame', 1.4, 0.7, 3.2, 2.0, -3.6, -40, true);
+    // EXIT panel — back to the VR Zone (Steven's path rule, 2026-12-04)
+    mkPanel('zone', 1.4, 0.7, 3.2, 1.25, -3.6, -40, false);
+    panels['zone'].holder.addEventListener('click', function () { window.location.href = '../vr-zone/index.html'; });
+    drawPanelBase(panels['zone'], '\u2190 THE VR ZONE', ['back to the entrance hall', 'press to leave the lane'], '#a78bfa');
+  }
+  function drawAll() {
+    if (!panels['score']) return;
+    var lt = G.lastThrow;
+    var lines;
+    if (G.phase === 'over') {
+      lines = ['FINAL SCORE ' + G.score + (G.hi ? ' · best ' + G.hi : ''),
+        lt ? lt.down + ' down · entry ' + lt.entry + '°' : '',
+        lt ? 'the ball touched ' + lt.touched + ' — the chain took ' + lt.chain : '',
+        'press NEW GAME to bowl again'];
+      drawPanelBase(panels['score'], 'GAME OVER', lines, '#ffb35c');
+    } else {
+      lines = ['FRAME ' + G.frame + ' · BALL ' + (G.throwInFrame + 1) + ' · SCORE ' + G.score,
+        lt ? 'last: ' + lt.down + ' down · entry ' + lt.entry + '°' : 'first ball — the lane is yours',
+        lt ? 'the ball touched ' + lt.touched + ' — the chain took ' + lt.chain : 'aim at the arrows, not the pins',
+        pinsStanding() + ' pins standing'];
+      drawPanelBase(panels['score'], 'KISS THE POCKET', lines, '#58dcff');
+    }
+    drawPanelBase(panels['throw'], G.phase === 'rolling' || G.phase === 'settle' ? 'ROLLING…' : 'THROW',
+      ['stance ' + SET.stance.toFixed(2) + ' · aim ' + (SET.aim > 0 ? '+' : '') + SET.aim + '° · power ' + SET.power], '#4af2b2');
+    drawPanelBase(panels['stance-'], 'STANCE \u2212', ['move left'], '#7ec8ff');
+    drawPanelBase(panels['stance+'], 'STANCE +', ['move right'], '#7ec8ff');
+    drawPanelBase(panels['aim-'], 'AIM \u2212', ['angle left'], '#7ec8ff');
+    drawPanelBase(panels['aim+'], 'AIM +', ['angle right'], '#7ec8ff');
+    drawPanelBase(panels['power-'], 'POWER \u2212', ['softer'], '#ffd166');
+    drawPanelBase(panels['power+'], 'POWER +', ['harder'], '#ffd166');
+    drawPanelBase(panels['rerack'], 'RE-RACK', ['a fresh ten', 'this frame starts over'], '#c792ff');
+    drawPanelBase(panels['newgame'], 'NEW GAME', ['frame one, ball one'], '#c792ff');
+    drawAim();
+  }
+  function drawAim() {
+    if (!aimLine || !ball) return;
+    var attr = aimLine.geometry.getAttribute('position');
+    var a = SET.aim * Math.PI / 180;
+    var show = (ball.state === 'rest');
+    attr.setXYZ(0, ball.x, 0.06, ball.z);
+    attr.setXYZ(1, ball.x + Math.sin(a) * 14, 0.06, ball.z - Math.cos(a) * 14);
+    attr.needsUpdate = true;
+    aimLine.visible = show;
+  }
+
+  /* ---------------- pins and ball ---------------- */
+  function pinsStanding() {
+    var n = 0;
+    pins.forEach(function (p) { if (p.standing) n++; });
+    return n;
+  }
+  function resetPin(p) {
+    p.standing = true; p.fellBy = null; p.fallT = 0; p.vx = 0; p.vz = 0;
+    p.x = p.hx; p.z = p.hz;
+    p.grp.position.set(p.x, 0.02, p.z);
+    p.grp.visible = true;
+    p.tipper.quaternion.identity();
+  }
+  function fullRack() { pins.forEach(resetPin); }
+  function keepRack() {
+    // ball two shoots at what is standing: the fallen pins leave the deck
+    pins.forEach(function (p) { if (!p.standing) p.grp.visible = false; });
+  }
+  function resetBall() {
+    if (!ball) return;
+    ball.state = 'rest'; ball.vx = 0; ball.vz = 0;
+    ball.x = SET.stance; ball.z = -0.35;
+    ball.mesh.position.set(ball.x, 1.0, ball.z);
+    ball.mesh.rotation.set(0, 0, 0);
+    drawAim();
+  }
+  function fellPin(pin, dx, dz, speed, by) {
+    if (!pin.standing) return;
+    var len = Math.hypot(dx, dz) || 1;
+    dx /= len; dz /= len;
+    pin.standing = false; pin.fellBy = by;
+    pin.vx = dx * speed; pin.vz = dz * speed;
+    pin.fallT = 0.0001;
+    pin.axis.set(dz, 0, -dx);
+    if (by === 'ball' && ball) ball.touched[pins.indexOf(pin)] = true;
+    beep(by === 'ball' ? 240 : 190, 0.07, 'square', 0.03);
+  }
+  function startThrow(vx, vz, sx, sz) {
+    ball.x = sx; ball.z = sz; ball.vx = vx; ball.vz = vz;
+    ball.state = 'rolling';
+    ball.touched = {};
+    ball.downAtStart = 10 - pinsStanding();
+    ball.entry = null; ball.entryDone = false;
+    G.phase = 'rolling'; G.throwT = 0;
+    beep(140, 0.1, 'sawtooth', 0.03);
+    drawAll();
+  }
+  function throwNow() {
+    if (!ball || ball.state !== 'rest' || G.phase !== 'ready') return;
+    var a = SET.aim * Math.PI / 180;
+    startThrow(Math.sin(a) * SET.power, -Math.cos(a) * SET.power, SET.stance, -0.35);
+  }
+  function settleThrow() {
+    var down = (10 - pinsStanding()) - ball.downAtStart;
+    var touched = Object.keys(ball.touched).length;
+    G.lastThrow = { down: down, entry: ball.entry == null ? 0 : r1(ball.entry),
+      touched: touched, chain: Math.max(0, down - touched) };
+    if (down === 10 && G.throwInFrame === 0) beep(1046, 0.18, 'triangle', 0.04);
+    recordThrow(down);
+    if (G.phase !== 'over') {
+      if (pinsStanding() < 10) keepRack();
+      resetBall();
+    } else {
+      ball.state = 'rest';
+    }
+    drawAll();
+  }
+  function reRack() {
+    if (G.phase === 'over') { newGame(); return; }
+    if (G.phase === 'rolling' || G.phase === 'settle' || G.phase === 'held') return;
+    G.rolls.length = G.frameStartRoll;      // this frame starts over
+    G.throwInFrame = 0;
+    G.tenthFirst = 0; G.tenthFirstStrike = false;
+    G.score = computeScore();
+    fullRack();
+    resetBall();
+    G.phase = 'ready';
+    drawAll();
+  }
+
+  /* ---------------- panels ---------------- */
+  var pressAt = {};
+  function press(id) {
+    var now = performance.now();
+    if (pressAt[id] && now - pressAt[id] < 450) return;   // one press per gesture
+    pressAt[id] = now;
+    if (id === 'throw') { throwNow(); return; }
+    if (id === 'rerack') { reRack(); return; }
+    if (id === 'newgame') { newGame(); return; }
+    if (id === 'stance-') SET.stance = clamp(SET.stance - 0.05, -0.35, 0.35);
+    else if (id === 'stance+') SET.stance = clamp(SET.stance + 0.05, -0.35, 0.35);
+    else if (id === 'aim-') SET.aim = clamp(SET.aim - 1, -7, 7);
+    else if (id === 'aim+') SET.aim = clamp(SET.aim + 1, -7, 7);
+    else if (id === 'power-') SET.power = clamp(SET.power - 1, 5, 13);
+    else if (id === 'power+') SET.power = clamp(SET.power + 1, 5, 13);
+    else return;
+    beep(660, 0.05, 'square', 0.02);
+    if (ball && ball.state === 'rest') { ball.x = SET.stance; ball.mesh.position.x = SET.stance; }
+    drawAll();
+  }
+
+  /* ---------------- physics ---------------- */
+  function ballStep(dt) {
+    if (ball.state !== 'rolling') return;
+    G.throwT += dt;
+    var prevZ = ball.z;
+    var drag = Math.exp(-0.12 * dt);
+    ball.vx *= drag; ball.vz *= drag;
+    ball.x += ball.vx * dt; ball.z += ball.vz * dt;
+    var inGutter = Math.abs(ball.x) > LANE_HALF;
+    if (inGutter) ball.vx *= Math.exp(-4 * dt);          // the gutter straightens and swallows
+    // the entry angle, measured as the ball reaches the first possible
+    // contact plane (headpin line + ball and pin radii) — sampled before
+    // any pin can deflect it, so the number is the ARRIVAL angle, the
+    // number the whole lesson hangs on
+    if (!ball.entryDone && prevZ > HEADPIN_Z + BALL_R + PIN_R && ball.z <= HEADPIN_Z + BALL_R + PIN_R) {
+      ball.entry = Math.abs(Math.atan2(ball.vx, -ball.vz)) * 180 / Math.PI;
+      ball.entryDone = true;
+    }
+    if (!inGutter) {
+      for (var i = 0; i < pins.length; i++) {
+        var p = pins[i];
+        if (!p.standing) continue;
+        var dx = p.x - ball.x, dz = p.z - ball.z;
+        var d = Math.hypot(dx, dz), min = BALL_R + PIN_R;
+        if (d >= min || d === 0) continue;
+        var nx = dx / d, nz = dz / d;
+        var speed = Math.hypot(ball.vx, ball.vz);
+        fellPin(p, nx, nz, Math.max(2.2, speed * 0.88), 'ball');
+        // the ball is heavy and mostly carries on — it sheds a quarter of
+        // its speed and deflects a little, the way a ball does off a pin
+        var vn = ball.vx * nx + ball.vz * nz;
+        ball.vx -= 0.55 * vn * nx; ball.vz -= 0.55 * vn * nz;
+        ball.vx *= 0.78; ball.vz *= 0.78;
+      }
+    }
+    var spd = Math.hypot(ball.vx, ball.vz);
+    ball.mesh.position.set(ball.x, (inGutter ? 0.0 : BALL_R + 0.02), ball.z);
+    ball.mesh.rotation.x -= spd * dt / BALL_R;
+    if (ball.z < PIT_Z || spd < 0.25 || G.throwT > 6) {
+      ball.state = 'done';
+      G.phase = 'settle'; G.settleT = 1.1;
+    }
+  }
+  function pinsStep(dt) {
+    pins.forEach(function (p) {
+      if (p.standing) return;
+      if (p.fallT < 1) {
+        p.fallT = Math.min(1, p.fallT + dt / 0.45);
+        p.tipper.quaternion.setFromAxisAngle(p.axis, p.fallT * Math.PI / 2 * 0.97);
+      }
+      var spd = Math.hypot(p.vx, p.vz);
+      if (spd < 0.05) return;
+      p.x += p.vx * dt; p.z += p.vz * dt;
+      if (p.z < PIT_Z - 0.2) { p.z = PIT_Z - 0.2; p.vx = 0; p.vz = 0; }
+      var drag = Math.exp(-3.5 * dt);
+      p.vx *= drag; p.vz *= drag;
+      p.grp.position.x = p.x; p.grp.position.z = p.z;
+      if (spd > 0.8) {
+        // a sliding pin is still a bowler until it stops: what it reaches,
+        // it kisses, and the kiss passes most of its force along
+        pins.forEach(function (q) {
+          if (!q.standing) return;
+          var dx = q.x - p.x, dz = q.z - p.z;
+          var d = Math.hypot(dx, dz);
+          if (d < PIN_R * 2 + 0.015 && d > 0) fellPin(q, dx / d, dz / d, spd * 0.78, 'pin');
+        });
+      }
+    });
+  }
+
+  /* ---------------- the headset throw ----------------
+     Grip on the hand entity's triggerdown, release on its triggerup —
+     ONLY those two. On Quest one pull also delivers a cursor 'click'
+     at release; wiring the throw to click would fire every throw
+     twice, so click is never read here. Release velocity comes from
+     the controller's own world positions over the last ~120 ms. */
+  var grip = { held: false, samples: [] };
+  function gripStart() {
+    if (!ball || ball.state !== 'rest' || G.phase !== 'ready') return;
+    grip.held = true; grip.samples = [];
+    ball.state = 'held'; G.phase = 'held';
+    drawAim();
+    beep(520, 0.05, 'sine', 0.025);
+  }
+  function gripSample(now) {
+    if (!grip.held || !rightHandEl) return;
+    var p = new T.Vector3();
+    rightHandEl.object3D.getWorldPosition(p);
+    grip.samples.push({ x: p.x, y: p.y, z: p.z, t: now });
+    while (grip.samples.length && now - grip.samples[0].t > 220) grip.samples.shift();
+    ball.mesh.position.copy(p);
+    ball.x = p.x; ball.z = p.z;
+  }
+  function gripRelease() {
+    if (!grip.held) return;
+    grip.held = false;
+    var now = performance.now();
+    var win = grip.samples.filter(function (s) { return now - s.t <= 120; });
+    if (win.length < 2) { resetBall(); G.phase = 'ready'; drawAll(); return; }
+    var f = win[0], l = win[win.length - 1];
+    var dt = (l.t - f.t) / 1000;
+    if (dt < 0.02) { resetBall(); G.phase = 'ready'; drawAll(); return; }
+    var vx = (l.x - f.x) / dt, vz = (l.z - f.z) / dt;
+    var speed = Math.hypot(vx, vz);
+    if (vz > -2.5 || speed < 2.5) {          // not a throw — a wave. Ball back.
+      resetBall(); G.phase = 'ready'; drawAll(); return;
+    }
+    startThrow(clamp(vx, -6, 6), clamp(vz, -14, -3),
+      clamp(l.x, -0.5, 0.5), clamp(l.z, -1.4, -0.2));
+  }
+
+  /* ---------------- the frame ---------------- */
+  function frame(dtms) {
+    if (!T) return;
+    var dt = Math.min(0.06, dtms / 1000 || 0);
+    if (grip.held) gripSample(performance.now());
+    ballStep(dt);
+    pinsStep(dt);
+    if (G.phase === 'settle') {
+      G.settleT -= dt;
+      if (G.settleT <= 0) settleThrow();
+    }
+  }
+  document.addEventListener('keydown', function (e) {
+    if (e.code === 'Space') { throwNow(); e.preventDefault(); }
+  });
+
+  window.__kissvr = {
+    state: function () {
+      return { phase: G.phase, frame: G.frame, ball: G.throwInFrame + 1,
+        score: G.score, hi: G.hi, rolls: G.rolls.slice(),
+        pinsStanding: pinsStanding(),
+        stance: SET.stance, aim: SET.aim, power: SET.power,
+        ballState: ball ? ball.state : null,
+        lastThrow: G.lastThrow };
+    },
+    throwNow: throwNow,
+    pinsStanding: pinsStanding,
+    newGame: newGame,
+    press: press
+  };
+
+  AFRAME.registerComponent('kissvr', {
+    init: function () {
+      T = AFRAME.THREE;
+      buildRoom();
+      var rh = document.getElementById('rightHand');
+      if (rh) {
+        rh.addEventListener('triggerdown', gripStart);
+        rh.addEventListener('triggerup', gripRelease);
+      }
+    },
+    tick: function (t, dtms) { frame(dtms); }
+  });
+})();
+</script>
+</body>
+</html>

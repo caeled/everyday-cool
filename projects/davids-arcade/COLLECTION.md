@@ -230,3 +230,7 @@ The cabinet received the evening's initials change with its home room (record in
 ## Addendum — Shardstorm cabinet: the shot tally (2026-12-07)
 
 The cabinet received the shot tally with its home room (record in the Nerd Heaven COLLECTION.md): shots and hits are counted, the percentage rides with the score on the HUD and the game-over screen, and a best keeps its tally in the stored record beside the score and initials. Service worker cache bumped `davids-arcade-v24` → `davids-arcade-v25`. Files: `games/shardstorm.html`, `sw.js`, `COLLECTION.md`.
+
+## Addendum — Kiss the Pocket cabinet (2026-12-08)
+
+A new visiting cabinet from Nerd Heaven: `games/kiss-the-pocket.html`, Steven's bowling original (designed and built Dec 8; full record in the Nerd Heaven COLLECTION.md). The copy differs from its home-room original only in links — back pill to this room's `index.html`, lesson link to `../../nerd-heaven-tech-support/kiss-the-pocket-lesson.html` — verified by reverse-substitution byte comparison. Its card stands with the headliners on `index.html`. The VR version stays in Nerd Heaven and the VR Zone; no table was added to `vr-room.html` in this pass. Service worker cache bumped `davids-arcade-v25` → `davids-arcade-v26`, the new cabinet in the precache. Files: `games/kiss-the-pocket.html`, `index.html`, `sw.js`, `COLLECTION.md`.
