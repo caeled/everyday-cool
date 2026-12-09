@@ -75,6 +75,7 @@
   </div>
   <div class="btnrow">
     <button type="button" id="btnNew">NEW GAME</button>
+    <button type="button" id="btnAmateur">AMATEUR: OFF</button>
     <button type="button" id="btnFull">FULL SCREEN</button>
     <button type="button" id="btnPop">POP OUT</button>
   </div>
@@ -84,6 +85,10 @@
     <b>←</b> / <b>→</b>. <b>Aim:</b> drag the tip of the aim arrow, or use <b>A</b> / <b>D</b>.
     <b>Throw:</b> hold <b>Space</b> or hold the THROW button to charge the power meter, release to roll.
     A full ten frames, scored the real way — strikes, spares, and a proper tenth frame.</p>
+    <p><strong>Amateur mode.</strong> The <b>AMATEUR</b> button (or the <b>X</b> key) draws the ball's
+    path before you throw — a line run by the game's own rules, from your hand to the first pin it
+    will meet, with that pin ringed and named. Most bowlers will turn it off once the line is in
+    their eye. That is what it is for: it teaches the arrival, then it gets out of the way.</p>
     <p><strong>The readout is the game.</strong> After every ball you get three facts: how many pins went
     down, the <b>entry angle</b> — the angle of the ball's path as it crossed the headpin's line — and the
     split that matters: <em>the ball touched N — the chain took M.</em> A strike is not the ball plowing
@@ -126,6 +131,7 @@ const PIN_LAYOUT = [                          // [id, x, y] — pin 1 closest to
 const BALL_MASS = 7, PIN_MASS = 1;            // a real ball outweighs a pin about four to one; seven plays better
 const FALL_SPEED = 240;                       // a pin must be struck past this speed (px/s) to fall
 const BEST_KEY = "kiss-the-pocket-best";
+const AMATEUR_KEY = "kiss-the-pocket-amateur";
 
 /* ---------- game state ---------- */
 let pins = [];              // live pin objects on the deck
@@ -141,6 +147,8 @@ let downBefore = new Set(); // pin ids already down when this throw began
 let rollT = 0, settleT = 0, ballDone = false;
 let best = null;
 try { const b = localStorage.getItem(BEST_KEY); if (b !== null) best = parseInt(b, 10); } catch (e) { /* storage may refuse; the game goes on */ }
+let amateur = false;        // the learning line: the ball's path, drawn before the throw
+try { amateur = localStorage.getItem(AMATEUR_KEY) === "1"; } catch (e) { /* off is a fine default */ }
 
 function freshPins() {
   return PIN_LAYOUT.map(([id, x, y]) => ({
@@ -312,6 +320,59 @@ function stepPhysics(dt) {
   }
 }
 
+/* ---------- amateur mode: the path, drawn before the throw ---------- */
+function projectPath() {
+  // Run by the game's own rules: the ball rolls straight (friction only
+  // slows it), a wide ball past the foul line drops into the gutter and
+  // rides it, and the first pin whose circle the path reaches is the pin
+  // it hits. Power decides how hard the meeting is, never where it is —
+  // any charge that reaches the deck meets the same first pin.
+  const rad = aimDeg * Math.PI / 180;
+  let x = stanceX, y = BALL_Y;
+  let vx = Math.sin(rad), vy = -Math.cos(rad);
+  let gut = false;
+  const pts = [[x, y]];
+  for (let s = 0; s < 800; s++) {
+    x += vx * 2; y += vy * 2;
+    if (y < FOUL_Y) {
+      if (!gut && x < LANE_L + 2) { gut = true; x = GUT_L; vx = 0; vy = -1; pts.push([x, y]); }
+      else if (!gut && x > LANE_R - 2) { gut = true; x = GUT_R; vx = 0; vy = -1; pts.push([x, y]); }
+      else if (gut) x = x < 240 ? GUT_L : GUT_R;
+    }
+    for (const p of pins) {
+      const dx = p.x - x, dy = p.y - y;
+      if (dx * dx + dy * dy <= (BALL_R + PIN_R) * (BALL_R + PIN_R)) {
+        pts.push([x, y]);
+        return { pts, pin: p, gut };
+      }
+    }
+    if (y < 44) { pts.push([x, y]); return { pts, pin: null, gut }; }
+  }
+  pts.push([x, y]);
+  return { pts, pin: null, gut };
+}
+function drawAmateur() {
+  const pr = projectPath();
+  ctx.save();
+  ctx.strokeStyle = "#ffbe5c"; ctx.lineWidth = 3; ctx.lineCap = "round";
+  ctx.shadowColor = "rgba(255,190,92,.55)"; ctx.shadowBlur = 7;
+  ctx.beginPath();
+  ctx.moveTo(pr.pts[0][0], pr.pts[0][1]);
+  for (let i = 1; i < pr.pts.length; i++) ctx.lineTo(pr.pts[i][0], pr.pts[i][1]);
+  ctx.stroke();
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = "#ffbe5c"; ctx.font = "bold 12px 'Courier New',monospace"; ctx.textAlign = "center";
+  if (pr.pin) {
+    ctx.beginPath(); ctx.arc(pr.pin.x, pr.pin.y, PIN_R + 6, 0, 6.29); ctx.stroke();
+    ctx.fillText("FIRST CONTACT — THE " + pr.pin.id + " PIN", pr.pin.x, pr.pin.y - PIN_R - 12);
+  } else {
+    const end = pr.pts[pr.pts.length - 1];
+    ctx.beginPath(); ctx.arc(end[0], end[1], 6, 0, 6.29); ctx.stroke();
+    ctx.fillText(pr.gut ? "THE GUTTER TAKES IT" : "PAST THEM ALL", end[0], Math.max(24, end[1] - 12));
+  }
+  ctx.restore();
+}
+
 /* ---------- the throw, the readout, and where the game goes next ---------- */
 function throwBall() {
   const rad = aimDeg * Math.PI / 180;
@@ -411,6 +472,7 @@ btnThrow.addEventListener("pointerup", e => { e.preventDefault(); releaseThrow()
 btnThrow.addEventListener("pointerleave", () => { if (phase === "charge") releaseThrow(); });
 window.addEventListener("keydown", e => {
   if (e.code === "Space") { e.preventDefault(); if (!e.repeat) startCharge(); }
+  if (e.code === "KeyX" && !e.repeat) toggleAmateur();
   if (phase === "aim" || phase === "charge") {
     if (e.code === "ArrowLeft") { stanceX = Math.max(110, stanceX - 4); e.preventDefault(); }
     if (e.code === "ArrowRight") { stanceX = Math.min(370, stanceX + 4); e.preventDefault(); }
@@ -422,6 +484,15 @@ window.addEventListener("keyup", e => {
   if (e.code === "Space") { e.preventDefault(); releaseThrow(); }
 });
 document.getElementById("btnNew").addEventListener("click", () => { btnThrow.disabled = false; newGame(); });
+const btnAmateur = document.getElementById("btnAmateur");
+function syncAmateurBtn() { btnAmateur.textContent = amateur ? "AMATEUR: ON" : "AMATEUR: OFF"; }
+function toggleAmateur() {
+  amateur = !amateur;
+  try { localStorage.setItem(AMATEUR_KEY, amateur ? "1" : "0"); } catch (e) { /* the lesson stands even if storage won't */ }
+  syncAmateurBtn();
+}
+btnAmateur.addEventListener("click", () => { toggleAmateur(); btnAmateur.blur(); });
+syncAmateurBtn();
 document.getElementById("btnFull").addEventListener("click", () => {
   const st = document.getElementById("stage");
   if (document.fullscreenElement) document.exitFullscreen();
@@ -499,6 +570,7 @@ function draw() {
   drawLane();
   for (const p of pins) drawPin(p);
   if (phase === "aim" || phase === "charge") {
+    if (amateur) drawAmateur();
     // aim arrow — dashed, honest, with its angle written on it
     const tip = aimTip();
     ctx.save();

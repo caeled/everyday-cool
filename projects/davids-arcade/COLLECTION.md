@@ -234,3 +234,7 @@ The cabinet received the shot tally with its home room (record in the Nerd Heave
 ## Addendum — Kiss the Pocket cabinet (2026-12-08)
 
 A new visiting cabinet from Nerd Heaven: `games/kiss-the-pocket.html`, Steven's bowling original (designed and built Dec 8; full record in the Nerd Heaven COLLECTION.md). The copy differs from its home-room original only in links — back pill to this room's `index.html`, lesson link to `../../nerd-heaven-tech-support/kiss-the-pocket-lesson.html` — verified by reverse-substitution byte comparison. Its card stands with the headliners on `index.html`. The VR version stays in Nerd Heaven and the VR Zone; no table was added to `vr-room.html` in this pass. Service worker cache bumped `davids-arcade-v25` → `davids-arcade-v26`, the new cabinet in the precache. Files: `games/kiss-the-pocket.html`, `index.html`, `sw.js`, `COLLECTION.md`.
+
+## Addendum — Kiss the Pocket cabinet: amateur mode (2026-12-09)
+
+The cabinet received the amateur mode with its home room (record in the Nerd Heaven COLLECTION.md): the AMATEUR toggle draws the ball's projected path to its first pin before the throw. Copy still differs only in links (reverse-substitution verified). Service worker cache bumped `davids-arcade-v26` → `davids-arcade-v27`. Files: `games/kiss-the-pocket.html`, `sw.js`, `COLLECTION.md`.
