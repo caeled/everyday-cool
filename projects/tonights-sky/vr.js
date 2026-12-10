@@ -483,9 +483,12 @@
     y = 578; h = 116; rowLabel('BENCHES', y + h / 2);
     bw = (W2 - gap * (BENCHES.length - 1)) / BENCHES.length;
     BENCHES.forEach(function (b, i) { ui.button(x0 + i * (bw + gap), y, bw, h, b[1], function () { openPanel(S.panel === b[0] ? null : b[0]); }, { id: 'bench:' + b[0], on: S.panel === b[0], size: 32 }); });
+    // THE SPECTRUM BENCH — a door on the console itself, not only on the exhibits desk:
+    // the console is where a visitor looks first, so the newest room hangs here too.
+    ui.button(x0, 706, W2, 58, 'THE SPECTRUM BENCH VR \u2014 THE REST OF THE LIGHT \u2192', function () { window.location.href = 'spectrum-bench-vr.html'; }, { id: 'go:spectrum-bench-vr.html', size: 30, color: '#7ec8ff' });
     // help
     c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.fillStyle = '#cfdaf0'; c.font = '600 34px ' + FONT;
-    var hy = wrap(c, 'Point the laser and pull the trigger, or click with the mouse. Left thumbstick or WASD walks; the brass rail is the edge. Point at a star, planet or the Moon on the dome for its card. Benches open on the screen to your right; the desk on your left opens the other exhibits.', 36, 758, W - 72, 46);
+    var hy = wrap(c, 'Point the laser and pull the trigger, or click with the mouse. Left thumbstick or WASD walks; the brass rail is the edge. Point at a star, planet or the Moon on the dome for its card. Benches open on the screen to your right; the desk on your left opens the other exhibits.', 36, 790, W - 72, 46);
     c.fillStyle = '#7f9cc8'; c.font = '600 30px ' + FONT;
     hy = wrap(c, "Real sky from the Tonight's Sky engine for this moment: Yale Bright Star Catalogue to magnitude 4.5, the Moon and planets (drawn bigger than life so you can find them).", 36, hy + 6, W - 72, 40);
     if (S.highlight) { c.fillStyle = '#ffd94d'; c.font = '700 36px ' + FONT; c.fillText('◎ Ringed on the dome: ' + S.highlight.name + ' (' + describeDir(S.highlight.alt, S.highlight.az) + ')', 36, hy + 24); }
