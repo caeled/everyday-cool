@@ -1,5 +1,5 @@
 /* David's Arcade service worker — assembled package, cache-first for the room itself. */
-var CACHE = 'davids-arcade-v27';
+var CACHE = 'davids-arcade-v28';
 var PRECACHE = [
  "./",
  "index.html",
@@ -8,6 +8,7 @@ var PRECACHE = [
  "games/bughunt.html",
  "games/pingball.html",
  "games/kiss-the-pocket.html",
+ "games/air-hockey.html",
  "games/among-the-racks.html",
  "games/asteroids.html",
  "games/tron.html",

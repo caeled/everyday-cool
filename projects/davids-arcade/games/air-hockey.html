@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Air Hockey — Ride the Cushion · Nerd Heaven</title>
+<style>
+  html, body { margin:0; padding:0; background:#070a16; color:#dbe4f7; font-family:"Segoe UI", system-ui, sans-serif; }
+  .wrap { max-width:520px; margin:0 auto; padding:14px 10px 30px; text-align:center; }
+  h1 { font-size:24px; margin:6px 0 2px; color:#eef3ff; }
+  .sub { color:#8fa3c8; font-size:13.5px; margin:0 0 10px; }
+  #score { font-size:21px; font-weight:700; letter-spacing:.04em; margin:6px 0; color:#fff; }
+  #score .you { color:#ff5d5d; } #score .cpu { color:#5aa2ff; }
+  #msg { min-height:22px; font-size:14.5px; color:#ffcf7d; margin:2px 0 8px; }
+  canvas { background:#0b1020; border-radius:14px; box-shadow:0 8px 40px rgba(0,0,0,.55); touch-action:none; max-width:100%; height:auto; }
+  .row { margin-top:10px; }
+  button { background:#16223e; color:#dbe4f7; border:1px solid #33507e; border-radius:9px; padding:8px 16px; font-size:14px; cursor:pointer; }
+  button:hover { background:#1d2c50; }
+  .note { color:#8fa3c8; font-size:13px; line-height:1.55; max-width:470px; margin:12px auto 0; text-align:left; }
+  .note b { color:#dbe4f7; }
+  a { color:#6fd3ff; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🏒 Air Hockey</h1>
+  <p class="sub">The puck rides on air — almost no friction, so it keeps almost all of its speed. Your mallet is the only thing that can give it more.</p>
+  <div id="score"><span class="cpu">CPU 0</span> · <span class="you">YOU 0</span></div>
+  <div id="msg">Move your mouse or finger on your half. First to 7.</div>
+  <canvas id="cv" width="460" height="780"></canvas>
+  <div class="row"><button id="btnReset">↺ New game</button></div>
+  <p class="note"><b>The physics, drawn:</b> a real table blows air up through thousands of pinholes and the puck floats on that cushion — friction nearly vanishes, which is why a puck struck once can rattle the walls for seconds. A wall keeps about 92% of the puck's speed; a mallet strike hands over the mallet's own motion, so a moving mallet hits harder than a parked one. In the <a href="../../nerd-heaven-tech-support/air-hockey-vr.html">VR version</a> you can <i>see</i> the air: a light mist floats at table level and the puck parts it as it glides. <a href="../../nerd-heaven-tech-support/air-hockey-lesson.html">📖 Read the lesson</a></p>
+</div>
+<script>
+(function(){
+'use strict';
+var W=460, H=780, RAIL=24, SLOT=150;
+var PUCK_R=14, MAL_R=30;
+var cv=document.getElementById('cv'), ctx=cv.getContext('2d');
+var scoreEl=document.getElementById('score'), msgEl=document.getElementById('msg');
+var puck={x:W/2,y:H/2+120,vx:0,vy:0};
+var you={x:W/2,y:H-140,vx:0,vy:0,px:W/2,py:H-140,pt:0};
+var cpu={x:W/2,y:140,vx:0,vy:0,px:W/2,py:140};
+var score={you:0,cpu:0}, serveTimer=0, serveTo='you', over=false, lastNote=0;
+var NOTES=[
+ 'Off the wall the puck keeps about 92% of its speed — the cushion gives almost nothing to friction.',
+ 'A parked mallet just bounces the puck. A mallet moving into the shot hands over its own speed too.',
+ 'The puck floats: the table blows air up through pinholes and the puck rides the cushion like a hovercraft.',
+ 'You cannot hold the puck — pin it and it squirts out. Air hockey is angles and timing, nothing else.',
+ 'A mallet parked on the goal line is a wall. A mallet chasing the puck is a hole waiting to happen.'];
+function note(){ msgEl.textContent=NOTES[lastNote%NOTES.length]; lastNote++; }
+function serve(to){
+  serveTo=to; serveTimer=0.9;
+  puck.x=W/2+(Math.random()*60-30); puck.vx=0; puck.vy=0;
+  puck.y = (to==='you') ? H/2+130 : H/2-130;
+}
+function reset(){ score.you=0; score.cpu=0; over=false; serve('you'); drawScore(); msgEl.textContent='Move your mouse or finger on your half. First to 7.'; }
+function drawScore(){ scoreEl.innerHTML='<span class="cpu">CPU '+score.cpu+'</span> · <span class="you">YOU '+score.you+'</span>'; }
+function goal(who){
+  if(who==='you'){ score.you++; note(); if(score.you>=7){ over=true; msgEl.textContent='🏆 You win '+score.you+'–'+score.cpu+'. The cushion was kind. Click New game to run it back.'; } }
+  else { score.cpu++; note(); if(score.cpu>=7){ over=true; msgEl.textContent='CPU takes it '+score.cpu+'–'+score.you+'. Click New game — the table owes you one.'; } }
+  drawScore();
+  if(!over) serve(who==='you' ? 'cpu' : 'you');
+}
+/* pointer: mouse + touch, one path */
+var pointer={x:W/2,y:H-140,active:false};
+function toLocal(e){ var r=cv.getBoundingClientRect(); return { x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height }; }
+cv.addEventListener('pointermove', function(e){ var p=toLocal(e); pointer.x=p.x; pointer.y=p.y; pointer.active=true; });
+cv.addEventListener('pointerdown', function(e){ var p=toLocal(e); pointer.x=p.x; pointer.y=p.y; pointer.active=true; });
+document.getElementById('btnReset').addEventListener('click', reset);
+
+function clampMallet(m, isYou){
+  m.x=Math.max(RAIL+MAL_R, Math.min(W-RAIL-MAL_R, m.x));
+  if(isYou) m.y=Math.max(H/2+4, Math.min(H-RAIL-MAL_R, m.y));
+  else m.y=Math.max(RAIL+MAL_R, Math.min(H/2-4, m.y));
+}
+function hitMallet(m){
+  var dx=puck.x-m.x, dy=puck.y-m.y, d2=dx*dx+dy*dy, rr=PUCK_R+MAL_R;
+  if(d2>=rr*rr||d2===0) return;
+  var d=Math.sqrt(d2), nx=dx/d, ny=dy/d;
+  puck.x=m.x+nx*rr; puck.y=m.y+ny*rr;
+  var rvx=puck.vx-m.vx, rvy=puck.vy-m.vy, vn=rvx*nx+rvy*ny;
+  if(vn<0){ var e=0.96; puck.vx-=(1+e)*vn*nx; puck.vy-=(1+e)*vn*ny; }
+}
+function step(dt){
+  if(serveTimer>0){ serveTimer-=dt; return; }
+  if(over) return;
+  /* your mallet chases the pointer; its velocity is measured, not assumed */
+  var k=1-Math.pow(0.0001, dt); /* snappy but smoothed */
+  var nx=you.x+(pointer.x-you.x)*k, ny=you.y+(pointer.y-you.y)*k;
+  you.vx=(nx-you.x)/dt; you.vy=(ny-you.y)/dt; you.x=nx; you.y=ny; clampMallet(you,true);
+  you.vx=(you.x-you.px)/dt; you.vy=(you.y-you.py)/dt; you.px=you.x; you.py=you.y;
+  /* CPU: defend the goal, attack a slow puck on its half */
+  var home={x:W/2, y:118}, tgt;
+  if(puck.y<H/2 && puck.vy<340){ tgt={x:puck.x, y:Math.max(RAIL+MAL_R, puck.y-6)}; }
+  else { tgt={x:home.x+(puck.x-W/2)*0.35, y:home.y}; }
+  var dx=tgt.x-cpu.x, dy=tgt.y-cpu.y, dist=Math.hypot(dx,dy), MAXS=545;
+  var want={x:0,y:0};
+  if(dist>2){ want.x=dx/dist*Math.min(MAXS, dist*7); want.y=dy/dist*Math.min(MAXS, dist*7); }
+  cpu.vx+=(want.x-cpu.vx)*Math.min(1, dt*10); cpu.vy+=(want.y-cpu.vy)*Math.min(1, dt*10);
+  cpu.x+=cpu.vx*dt; cpu.y+=cpu.vy*dt; clampMallet(cpu,false);
+  cpu.vx=(cpu.x-cpu.px)/dt; cpu.vy=(cpu.y-cpu.py)/dt; cpu.px=cpu.x; cpu.py=cpu.y;
+  /* puck, substepped so it can never tunnel through a mallet */
+  var speed=Math.hypot(puck.vx,puck.vy), steps=Math.max(1, Math.ceil(speed*dt/(PUCK_R*0.6)));
+  var sdt=dt/steps;
+  for(var i=0;i<steps;i++){
+    puck.x+=puck.vx*sdt; puck.y+=puck.vy*sdt;
+    var drag=Math.exp(-0.10*sdt); puck.vx*=drag; puck.vy*=drag;
+    if(puck.x<RAIL+PUCK_R){ puck.x=RAIL+PUCK_R; puck.vx=Math.abs(puck.vx)*0.92; }
+    if(puck.x>W-RAIL-PUCK_R){ puck.x=W-RAIL-PUCK_R; puck.vx=-Math.abs(puck.vx)*0.92; }
+    var inSlot=Math.abs(puck.x-W/2)<SLOT/2-4;
+    if(puck.y<RAIL+PUCK_R){
+      if(inSlot){ if(puck.y<6){ goal('you'); return; } }
+      else { puck.y=RAIL+PUCK_R; puck.vy=Math.abs(puck.vy)*0.92; }
+    }
+    if(puck.y>H-RAIL-PUCK_R){
+      if(inSlot){ if(puck.y>H-6){ goal('cpu'); return; } }
+      else { puck.y=H-RAIL-PUCK_R; puck.vy=-Math.abs(puck.vy)*0.92; }
+    }
+    hitMallet(you); hitMallet(cpu);
+    var sp=Math.hypot(puck.vx,puck.vy), CAP=1550;
+    if(sp>CAP){ puck.vx*=CAP/sp; puck.vy*=CAP/sp; }
+  }
+}
+function drawTable(){
+  ctx.fillStyle='#e9eef5'; ctx.fillRect(0,0,W,H);
+  ctx.strokeStyle='#c33'; ctx.lineWidth=3;
+  ctx.beginPath(); ctx.moveTo(RAIL,H/2); ctx.lineTo(W-RAIL,H/2); ctx.stroke();
+  ctx.strokeStyle='#36c'; ctx.beginPath(); ctx.arc(W/2,H/2,62,0,Math.PI*2); ctx.stroke();
+  ctx.strokeStyle='#36c'; ctx.beginPath(); ctx.arc(W/2,RAIL+58,44,0,Math.PI); ctx.stroke();
+  ctx.beginPath(); ctx.arc(W/2,H-RAIL-58,44,Math.PI,Math.PI*2); ctx.stroke();
+  ctx.fillStyle='#111';
+  ctx.fillRect(W/2-SLOT/2, 2, SLOT, RAIL-4);
+  ctx.fillRect(W/2-SLOT/2, H-RAIL+2, SLOT, RAIL-4);
+  ctx.strokeStyle='#9aa7ba'; ctx.lineWidth=2; ctx.strokeRect(RAIL-8,RAIL-8,W-2*RAIL+16,H-2*RAIL+16);
+  /* pinholes */
+  ctx.fillStyle='rgba(70,90,120,.20)';
+  for(var gx=RAIL+14; gx<W-RAIL; gx+=26) for(var gy=RAIL+14; gy<H-RAIL; gy+=26){ ctx.beginPath(); ctx.arc(gx,gy,1.6,0,Math.PI*2); ctx.fill(); }
+}
+function disc(x,y,r,fill,ring){
+  ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.fillStyle=fill; ctx.fill();
+  ctx.lineWidth=3; ctx.strokeStyle=ring; ctx.stroke();
+  ctx.beginPath(); ctx.arc(x,y,r*0.45,0,Math.PI*2); ctx.fillStyle=ring; ctx.fill();
+}
+function frame(){
+  drawTable();
+  if(serveTimer>0){ ctx.fillStyle='rgba(10,14,28,.55)'; ctx.fillRect(0,H/2-26,W,52);
+    ctx.fillStyle='#fff'; ctx.font='700 20px system-ui'; ctx.textAlign='center';
+    ctx.fillText('Serve…', W/2, H/2+7); }
+  disc(cpu.x,cpu.y,MAL_R,'#2b4d8f','#5aa2ff');
+  disc(you.x,you.y,MAL_R,'#8f2b2b','#ff5d5d');
+  ctx.beginPath(); ctx.arc(puck.x,puck.y,PUCK_R,0,Math.PI*2); ctx.fillStyle='#151a26'; ctx.fill();
+  ctx.lineWidth=2; ctx.strokeStyle='#dbe4f7'; ctx.stroke();
+}
+var last=performance.now();
+function loop(now){
+  var dt=Math.min(0.033,(now-last)/1000); last=now;
+  step(dt); frame();
+  requestAnimationFrame(loop);
+}
+reset();
+requestAnimationFrame(loop);
+window.__airhockey={
+  state:function(){ return {puck:{x:puck.x,y:puck.y,vx:puck.vx,vy:puck.vy}, you:{x:you.x,y:you.y}, cpu:{x:cpu.x,y:cpu.y}, score:{you:score.you,cpu:score.cpu}, over:over, serveTimer:serveTimer}; },
+  setPointer:function(x,y){ pointer.x=x; pointer.y=y; pointer.active=true; },
+  setPuck:function(x,y,vx,vy){ puck.x=x; puck.y=y; puck.vx=vx; puck.vy=vy; serveTimer=0; },
+  reset:reset
+};
+})();
+</script>
+</body>
+</html>

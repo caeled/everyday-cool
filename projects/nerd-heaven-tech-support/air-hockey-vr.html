@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Air Hockey VR — See the Air · Nerd Heaven</title>
+<script src="https://aframe.io/releases/1.7.0/aframe.min.js"></script>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #070a16; }
+  #help { position: fixed; left: 10px; bottom: 10px; z-index: 10; max-width: 400px;
+    background: rgba(6,10,24,.85); color: #d6def5; border: 1px solid #2a3644; border-radius: 10px;
+    padding: 10px 12px; font: 13px/1.5 system-ui, sans-serif; }
+  #help a { color: #7ec8ff; } #help b { color: #fff; }
+</style>
+</head>
+<body>
+<div id="help"><b>Air Hockey VR.</b> The puck rides on air — and here you can <b>see</b> the air:
+a light mist floats at table level, and the puck parts it as it glides.
+<b>Headset:</b> your right hand <i>is</i> the mallet — move it on your half of the table;
+a moving mallet hits harder than a parked one. <b>Desktop:</b> move the mouse over the table.
+First to 7. <a href="air-hockey.html">Flat version</a> · <a href="air-hockey-lesson.html">📖 The lesson</a></div>
+
+<a-scene background="color: #070a16" renderer="antialias: true">
+  <a-entity id="rig" position="0 0 1.62">
+    <a-entity camera look-controls position="0 1.6 0"></a-entity>
+    <a-entity id="handL" laser-controls="hand: left"></a-entity>
+    <a-entity id="handR" laser-controls="hand: right"></a-entity>
+  </a-entity>
+
+  <a-plane rotation="-90 0 0" width="14" height="14" color="#0a0e1e"></a-plane>
+  <a-text id="board" value="YOU 0 · 0 CPU" align="center" color="#ffcf7d" width="4.4"
+          position="0 2.05 -1.75"></a-text>
+  <a-text id="banner" value="" align="center" color="#ffffff" width="5"
+          position="0 1.62 -1.2"></a-text>
+
+  <!-- the table: body, then the playfield top at y = 0.92 -->
+  <a-box position="0 0.44 0" width="1.16" height="0.88" depth="1.98" color="#232c44"></a-box>
+  <a-box position="0 0.905 0" width="1.10" height="0.03" depth="1.92" color="#39466a"></a-box>
+  <a-plane id="surface" rotation="-90 0 0" position="0 0.921 0" width="1.04" height="1.86"></a-plane>
+
+  <a-cylinder id="puck" radius="0.048" height="0.024" position="0 0.933 0.45" color="#151a26"></a-cylinder>
+  <a-cylinder id="malletYou" radius="0.078" height="0.045" position="0 0.945 0.62" color="#8f2b2b"></a-cylinder>
+  <a-cylinder id="knobYou" radius="0.034" height="0.05" position="0 0.985 0.62" color="#c33"></a-cylinder>
+  <a-entity id="mist"></a-entity>
+  <a-cylinder id="malletCpu" radius="0.078" height="0.045" position="0 0.945 -0.62" color="#2b4d8f"></a-cylinder>
+  <a-cylinder id="knobCpu" radius="0.034" height="0.05" position="0 0.985 -0.62" color="#36c"></a-cylinder>
+
+  <a-entity light="type: ambient; intensity: 0.75"></a-entity>
+  <a-entity light="type: directional; intensity: 0.9" position="1.5 3 1.5"></a-entity>
+</a-scene>
+
+<script>
+(function(){
+'use strict';
+/* ---- table surface texture: the white table, drawn ---- */
+var cvs=document.createElement('canvas'); cvs.width=512; cvs.height=920;
+var g=cvs.getContext('2d');
+g.fillStyle='#e9eef5'; g.fillRect(0,0,512,920);
+g.fillStyle='rgba(70,90,120,.20)';
+for(var gx=16; gx<512; gx+=24) for(var gy=16; gy<920; gy+=24){ g.beginPath(); g.arc(gx,gy,1.5,0,7); g.fill(); }
+g.strokeStyle='#c33'; g.lineWidth=4; g.beginPath(); g.moveTo(0,460); g.lineTo(512,460); g.stroke();
+g.strokeStyle='#36c'; g.lineWidth=4; g.beginPath(); g.arc(256,460,74,0,7); g.stroke();
+g.beginPath(); g.arc(256,66,52,0,Math.PI); g.stroke();
+g.beginPath(); g.arc(256,854,52,Math.PI,Math.PI*2); g.stroke();
+g.fillStyle='#111'; g.fillRect(256-92,0,184,20); g.fillRect(256-92,900,184,20);
+var tex=new THREE.CanvasTexture(cvs);
+
+/* ---- the game: same physics as the flat build, in metres ---- */
+var HX=0.52, HZ=0.93, TOP=0.921, PUCK_R=0.048, MAL_R=0.078, SLOT=0.184;
+var puck={x:0,z:0.45,vx:0,vz:0};
+var you={x:0,z:0.62,vx:0,vz:0,px:0,pz:0.62, manual:false, tx:0, tz:0.62};
+var cpu={x:0,z:-0.62,vx:0,vz:0,px:0,pz:-0.62};
+var score={you:0,cpu:0}, serveTimer=0, over=false, overTimer=0;
+var puckEl, youEl, knobYouEl, cpuEl, knobCpuEl, boardEl, bannerEl, handR;
+var tmpV=null;
+
+function serve(to){
+  serveTimer=0.9; puck.vx=0; puck.vz=0;
+  puck.x=(Math.random()*0.14-0.07); puck.z=(to==='you')?0.34:-0.34;
+}
+function goal(who){
+  if(who==='you') score.you++; else score.cpu++;
+  boardEl.setAttribute('value','YOU '+score.you+' · '+score.cpu+' CPU');
+  if(score.you>=7||score.cpu>=7){
+    over=true; overTimer=4;
+    bannerEl.setAttribute('value', who==='you' ? '🏆 YOU WIN '+score.you+'–'+score.cpu : 'CPU TAKES IT '+score.cpu+'–'+score.you);
+  } else serve(who==='you'?'cpu':'you');
+}
+function hitMallet(m){
+  var dx=puck.x-m.x, dz=puck.z-m.z, rr=PUCK_R+MAL_R, d2=dx*dx+dz*dz;
+  if(d2>=rr*rr||d2===0) return;
+  var d=Math.sqrt(d2), nx=dx/d, nz=dz/d;
+  puck.x=m.x+nx*rr; puck.z=m.z+nz*rr;
+  var rvx=puck.vx-m.vx, rvz=puck.vz-m.vz, vn=rvx*nx+rvz*nz;
+  if(vn<0){ puck.vx-=1.96*vn*nx; puck.vz-=1.96*vn*nz; }
+}
+function clampMallet(m, isYou){
+  m.x=Math.max(-HX+MAL_R, Math.min(HX-MAL_R, m.x));
+  if(isYou) m.z=Math.max(0.012, Math.min(HZ-MAL_R, m.z));
+  else m.z=Math.max(-HZ+MAL_R, Math.min(-0.012, m.z));
+}
+function step(dt){
+  if(over){ overTimer-=dt; if(overTimer<=0){ score.you=0; score.cpu=0; over=false;
+    bannerEl.setAttribute('value',''); boardEl.setAttribute('value','YOU 0 · 0 CPU'); serve('you'); } return; }
+  if(serveTimer>0){ serveTimer-=dt; syncMeshes(); return; }
+  /* your mallet: the hand, when a hand is really there; else the seam/mouse target */
+  if(handR && !you.manual){
+    handR.object3D.getWorldPosition(tmpV);
+    if(tmpV.y>0.4 && tmpV.y<1.6 && Math.abs(tmpV.x)<1.2 && tmpV.z>-0.4 && tmpV.z<1.7){
+      /* the hand's world position is already in table space: the table's near
+         edge (z +0.93) stands about 0.7 m in front of the player at the rig. */
+      you.tx=tmpV.x; you.tz=tmpV.z;
+    }
+  }
+  var k=1-Math.pow(0.000001, dt);
+  var nx=you.x+(you.tx-you.x)*k, nz=you.z+(you.tz-you.z)*k;
+  you.x=nx; you.z=nz; clampMallet(you,true);
+  you.vx=(you.x-you.px)/dt; you.vz=(you.z-you.pz)/dt; you.px=you.x; you.pz=you.z;
+  /* CPU */
+  var tgt;
+  if(puck.z<0 && puck.vz<1.1) tgt={x:puck.x, z:Math.min(-MAL_R-0.0, puck.z-0.01)};
+  else tgt={x:puck.x*0.35, z:-0.30};
+  var dx=tgt.x-cpu.x, dz=tgt.z-cpu.z, dist=Math.hypot(dx,dz), MAXS=1.35, wx=0, wz=0;
+  if(dist>0.004){ wx=dx/dist*Math.min(MAXS, dist*7); wz=dz/dist*Math.min(MAXS, dist*7); }
+  cpu.vx+=(wx-cpu.vx)*Math.min(1,dt*10); cpu.vz+=(wz-cpu.vz)*Math.min(1,dt*10);
+  cpu.x+=cpu.vx*dt; cpu.z+=cpu.vz*dt; clampMallet(cpu,false);
+  cpu.vx=(cpu.x-cpu.px)/dt; cpu.vz=(cpu.z-cpu.pz)/dt; cpu.px=cpu.x; cpu.pz=cpu.z;
+  /* puck */
+  var speed=Math.hypot(puck.vx,puck.vz), steps=Math.max(1, Math.ceil(speed*dt/(PUCK_R*0.6))), sdt=dt/steps;
+  for(var i=0;i<steps;i++){
+    puck.x+=puck.vx*sdt; puck.z+=puck.vz*sdt;
+    var drag=Math.exp(-0.10*sdt); puck.vx*=drag; puck.vz*=drag;
+    if(puck.x<-HX+PUCK_R){ puck.x=-HX+PUCK_R; puck.vx=Math.abs(puck.vx)*0.92; }
+    if(puck.x>HX-PUCK_R){ puck.x=HX-PUCK_R; puck.vx=-Math.abs(puck.vx)*0.92; }
+    var inSlot=Math.abs(puck.x)<SLOT-0.01;
+    if(puck.z<-HZ+PUCK_R){
+      if(inSlot){ if(puck.z<-HZ+0.012){ goal('you'); return; } }
+      else { puck.z=-HZ+PUCK_R; puck.vz=Math.abs(puck.vz)*0.92; }
+    }
+    if(puck.z>HZ-PUCK_R){
+      if(inSlot){ if(puck.z>HZ-0.012){ goal('cpu'); return; } }
+      else { puck.z=HZ-PUCK_R; puck.vz=-Math.abs(puck.vz)*0.92; }
+    }
+    hitMallet(you); hitMallet(cpu);
+    var sp=Math.hypot(puck.vx,puck.vz);
+    if(sp>3.9){ puck.vx*=3.9/sp; puck.vz*=3.9/sp; }
+  }
+  syncMeshes();
+}
+function syncMeshes(){
+  puckEl.object3D.position.set(puck.x, TOP+0.012, puck.z);
+  youEl.object3D.position.set(you.x, TOP+0.024, you.z);
+  knobYouEl.object3D.position.set(you.x, TOP+0.064, you.z);
+  cpuEl.object3D.position.set(cpu.x, TOP+0.024, cpu.z);
+  knobCpuEl.object3D.position.set(cpu.x, TOP+0.064, cpu.z);
+}
+
+/* ---- the mist: the table's air, made visible ----
+   A thin layer of motes hovering on the cushion. The pinholes keep it
+   rising; the puck and the mallets push it around with the same velocity
+   numbers the physics already computed — the smoke moves because the
+   puck moved, not on its own animation loop. */
+var MIST_N=1600, mistPos=null, mistVel=null, mistGeo=null, mistAvgSpeed=0;
+function buildMist(parentObj){
+  mistPos=new Float32Array(MIST_N*3); mistVel=new Float32Array(MIST_N*3);
+  for(var i=0;i<MIST_N;i++){
+    mistPos[i*3]=(Math.random()*2-1)*(HX-0.03);
+    mistPos[i*3+1]=0.002+Math.random()*0.045;
+    mistPos[i*3+2]=(Math.random()*2-1)*(HZ-0.03);
+  }
+  mistGeo=new THREE.BufferGeometry();
+  mistGeo.setAttribute('position', new THREE.BufferAttribute(mistPos,3));
+  var sc=document.createElement('canvas'); sc.width=sc.height=64;
+  var sg=sc.getContext('2d'), grad=sg.createRadialGradient(32,32,2,32,32,30);
+  grad.addColorStop(0,'rgba(255,255,255,0.85)'); grad.addColorStop(1,'rgba(255,255,255,0)');
+  sg.fillStyle=grad; sg.fillRect(0,0,64,64);
+  var mat=new THREE.PointsMaterial({ size:0.011, map:new THREE.CanvasTexture(sc),
+    transparent:true, opacity:0.34, color:0xcfe0ff, depthWrite:false,
+    blending:THREE.AdditiveBlending, sizeAttenuation:true });
+  var points=new THREE.Points(mistGeo, mat);
+  points.position.set(0, TOP+0.002, 0);
+  points.frustumCulled=false;
+  parentObj.add(points);
+}
+function pushMist(cx, cz, cvx, cvz, radius, gain, dt){
+  var r2=radius*radius;
+  for(var i=0;i<MIST_N;i++){
+    var dx=mistPos[i*3]-cx, dz=mistPos[i*3+2]-cz, d2=dx*dx+dz*dz;
+    if(d2<r2){
+      var d=Math.sqrt(d2)||0.001, f=(1-d/radius)*gain;
+      mistVel[i*3]  += (cvx*f + (dx/d)*0.30*f)*dt*7;
+      mistVel[i*3+2]+= (cvz*f + (dz/d)*0.30*f)*dt*7;
+    }
+  }
+}
+function updateMist(dt){
+  if(!mistPos) return;
+  pushMist(puck.x, puck.z, puck.vx, puck.vz, 0.13, 1.0, dt);
+  pushMist(you.x, you.z, you.vx, you.vz, 0.11, 0.7, dt);
+  pushMist(cpu.x, cpu.z, cpu.vx, cpu.vz, 0.11, 0.7, dt);
+  var damp=Math.exp(-2.6*dt), sum=0;
+  for(var i=0;i<MIST_N;i++){
+    mistVel[i*3]*=damp; mistVel[i*3+2]*=damp;
+    mistPos[i*3]  += mistVel[i*3]*dt;
+    mistPos[i*3+2]+= mistVel[i*3+2]*dt;
+    mistPos[i*3+1]+= (0.010+0.012*((i*37)%10)/10)*dt; /* the pinholes keep it rising */
+    sum+=Math.abs(mistVel[i*3])+Math.abs(mistVel[i*3+2]);
+    if(mistPos[i*3+1]>0.058 || Math.abs(mistPos[i*3])>HX || Math.abs(mistPos[i*3+2])>HZ){
+      mistPos[i*3]=(Math.random()*2-1)*(HX-0.03);
+      mistPos[i*3+1]=0.002;
+      mistPos[i*3+2]=(Math.random()*2-1)*(HZ-0.03);
+      mistVel[i*3]=0; mistVel[i*3+2]=0;
+    }
+  }
+  mistAvgSpeed=sum/MIST_N;
+  mistGeo.attributes.position.needsUpdate=true;
+}
+
+/* ---- wiring ---- */
+function init(){
+  puckEl=document.getElementById('puck');
+  youEl=document.getElementById('malletYou'); knobYouEl=document.getElementById('knobYou');
+  cpuEl=document.getElementById('malletCpu'); knobCpuEl=document.getElementById('knobCpu');
+  boardEl=document.getElementById('board'); bannerEl=document.getElementById('banner');
+  handR=document.getElementById('handR');
+  tmpV=new THREE.Vector3();
+  var surf=document.getElementById('surface').getObject3D('mesh');
+  if(surf){ surf.material=new THREE.MeshBasicMaterial({ map:tex }); }
+  buildMist(document.getElementById('mist').object3D);
+  serve('you'); syncMeshes();
+  /* desktop: the mouse over the table moves the mallet */
+  var scene=document.querySelector('a-scene');
+  var ray=new THREE.Raycaster(), ndc=new THREE.Vector2();
+  window.addEventListener('pointermove', function(e){
+    if(!scene.camera) return;
+    ndc.set((e.clientX/window.innerWidth)*2-1, -(e.clientY/window.innerHeight)*2+1);
+    ray.setFromCamera(ndc, scene.camera);
+    var o=ray.ray.origin, d=ray.ray.direction;
+    if(Math.abs(d.y)<1e-5) return;
+    var t=(TOP-o.y)/d.y; if(t<0) return;
+    var px=o.x+d.x*t, pz=o.z+d.z*t;
+    if(Math.abs(px)<HX+0.25 && pz>-HZ-0.2 && pz<HZ+0.35){ you.tx=px; you.tz=pz; }
+  });
+  AFRAME.registerComponent('air-game', { tick:function(time, dtms){
+    var dt=Math.min(0.033, (dtms||16.7)/1000);
+    step(dt); updateMist(dt);
+  }});
+  scene.setAttribute('air-game','');
+}
+var sceneEl=document.querySelector('a-scene');
+if(sceneEl.hasLoaded) init(); else sceneEl.addEventListener('loaded', init);
+
+window.__airvr={
+  state:function(){ return { puck:{x:puck.x,z:puck.z,vx:puck.vx,vz:puck.vz},
+    you:{x:you.x,z:you.z}, cpu:{x:cpu.x,z:cpu.z},
+    score:{you:score.you,cpu:score.cpu}, over:over, mistAvgSpeed:mistAvgSpeed }; },
+  setMallet:function(x,z){ you.manual=true; you.tx=x; you.tz=z; },
+  setPuck:function(x,z,vx,vz){ puck.x=x; puck.z=z; puck.vx=vx; puck.vz=vz; serveTimer=0; },
+  mistCount:function(){ return MIST_N; }
+};
+})();
+</script>
+</body>
+</html>

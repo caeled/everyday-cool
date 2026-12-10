@@ -238,3 +238,7 @@ A new visiting cabinet from Nerd Heaven: `games/kiss-the-pocket.html`, Steven's 
 ## Addendum — Kiss the Pocket cabinet: amateur mode (2026-12-09)
 
 The cabinet received the amateur mode with its home room (record in the Nerd Heaven COLLECTION.md): the AMATEUR toggle draws the ball's projected path to its first pin before the throw. Copy still differs only in links (reverse-substitution verified). Service worker cache bumped `davids-arcade-v26` → `davids-arcade-v27`. Files: `games/kiss-the-pocket.html`, `sw.js`, `COLLECTION.md`.
+
+## Air Hockey cabinet · 10 December 2026
+
+A flat cabinet for Dad's newest original, visiting from Nerd Heaven (record there): `games/air-hockey.html` — the Nerd Heaven build with its lesson and VR links re-pointed across to the original folder, the same arrangement as Kiss the Pocket's cabinet. Card on `index.html` after Kiss the Pocket's; service worker `davids-arcade-v27` → `davids-arcade-v28` with `games/air-hockey.html` added to the precache. The VR table itself stays in Nerd Heaven for now; a table for it in David's VR Room is Steven's call, as it was with Kiss the Pocket.

@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Air Hockey — The Lesson · Nerd Heaven</title>
+<meta name="description" content="The physics of air hockey — the air cushion, the mallet strike, and why the VR table wears a mist — with the audits of both builds, including the goal-mouth bug the audit caught before shipping.">
+<style>
+  body{margin:0;background:#070a16;color:#dbe4f7;font:16.5px/1.62 "Segoe UI",system-ui,-apple-system,sans-serif}
+  .wrap{max-width:880px;margin:0 auto;padding:28px 20px 64px}
+  .crumb{color:#ffcf7d;letter-spacing:.18em;font-size:12px;text-transform:uppercase}
+  h1{font-size:30px;line-height:1.25;margin:6px 0 12px;color:#eef3ff}
+  h2{font-size:21px;margin:30px 0 8px;color:#eef3ff;border-bottom:1px solid #263355;padding-bottom:5px}
+  p,li{color:#a7b4d4}
+  b,strong{color:#eef3ff}
+  a{color:#6fd3ff}
+  code{background:#131c33;padding:1px 6px;border-radius:6px;font-size:.92em;color:#cfe3ff}
+  .verdict{background:#0d1524;border:1px solid #263355;border-radius:12px;padding:14px 18px;margin:16px 0}
+  .verdict p{margin:5px 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="crumb">Nerd Heaven · Back-Door Lesson</p>
+  <h1>Air Hockey — ride the cushion</h1>
+  <p><strong>Steven's design, in his words:</strong> the Physics Game Table already had a hybrid Air Hockey &amp; Curl page, and it gave him the idea — a standalone table of its own, "another one that might play well also in VR," built as one game with two doors. Then the touch that makes the VR version his: <i>"could you have a light smoke or mist floating at table level so the air could be visualized?"</i> Built the same night, 10 December 2026: <a href="air-hockey.html">the flat game</a> and <a href="air-hockey-vr.html">the VR table</a>, one physics core in two shells.</p>
+
+  <div class="verdict">
+    <p><strong>The whole game is one fact:</strong> the puck floats. A real table blows air up through thousands of pinholes and the puck rides the cushion like a hovercraft — friction nearly vanishes, so the puck keeps almost everything you give it, and the only way to give it anything is the mallet.</p>
+  </div>
+
+  <h2>The physics</h2>
+  <p><strong>The cushion.</strong> With friction nearly gone, a struck puck would glide forever; the small losses left are the honest ones. Off a wall the puck keeps about <strong>92%</strong> of its speed (the cushion's restitution), and the air itself taxes it a whisper of drag — in these builds, a tenth of its speed per second. That is why a puck struck once can rattle around a real table for seconds, and why defence is a position, not a reaction: by the time you see the shot, it has already arrived.</p>
+  <p><strong>The strike.</strong> A mallet is heavy and the puck is light, so the collision is close to the puck bouncing off a moving wall: it leaves with its incoming speed reflected <i>plus</i> the mallet's own motion handed over. Both builds <strong>measure</strong> the mallet's velocity from your hand — mouse, finger, or controller — over the frames before contact; they never assume it. A parked mallet merely bounces the puck back. A mallet driving into the shot can double it. This is the pool cue's lesson from the Physics Hall, wearing skates: the hand's real speed is the game.</p>
+  <p><strong>You cannot hold the puck.</strong> There is no grip on an air film — pin the puck against your mallet and it squirts out sideways. Air hockey is angles and timing and nothing else: angle in equals angle out off the cushions (minus the wall's 8%), so the bank shot is not a trick, it is the geometry of the table used on purpose.</p>
+  <p><strong>The mist.</strong> In VR the table wears a thin layer of motes at surface level — 1,600 of them, kept aloft by the pinholes. They are not decoration on an animation loop: each mote is pushed by the puck's and the mallets' <i>actual</i> velocities, the same numbers the physics just used, so the mist parts where the puck passes and curls where the cushion spills. The invisible half of the game, drawn — the same instinct as the Tesla Chamber drawing its field in the air.</p>
+
+  <h2>The audits</h2>
+  <p><strong>Flat build.</strong> Driven headless through its own seam and pointer path. A mallet sweep launched the puck at 1,545 px/s (the cap is 1,550); a shot down the goal slot registered; a soak of random play kept the puck in bounds; zero page errors. <strong>And the audit caught a real bug before shipping:</strong> the first pass's goal test failed — the end-wall code bounced any puck arriving in the slot zone faster than a crawl, an invisible wall across the goal mouth. The wall logic was rewritten so the slot is a true opening (a fast shot <i>outside</i> the slot still bounces, verified at 796 px/s coming back), and the re-audit passed every check. Breakage is the only honest audit; this is what it is for.</p>
+  <p><strong>VR build.</strong> Driven headless through its seam (the shipped file loads A-Frame from the same CDN as every other room; the audit harness ran a local copy of the identical library). The mist answered the puck: average mote speed rose from 0.009 at rest to 0.094 with a puck fired through the field — a tenfold rise, measured, not eyeballed. A mallet sweep launched the puck at 3.85 m/s; a slot shot scored; the CPU scored once during the sequence, which is the game working. Zero page errors. The headset receipt — your hand as the mallet, the mist at table level — is still owed, and it is the one that counts.</p>
+
+  <p><a href="air-hockey.html"><strong>Play the flat game →</strong></a> · <a href="air-hockey-vr.html"><strong>Step into the VR table →</strong></a> · <a href="index.html">Back to Nerd Heaven</a></p>
+</div>
+</body>
+</html>
