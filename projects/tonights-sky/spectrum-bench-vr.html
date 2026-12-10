@@ -19,6 +19,7 @@ Here the rest of it is on dials: the field fills the planetarium dome ahead, and
 in front of you adds real infrared, X-ray and radio photographs on top of the visible view —
 <b>added, never overwritten</b>. <b>Headset:</b> point at a lectern button and pull the trigger
 (− / + step a band by 10). <b>Desktop:</b> click the lectern buttons.
+<b>Behind you</b> stands the door to the Planetarium Theatre — turn around and step through.
 <a href="spectrum-bench.html">Flat bench</a> · <a href="spectrum-bench-lesson.html">📖 The lesson</a></div>
 
 <a-scene background="color: #05070f" renderer="antialias: true">
@@ -39,6 +40,21 @@ in front of you adds real infrared, X-ray and radio photographs on top of the vi
   <a-entity id="lectern" position="0 0.98 -0.72" rotation="-24 0 0">
     <a-plane id="panel" width="1.46" height="0.92"></a-plane>
     <a-entity id="buttons"></a-entity>
+  </a-entity>
+
+  <!-- the door to the Planetarium Theatre, behind you where theatre doors are -->
+  <a-entity id="door" position="0 0 4.8" rotation="0 180 0">
+    <a-box position="-0.56 1.1 0" width="0.09" height="2.2" depth="0.09" color="#39466a"></a-box>
+    <a-box position="0.56 1.1 0" width="0.09" height="2.2" depth="0.09" color="#39466a"></a-box>
+    <a-box position="0 2.24 0" width="1.21" height="0.1" depth="0.09" color="#39466a"></a-box>
+    <a-plane position="0 1.08 0" width="1.03" height="2.12" color="#16264d"></a-plane>
+    <a-plane position="0 1.08 0.006" width="0.87" height="1.96" color="#7ec8ff" opacity="0.28"></a-plane>
+    <a-text value="THE PLANETARIUM THEATRE" align="center" color="#9fd8ff" width="3.4"
+            position="0 2.52 0"></a-text>
+    <a-text value="step through" align="center" color="#dbe4f7" width="2.2"
+            position="0 1.08 0.012"></a-text>
+    <a-box id="doorHit" class="btn" position="0 1.1 0" width="1.25" height="2.3" depth="0.25"
+           material="color: #ffffff; opacity: 0.05; transparent: true"></a-box>
   </a-entity>
 
   <a-entity light="type: ambient; intensity: 0.85"></a-entity>
@@ -225,6 +241,10 @@ function init(){
   panelTex=new THREE.CanvasTexture(panelCvs);
   var pm=document.getElementById('panel').getObject3D('mesh');
   if(pm) pm.material=new THREE.MeshBasicMaterial({ map:panelTex });
+  /* the door: click only, so one trigger pull walks through exactly once */
+  document.getElementById('doorHit').addEventListener('click', function(){
+    window.location.href='theatre.html';
+  });
   loadField('m42', function(){ buildButtons(); drawComposite(); drawPanel(); ready=true; });
 }
 var sceneEl=document.querySelector('a-scene');
