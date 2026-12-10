@@ -1,0 +1,4214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>GaussLab — Permanent Magnetism, Opposing Poles &amp; Field Pressure Workbench</title>
+<style>
+  :root {
+    --bg-deep: #040711;
+    --bg-elev: #080f1f;
+    --panel-bg: rgba(9, 15, 30, 0.88);
+    --panel-border: rgba(135, 180, 255, 0.16);
+    --panel-border-hi: rgba(92, 225, 255, 0.48);
+    --text-main: #eef4ff;
+    --text-dim: #9db2d8;
+    --text-muted: #667aa0;
+    --cyan: #5ce1ff;
+    --amber: #ffbe58;
+    --mint: #48f0b0;
+    --rose: #ff5d84;
+    --violet: #b08cff;
+    --north: #ff4f6d;
+    --south: #3c9bff;
+    --radius-lg: 14px;
+    --radius-md: 10px;
+    --radius-sm: 7px;
+    --mono: ui-monospace, "Cascadia Mono", "SFMono-Regular", Menlo, Consolas, monospace;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    min-height: 100%;
+    background:
+      radial-gradient(circle at 15% 0%, rgba(255, 79, 109, 0.085), transparent 40%),
+      radial-gradient(circle at 85% 4%, rgba(60, 155, 255, 0.095), transparent 42%),
+      radial-gradient(circle at 50% 100%, rgba(92, 225, 255, 0.07), transparent 46%),
+      var(--bg-deep);
+    color: var(--text-main);
+    font-family: var(--sans);
+    -webkit-font-smoothing: antialiased;
+    line-height: 1.45;
+  }
+
+  ::-webkit-scrollbar { width: 7px; height: 7px; }
+  ::-webkit-scrollbar-track { background: rgba(4, 7, 17, 0.55); }
+  ::-webkit-scrollbar-thumb { background: rgba(135, 180, 255, 0.24); border-radius: 999px; }
+  ::-webkit-scrollbar-thumb:hover { background: rgba(92, 225, 255, 0.46); }
+
+  /* Top Navigation Bar */
+  .topbar {
+    position: sticky; top: 0; z-index: 60;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 9px 16px;
+    background: rgba(5, 9, 20, 0.93);
+    border-bottom: 1px solid var(--panel-border);
+    backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+    flex-wrap: wrap;
+  }
+  .brand-group { display: flex; align-items: center; gap: 11px; }
+  .portal-back {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 5px 10px; border-radius: 999px;
+    background: rgba(255, 255, 255, 0.04); border: 1px solid var(--panel-border);
+    color: var(--text-dim); text-decoration: none; font-size: 11.5px; font-weight: 650;
+    transition: all 0.15s ease;
+  }
+  .portal-back:hover { color: #fff; border-color: var(--cyan); background: rgba(92, 225, 255, 0.12); }
+
+  .brand-title {
+    font-size: 16px; font-weight: 850; letter-spacing: 0.1em; text-transform: uppercase;
+    background: linear-gradient(115deg, #ff708c 0%, #ffbe58 34%, #5ce1ff 70%, #5ea8ff 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .brand-sub { font-size: 11px; color: var(--text-muted); font-weight: 500; }
+
+  .pill-bar {
+    display: flex; align-items: center; gap: 4px; flex-wrap: wrap;
+    background: rgba(255, 255, 255, 0.03); padding: 3px;
+    border-radius: 999px; border: 1px solid var(--panel-border);
+  }
+  .pill-btn {
+    border: 1px solid transparent; background: transparent; color: var(--text-dim);
+    font-size: 11.5px; font-weight: 700; padding: 5px 12px; border-radius: 999px;
+    cursor: pointer; transition: all 0.15s ease; white-space: nowrap;
+  }
+  .pill-btn:hover { color: #fff; background: rgba(255, 255, 255, 0.06); }
+  .pill-btn.active {
+    color: #fff;
+    background: linear-gradient(135deg, rgba(255, 79, 109, 0.28), rgba(60, 155, 255, 0.28));
+    border-color: rgba(92, 225, 255, 0.48);
+    box-shadow: 0 0 14px rgba(92, 225, 255, 0.16);
+  }
+
+  .top-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .audio-btn {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 5px 11px; border-radius: 999px;
+    background: rgba(255, 255, 255, 0.04); border: 1px solid var(--panel-border);
+    color: var(--text-dim); font-size: 11.5px; font-weight: 700; cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .audio-btn.on { color: var(--mint); border-color: rgba(72, 240, 176, 0.5); background: rgba(72, 240, 176, 0.14); }
+  .status-pill {
+    font-size: 10.5px; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase;
+    padding: 5px 11px; border-radius: 999px; white-space: nowrap;
+    background: rgba(72, 240, 176, 0.14); color: var(--mint);
+    border: 1px solid rgba(72, 240, 176, 0.36);
+  }
+  .status-pill.warn { background: rgba(255, 190, 88, 0.16); color: var(--amber); border-color: rgba(255, 190, 88, 0.45); }
+  .status-pill.danger { background: rgba(255, 93, 132, 0.2); color: var(--rose); border-color: rgba(255, 93, 132, 0.55); }
+
+  /* Sub-header Lab Selector */
+  .lab-nav {
+    display: flex; align-items: center; justify-content: center; gap: 6px; flex-wrap: wrap;
+    padding: 9px 16px;
+    background: rgba(6, 11, 24, 0.72);
+    border-bottom: 1px solid rgba(135, 180, 255, 0.11);
+  }
+  .lab-tab {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 6px 13px; border-radius: 10px;
+    background: rgba(255, 255, 255, 0.03); border: 1px solid var(--panel-border);
+    color: var(--text-dim); font-size: 12px; font-weight: 700; cursor: pointer;
+    transition: all 0.16s ease;
+  }
+  .lab-tab:hover { color: #fff; border-color: rgba(92, 225, 255, 0.35); background: rgba(92, 225, 255, 0.07); }
+  .lab-tab.active {
+    color: #fff;
+    background: linear-gradient(135deg, rgba(92, 225, 255, 0.18), rgba(176, 140, 255, 0.18));
+    border-color: var(--cyan);
+    box-shadow: 0 0 18px rgba(92, 225, 255, 0.16);
+  }
+  .lab-badge {
+    font-size: 9.5px; font-weight: 800; padding: 1px 6px; border-radius: 999px;
+    background: rgba(255, 79, 109, 0.24); color: #ff9eb0; letter-spacing: 0.04em;
+  }
+
+  /* Main App Container */
+  .app-shell { max-width: 1780px; margin: 0 auto; padding: 12px 14px 28px; }
+
+  .workbench-grid {
+    display: grid;
+    grid-template-columns: 296px minmax(480px, 1fr) 356px;
+    gap: 12px;
+    align-items: start;
+  }
+
+  .reference-view { display: none; }
+  body.mode-reference .workbench-grid { display: none; }
+  body.mode-reference .lab-nav { display: none; }
+  body.mode-reference .reference-view {
+    display: grid; grid-template-columns: 248px minmax(0, 1fr); gap: 16px; align-items: start;
+  }
+
+  body.mode-split .app-shell { max-width: 1920px; }
+  body.mode-split .split-wrapper {
+    display: grid; grid-template-columns: minmax(0, 1.38fr) minmax(360px, 0.68fr); gap: 14px; align-items: start;
+  }
+  body.mode-split .workbench-grid {
+    grid-template-columns: 266px minmax(0, 1fr);
+  }
+  body.mode-split .right-dock { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 10px; }
+  body.mode-split .reference-view {
+    display: block; max-height: calc(100vh - 118px); overflow-y: auto; position: sticky; top: 64px;
+    padding-right: 4px;
+  }
+  body.mode-split .ref-toc { display: none; }
+
+  @media (max-width: 1320px) {
+    .workbench-grid { grid-template-columns: 274px minmax(0, 1fr); }
+    .right-dock { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
+  }
+  @media (max-width: 860px) {
+    .workbench-grid, body.mode-reference .reference-view, body.mode-split .split-wrapper { grid-template-columns: 1fr; }
+  }
+
+  /* Panels */
+  .panel {
+    background: var(--panel-bg);
+    border: 1px solid var(--panel-border);
+    border-radius: var(--radius-lg);
+    padding: 12px 13px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.36);
+  }
+  .panel + .panel { margin-top: 10px; }
+  .right-dock .panel + .panel { margin-top: 10px; }
+  @media (max-width: 1320px) {
+    .right-dock .panel + .panel { margin-top: 0; }
+  }
+  body.mode-split .right-dock .panel + .panel { margin-top: 0; }
+
+  .panel-title {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    font-size: 11px; font-weight: 800; letter-spacing: 0.09em; text-transform: uppercase;
+    color: var(--cyan); margin-bottom: 9px; padding-bottom: 6px;
+    border-bottom: 1px solid rgba(135, 180, 255, 0.12);
+  }
+  .panel-title span.tag {
+    font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: none; letter-spacing: 0;
+  }
+
+  /* Controls */
+  .ctrl-group { margin-bottom: 9px; }
+  .ctrl-group:last-child { margin-bottom: 0; }
+  .ctrl-label {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    font-size: 11.5px; color: var(--text-dim); margin-bottom: 4px; font-weight: 600;
+  }
+  .ctrl-val {
+    font-family: var(--mono); font-size: 11.5px; color: var(--text-main); font-weight: 700;
+  }
+  .ctrl-val.north { color: #ff859b; }
+  .ctrl-val.south { color: #7ac0ff; }
+  .ctrl-val.amber { color: var(--amber); }
+  .ctrl-val.mint { color: var(--mint); }
+
+  input[type="range"] {
+    width: 100%; height: 6px; border-radius: 999px;
+    background: rgba(135, 180, 255, 0.18); outline: none; -webkit-appearance: none; appearance: none;
+    cursor: pointer;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 15px; height: 15px; border-radius: 50%;
+    background: linear-gradient(135deg, #fff, var(--cyan));
+    border: 2px solid #061022; box-shadow: 0 0 10px rgba(92, 225, 255, 0.55);
+    cursor: pointer;
+  }
+  input[type="range"].hot::-webkit-slider-thumb {
+    background: linear-gradient(135deg, #fff, var(--rose));
+    box-shadow: 0 0 10px rgba(255, 93, 132, 0.65);
+  }
+
+  select {
+    width: 100%; padding: 6px 8px; border-radius: var(--radius-sm);
+    background: rgba(6, 12, 26, 0.92); color: var(--text-main);
+    border: 1px solid rgba(135, 180, 255, 0.24); font-size: 11.5px; font-weight: 650;
+    outline: none; cursor: pointer;
+  }
+  select:focus { border-color: var(--cyan); }
+
+  .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; }
+  .btn-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 5px; margin-top: 6px; }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+    padding: 7px 9px; border-radius: var(--radius-sm);
+    background: rgba(255, 255, 255, 0.045); border: 1px solid var(--panel-border);
+    color: var(--text-main); font-size: 11.5px; font-weight: 700; cursor: pointer;
+    transition: all 0.14s ease; text-align: center;
+  }
+  .btn:hover { background: rgba(92, 225, 255, 0.12); border-color: rgba(92, 225, 255, 0.45); }
+  .btn.active {
+    background: linear-gradient(135deg, rgba(92, 225, 255, 0.25), rgba(72, 240, 176, 0.18));
+    border-color: var(--cyan); color: #fff;
+  }
+  .btn.primary {
+    background: linear-gradient(135deg, rgba(255, 79, 109, 0.34), rgba(255, 190, 88, 0.28));
+    border-color: rgba(255, 190, 88, 0.58); color: #fff;
+  }
+  .btn.primary:hover { box-shadow: 0 0 18px rgba(255, 140, 100, 0.3); }
+  .btn.mint {
+    background: rgba(72, 240, 176, 0.14); border-color: rgba(72, 240, 176, 0.45); color: #b8ffe3;
+  }
+  .btn.danger {
+    background: rgba(255, 93, 132, 0.16); border-color: rgba(255, 93, 132, 0.45); color: #ffb3c4;
+  }
+
+  .check-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-top: 4px; }
+  .chip-toggle {
+    display: flex; align-items: center; gap: 6px; padding: 5px 8px;
+    border-radius: var(--radius-sm); background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(135, 180, 255, 0.14);
+    font-size: 11px; font-weight: 650; color: var(--text-dim); cursor: pointer;
+    user-select: none; transition: all 0.14s ease;
+  }
+  .chip-toggle input { accent-color: var(--cyan); cursor: pointer; }
+  .chip-toggle.on {
+    color: #fff; border-color: rgba(92, 225, 255, 0.42); background: rgba(92, 225, 255, 0.1);
+  }
+
+  .preset-grid { display: grid; grid-template-columns: 1fr; gap: 5px; }
+  .preset-card {
+    text-align: left; padding: 7px 9px; border-radius: var(--radius-sm);
+    background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(135, 180, 255, 0.14);
+    color: var(--text-main); cursor: pointer; transition: all 0.14s ease;
+  }
+  .preset-card:hover { border-color: var(--cyan); background: rgba(92, 225, 255, 0.08); }
+  .preset-card.active {
+    border-color: var(--amber); background: rgba(255, 190, 88, 0.11);
+  }
+  .preset-card .p-title { font-size: 11.5px; font-weight: 750; display: block; }
+  .preset-card .p-sub { font-size: 10.5px; color: var(--text-muted); display: block; margin-top: 1px; }
+
+  /* Center Stage */
+  .stage-wrap {
+    background: rgba(5, 9, 20, 0.94);
+    border: 1px solid var(--panel-border);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    box-shadow: 0 16px 44px rgba(0, 0, 0, 0.5);
+  }
+  .stage-header {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 9px 14px;
+    background: rgba(10, 17, 34, 0.9);
+    border-bottom: 1px solid rgba(135, 180, 255, 0.12);
+    flex-wrap: wrap;
+  }
+  .stage-title { font-size: 13px; font-weight: 800; color: #fff; display: flex; align-items: center; gap: 8px; }
+  .stage-hint { font-size: 11px; color: var(--text-dim); }
+
+  .canvas-box {
+    position: relative; width: 100%; aspect-ratio: 16 / 10.2; min-height: 410px;
+    background: #03060f; overflow: hidden;
+  }
+  canvas.main-canvas {
+    width: 100%; height: 100%; display: block; cursor: grab; touch-action: none;
+  }
+  canvas.main-canvas:active { cursor: grabbing; }
+
+  .canvas-hud {
+    position: absolute; left: 10px; top: 10px; pointer-events: none;
+    display: flex; flex-direction: column; gap: 5px;
+  }
+  .hud-pill {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 4px 10px; border-radius: 999px;
+    background: rgba(4, 8, 19, 0.82); border: 1px solid rgba(135, 180, 255, 0.24);
+    backdrop-filter: blur(8px); font-size: 11px; font-family: var(--mono); color: var(--text-main);
+  }
+  .hud-pill .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+
+  .probe-hud {
+    position: absolute; right: 10px; bottom: 10px; pointer-events: none;
+    padding: 7px 10px; border-radius: 10px;
+    background: rgba(4, 8, 19, 0.86); border: 1px solid rgba(92, 225, 255, 0.34);
+    backdrop-filter: blur(8px); font-family: var(--mono); font-size: 10.5px; color: var(--text-main);
+    min-width: 205px; line-height: 1.5;
+  }
+  .probe-hud .ph-head { color: var(--cyan); font-weight: 800; font-size: 10px; letter-spacing: 0.07em; text-transform: uppercase; margin-bottom: 2px; }
+
+  /* Telemetry Strip below Canvas */
+  .telemetry-bar {
+    display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
+    border-top: 1px solid rgba(135, 180, 255, 0.13);
+    background: rgba(7, 13, 27, 0.92);
+  }
+  @media (max-width: 720px) { .telemetry-bar { grid-template-columns: repeat(2, 1fr); } }
+  .tel-cell {
+    padding: 9px 11px; border-right: 1px solid rgba(135, 180, 255, 0.1);
+  }
+  .tel-cell:last-child { border-right: none; }
+  .tel-k { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); }
+  .tel-v { font-family: var(--mono); font-size: 14.5px; font-weight: 800; color: #fff; margin-top: 2px; }
+  .tel-s { font-size: 10px; color: var(--text-dim); font-family: var(--mono); }
+
+  /* Insight Banner */
+  .insight-box {
+    margin-top: 10px; padding: 11px 13px; border-radius: var(--radius-md);
+    background: linear-gradient(135deg, rgba(92, 225, 255, 0.08), rgba(255, 79, 109, 0.07));
+    border: 1px solid rgba(92, 225, 255, 0.24);
+    font-size: 12px; color: var(--text-main); line-height: 1.52;
+  }
+  .insight-box strong { color: var(--amber); }
+  .insight-box code {
+    font-family: var(--mono); font-size: 11px; padding: 1px 5px; border-radius: 4px;
+    background: rgba(0, 0, 0, 0.38); color: var(--cyan);
+  }
+
+  /* Plot Canvases in Right Dock */
+  .plot-canvas {
+    width: 100%; height: 174px; display: block;
+    background: rgba(3, 6, 15, 0.9); border-radius: var(--radius-sm);
+    border: 1px solid rgba(135, 180, 255, 0.14);
+  }
+  .plot-canvas.tall { height: 196px; }
+  .plot-legend {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    margin-top: 6px; font-size: 10.5px; color: var(--text-dim);
+  }
+  .leg-item { display: inline-flex; align-items: center; gap: 4px; }
+  .leg-sw { width: 10px; height: 3px; border-radius: 2px; display: inline-block; }
+
+  /* Two-column magnet mini-cards */
+  .mag-pair-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-bottom: 8px; }
+  .mag-card {
+    padding: 7px 8px; border-radius: var(--radius-sm);
+    background: rgba(255, 255, 255, 0.025); border: 1px solid rgba(135, 180, 255, 0.15);
+  }
+  .mag-card-h {
+    font-size: 10.5px; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase;
+    margin-bottom: 5px; display: flex; justify-content: space-between; align-items: center;
+  }
+  .health-bar {
+    height: 5px; border-radius: 999px; background: rgba(255,255,255,0.08);
+    overflow: hidden; margin-top: 5px;
+  }
+  .health-fill { height: 100%; border-radius: 999px; transition: width 0.15s ease; }
+
+  /* Lab-specific control sections */
+  .lab-ctrl-section { display: none; }
+  .lab-ctrl-section.active { display: block; }
+
+  /* Deep Reference Guide */
+  .ref-toc {
+    position: sticky; top: 64px;
+    background: var(--panel-bg); border: 1px solid var(--panel-border);
+    border-radius: var(--radius-lg); padding: 13px;
+  }
+  .ref-toc h3 { font-size: 11px; text-transform: uppercase; letter-spacing: 0.09em; color: var(--cyan); margin-bottom: 9px; }
+  .ref-toc a {
+    display: block; padding: 6px 8px; border-radius: 7px;
+    color: var(--text-dim); text-decoration: none; font-size: 12px; font-weight: 600;
+    transition: all 0.14s ease;
+  }
+  .ref-toc a:hover { color: #fff; background: rgba(92, 225, 255, 0.1); }
+
+  .ref-content {
+    background: var(--panel-bg); border: 1px solid var(--panel-border);
+    border-radius: var(--radius-lg); padding: 22px 26px;
+  }
+  .ref-hero {
+    padding-bottom: 16px; margin-bottom: 20px; border-bottom: 1px solid var(--panel-border);
+  }
+  .ref-hero h1 {
+    font-size: 23px; font-weight: 850; margin-bottom: 6px;
+    background: linear-gradient(115deg, #fff, #5ce1ff 55%, #ff859b 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .ref-hero p { color: var(--text-dim); font-size: 13.5px; max-width: 78ch; }
+  .ref-chapter { margin-bottom: 26px; scroll-margin-top: 76px; }
+  .ref-chapter h2 {
+    font-size: 16.5px; font-weight: 800; color: #fff; margin-bottom: 8px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .ref-chapter h2 .ch-num {
+    font-family: var(--mono); font-size: 11px; padding: 2px 7px; border-radius: 6px;
+    background: rgba(92, 225, 255, 0.15); color: var(--cyan); border: 1px solid rgba(92, 225, 255, 0.32);
+  }
+  .ref-chapter p { color: #cedbf2; font-size: 13.5px; margin-bottom: 10px; line-height: 1.65; }
+  .eq-block {
+    font-family: var(--mono); font-size: 12.5px; padding: 10px 14px; margin: 10px 0 12px;
+    border-radius: var(--radius-sm); background: rgba(3, 7, 17, 0.9);
+    border-left: 3px solid var(--cyan); color: #d8f6ff; overflow-x: auto;
+  }
+  .callout {
+    padding: 11px 14px; border-radius: var(--radius-sm); margin: 10px 0 12px;
+    background: rgba(255, 190, 88, 0.09); border: 1px solid rgba(255, 190, 88, 0.34);
+    font-size: 12.8px; color: #ffe7bd;
+  }
+  .ref-table {
+    width: 100%; border-collapse: collapse; margin: 10px 0 14px; font-size: 12px;
+  }
+  .ref-table th, .ref-table td {
+    padding: 7px 10px; border: 1px solid rgba(135, 180, 255, 0.16); text-align: left;
+  }
+  .ref-table th { background: rgba(92, 225, 255, 0.1); color: var(--cyan); font-weight: 750; }
+  .ref-table td { color: #d8e4fb; font-family: var(--mono); font-size: 11.5px; }
+  .ref-table td:first-child { font-family: var(--sans); font-weight: 700; color: #fff; }
+</style>
+</head>
+<body class="mode-workbench">
+
+<!-- TOP NAVIGATION BAR -->
+<header class="topbar">
+  <div class="brand-group">
+    <a class="portal-back" href="index.html">← Portal</a>
+    <div>
+      <div class="brand-title">GaussLab</div>
+      <div class="brand-sub">Permanent Magnetism, Opposing Poles &amp; Field Pressure Workbench</div>
+    </div>
+  </div>
+
+  <div class="pill-bar" role="tablist" aria-label="View Mode">
+    <button class="pill-btn active" data-view="workbench">Interactive Lab</button>
+    <button class="pill-btn" data-view="split">Split View</button>
+    <button class="pill-btn" data-view="reference">Deep Reference</button>
+  </div>
+
+  <div class="top-right">
+    <button class="audio-btn" id="audioToggle" title="Synthesize tactile magnetic wall hum, contact clack &amp; Barkhausen crackle">
+      🔇 Tactile Audio
+    </button>
+    <span class="status-pill" id="statusPill">MAXWELL WALL · READY</span>
+  </div>
+</header>
+
+<!-- LAB SELECTOR BAR -->
+<nav class="lab-nav" id="labNav">
+  <button class="lab-tab active" data-lab="press">
+    🧲 1. Opposing Cylinders Press <span class="lab-badge">HERO</span>
+  </button>
+  <button class="lab-tab" data-lab="view3d">
+    🧊 2. 3D Volumetric Seam &amp; Flux Jet
+  </button>
+  <button class="lab-tab" data-lab="domains">
+    ⚛️ 3. Atomic Spins, Weiss Domains &amp; Hysteresis
+  </button>
+  <button class="lab-tab" data-lab="sandbox">
+    ⚙️ 4. Halbach Arrays &amp; Flux Keepers
+  </button>
+  <button class="lab-tab" data-lab="eddy">
+    🧪 5. Copper Tube Eddy-Current Drop
+  </button>
+</nav>
+
+<div class="app-shell">
+  <div class="split-wrapper">
+
+    <!-- ==================== WORKBENCH VIEW ==================== -->
+    <main class="workbench-grid" id="workbenchView">
+
+      <!-- LEFT CONTROLS COLUMN -->
+      <aside class="left-dock">
+
+        <!-- LAB 1 CONTROLS: OPPOSING CYLINDERS -->
+        <div class="lab-ctrl-section active" data-ctrl="press">
+          <div class="panel">
+            <div class="panel-title">Force-Press Controls <span class="tag">Drag Right Magnet!</span></div>
+
+            <div class="ctrl-group">
+              <div class="ctrl-label">
+                <span>Pole-to-Pole Gap (d)</span>
+                <span class="ctrl-val amber" id="valGap">14.0 mm</span>
+              </div>
+              <input type="range" id="slGap" min="0" max="55" step="0.1" value="14.0" class="hot" />
+            </div>
+
+            <div class="btn-row">
+              <button class="btn primary" id="btnAutoPress">▶ Auto-Press to d = 0</button>
+              <button class="btn" id="btnResetPress">↺ Reset 14 mm</button>
+            </div>
+
+            <div class="btn-row" style="margin-top:7px;">
+              <button class="btn active" id="btnPolRepel">N ↔ N Repel</button>
+              <button class="btn" id="btnPolAttract">N ↔ S Attract</button>
+            </div>
+
+            <div class="btn-row" style="margin-top:6px;">
+              <button class="btn active" id="btnModeRail" title="Constrain on precision rail so you can crush d to 0.0 mm">Guided Rail</button>
+              <button class="btn" id="btnModeFree" title="Feel Earnshaw's unstable saddle: sideways bucking and flip!">Free Hand (Buckle!)</button>
+            </div>
+
+            <div class="ctrl-group" style="margin-top:9px;">
+              <div class="ctrl-label">
+                <span>Lateral Offset (Δy)</span>
+                <span class="ctrl-val" id="valOffsetY">0.0 mm</span>
+              </div>
+              <input type="range" id="slOffsetY" min="-22" max="22" step="0.2" value="0" />
+            </div>
+
+            <div class="ctrl-group">
+              <div class="ctrl-label">
+                <span>Tilt Angle (θ)</span>
+                <span class="ctrl-val" id="valTilt">0.0°</span>
+              </div>
+              <input type="range" id="slTilt" min="-60" max="60" step="0.5" value="0" />
+            </div>
+
+            <div class="ctrl-group" id="gripWrap" style="display:none;">
+              <div class="ctrl-label">
+                <span>Finger Grip Stiffness</span>
+                <span class="ctrl-val mint" id="valGrip">Medium</span>
+              </div>
+              <input type="range" id="slGrip" min="0.15" max="2.5" step="0.05" value="0.9" />
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-title">Cylinder Specs &amp; Demag <span class="tag">Real Grades</span></div>
+
+            <div class="mag-pair-grid">
+              <div class="mag-card">
+                <div class="mag-card-h"><span style="color:#ff859b;">Magnet A (Left)</span><span id="healthALbl" style="font-family:var(--mono);color:var(--mint);">100%</span></div>
+                <select id="selMatA">
+                  <option value="N52" selected>N52 Neodymium</option>
+                  <option value="N35">N35 Neodymium</option>
+                  <option value="SmCo">SmCo₅ (Samarium)</option>
+                  <option value="Ferrite">Ceramic Ferrite</option>
+                  <option value="Alnico5">Alnico 5 (Low Hci)</option>
+                </select>
+                <div class="health-bar"><div class="health-fill" id="healthABar" style="width:100%;background:var(--mint);"></div></div>
+              </div>
+              <div class="mag-card">
+                <div class="mag-card-h"><span style="color:#7ac0ff;">Magnet B (Right)</span><span id="healthBLbl" style="font-family:var(--mono);color:var(--mint);">100%</span></div>
+                <select id="selMatB">
+                  <option value="N52" selected>N52 Neodymium</option>
+                  <option value="N35">N35 Neodymium</option>
+                  <option value="SmCo">SmCo₅ (Samarium)</option>
+                  <option value="Ferrite">Ceramic Ferrite</option>
+                  <option value="Alnico5">Alnico 5 (Low Hci)</option>
+                </select>
+                <div class="health-bar"><div class="health-fill" id="healthBBar" style="width:100%;background:var(--mint);"></div></div>
+              </div>
+            </div>
+
+            <div class="ctrl-group">
+              <div class="ctrl-label">
+                <span>Cylinder Diameter (D)</span>
+                <span class="ctrl-val" id="valDiam">16 mm</span>
+              </div>
+              <input type="range" id="slDiam" min="6" max="30" step="1" value="16" />
+            </div>
+
+            <div class="ctrl-group">
+              <div class="ctrl-label">
+                <span>Cylinder Length (L)</span>
+                <span class="ctrl-val" id="valLen">18 mm</span>
+              </div>
+              <input type="range" id="slLen" min="4" max="32" step="1" value="18" />
+            </div>
+
+            <div class="ctrl-group">
+              <div class="ctrl-label">
+                <span>Temperature (T)</span>
+                <span class="ctrl-val" id="valTemp">22 °C</span>
+              </div>
+              <input type="range" id="slTemp" min="20" max="330" step="2" value="22" class="hot" />
+            </div>
+
+            <button class="btn mint" id="btnRemag" style="width:100%;margin-top:4px;">⚡ 5 Tesla Re-Magnetize Pulse</button>
+          </div>
+
+          <div class="panel">
+            <div class="panel-title">Visualization Layers</div>
+            <div class="check-grid">
+              <label class="chip-toggle on"><input type="checkbox" id="chkPressure" checked /> Pressure B²/2μ₀</label>
+              <label class="chip-toggle on"><input type="checkbox" id="chkLines" checked /> Field Lines &amp; Null</label>
+              <label class="chip-toggle on"><input type="checkbox" id="chkXray" checked /> X-Ray Internal M/H</label>
+              <label class="chip-toggle on"><input type="checkbox" id="chkCurrents" checked /> Bound Currents K_b</label>
+              <label class="chip-toggle"><input type="checkbox" id="chkFilings" /> Iron Filings (1.2k)</label>
+              <label class="chip-toggle on"><input type="checkbox" id="chkVectors" checked /> Force &amp; Stress</label>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-title">Desk Experiments (Presets)</div>
+            <div class="preset-grid">
+              <button class="preset-card active" data-preset="deskN52">
+                <span class="p-title">🧲 Desk N52 Cylinders — The Solid Wall</span>
+                <span class="p-sub">16×18 mm N52 pair · Push from 14 mm to d = 0 contact</span>
+              </button>
+              <button class="preset-card" data-preset="contactCrush">
+                <span class="p-title">💥 Forced Face-to-Face Contact (d = 0 mm)</span>
+                <span class="p-sub">See radial flux jetting, B = 0 seam &amp; -1100 kA/m skin H-field</span>
+              </button>
+              <button class="preset-card" data-preset="alnicoCrush">
+                <span class="p-title">⚡ N52 Crushing Alnico 5 Past the Knee!</span>
+                <span class="p-sub">Watch N52 permanently demagnetize &amp; flip an Alnico cylinder</span>
+              </button>
+              <button class="preset-card" data-preset="earnshawKick">
+                <span class="p-title">🌀 Free-Hand Earnshaw Sideways Kick</span>
+                <span class="p-sub">Tiny 1.5 mm offset turns the wall into a violent snap-flip</span>
+              </button>
+              <button class="preset-card" data-preset="hotDemag">
+                <span class="p-title">🔥 Heated N52 (155°C) Knee Collapse</span>
+                <span class="p-sub">High temp shrinks H_ci so pressing together weakens the magnet</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- LAB 2 CONTROLS: 3D VOLUMETRIC -->
+        <div class="lab-ctrl-section" data-ctrl="view3d">
+          <div class="panel">
+            <div class="panel-title">3D Volumetric Seam View <span class="tag">Drag Canvas to Orbit</span></div>
+            <div class="ctrl-group">
+              <div class="ctrl-label">
+                <span>Pole-to-Pole Gap (d)</span>
+                <span class="ctrl-val amber" id="val3dGap">8.0 mm</span>
+              </div>
+              <input type="range" id="sl3dGap" min="0" max="48" step="0.2" value="8.0" class="hot" />
+            </div>
+            <div class="btn-row">
+              <button class="btn primary" id="btn3dAnim">▶ Animate Crush</button>
+              <button class="btn" id="btn3dResetCam">↺ Reset Camera</button>
+            </div>
+            <div class="btn-row" style="margin-top:6px;">
+              <button class="btn active" id="btn3dRepel">N ↔ N Opposing</button>
+              <button class="btn" id="btn3dAttract">N ↔ S Attracting</button>
+            </div>
+            <div class="check-grid" style="margin-top:9px;">
+              <label class="chip-toggle on"><input type="checkbox" id="chk3dRibbons" checked /> 3D Flux Tubes</label>
+              <label class="chip-toggle on"><input type="checkbox" id="chk3dPancake" checked /> Seam Pressure Disc</label>
+              <label class="chip-toggle on"><input type="checkbox" id="chk3dAmperian" checked /> Surface Currents</label>
+              <label class="chip-toggle on"><input type="checkbox" id="chk3dAutoSpin" checked /> Gentle Orbit</label>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="panel-title">3D Camera Presets</div>
+            <div class="preset-grid">
+              <button class="preset-card" data-cam3d="iso">
+                <span class="p-title">📐 3/4 Isometric Desk View</span>
+                <span class="p-sub">Classic perspective of two cylinders opposing on a desk</span>
+              </button>
+              <button class="preset-card" data-cam3d="seam">
+                <span class="p-title">🔍 Down-the-Seam Radial Jet</span>
+                <span class="p-sub">Look edge-on into the gap as flux erupts 360° radially</span>
+              </button>
+              <button class="preset-card" data-cam3d="axial">
+                <span class="p-title">🎯 End-On Axial Bore View</span>
+                <span class="p-sub">See circular Amperian currents &amp; symmetrical radial flare</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- LAB 3 CONTROLS: ATOMIC SPINS & WEISS DOMAINS -->
+        <div class="lab-ctrl-section" data-ctrl="domains">
+          <div class="panel">
+            <div class="panel-title">Ferromagnet Microstructure</div>
+            <div class="ctrl-group">
+              <div class="ctrl-label"><span>Magnet Alloy Type</span></div>
+              <select id="selDomAlloy">
+                <option value="hard">Hard Ferromagnet (Nd₂Fe₁₄B — Wide Loop)</option>
+                <option value="alnico">Medium Coercivity (Alnico 5)</option>
+                <option value="soft">Soft Ferromagnet (Silicon Steel — Thin Loop)</option>
+              </select>
+            </div>
+            <div class="ctrl-group">
+              <div class="ctrl-label">
+                <span>Applied Field H_ext</span>
+                <span class="ctrl-val cyan" id="valDomH">0.0 kA/m</span>
+              </div>
+              <input type="range" id="slDomH" min="-1200" max="1200" step="10" value="0" />
+            </div>
+            <div class="ctrl-group">
+              <div class="ctrl-label">
+                <span>Crystal Temperature (T / T_C)</span>
+                <span class="ctrl-val amber" id="valDomT">0.12 T_C</span>
+              </div>
+              <input type="range" id="slDomT" min="0.02" max="1.35" step="0.01" value="0.12" class="hot" />
+            </div>
+            <div class="btn-row">
+              <button class="btn primary" id="btnDomSweep">🔄 Auto Hysteresis Sweep</button>
+              <button class="btn" id="btnDomDemag">🌀 AC Degauss</button>
+            </div>
+            <div class="btn-row" style="margin-top:6px;">
+              <button class="btn mint" id="btnDomSatPos">⚡ +H Saturate</button>
+              <button class="btn danger" id="btnDomSatNeg">⚡ -H Reverse</button>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="panel-title">Why No Battery Is Needed</div>
+            <p style="font-size:11.5px;color:var(--text-dim);line-height:1.55;">
+              Each unpaired <strong style="color:#fff;">3d/4f electron</strong> carries an intrinsic quantum spin magnetic moment (1 μ_B).
+              The <strong style="color:var(--cyan);">Pauli exclusion + Coulomb exchange interaction (J &gt; 0)</strong> makes parallel alignment the <em>lowest-energy ground state</em>!
+              Domains lock in place via crystal magnetocrystalline anisotropy—requiring energy to unpin Bloch walls, which is what makes a magnet "permanent".
+            </p>
+          </div>
+        </div>
+
+        <!-- LAB 4 CONTROLS: HALBACH & SANDBOX -->
+        <div class="lab-ctrl-section" data-ctrl="sandbox">
+          <div class="panel">
+            <div class="panel-title">Multi-Magnet Sandbox <span class="tag">Drag · Wheel/R Rotate</span></div>
+            <div class="preset-grid">
+              <button class="preset-card active" data-sb="halbach">
+                <span class="p-title">🧲 5-Block Linear Halbach Array</span>
+                <span class="p-sub">90° rotation cancels flux on top &amp; amplifies bottom by √2×!</span>
+              </button>
+              <button class="preset-card" data-sb="keeper">
+                <span class="p-title">🛡️ Soft-Iron Flux Shunt / Keeper</span>
+                <span class="p-sub">High-μ iron plate redirects field lines &amp; shields the far side</span>
+              </button>
+              <button class="preset-card" data-sb="quadrupole">
+                <span class="p-title">💠 4-Pole Opposing Trap (Null Center)</span>
+                <span class="p-sub">All N poles inward creating a deep B = 0 magnetic bottle node</span>
+              </button>
+              <button class="preset-card" data-sb="dipoleStack">
+                <span class="p-title">⚡ Alternating Fridge-Magnet Strip</span>
+                <span class="p-sub">Short-range high-gradient clamping with zero far-field leak</span>
+              </button>
+            </div>
+            <div class="btn-row" style="margin-top:8px;">
+              <button class="btn mint" id="btnSbAdd">+ Add Magnet</button>
+              <button class="btn" id="btnSbRotate">↻ Rotate Selected 45°</button>
+            </div>
+            <div class="btn-row" style="margin-top:5px;">
+              <button class="btn" id="btnSbToggleIron">🛡️ Toggle Iron Plate</button>
+              <button class="btn danger" id="btnSbClear">✕ Remove Selected</button>
+            </div>
+            <div class="check-grid" style="margin-top:8px;">
+              <label class="chip-toggle on"><input type="checkbox" id="chkSbHeat" checked /> |B| Intensity Map</label>
+              <label class="chip-toggle on"><input type="checkbox" id="chkSbLines" checked /> Streamlines</label>
+            </div>
+          </div>
+        </div>
+
+        <!-- LAB 5 CONTROLS: COPPER TUBE EDDY BRAKE -->
+        <div class="lab-ctrl-section" data-ctrl="eddy">
+          <div class="panel">
+            <div class="panel-title">Lenz's Law Drop Lab</div>
+            <div class="ctrl-group">
+              <div class="ctrl-label"><span>Tube Material</span></div>
+              <select id="selTubeMat">
+                <option value="cu" selected>Pure Copper (σ = 59.6 MS/m)</option>
+                <option value="ag">Pure Silver (σ = 63.0 MS/m)</option>
+                <option value="al">Aluminum 6061 (σ = 35.0 MS/m)</option>
+                <option value="brass">Brass (σ = 15.9 MS/m)</option>
+                <option value="slotted">Slotted Copper Tube (Broken Eddy Loop!)</option>
+                <option value="pvc">PVC Plastic (σ ≈ 0 — No Braking)</option>
+              </select>
+            </div>
+            <div class="ctrl-group">
+              <div class="ctrl-label">
+                <span>Tube Wall Thickness (w)</span>
+                <span class="ctrl-val" id="valTubeWall">3.0 mm</span>
+              </div>
+              <input type="range" id="slTubeWall" min="0.5" max="8.0" step="0.5" value="3.0" />
+            </div>
+            <div class="ctrl-group">
+              <div class="ctrl-label">
+                <span>Magnet Strength (B_r)</span>
+                <span class="ctrl-val amber" id="valEddyBr">1.45 T (N52)</span>
+              </div>
+              <input type="range" id="slEddyBr" min="0.35" max="1.48" step="0.05" value="1.45" />
+            </div>
+            <div class="btn-row">
+              <button class="btn primary" id="btnEddyDrop">⬇ Drop Both Magnets!</button>
+              <button class="btn" id="btnEddyReset">↺ Reload Top</button>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="panel-title">The Invisible Magnetic Cushion</div>
+            <p style="font-size:11.5px;color:var(--text-dim);line-height:1.55;">
+              Copper is <strong style="color:#fff;">not magnetic</strong>—stick a stationary magnet to it and nothing happens.
+              Drop it, and the changing flux <code>dΦ/dt</code> induces circular <strong style="color:var(--amber);">eddy currents</strong> in the wall:
+              the ring <em>below</em> generates an opposing pole (repulsion cushion), while the ring <em>above</em> generates an attracting pole (drag)—turning gravitational energy into quiet Joule heat!
+            </p>
+          </div>
+        </div>
+
+      </aside>
+
+      <!-- CENTER INTERACTIVE STAGE -->
+      <section class="center-stage">
+        <div class="stage-wrap">
+          <div class="stage-header">
+            <div class="stage-title" id="stageTitle">🧲 Opposing Cylinders Force-Press — Exact Elliptic-Ring Solver</div>
+            <div class="stage-hint" id="stageHint">Drag the right cylinder left toward d = 0 mm · Hover anywhere with the Hall Probe</div>
+          </div>
+
+          <div class="canvas-box" id="canvasBox">
+            <canvas class="main-canvas" id="mainCanvas"></canvas>
+
+            <div class="canvas-hud" id="canvasHud">
+              <div class="hud-pill"><span class="dot" id="hudDot" style="background:var(--rose);"></span><span id="hudState">N ↔ N REPULSIVE WALL</span></div>
+              <div class="hud-pill" id="hudPressurePill">Peak Gap Pressure: 0.00 atm</div>
+            </div>
+
+            <div class="probe-hud" id="probeHud">
+              <div class="ph-head">Hall Probe / Gaussmeter</div>
+              <div id="probeReadout">Move cursor over field...</div>
+            </div>
+          </div>
+
+          <!-- LIVE TELEMETRY BAR -->
+          <div class="telemetry-bar" id="telemetryBar">
+            <div class="tel-cell">
+              <div class="tel-k" id="telK0">Axial Force F_x</div>
+              <div class="tel-v" id="telV0">0.0 N</div>
+              <div class="tel-s" id="telS0">0.00 kgf · 0.0 lbf</div>
+            </div>
+            <div class="tel-cell">
+              <div class="tel-k" id="telK1">Sideways Shear / Torque</div>
+              <div class="tel-v" id="telV1">0.0 N</div>
+              <div class="tel-s" id="telS1">τ = 0.0 mN·m</div>
+            </div>
+            <div class="tel-cell">
+              <div class="tel-k" id="telK2">Stored Field Energy</div>
+              <div class="tel-v" id="telV2">0.00 J</div>
+              <div class="tel-s" id="telS2">W = ∫ F·dx compressed</div>
+            </div>
+            <div class="tel-cell">
+              <div class="tel-k" id="telK3">Peak Magnetic Pressure</div>
+              <div class="tel-v" id="telV3">0.0 kPa</div>
+              <div class="tel-s" id="telS3">0.00 atm (B²/2μ₀)</div>
+            </div>
+            <div class="tel-cell">
+              <div class="tel-k" id="telK4">Internal Face H_opp</div>
+              <div class="tel-v" id="telV4">0 kA/m</div>
+              <div class="tel-s" id="telS4">Knee margin: safe</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- LIVE PHYSICS NARRATOR -->
+        <div class="insight-box" id="insightBox">
+          <strong>What you're feeling right now:</strong> Push the right cylinder closer to the left cylinder. Between opposing poles, field lines cannot cross—they buckle radially outward around a glowing <code>B = 0</code> hyperbolic null point, building real Maxwell pressure <code>P = B² / 2μ₀</code> right in empty air.
+        </div>
+      </section>
+
+      <!-- RIGHT ANALYTICAL PLOTS DOCK -->
+      <aside class="right-dock">
+        <div class="panel">
+          <div class="panel-title" id="plot1Title">Force F(d) &amp; Work Stored U(d) <span class="tag" id="plot1Tag">0 → 55 mm</span></div>
+          <canvas class="plot-canvas" id="plotCanvas1"></canvas>
+          <div class="plot-legend" id="plot1Legend">
+            <span class="leg-item"><span class="leg-sw" style="background:var(--rose);"></span>Force F(d) [N]</span>
+            <span class="leg-item"><span class="leg-sw" style="background:var(--cyan);"></span>Stored Energy U(d) [J]</span>
+            <span class="leg-item"><span class="leg-sw" style="background:var(--amber);"></span>Live Gap</span>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-title" id="plot2Title">2nd-Quadrant B–H Demag Curve <span class="tag" id="plot2Tag">Internal State</span></div>
+          <canvas class="plot-canvas tall" id="plotCanvas2"></canvas>
+          <div class="plot-legend" id="plot2Legend">
+            <span class="leg-item"><span class="leg-sw" style="background:#ff708c;"></span>Normal B(H)</span>
+            <span class="leg-item"><span class="leg-sw" style="background:var(--amber);"></span>Intrinsic J(H)</span>
+            <span class="leg-item"><span class="leg-sw" style="background:var(--mint);"></span>Face Op Point</span>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-title" id="plot3Title">Earnshaw Potential Saddle U(x,y) <span class="tag" id="plot3Tag">Why It Kicks Sideways</span></div>
+          <canvas class="plot-canvas" id="plotCanvas3"></canvas>
+          <div class="plot-legend" id="plot3Legend">
+            <span class="leg-item"><span class="leg-sw" style="background:var(--rose);"></span>High U (Unstable Crest)</span>
+            <span class="leg-item"><span class="leg-sw" style="background:var(--south);"></span>Low U (Snap Valley)</span>
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <!-- ==================== DEEP REFERENCE VIEW ==================== -->
+    <section class="reference-view" id="referenceView">
+      <aside class="ref-toc">
+        <h3>Deep Reference Chapters</h3>
+        <a href="#ch1">1. The Invisible Solid Wall (Maxwell Stress)</a>
+        <a href="#ch2">2. What Happens at d = 0 Contact</a>
+        <a href="#ch3">3. Inside the Metal: B vs H vs M</a>
+        <a href="#ch4">4. Past the Knee: Hysteresis &amp; Recoil</a>
+        <a href="#ch5">5. Earnshaw's Theorem &amp; Sideways Kick</a>
+        <a href="#ch6">6. Quantum Spin &amp; Exchange Coupling</a>
+        <a href="#ch7">7. Halbach Arrays &amp; Soft-Iron Keepers</a>
+        <a href="#ch8">8. Eddy Currents &amp; The Copper Tube</a>
+      </aside>
+
+      <article class="ref-content">
+        <div class="ref-hero">
+          <h1>The Physics of Permanent Magnetism &amp; Opposing Poles</h1>
+          <p>
+            A rigorous, intuition-first guide to why two opposing cylinder magnets feel like a solid elastic wall in empty air,
+            what actually happens to the field and internal domains when you force them into physical contact (d = 0),
+            and how quantum mechanics powers permanent magnets indefinitely without any battery.
+          </p>
+        </div>
+
+        <div class="ref-chapter" id="ch1">
+          <h2><span class="ch-num">01</span> Why Two Opposing Magnets Feel Like a Solid Wall</h2>
+          <p>
+            When you press two N-poles together on your desk, nothing material is between them—only air (or even hard vacuum!).
+            Yet your fingertips feel an unmistakable, rubbery-hard springiness that stiffens sharply with every millimeter.
+            James Clerk Maxwell discovered the astonishing answer: the electromagnetic field itself carries real mechanical momentum and stress, described by the <strong>Maxwell Stress Tensor</strong>:
+          </p>
+          <div class="eq-block">
+            T_ij = (1 / μ₀) [ B_i B_j − ½ δ_ij |B|² ]   ⇒   Tension along B: +B²/(2μ₀),   Sideways Pressure ⊥ B: −B²/(2μ₀)
+          </div>
+          <p>
+            Magnetic field lines act like taut elastic bundles that <strong>pull lengthwise</strong> (attraction when N faces S) and <strong>shove sideways against neighboring field lines</strong> (magnetic pressure <code>P_m = B² / 2μ₀</code>).
+            For two N52 cylinders producing <code>B ≈ 0.9–1.2 T</code> in the squeezed rim gap, <code>P_m = B² / 2μ₀</code> reaches <strong>320 to 570 kPa (3 to 5.6 atmospheres!)</strong>—literally the air pressure inside a truck tire, built entirely out of pure magnetic field energy!
+          </p>
+          <div class="callout">
+            <strong>Where does the work from your fingers go?</strong> As you push the magnets from separation d₁ to d₂, the mechanical work <code>W = ∫ F·dx</code> is stored reversibly inside the distorted 3D field volume <code>U = ∫ (B² / 2μ₀) dV</code>. Release one magnet and the field relaxes, launching the cylinder across your desk.
+          </div>
+        </div>
+
+        <div class="ref-chapter" id="ch2">
+          <h2><span class="ch-num">02</span> What Actually Happens When You Force Them to Meet (d = 0)?</h2>
+          <p>
+            A common myth from point-dipole formulas (<code>F ∝ 1/r⁴</code>) is that repulsive force goes to infinity as distance approaches zero.
+            Real cylindrical magnets have finite radius <code>R</code> and length <code>L</code>. Using the exact Amperian surface-current model (a cylinder is identical to a lossless solenoid of surface current density <code>K_b = M = B_r / μ₀</code>) or the magnetic surface-charge model (<code>±σ_m = ±M</code> on the end caps), the force on Magnet 2 is:
+          </p>
+          <div class="eq-block">
+            F_(1→2) = ∮_(∂V₂) (M₂ · n̂) B₁(r) dA   →   Finite Maximum F_max ≤ (B_r² / 2μ₀) · πR²   at d = 0!
+          </div>
+          <p>
+            Right as the two N-faces physically click together at <code>d = 0.0 mm</code>:
+          </p>
+          <p>
+            • <strong>No field lines cross the seam:</strong> On the exact contact plane between identical opposing magnets, the axial flux <code>B_x</code> cancels to <strong>identically zero</strong> (a magnetic null plane!), while the radial component <code>B_r</code> peaks sharply—flux erupts 360° sideways out of the seam like two opposing fire hoses colliding head-on.<br />
+            • <strong>The force peaks cleanly and smoothly:</strong> For a pair of 16×18 mm N52 cylinders, the contact force tops out around ~85–105 N (~9–11 kgf / 20–23 lbf)—tough for bare fingers to hold centered, which is why they feel impossible to press flat!
+          </p>
+        </div>
+
+        <div class="ref-chapter" id="ch3">
+          <h2><span class="ch-num">03</span> Inside the Metal: The Crucial Difference Between B, H, and M</h2>
+          <p>
+            Outside a magnet, <code>B = μ₀ H</code>, so B and H look identical. <strong>Inside the solid magnet, they point in OPPOSITE directions!</strong>
+          </p>
+          <div class="eq-block">
+            B = μ₀ (H + M)    ⇒    H_inside = (B / μ₀) − M
+          </div>
+          <p>
+            The flux density <code>B</code> must always form closed continuous loops (<code>∇·B = 0</code>), flowing South → North inside the cylinder.
+            Meanwhile, the magnetic field strength <code>H</code> originates at North poles and terminates at South poles—so inside an isolated magnet, <code>H</code> flows <strong>North → South</strong>, trying to demagnetize the magnet from within (the <em>self-demagnetizing field</em> <code>H_d = −N_z M</code>).
+          </p>
+          <p>
+            When you crush an identical opposing N-pole into contact at <code>d = 0</code>, the external axial flux at the contact face drops to <code>B_x = 0</code>, meaning the internal opposing field right inside the pole skin jumps all the way to <code>H_skin = 0 − M = −M</code> (about <strong>−1,150 kA/m</strong> for N52!). That brutal backward H-field is literally trying to flip the atomic spins inside the metal.
+          </p>
+        </div>
+
+        <div class="ref-chapter" id="ch4">
+          <h2><span class="ch-num">04</span> Past the Knee: Hysteresis, Recoil &amp; Why Alnico Flips While N52 Holds</h2>
+          <p>
+            Whether a magnet survives being forced face-to-face against an opposing pole depends on its <strong>intrinsic coercivity <code>H_ci</code></strong>—the reverse H-field needed to knock its Weiss domains backward past the "knee" of its 2nd-quadrant demagnetization curve:
+          </p>
+          <table class="ref-table">
+            <thead>
+              <tr><th>Magnet Material</th><th>B_r (T)</th><th>H_ci (kA/m)</th><th>Curie T_C</th><th>Opposing Contact Behavior</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>N52 Neodymium (Nd₂Fe₁₄B)</td><td>1.45 T</td><td>955 kA/m</td><td>310 °C</td><td>Ultra-stiff at 22°C; weakens if pressed hot (&gt;120°C)</td></tr>
+              <tr><td>SmCo₅ (Samarium Cobalt)</td><td>1.05 T</td><td>1500 kA/m</td><td>720 °C</td><td>Virtually immune to demagnetization &amp; heat</td></tr>
+              <tr><td>Ceramic Ferrite (Y30)</td><td>0.39 T</td><td>260 kA/m</td><td>450 °C</td><td>High coercivity relative to B_r; resists self-demag</td></tr>
+              <tr><td>Alnico 5</td><td>1.25 T</td><td>51 kA/m</td><td>860 °C</td><td>Huge B_r, tiny H_ci! N52 easily crushes &amp; flips it!</td></tr>
+            </tbody>
+          </table>
+          <p>
+            Try the <strong>"N52 Crushing Alnico 5"</strong> preset in Lab 1: as you push N52 into Alnico 5, the operating point falls straight off Alnico's knee, permanently reducing (or even reversing!) its magnetization. When you pull them apart, Alnico recoils along a lower minor loop—it stays weakened until hit with a multi-tesla magnetizing pulse!
+          </p>
+        </div>
+
+        <div class="ref-chapter" id="ch5">
+          <h2><span class="ch-num">05</span> Earnshaw's Theorem &amp; The Uncontrollable Sideways Kick</h2>
+          <p>
+            Anyone who tries to push two cylinder magnets flat N-to-N by hand knows the weirdest part isn't just the push—it's how furiously they try to <strong>squirt sideways</strong> and whip around to snap N-to-S.
+            This is a direct mathematical consequence of <strong>Earnshaw's Theorem</strong>: in free space, the magnetostatic potential energy <code>U(r) = −m · B(r)</code> obeys Laplace's equation:
+          </p>
+          <div class="eq-block">
+            ∇²U = ∂²U/∂x² + ∂²U/∂y² + ∂²U/∂z² = 0
+          </div>
+          <p>
+            Because the three second derivatives must sum to zero, you can NEVER have a stable minimum in all directions at once!
+            Along the compression axis <code>x</code>, opposing magnets create a steep repulsive hill; therefore, in the radial directions <code>y, z</code>, the curvature MUST be negative—a razor-sharp <strong>saddle crest</strong>. The closer you push, the steeper the sideways slide and flipping torque become!
+          </p>
+        </div>
+
+        <div class="ref-chapter" id="ch6">
+          <h2><span class="ch-num">06</span> Quantum Origin: Why Permanent Magnets Never Run Out of Energy</h2>
+          <p>
+            A permanent magnet doesn't "burn fuel" to keep pushing—any more than a compressed steel spring or a table holding up a book burns fuel.
+            Magnetism originates in two quantum facts: every unpaired electron possesses an unchangeable intrinsic spin angular momentum (<code>S = ½ℏ</code>) producing a tiny magnetic dipole (<code>1 Bohr magneton = 9.274 × 10⁻²⁴ J/T</code>), and the <strong>Heisenberg exchange interaction</strong> (arising from the Pauli Exclusion Principle + electrostatic repulsion between electrons) locks neighboring spins parallel in iron, cobalt, nickel, and neodymium-iron-boron crystals.
+            Because aligned spins sit in a deep local energy minimum pinned by crystal anisotropy, thermal jiggling at room temperature cannot scramble them—unless you heat the magnet toward its <strong>Curie Temperature <code>T_C</code></strong> (explore this in Lab 3!).
+          </p>
+        </div>
+
+        <div class="ref-chapter" id="ch7">
+          <h2><span class="ch-num">07</span> Flux Engineering: Halbach Arrays &amp; Soft-Iron Keepers</h2>
+          <p>
+            Because magnetic fields obey superposition outside materials, rotating a row of magnets by 90° per step (<code>↑ → ↓ ← ↑</code>) creates a <strong>Halbach Array</strong>: on one face the field loops add constructively (boosting surface field by ~√2×), while on the opposite face they interfere destructively to near zero! This is how Maglev tracks, refrigerator magnet strips, and modern EV motor rotors focus flux exactly where work is done.
+            Meanwhile, placing high-permeability <strong>soft iron</strong> (<code>μ_r ≈ 1000–5000</code>) near a magnet provides a low-reluctance "highway" that shunts flux cleanly around sensitive regions.
+          </p>
+        </div>
+
+        <div class="ref-chapter" id="ch8">
+          <h2><span class="ch-num">08</span> Moving Fields in Conductors: The Slow-Motion Copper Tube</h2>
+          <p>
+            Drop a strong cylinder magnet down a thick copper pipe and it floats downward at a ghostly crawl—even though copper is completely non-magnetic.
+            By <strong>Faraday's Law</strong> (<code>∮ E·dl = −dΦ/dt</code>) and <strong>Lenz's Law</strong>, the falling magnet's changing flux drives circular eddy currents in the copper wall:
+          </p>
+          <div class="eq-block">
+            F_eddy = −γ · v,    where   γ ∝ σ · w · (m² / a⁴)     ⇒    Terminal velocity v_T = m_mass · g / γ
+          </div>
+          <p>
+            Below the falling magnet, induced currents circulate to create an <em>opposing</em> pole pushing upward; above the magnet, currents reverse to create an <em>attracting</em> pole pulling upward!
+            Cut a thin vertical slot down the copper tube (try the <strong>Slotted Copper Tube</strong> preset in Lab 5), and the closed current rings are broken—immediately destroying most of the magnetic cushion!
+          </p>
+        </div>
+      </article>
+    </section>
+
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  // =========================================================================
+  // PHYSICAL CONSTANTS & REAL MAGNET MATERIAL DATABASE
+  // =========================================================================
+  const MU0 = 4 * Math.PI * 1e-7; // T·m/A
+  const INV_MU0 = 1 / MU0;
+  const PI = Math.PI;
+
+  const MATERIALS = {
+    N52: {
+      name: 'N52 Neodymium', short: 'N52',
+      Br20: 1.45, Hci20: 955e3, kneeRatio: 0.88, muRec: 1.05,
+      Tc: 310, alphaBr: -0.0011, betaHci: -0.0060,
+      colorN: '#ff4f6d', colorS: '#3c9bff', metalTop: '#c4d2e8', metalBot: '#6a7994'
+    },
+    N35: {
+      name: 'N35 Neodymium', short: 'N35',
+      Br20: 1.21, Hci20: 955e3, kneeRatio: 0.88, muRec: 1.05,
+      Tc: 310, alphaBr: -0.0011, betaHci: -0.0058,
+      colorN: '#ff5d78', colorS: '#48a0ff', metalTop: '#b8c6de', metalBot: '#62708a'
+    },
+    SmCo: {
+      name: 'SmCo₅', short: 'SmCo',
+      Br20: 1.05, Hci20: 1500e3, kneeRatio: 0.90, muRec: 1.04,
+      Tc: 720, alphaBr: -0.00035, betaHci: -0.0022,
+      colorN: '#ff6961', colorS: '#42a5f5', metalTop: '#c8bfb0', metalBot: '#736b5e'
+    },
+    Ferrite: {
+      name: 'Ceramic Ferrite', short: 'Ferrite',
+      Br20: 0.39, Hci20: 260e3, kneeRatio: 0.82, muRec: 1.08,
+      Tc: 450, alphaBr: -0.0019, betaHci: +0.0030, // Ferrite Hci rises slightly with T until near Tc!
+      colorN: '#d94c63', colorS: '#3578b8', metalTop: '#4c5463', metalBot: '#242933'
+    },
+    Alnico5: {
+      name: 'Alnico 5/8', short: 'Alnico',
+      Br20: 1.08, Hci20: 120e3, kneeRatio: 0.65, muRec: 3.4,
+      Tc: 860, alphaBr: -0.0002, betaHci: -0.0003,
+      colorN: '#e84a5f', colorS: '#3888d4', metalTop: '#aeb6bf', metalBot: '#565d66'
+    }
+  };
+
+  function getMatPropsAtTemp(key, tempC) {
+    const m = MATERIALS[key];
+    const dT = tempC - 20;
+    if (tempC >= m.Tc) {
+      return { ...m, Br: 0.001, Hci: 1000, Hk: 800, M0: 800 };
+    }
+    const curieFade = Math.pow(Math.max(0, 1 - Math.pow(Math.max(0, tempC - 20) / (m.Tc - 20), 2.4)), 0.52);
+    const Br = Math.max(0.002, m.Br20 * Math.max(0.02, 1 + m.alphaBr * dT) * Math.min(1, curieFade * 1.08));
+    let hciFactor = Math.max(0.05, 1 + m.betaHci * dT);
+    if (m.betaHci > 0) hciFactor = Math.min(1.35, hciFactor);
+    const Hci = Math.max(2000, m.Hci20 * hciFactor * Math.min(1, curieFade * 1.1));
+    const Hk = Hci * m.kneeRatio;
+    return { ...m, Br, Hci, Hk, M0: Br * INV_MU0 };
+  }
+
+  // 8-point Gauss-Legendre nodes & weights on [-1, 1] for cylinder bound-current stack
+  const GL8_X = [-0.96028986, -0.79666648, -0.52553241, -0.18343464, 0.18343464, 0.52553241, 0.79666648, 0.96028986];
+  const GL8_W = [0.10122854, 0.22238103, 0.31370665, 0.36268378, 0.36268378, 0.31370665, 0.22238103, 0.10122854];
+
+  // 3-point radial disk quadrature for exact 3D circular pole face integration
+  // Integrate r dr from 0 to R: u = (r/R)^2 in [0,1], 3-pt GL on [0,1]
+  const DISK_R = [Math.sqrt(0.11270167), Math.sqrt(0.5), Math.sqrt(0.88729833)];
+  const DISK_W = [0.27777778, 0.44444444, 0.27777778]; // sum = 1 -> multiply by pi*R^2
+  const DISK_PHI_N = 6; // symmetric half-circle [0, pi], doubled!
+
+  // =========================================================================
+  // EXACT ELLIPTIC INTEGRAL CIRCULAR RING FIELD SOLVER
+  // =========================================================================
+  function ellipticKE(m) {
+    if (m <= 1e-12) return [1.5707963267948966, 1.5707963267948966];
+    if (m >= 0.9999999) m = 0.9999999;
+    let a = 1.0;
+    let b = Math.sqrt(1.0 - m);
+    let cSum = 0.5 * m;
+    let pow2 = 1.0;
+    for (let i = 0; i < 6; i++) {
+      const an = 0.5 * (a + b);
+      const bn = Math.sqrt(a * b);
+      const cn = 0.5 * (a - b);
+      cSum += pow2 * cn * cn;
+      pow2 *= 2.0;
+      a = an;
+      b = bn;
+      if (cn < 1e-8) break;
+    }
+    const K = 1.5707963267948966 / a;
+    const E = K * (1.0 - cSum);
+    return [K, E];
+  }
+
+  // Exact B_rho, B_z (in Tesla) of a single circular loop of radius `a` carrying current `I`
+  // at cylindrical coords (rho >= 0, z) with tiny rim softening eps
+  const _ringOut = [0, 0];
+  function ringFieldRZ(rho, z, a, I) {
+    const eps2 = (0.022 * a) * (0.022 * a);
+    const a2 = a * a;
+    const z2 = z * z;
+    if (rho < 1e-4 * a) {
+      const r2 = a2 + z2 + eps2;
+      const r3 = r2 * Math.sqrt(r2);
+      const fac = (MU0 * I * a2) / (2.0 * r3);
+      _ringOut[0] = (1.5 * fac * z * rho) / r2;
+      _ringOut[1] = fac;
+      return _ringOut;
+    }
+    const rho2 = rho * rho;
+    const sum2 = a2 + rho2 + z2;
+    const alpha2 = sum2 - 2.0 * a * rho + eps2;
+    const beta2 = sum2 + 2.0 * a * rho + eps2;
+    const beta = Math.sqrt(beta2);
+    const m = (4.0 * a * rho) / beta2;
+    const [K, E] = ellipticKE(m);
+    const pref = (MU0 * I) / (2.0 * PI * beta);
+    _ringOut[0] = pref * (z / rho) * ((sum2 / alpha2) * E - K);
+    _ringOut[1] = pref * (((a2 - rho2 - z2) / alpha2) * E + K);
+    return _ringOut;
+  }
+
+  // Exact 3D B-field of a uniformly magnetized cylinder in 3D space!
+  // Cylinder center (cx, cy, 0), axis unit vector (ex, ey, 0), radius R, length L, magnetization M (A/m)
+  function cylinderField3D(px, py, pz, cx, cy, ex, ey, R, L, M) {
+    const dx = px - cx;
+    const dy = py - cy;
+    const zAx = dx * ex + dy * ey; // axial coordinate along cylinder axis
+    // Radial vector perpendicular to axis: r_perp = d - zAx * e
+    const rx = dx - zAx * ex;
+    const ry = dy - zAx * ey;
+    const rz = pz;
+    const rho = Math.sqrt(rx * rx + ry * ry + rz * rz);
+
+    let sumBrho = 0;
+    let sumBz = 0;
+    const halfL = 0.5 * L;
+    const currentScale = M * halfL;
+    for (let i = 0; i < 8; i++) {
+      const zi = zAx - halfL * GL8_X[i];
+      const Ii = currentScale * GL8_W[i];
+      const out = ringFieldRZ(rho, zi, R, Ii);
+      sumBrho += out[0];
+      sumBz += out[1];
+    }
+
+    let bx = sumBz * ex;
+    let by = sumBz * ey;
+    let bz = 0;
+    if (rho > 1e-9) {
+      const invRho = sumBrho / rho;
+      bx += invRho * rx;
+      by += invRho * ry;
+      bz += invRho * rz;
+    }
+    const inside = (Math.abs(zAx) <= halfL) && (rho <= R);
+    return { bx, by, bz, inside, zAx, rho };
+  }
+
+  // Fast 2D plane wrapper (pz = 0) returning B and H!
+  function evaluateTwoCylinders(px, py, magA, magB) {
+    const fA = cylinderField3D(px, py, 0, magA.x, magA.y, magA.ex, magA.ey, magA.R, magA.L, magA.M);
+    const fB = cylinderField3D(px, py, 0, magB.x, magB.y, magB.ex, magB.ey, magB.R, magB.L, magB.M);
+    const bx = fA.bx + fB.bx;
+    const by = fA.by + fB.by;
+    let mx = 0, my = 0;
+    if (fA.inside) { mx += magA.M * magA.ex; my += magA.M * magA.ey; }
+    if (fB.inside) { mx += magB.M * magB.ex; my += magB.M * magB.ey; }
+    const hx = bx * INV_MU0 - mx;
+    const hy = by * INV_MU0 - my;
+    const bMag = Math.hypot(bx, by);
+    const hMag = Math.hypot(hx, hy);
+    return { bx, by, bMag, hx, hy, hMag, mx, my, inA: fA.inside, inB: fB.inside, fA, fB };
+  }
+
+  // Exact 3D Surface-Charge Integral for Force (Fx, Fy) and Torque (Tz) on Magnet 2 due to Magnet 1!
+  // F = ∮ (M2 · n̂) B1 dA,  τ = ∮ (r - r2) × [(M2 · n̂) B1] dA
+  function computeExactForceTorque(mag1, mag2) {
+    const e2x = mag2.ex, e2y = mag2.ey;
+    const n2x = -e2y, n2y = e2x; // in-plane perpendicular to axis 2
+    const R2 = mag2.R;
+    const halfL2 = 0.5 * mag2.L;
+    const area2 = PI * R2 * R2;
+    const M2 = mag2.M;
+
+    let fx = 0, fy = 0, tz = 0;
+    // Two end caps: sign = +1 (North face at +L/2), sign = -1 (South face at -L/2)
+    for (let cap = 0; cap < 2; cap++) {
+      const sign = cap === 0 ? 1 : -1;
+      const capCx = mag2.x + sign * halfL2 * e2x;
+      const capCy = mag2.y + sign * halfL2 * e2y;
+      const sigma = sign * M2;
+
+      for (let ir = 0; ir < 3; ir++) {
+        const rad = R2 * DISK_R[ir];
+        const wArea = (area2 * DISK_W[ir]) / DISK_PHI_N;
+        for (let ip = 0; ip < DISK_PHI_N; ip++) {
+          const phi = ((ip + 0.5) / DISK_PHI_N) * PI; // 0..pi, symmetric in ±z -> weight already covers both halves!
+          const cPhi = Math.cos(phi);
+          const sPhi = Math.sin(phi);
+          const px = capCx + rad * cPhi * n2x;
+          const py = capCy + rad * cPhi * n2y;
+          const pz = rad * sPhi;
+
+          const b1 = cylinderField3D(px, py, pz, mag1.x, mag1.y, mag1.ex, mag1.ey, mag1.R, mag1.L, mag1.M);
+          const dFx = sigma * b1.bx * wArea;
+          const dFy = sigma * b1.by * wArea;
+          fx += dFx;
+          fy += dFy;
+
+          const rx = px - mag2.x;
+          const ry = py - mag2.y;
+          tz += rx * dFy - ry * dFx;
+        }
+      }
+    }
+    return { fx, fy, tz };
+  }
+
+  // Evaluate internal opposing H-field at center & face-skin of a target magnet,
+  // and solve the EXACT self-consistent 2nd-quadrant load line + irreversible demagnetization!
+  function updateMagnetDemagState(target, other, matKey, tempC, healthObj) {
+    const p = getMatPropsAtTemp(matKey, tempC);
+
+    // Compute exact geometric self-demagnetizing factor Nz from unit-M self-field at core & face
+    const signTowardOther = ((other.x - target.x) * target.ex + (other.y - target.y) * target.ey) >= 0 ? 1 : -1;
+    const faceZ = signTowardOther * 0.84 * (0.5 * target.L);
+    const fpx = target.x + faceZ * target.ex;
+    const fpy = target.y + faceZ * target.ey;
+
+    const unitSelfCore = cylinderField3D(target.x, target.y, 0, target.x, target.y, target.ex, target.ey, target.R, target.L, 1.0);
+    const unitSelfFace = cylinderField3D(fpx, fpy, 0, target.x, target.y, target.ex, target.ey, target.R, target.L, 1.0);
+    const nzCore = Math.max(0.02, 1.0 - (unitSelfCore.bx * target.ex + unitSelfCore.by * target.ey) * INV_MU0);
+    const nzFace = Math.max(0.05, 1.0 - (unitSelfFace.bx * target.ex + unitSelfFace.by * target.ey) * INV_MU0);
+    const nzEff = 0.65 * nzCore + 0.35 * nzFace;
+
+    // External field from the OTHER magnet projected onto target's axis (negative = opposing!)
+    const extCore = cylinderField3D(target.x, target.y, 0, other.x, other.y, other.ex, other.ey, other.R, other.L, other.M);
+    const extFace = cylinderField3D(fpx, fpy, 0, other.x, other.y, other.ex, other.ey, other.R, other.L, other.M);
+    const hExtCore = (extCore.bx * target.ex + extCore.by * target.ey) * INV_MU0;
+    const hExtFace = (extFace.bx * target.ex + extFace.by * target.ey) * INV_MU0;
+    const hExtEff = 0.55 * hExtCore + 0.45 * hExtFace;
+
+    // Smooth 2nd-quadrant intrinsic J(H)/Br curve: +1 at H=0, 0 at H=-Hci, -1 at H << -Hci
+    const width = Math.max(10e3, (p.Hci - p.Hk) * 0.52);
+    const jCurve = hOpp => 1.0 - 2.0 / (1.0 + Math.exp((p.Hci - hOpp) / width));
+
+    // Solve exact self-consistent equilibrium m in [-1, 1]: m = jCurve( -hExtEff + nzEff * M0 * m )
+    // Note: f(m) = m - jCurve(-hExtEff + nzEff * M0 * m) is strictly increasing in m!
+    let lo = -1.0, hi = 1.0;
+    for (let it = 0; it < 16; it++) {
+      const mid = 0.5 * (lo + hi);
+      const hOppMid = -hExtEff + nzEff * p.M0 * mid;
+      const val = mid - jCurve(hOppMid);
+      if (val > 0) hi = mid; else lo = mid;
+    }
+    const mEq = 0.5 * (lo + hi);
+
+    // Also compute isolated open-circuit equilibrium mOpen (at hExt = 0) so self-demag doesn't look like sudden collapse
+    let lo0 = 0.0, hi0 = 1.0;
+    for (let it = 0; it < 14; it++) {
+      const mid = 0.5 * (lo0 + hi0);
+      const val = mid - jCurve(nzEff * p.M0 * mid);
+      if (val > 0) hi0 = mid; else lo0 = mid;
+    }
+    const mOpen = Math.max(0.05, 0.5 * (lo0 + hi0));
+
+    // Irreversible health tracks lowest mEq reached under opposing field!
+    if (mEq < healthObj.irrev * mOpen && hExtEff < -5e3) {
+      healthObj.irrev = Math.max(-0.92, Math.min(healthObj.irrev, mEq / mOpen));
+    }
+
+    const Mcur = p.M0 * (healthObj.irrev * mOpen);
+    const hAxCore = -nzCore * Mcur + hExtCore;
+    const hAxFace = -nzFace * Mcur + hExtFace;
+    const hEff = 0.55 * hAxCore + 0.45 * hAxFace;
+
+    // Reversible recoil along muRec slope
+    const revDip = (p.muRec - 1.0) * hExtEff * 0.14;
+    const Meff = Mcur + revDip;
+    const bAxCore = MU0 * (Meff + hAxCore);
+    const bAxFace = MU0 * (Meff + hAxFace);
+
+    return {
+      M: Meff,
+      mOpen,
+      hAxFace,
+      hAxCore,
+      hEff,
+      bAxFace,
+      bAxCore,
+      props: p,
+      pastKnee: Math.max(0, -hEff) > p.Hk
+    };
+  }
+
+  // =========================================================================
+  // TACTILE WEB AUDIO ENGINE (OPTIONAL SYNTH)
+  // =========================================================================
+  const AudioFX = {
+    enabled: false,
+    ctx: null,
+    humOsc: null,
+    humOsc2: null,
+    humGain: null,
+    filter: null,
+    init() {
+      if (this.ctx) return;
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      this.ctx = new AC();
+      this.humOsc = this.ctx.createOscillator();
+      this.humOsc2 = this.ctx.createOscillator();
+      this.filter = this.ctx.createBiquadFilter();
+      this.humGain = this.ctx.createGain();
+      this.humOsc.type = 'sawtooth';
+      this.humOsc2.type = 'triangle';
+      this.humOsc.frequency.value = 55;
+      this.humOsc2.frequency.value = 110.5;
+      this.filter.type = 'lowpass';
+      this.filter.frequency.value = 140;
+      this.filter.Q.value = 4.5;
+      this.humGain.gain.value = 0.0;
+      this.humOsc.connect(this.filter);
+      this.humOsc2.connect(this.filter);
+      this.filter.connect(this.humGain);
+      this.humGain.connect(this.ctx.destination);
+      this.humOsc.start();
+      this.humOsc2.start();
+    },
+    setEnabled(on) {
+      this.enabled = on;
+      if (on) {
+        this.init();
+        if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+      } else if (this.humGain && this.ctx) {
+        this.humGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.05);
+      }
+    },
+    updateWallHum(pressureAtm, active) {
+      if (!this.enabled || !this.ctx || !this.humGain) return;
+      const now = this.ctx.currentTime;
+      if (!active) {
+        this.humGain.gain.setTargetAtTime(0, now, 0.06);
+        return;
+      }
+      const norm = Math.min(1, pressureAtm / 5.5);
+      const gain = norm > 0.04 ? Math.min(0.085, 0.006 + norm * 0.075) : 0;
+      const freq = 48 + norm * 145;
+      this.humOsc.frequency.setTargetAtTime(freq, now, 0.05);
+      this.humOsc2.frequency.setTargetAtTime(freq * 1.503, now, 0.05);
+      this.filter.frequency.setTargetAtTime(110 + norm * 620, now, 0.05);
+      this.humGain.gain.setTargetAtTime(gain, now, 0.05);
+    },
+    playClack(intensity = 0.7) {
+      if (!this.enabled || !this.ctx) return;
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(920 + intensity * 600, now);
+      osc.frequency.exponentialRampToValueAtTime(135, now + 0.065);
+      g.gain.setValueAtTime(Math.min(0.24, 0.09 + intensity * 0.14), now);
+      g.gain.exponentialRampToValueAtTime(0.0008, now + 0.075);
+      osc.connect(g); g.connect(this.ctx.destination);
+      osc.start(now); osc.stop(now + 0.08);
+    },
+    playBarkhausen() {
+      if (!this.enabled || !this.ctx) return;
+      const now = this.ctx.currentTime;
+      const buf = this.ctx.createBuffer(1, 220, this.ctx.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / 45);
+      const src = this.ctx.createBufferSource();
+      src.buffer = buf;
+      const g = this.ctx.createGain();
+      g.gain.value = 0.045;
+      src.connect(g); g.connect(this.ctx.destination);
+      src.start(now);
+    }
+  };
+
+  // =========================================================================
+  // GLOBAL WORKBENCH STATE
+  // =========================================================================
+  const state = {
+    view: 'workbench',
+    lab: 'press',
+    time: 0,
+    mouse: { x: 0, y: 0, inside: false, down: false, wx: 0, wy: 0 },
+
+    // LAB 1: Opposing Cylinders Force-Press
+    press: {
+      gapMM: 14.0,
+      offsetYMM: 0.0,
+      tiltDeg: 0.0,
+      diamMM: 16,
+      lenMM: 18,
+      tempC: 22,
+      polarity: 'repel', // 'repel' (N-N) or 'attract' (N-S)
+      mode: 'rail',      // 'rail' or 'free'
+      grip: 0.9,
+      matA: 'N52',
+      matB: 'N52',
+      healthA: { irrev: 1.0 },
+      healthB: { irrev: 1.0 },
+      autoPress: false,
+      autoDir: -1,
+      autoPause: 0,
+      // Free-hand dynamics for Magnet B
+      vx: 0, vy: 0, omega: 0,
+      targetGapMM: 14.0,
+      targetOffsetYMM: 0.0,
+      snapped: false,
+      draggingB: false,
+      wasContact: false,
+      // Visual layers
+      layers: { pressure: true, lines: true, xray: true, currents: true, filings: false, vectors: true },
+      // Computed telemetry & caches
+      magA: null, magB: null,
+      force: { fx: 0, fy: 0, tz: 0 },
+      demagA: null, demagB: null,
+      peakPressurePa: 0,
+      storedEnergyJ: 0,
+      nullPt: null,
+      fieldDirty: true,
+      curveDirty: true,
+      saddleDirty: true,
+      heatCanvas: null,
+      curveCache: [],
+      saddleCanvas: null,
+      filings: []
+    },
+
+    // LAB 2: 3D Volumetric Seam
+    view3d: {
+      gapMM: 8.0,
+      polarity: 'repel',
+      yaw: 0.58,
+      pitch: 0.34,
+      anim: false,
+      animDir: -1,
+      autoSpin: true,
+      ribbons: true,
+      pancake: true,
+      amperian: true,
+      dragging: false,
+      lastX: 0, lastY: 0
+    },
+
+    // LAB 3: Atomic Spins & Weiss Domains
+    domains: {
+      alloy: 'hard',
+      Hext: 0, // kA/m (-1200..1200)
+      Tnorm: 0.12, // T / Tc
+      sweeping: false,
+      sweepPhase: 0,
+      gridN: 16,
+      spins: [], // angle per site
+      grainEasy: [], // crystalline easy axis per domain grain
+      grainPin: [], // pinning strength per grain
+      Mnet: 0,
+      Bnet: 0,
+      history: [] // {H, B, M}
+    },
+
+    // LAB 4: Multi-Magnet Sandbox & Halbach
+    sandbox: {
+      preset: 'halbach',
+      magnets: [], // {x, y, ang, w, h, M}
+      selectedIdx: 0,
+      ironPlate: false,
+      ironY: -36, // mm
+      showHeat: true,
+      showLines: true,
+      dragging: false,
+      dirty: true,
+      heatCanvas: null
+    },
+
+    // LAB 5: Copper Tube Eddy Drop
+    eddy: {
+      mat: 'cu',
+      wallMM: 3.0,
+      Br: 1.45,
+      tubeLenM: 0.90,
+      yAir: 0, vAir: 0,
+      yTube: 0, vTube: 0,
+      running: false,
+      t: 0,
+      gamma: 12,
+      vTerm: 0.08,
+      jouleW: 0,
+      totalHeatJ: 0,
+      history: [] // {t, vAir, vTube, pJoule}
+    }
+  };
+
+  // =========================================================================
+  // CANVAS & PLOT REFERENCES
+  // =========================================================================
+  const mainCanvas = document.getElementById('mainCanvas');
+  const ctx = mainCanvas.getContext('2d');
+  const plot1 = document.getElementById('plotCanvas1');
+  const pctx1 = plot1.getContext('2d');
+  const plot2 = document.getElementById('plotCanvas2');
+  const pctx2 = plot2.getContext('2d');
+  const plot3 = document.getElementById('plotCanvas3');
+  const pctx3 = plot3.getContext('2d');
+
+  function resizeCanvases() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = mainCanvas.parentElement.getBoundingClientRect();
+    mainCanvas.width = Math.max(320, Math.floor(rect.width * dpr));
+    mainCanvas.height = Math.max(260, Math.floor(rect.height * dpr));
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    [plot1, plot2, plot3].forEach(c => {
+      const r = c.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0) {
+        c.width = Math.floor(r.width * dpr);
+        c.height = Math.floor(r.height * dpr);
+        c.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+    });
+    state.press.fieldDirty = true;
+    state.sandbox.dirty = true;
+  }
+
+  // World-to-screen mapping for Lab 1 (world units in meters, centered at (0,0), span ~0.125 m wide)
+  function getPressTransform() {
+    const W = mainCanvas.clientWidth || 780;
+    const H = mainCanvas.clientHeight || 500;
+    const worldWidthM = 0.132; // 132 mm total view width
+    const scale = W / worldWidthM; // px per meter
+    return {
+      W, H, scale,
+      cx: W * 0.5,
+      cy: H * 0.5,
+      toScreen(wx, wy) { return [W * 0.5 + wx * scale, H * 0.5 - wy * scale]; },
+      toWorld(sx, sy) { return [(sx - W * 0.5) / scale, (H * 0.5 - sy) / scale]; }
+    };
+  }
+
+  // =========================================================================
+  // LAB 1 PHYSICS UPDATE & FIELD HEATMAP CACHE
+  // =========================================================================
+  function buildPressMagnets(gapMM, offsetYMM, tiltDeg) {
+    const P = state.press;
+    const R = (P.diamMM * 0.5) * 1e-3;
+    const L = P.lenMM * 1e-3;
+    const gap = Math.max(0, gapMM) * 1e-3;
+    const offY = offsetYMM * 1e-3;
+
+    // Anchor Magnet A on the left, pointing +x (N face on the right!)
+    const xA = -0.022 - L * 0.5;
+    const yA = 0;
+    const exA = 1, eyA = 0;
+
+    // Magnet B on the right:
+    // If repel (N <-> N), B points -x (angle = pi + tilt). If attract (N <-> S), B points +x (angle = tilt).
+    const baseAng = P.polarity === 'repel' ? PI : 0;
+    const rad = (tiltDeg * PI) / 180;
+    const angB = baseAng + rad;
+    const exB = Math.cos(angB);
+    const eyB = Math.sin(angB);
+
+    // Position B so at tilt=0, face-to-face gap is `gap`
+    const xB = xA + L + gap;
+    const yB = offY;
+
+    const pA = getMatPropsAtTemp(P.matA, P.tempC);
+    const pB = getMatPropsAtTemp(P.matB, P.tempC);
+
+    const magA = { x: xA, y: yA, ex: exA, ey: eyA, R, L, M: pA.M0 * P.healthA.irrev * (P.mOpenA || 1), mat: P.matA };
+    const magB = { x: xB, y: yB, ex: exB, ey: eyB, R, L, M: pB.M0 * P.healthB.irrev * (P.mOpenB || 1), mat: P.matB };
+    return { magA, magB };
+  }
+
+  function updatePressPhysics(dt) {
+    const P = state.press;
+
+    // Auto-press cinematic mode
+    if (P.autoPress) {
+      if (P.autoPause > 0) {
+        P.autoPause -= dt;
+      } else {
+        const speed = P.gapMM < 6 ? 7.5 : 16.0;
+        P.gapMM += P.autoDir * speed * dt;
+        if (P.gapMM <= 0) {
+          P.gapMM = 0;
+          P.autoDir = 1;
+          P.autoPause = 1.4;
+          AudioFX.playClack(0.95);
+        } else if (P.gapMM >= 42) {
+          P.gapMM = 42;
+          P.autoDir = -1;
+          P.autoPause = 0.5;
+        }
+        P.targetGapMM = P.gapMM;
+        syncPressSliders();
+        P.fieldDirty = true;
+      }
+    }
+
+    // Build initial magnet geometry & self-consistent demag state (2 fixed-point passes)
+    let { magA, magB } = buildPressMagnets(P.gapMM, P.offsetYMM, P.tiltDeg);
+    let demA, demB;
+    for (let pass = 0; pass < 2; pass++) {
+      demA = updateMagnetDemagState(magA, magB, P.matA, P.tempC, P.healthA);
+      demB = updateMagnetDemagState(magB, magA, P.matB, P.tempC, P.healthB);
+      magA.M = demA.M;
+      magB.M = demB.M;
+      P.mOpenA = demA.mOpen;
+      P.mOpenB = demB.mOpen;
+    }
+
+    // Exact 3D force & torque on Magnet B due to Magnet A
+    const ft = computeExactForceTorque(magA, magB);
+
+    // Free-Hand Earnshaw Buckling Rigid-Body Simulation!
+    if (P.mode === 'free' && !P.autoPress) {
+      const mass = 0.032; // ~32g desk cylinder
+      const inertia = mass * (0.25 * magB.R * magB.R + (1 / 12) * magB.L * magB.L) * 18;
+      // Finger spring pulls toward user's targetGap & targetOffsetY, unless already snapped
+      const kHandY = 4800 * P.grip; // N/m sideways finger grip stiffness
+      const kHandTh = 0.35 * P.grip; // N·m/rad wrist twist stiffness
+      const dampY = 38;
+      const dampTh = 0.032;
+
+      // Tiny realistic hand tremor when opposing & close so Earnshaw saddle kicks naturally
+      let nudgeFy = 0;
+      if (P.polarity === 'repel' && Math.abs(P.offsetYMM) < 0.15 && P.gapMM < 18) {
+        nudgeFy = (Math.sin(state.time * 7.3) * 0.45 + 0.25);
+      }
+
+      const dyM = (P.offsetYMM - P.targetOffsetYMM) * 1e-3;
+      const thRad = (P.tiltDeg * PI) / 180;
+
+      const fyTotal = ft.fy + nudgeFy - kHandY * dyM - dampY * P.vy;
+      const tzTotal = ft.tz - kHandTh * thRad - dampTh * P.omega;
+
+      P.vy += (fyTotal / mass) * dt * 0.18;
+      P.omega += (tzTotal / inertia) * dt * 0.14;
+      P.vy *= Math.exp(-5.5 * dt);
+      P.omega *= Math.exp(-5.5 * dt);
+
+      P.offsetYMM += P.vy * dt * 1000;
+      P.tiltDeg += (P.omega * dt * 180) / PI;
+
+      // Clamp gracefully to stage bounds
+      if (P.offsetYMM > 22) { P.offsetYMM = 22; P.vy = 0; }
+      if (P.offsetYMM < -22) { P.offsetYMM = -22; P.vy = 0; }
+      if (P.tiltDeg > 180) { P.tiltDeg -= 360; }
+      if (P.tiltDeg < -180) { P.tiltDeg += 360; }
+
+      // If it whipped past 115 degrees while opposing, let it audibly snap!
+      if (!P.snapped && Math.abs(P.tiltDeg) > 105 && P.polarity === 'repel') {
+        P.snapped = true;
+        AudioFX.playClack(1.0);
+      } else if (Math.abs(P.tiltDeg) < 60) {
+        P.snapped = false;
+      }
+
+      if (Math.abs(P.vy) > 1e-4 || Math.abs(P.omega) > 1e-3) {
+        P.fieldDirty = true;
+        syncPressSliders();
+      }
+      // Rebuild with updated free-hand pose
+      ({ magA, magB } = buildPressMagnets(P.gapMM, P.offsetYMM, P.tiltDeg));
+      magA.M = demA.M; magB.M = demB.M;
+    }
+
+    // Contact click sound trigger
+    const isContact = P.gapMM <= 0.15;
+    if (isContact && !P.wasContact && P.draggingB) AudioFX.playClack(0.85);
+    P.wasContact = isContact;
+
+    P.magA = magA;
+    P.magB = magB;
+    P.force = ft;
+    P.demagA = demA;
+    P.demagB = demB;
+
+    // Update F(d) & U(d) curve cache whenever geometry/material/polarity changes
+    if (P.curveDirty) {
+      recomputeForceCurve();
+      P.curveDirty = false;
+    }
+    if (P.saddleDirty) {
+      recomputeSaddleMap();
+      P.saddleDirty = false;
+    }
+
+    // Interpolate stored energy U(gap) from curve cache
+    P.storedEnergyJ = lookupStoredEnergy(P.gapMM);
+
+    // Recompute field heatmap & peak gap pressure when dirty
+    if (P.fieldDirty) {
+      recomputePressHeatmap();
+      P.fieldDirty = false;
+    }
+
+    // Update iron filings physics if layer is active
+    if (P.layers.filings) updateFilings(dt);
+
+    // Tactile Wall Hum
+    AudioFX.updateWallHum(P.peakPressurePa / 101325, state.lab === 'press' && P.polarity === 'repel' && P.gapMM < 35);
+  }
+
+  function recomputeForceCurve() {
+    const P = state.press;
+    const pts = [];
+    const maxD = 55;
+    const steps = 44;
+    for (let i = 0; i <= steps; i++) {
+      // Non-uniform spacing: dense near d = 0!
+      const u = i / steps;
+      const dMM = maxD * u * u;
+      const { magA, magB } = buildPressMagnets(dMM, P.offsetYMM, P.tiltDeg);
+      const ft = computeExactForceTorque(magA, magB);
+      pts.push({ dMM, fx: ft.fx, fy: ft.fy, U: 0 });
+    }
+    // Integrate Work W(d) = ∫_d^maxD F_x(x) dx (stored repulsive energy or released attractive energy)
+    pts[pts.length - 1].U = 0;
+    for (let i = pts.length - 2; i >= 0; i--) {
+      const dxM = (pts[i + 1].dMM - pts[i].dMM) * 1e-3;
+      const fAvg = 0.5 * (pts[i].fx + pts[i + 1].fx);
+      pts[i].U = pts[i + 1].U + fAvg * dxM;
+    }
+    P.curveCache = pts;
+  }
+
+  function lookupStoredEnergy(dMM) {
+    const c = state.press.curveCache;
+    if (!c.length) return 0;
+    for (let i = 0; i < c.length - 1; i++) {
+      if (dMM >= c[i].dMM && dMM <= c[i + 1].dMM) {
+        const t = (dMM - c[i].dMM) / Math.max(1e-6, c[i + 1].dMM - c[i].dMM);
+        return c[i].U * (1 - t) + c[i + 1].U * t;
+      }
+    }
+    return c[0].U;
+  }
+
+  function recomputeSaddleMap() {
+    const P = state.press;
+    const gw = 46, gh = 30;
+    if (!P.saddleCanvas) {
+      P.saddleCanvas = document.createElement('canvas');
+      P.saddleCanvas.width = gw;
+      P.saddleCanvas.height = gh;
+    }
+    const sctx = P.saddleCanvas.getContext('2d');
+    const img = sctx.createImageData(gw, gh);
+    const data = img.data;
+    const { magA, magB } = buildPressMagnets(12, 0, 0);
+    // Approximate dipole-aligned potential landscape U(x,y) = -m_B · B_A(x,y) for fast 2D contour visualization
+    const vals = new Float32Array(gw * gh);
+    let maxAbs = 1e-6;
+    const mB = magB.M * PI * magB.R * magB.R * magB.L;
+    const dirX = P.polarity === 'repel' ? -1 : 1;
+
+    for (let iy = 0; iy < gh; iy++) {
+      const wy = (0.5 - iy / (gh - 1)) * 0.056; // ±28 mm
+      for (let ix = 0; ix < gw; ix++) {
+        const gapM = 0.002 + (ix / (gw - 1)) * 0.048; // 2..50 mm
+        const wx = magA.x + magA.L + gapM;
+        const fA = cylinderField3D(wx, wy, 0, magA.x, magA.y, 1, 0, magA.R, magA.L, magA.M);
+        const U = -(mB * dirX * fA.bx);
+        vals[iy * gw + ix] = U;
+        if (Math.abs(U) > maxAbs) maxAbs = Math.abs(U);
+      }
+    }
+
+    for (let i = 0; i < gw * gh; i++) {
+      const n = Math.tanh((vals[i] / maxAbs) * 2.4); // -1..+1
+      let r, g, b;
+      if (n >= 0) { // High potential energy (unstable wall crest) -> rose/amber
+        r = Math.floor(24 + n * 231);
+        g = Math.floor(28 + Math.pow(n, 1.5) * 140);
+        b = Math.floor(52 + (1 - n) * 55);
+      } else { // Low potential energy (snap valley) -> deep cyan/blue
+        const k = -n;
+        r = Math.floor(14 + (1 - k) * 16);
+        g = Math.floor(42 + k * 145);
+        b = Math.floor(80 + k * 175);
+      }
+      const p4 = i * 4;
+      data[p4] = r; data[p4 + 1] = g; data[p4 + 2] = b; data[p4 + 3] = 255;
+    }
+    sctx.putImageData(img, 0, 0);
+  }
+
+  function recomputePressHeatmap() {
+    const P = state.press;
+    const gw = 92, gh = 58;
+    if (!P.heatCanvas) {
+      P.heatCanvas = document.createElement('canvas');
+      P.heatCanvas.width = gw;
+      P.heatCanvas.height = gh;
+    }
+    const hctx = P.heatCanvas.getContext('2d');
+    const img = hctx.createImageData(gw, gh);
+    const data = img.data;
+    const tf = getPressTransform();
+    const { magA, magB } = P;
+
+    let peakP = 0;
+    let minGapB = 1e9;
+    let nullX = 0, nullY = 0, foundNull = false;
+
+    const gapLeft = magA.x + magA.L * 0.5 - 0.002;
+    const gapRight = magB.x - magB.L * 0.5 + 0.002;
+    const seamMidX = 0.5 * (magA.x + magA.L * 0.5 + magB.x - magB.L * 0.5);
+
+    for (let iy = 0; iy < gh; iy++) {
+      const sy = ((iy + 0.5) / gh) * tf.H;
+      for (let ix = 0; ix < gw; ix++) {
+        const sx = ((ix + 0.5) / gw) * tf.W;
+        const [wx, wy] = tf.toWorld(sx, sy);
+        const ev = evaluateTwoCylinders(wx, wy, magA, magB);
+        const Pmag = (ev.bMag * ev.bMag) / (2 * MU0); // Pascals
+
+        // Track peak magnetic pressure OUTSIDE the magnets (in the air gap/rim)
+        if (!ev.inA && !ev.inB && Pmag > peakP) peakP = Pmag;
+
+        // Track hyperbolic null point in the opposing gap region
+        if (P.polarity === 'repel' && !ev.inA && !ev.inB &&
+            Math.abs(wx - seamMidX) < Math.max(0.014, (gapRight - gapLeft) * 0.65) &&
+            Math.abs(wy - 0.5 * magB.y) < magA.R * 1.15) {
+          if (ev.bMag < minGapB) {
+            minGapB = ev.bMag;
+            nullX = wx; nullY = wy; foundNull = true;
+          }
+        }
+
+        // Color mapping: perceptual plasma/magma glow for magnetic pressure B^2 / 2mu0
+        // Scale log-smoothly so both weak far-field and 5-atm contact pressure look vivid
+        const pAtm = Pmag / 101325;
+        const v = Math.min(1, Math.log1p(pAtm * 5.2) / Math.log1p(18.0));
+        let r, g, b, a;
+        if (ev.inA || ev.inB) {
+          r = 8; g = 14; b = 28; a = 0;
+        } else {
+          // Deep indigo -> electric cyan -> amber -> blazing white-rose
+          if (v < 0.35) {
+            const t = v / 0.35;
+            r = Math.floor(8 + t * 22);
+            g = Math.floor(20 + t * 88);
+            b = Math.floor(55 + t * 145);
+          } else if (v < 0.70) {
+            const t = (v - 0.35) / 0.35;
+            r = Math.floor(30 + t * 215);
+            g = Math.floor(108 + t * 72);
+            b = Math.floor(200 - t * 110);
+          } else {
+            const t = (v - 0.70) / 0.30;
+            r = Math.floor(245 + t * 10);
+            g = Math.floor(180 + t * 72);
+            b = Math.floor(90 + t * 140);
+          }
+          a = Math.floor(Math.min(225, v * 240));
+        }
+        const idx = (iy * gw + ix) * 4;
+        data[idx] = r; data[idx + 1] = g; data[idx + 2] = b; data[idx + 3] = a;
+      }
+    }
+    hctx.putImageData(img, 0, 0);
+    P.peakPressurePa = peakP;
+    P.nullPt = foundNull ? { x: nullX, y: nullY, b: minGapB } : null;
+  }
+
+  // Iron Filings Particle System
+  function initFilings() {
+    const arr = [];
+    for (let i = 0; i < 1100; i++) {
+      arr.push({
+        x: (Math.random() - 0.5) * 0.125,
+        y: (Math.random() - 0.5) * 0.082,
+        ang: Math.random() * PI,
+        len: 3.2 + Math.random() * 2.8
+      });
+    }
+    state.press.filings = arr;
+  }
+
+  function updateFilings(dt) {
+    const P = state.press;
+    const { magA, magB } = P;
+    const eps = 0.0012;
+    for (let i = 0; i < P.filings.length; i++) {
+      const f = P.filings[i];
+      const ev = evaluateTwoCylinders(f.x, f.y, magA, magB);
+      if (ev.inA || ev.inB) {
+        // Eject filing gently to outside of magnet boundary
+        f.x = (Math.random() - 0.5) * 0.12;
+        f.y = (Math.random() - 0.5) * 0.078;
+        continue;
+      }
+      // Align needle to B
+      const targetAng = Math.atan2(ev.by, ev.bx);
+      let da = targetAng - f.ang;
+      while (da > PI * 0.5) da -= PI;
+      while (da < -PI * 0.5) da += PI;
+      f.ang += da * Math.min(1, dt * 14);
+
+      // Gentle Kelvin drift along gradient of |B| (filings flee the B=0 null point and cluster at rims!)
+      if (i % 3 === 0) {
+        const b1 = evaluateTwoCylinders(f.x + eps, f.y, magA, magB).bMag;
+        const b2 = evaluateTwoCylinders(f.x, f.y + eps, magA, magB).bMag;
+        const gx = (b1 - ev.bMag) / eps;
+        const gy = (b2 - ev.bMag) / eps;
+        const drift = 0.00028 * dt;
+        const nx = f.x + Math.max(-0.0008, Math.min(0.0008, gx * drift));
+        const ny = f.y + Math.max(-0.0008, Math.min(0.0008, gy * drift));
+        const chk = evaluateTwoCylinders(nx, ny, magA, magB);
+        if (!chk.inA && !chk.inB) { f.x = nx; f.y = ny; }
+      }
+    }
+  }
+
+  // =========================================================================
+  // LAB 1 RENDERER (EXACT FIELD LINES, PRESSURE MAP, X-RAY DOMAINS, VECTORS)
+  // =========================================================================
+  function traceFieldLine(sx, sy, dir, magA, magB, maxSteps = 140) {
+    const pts = [];
+    let x = sx, y = sy;
+    const h = 0.00145; // 1.45 mm step
+    for (let i = 0; i < maxSteps; i++) {
+      const e1 = evaluateTwoCylinders(x, y, magA, magB);
+      if (e1.bMag < 1e-5) break;
+      pts.push([x, y, e1.bMag]);
+      const vx1 = (dir * e1.bx) / e1.bMag;
+      const vy1 = (dir * e1.by) / e1.bMag;
+      const xm = x + 0.5 * h * vx1;
+      const ym = y + 0.5 * h * vy1;
+      const e2 = evaluateTwoCylinders(xm, ym, magA, magB);
+      if (e2.bMag < 1e-5) break;
+      const vx2 = (dir * e2.bx) / e2.bMag;
+      const vy2 = (dir * e2.by) / e2.bMag;
+      x += h * vx2;
+      y += h * vy2;
+      if (Math.abs(x) > 0.075 || Math.abs(y) > 0.055) break;
+      // Stop if we entered a magnet after leaving the seed point
+      if (i > 4 && (e2.inA || e2.inB)) {
+        pts.push([x, y, e2.bMag]);
+        break;
+      }
+    }
+    return pts;
+  }
+
+  function renderPressLab() {
+    const P = state.press;
+    const tf = getPressTransform();
+    const { W, H, scale } = tf;
+    const { magA, magB } = P;
+
+    ctx.clearRect(0, 0, W, H);
+
+    // Subtle millimeter lab grid
+    ctx.strokeStyle = 'rgba(120, 165, 255, 0.06)';
+    ctx.lineWidth = 1;
+    const stepPx = 0.005 * scale; // 5 mm grid
+    ctx.beginPath();
+    for (let x = tf.cx % stepPx; x < W; x += stepPx) { ctx.moveTo(x, 0); ctx.lineTo(x, H); }
+    for (let y = tf.cy % stepPx; y < H; y += stepPx) { ctx.moveTo(0, y); ctx.lineTo(W, y); }
+    ctx.stroke();
+
+    // Guided rail visual track
+    if (P.mode === 'rail') {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(92, 225, 255, 0.16)';
+      ctx.setLineDash([5, 6]);
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(0, tf.cy); ctx.lineTo(W, tf.cy);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 1. Magnetic Pressure Heatmap B^2 / 2mu0
+    if (P.layers.pressure && P.heatCanvas) {
+      ctx.save();
+      ctx.imageSmoothingEnabled = true;
+      ctx.globalAlpha = 0.86;
+      ctx.drawImage(P.heatCanvas, 0, 0, W, H);
+      ctx.restore();
+    }
+
+    // 2. Iron Filings Layer
+    if (P.layers.filings) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(225, 238, 255, 0.72)';
+      ctx.lineWidth = 1.25;
+      ctx.beginPath();
+      for (let i = 0; i < P.filings.length; i++) {
+        const f = P.filings[i];
+        const [sx, sy] = tf.toScreen(f.x, f.y);
+        const dx = Math.cos(f.ang) * f.len;
+        const dy = -Math.sin(f.ang) * f.len;
+        ctx.moveTo(sx - dx, sy - dy);
+        ctx.lineTo(sx + dx, sy + dy);
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 3. Exact RK2 Field Lines + Animated Flow Chevrons + Hyperbolic Null Point
+    if (P.layers.lines) {
+      const seeds = [];
+      const nSeeds = 11;
+      [magA, magB].forEach(m => {
+        const nx = -m.ey, ny = m.ex;
+        for (let i = 0; i < nSeeds; i++) {
+          const frac = ((i + 0.5) / nSeeds - 0.5) * 1.88; // across face diameter
+          const rOff = frac * m.R;
+          // Seed just outside North face (+L/2) tracing forward (+1), and just outside South face (-L/2) tracing backward (-1)
+          const epsOut = 0.0009;
+          seeds.push({
+            x: m.x + (m.L * 0.5 + epsOut) * m.ex + rOff * nx,
+            y: m.y + (m.L * 0.5 + epsOut) * m.ey + rOff * ny,
+            dir: 1
+          });
+          seeds.push({
+            x: m.x - (m.L * 0.5 + epsOut) * m.ex + rOff * nx,
+            y: m.y - (m.L * 0.5 + epsOut) * m.ey + rOff * ny,
+            dir: -1
+          });
+        }
+      });
+
+      ctx.save();
+      ctx.lineCap = 'round';
+      for (let s = 0; s < seeds.length; s++) {
+        const sd = seeds[s];
+        const pts = traceFieldLine(sd.x, sd.y, sd.dir, magA, magB, 115);
+        if (pts.length < 3) continue;
+
+        ctx.beginPath();
+        for (let i = 0; i < pts.length; i++) {
+          const [sx, sy] = tf.toScreen(pts[i][0], pts[i][1]);
+          if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+        }
+        const avgB = pts[Math.min(6, pts.length - 1)][2];
+        const glow = Math.min(1, avgB / 0.55);
+        ctx.strokeStyle = `rgba(${Math.floor(110 + glow * 145)}, ${Math.floor(210 + glow * 40)}, 255, ${0.32 + glow * 0.52})`;
+        ctx.lineWidth = 1.15 + glow * 0.9;
+        ctx.stroke();
+
+        // Directional arrowhead along streamline
+        const midIdx = Math.min(pts.length - 2, 12 + Math.floor((state.time * 18 + s * 5) % 24));
+        if (midIdx > 1 && midIdx < pts.length - 1) {
+          const [x1, y1] = tf.toScreen(pts[midIdx][0], pts[midIdx][1]);
+          const [x2, y2] = tf.toScreen(pts[midIdx + 1][0], pts[midIdx + 1][1]);
+          const ang = Math.atan2(y2 - y1, x2 - x1) + (sd.dir < 0 ? PI : 0);
+          ctx.fillStyle = `rgba(175, 240, 255, ${0.5 + glow * 0.45})`;
+          ctx.beginPath();
+          ctx.moveTo(x1 + Math.cos(ang) * 5, y1 + Math.sin(ang) * 5);
+          ctx.lineTo(x1 + Math.cos(ang + 2.5) * 4, y1 + Math.sin(ang + 2.5) * 4);
+          ctx.lineTo(x1 + Math.cos(ang - 2.5) * 4, y1 + Math.sin(ang - 2.5) * 4);
+          ctx.closePath();
+          ctx.fill();
+        }
+      }
+
+      // Draw Hyperbolic Null Point (B = 0 Stagnation Node) in N <-> N Repulsion!
+      if (P.polarity === 'repel' && P.nullPt) {
+        const [nx, ny] = tf.toScreen(P.nullPt.x, P.nullPt.y);
+        const pulse = 1 + 0.18 * Math.sin(state.time * 5.2);
+        // Separatrix vertical plane dashed line
+        ctx.strokeStyle = 'rgba(255, 190, 88, 0.52)';
+        ctx.setLineDash([4, 4]);
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(nx, ny - magA.R * scale * 2.1);
+        ctx.lineTo(nx, ny + magA.R * scale * 2.1);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Glowing null reticle
+        const grad = ctx.createRadialGradient(nx, ny, 1, nx, ny, 18 * pulse);
+        grad.addColorStop(0, 'rgba(255, 235, 150, 0.95)');
+        grad.addColorStop(0.45, 'rgba(255, 140, 90, 0.45)');
+        grad.addColorStop(1, 'rgba(255, 140, 90, 0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(nx, ny, 18 * pulse, 0, 2 * PI);
+        ctx.fill();
+
+        ctx.strokeStyle = '#ffdf88';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(nx, ny, 5.5 * pulse, 0, 2 * PI);
+        ctx.stroke();
+
+        ctx.fillStyle = '#ffe7a6';
+        ctx.font = '700 10.5px ' + getComputedStyle(document.body).getPropertyValue('--mono');
+        ctx.fillText(P.gapMM <= 0.3 ? 'B=0 NULL SEAM (FLUX JETS RADIAL!)' : 'B=0 NULL NODE', nx - 44, ny - magA.R * scale * 1.55 - 6);
+      }
+      ctx.restore();
+    }
+
+    // 4. Draw Both Cylindrical Magnets with Metallic Body, Pole Bands, X-Ray Domains & Bound Currents
+    drawCylinderMagnet2D(magA, P.matA, P.demagA, P.healthA.irrev, 'A', tf, false);
+    drawCylinderMagnet2D(magB, P.matB, P.demagB, P.healthB.irrev, 'B', tf, true);
+
+    // 5. Gap Measurement Calliper & Maxwell Force / Torque Vectors
+    if (P.layers.vectors) {
+      drawForceAndCalliper(tf);
+    }
+
+    // 6. Cursor Hall Probe Reticle
+    if (state.mouse.inside) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(92, 225, 255, 0.72)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.arc(state.mouse.x, state.mouse.y, 8, 0, 2 * PI);
+      ctx.moveTo(state.mouse.x - 13, state.mouse.y); ctx.lineTo(state.mouse.x + 13, state.mouse.y);
+      ctx.moveTo(state.mouse.x, state.mouse.y - 13); ctx.lineTo(state.mouse.x, state.mouse.y + 13);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  function drawCylinderMagnet2D(mag, matKey, demag, healthIrrev, label, tf, isDraggable) {
+    const P = state.press;
+    const mat = MATERIALS[matKey];
+    const [cx, cy] = tf.toScreen(mag.x, mag.y);
+    const lenPx = mag.L * tf.scale;
+    const diamPx = mag.R * 2 * tf.scale;
+    const ang = Math.atan2(-mag.ey, mag.ex); // canvas y-down
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(ang);
+
+    // Subtle drop shadow / draggable halo
+    ctx.shadowColor = isDraggable ? 'rgba(92, 225, 255, 0.35)' : 'rgba(0, 0, 0, 0.65)';
+    ctx.shadowBlur = isDraggable ? 18 : 14;
+
+    // Cylindrical 3D metallic vertical shading
+    const gradS = ctx.createLinearGradient(0, -diamPx * 0.5, 0, diamPx * 0.5);
+    gradS.addColorStop(0, '#1f5394');
+    gradS.addColorStop(0.28, mat.colorS);
+    gradS.addColorStop(0.55, '#2b77cc');
+    gradS.addColorStop(1, '#122f59');
+
+    const gradN = ctx.createLinearGradient(0, -diamPx * 0.5, 0, diamPx * 0.5);
+    gradN.addColorStop(0, '#8f1f36');
+    gradN.addColorStop(0.28, mat.colorN);
+    gradN.addColorStop(0.55, '#d63351');
+    gradN.addColorStop(1, '#5c1122');
+
+    const rCorner = Math.min(8, diamPx * 0.14);
+
+    // If health flipped negative (Alnico flipped!), swap visual pole colors!
+    const flipped = healthIrrev < -0.05;
+    const leftFill = flipped ? gradN : gradS;
+    const rightFill = flipped ? gradS : gradN;
+
+    // South half (-L/2 .. 0)
+    ctx.fillStyle = leftFill;
+    ctx.beginPath();
+    ctx.roundRect(-lenPx * 0.5, -diamPx * 0.5, lenPx * 0.52, diamPx, [rCorner, 0, 0, rCorner]);
+    ctx.fill();
+
+    // North half (0 .. +L/2)
+    ctx.fillStyle = rightFill;
+    ctx.beginPath();
+    ctx.roundRect(0, -diamPx * 0.5, lenPx * 0.5, diamPx, [0, rCorner, rCorner, 0]);
+    ctx.fill();
+
+    ctx.shadowBlur = 0;
+
+    // If X-Ray internal mode is active, carve a translucent cutaway window showing M domains & opposing H arrows!
+    if (P.layers.xray) {
+      const padX = Math.max(5, lenPx * 0.08);
+      const padY = Math.max(5, diamPx * 0.14);
+      ctx.fillStyle = 'rgba(5, 10, 22, 0.72)';
+      ctx.beginPath();
+      ctx.roundRect(-lenPx * 0.5 + padX, -diamPx * 0.5 + padY, lenPx - 2 * padX, diamPx - 2 * padY, 5);
+      ctx.fill();
+
+      // Draw internal micro-domains (M arrows) + opposing H stress tint!
+      const hOppRatio = demag ? Math.min(1.4, Math.max(0, -demag.hAxFace) / Math.max(1000, demag.props.Hci)) : 0;
+      const cols = 4, rows = 3;
+      const cellW = (lenPx - 2 * padX) / cols;
+      const cellH = (diamPx - 2 * padY) / rows;
+
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const ax = -lenPx * 0.5 + padX + (c + 0.5) * cellW;
+          const ay = -diamPx * 0.5 + padY + (r + 0.5) * cellH;
+          // Near the N face (c == cols-1), opposing H is strongest so domains bow/wobble!
+          const faceWeight = (c + 1) / cols;
+          const thermalJitter = Math.max(0, (P.tempC - 20) / Math.max(100, mat.Tc - 20)) * 0.65;
+          const bowSign = (r - 1); // top bends up, bottom bends down as flux flares out!
+          let domAng = (healthIrrev < 0 ? PI : 0) + bowSign * faceWeight * hOppRatio * 0.55;
+          domAng += Math.sin(state.time * 9 + c * 2.1 + r * 3.7) * thermalJitter * 0.45;
+          const aLen = Math.min(cellW, cellH) * 0.36;
+
+          ctx.strokeStyle = hOppRatio > 0.75 && faceWeight > 0.6
+            ? '#ffbe58'
+            : (Math.abs(healthIrrev) < 0.75 ? '#ff859b' : '#7ef5cb');
+          ctx.lineWidth = 1.65;
+          ctx.beginPath();
+          ctx.moveTo(ax - Math.cos(domAng) * aLen, ay - Math.sin(domAng) * aLen);
+          ctx.lineTo(ax + Math.cos(domAng) * aLen, ay + Math.sin(domAng) * aLen);
+          ctx.stroke();
+
+          // Tiny arrow head
+          const hx = ax + Math.cos(domAng) * aLen;
+          const hy = ay + Math.sin(domAng) * aLen;
+          ctx.fillStyle = ctx.strokeStyle;
+          ctx.beginPath();
+          ctx.arc(hx, hy, 1.9, 0, 2 * PI);
+          ctx.fill();
+        }
+      }
+
+      // Draw bold internal opposing H arrow (pointing N -> S inside!) when opposing H is significant
+      if (demag && demag.hEff < -20e3) {
+        const hFrac = Math.min(1, -demag.hEff / Math.max(100e3, demag.props.M0));
+        const arrowLen = lenPx * (0.22 + 0.42 * hFrac);
+        ctx.strokeStyle = demag.pastKnee ? '#ff4f6d' : 'rgba(255, 190, 88, 0.88)';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(arrowLen * 0.5, 0);
+        ctx.lineTo(-arrowLen * 0.5, 0);
+        ctx.moveTo(-arrowLen * 0.5 + 7, -4.5);
+        ctx.lineTo(-arrowLen * 0.5, 0);
+        ctx.lineTo(-arrowLen * 0.5 + 7, 4.5);
+        ctx.stroke();
+        ctx.fillStyle = demag.pastKnee ? '#ff9eb0' : '#ffdf9e';
+        ctx.font = '700 9.5px ' + getComputedStyle(document.body).getPropertyValue('--mono');
+        ctx.textAlign = 'center';
+        ctx.fillText('← H_opp', 0, -5);
+      }
+    }
+
+    // Metallic brushed rim outline
+    ctx.strokeStyle = isDraggable ? 'rgba(130, 232, 255, 0.85)' : 'rgba(220, 235, 255, 0.45)';
+    ctx.lineWidth = isDraggable ? 2.0 : 1.4;
+    ctx.beginPath();
+    ctx.roundRect(-lenPx * 0.5, -diamPx * 0.5, lenPx, diamPx, rCorner);
+    ctx.stroke();
+
+    // Pole letters N / S (always upright readable)
+    ctx.font = '800 13px ' + getComputedStyle(document.body).getPropertyValue('--sans');
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#ffffff';
+    const rightPole = flipped ? 'S' : 'N';
+    const leftPole = flipped ? 'N' : 'S';
+    ctx.fillText(leftPole, -lenPx * 0.36, 0);
+    ctx.fillText(rightPole, lenPx * 0.36, 0);
+
+    // Amperian Bound Surface Current symbols (⊙ out of page on top, ⊗ into page on bottom)
+    if (P.layers.currents) {
+      const nDots = 5;
+      for (let i = 0; i < nDots; i++) {
+        const bx = -lenPx * 0.38 + (i / (nDots - 1)) * lenPx * 0.76;
+        // Top rim: current coming OUT of screen (⊙) for M pointing +x
+        const topY = -diamPx * 0.5 - 8;
+        const botY = diamPx * 0.5 + 8;
+        ctx.strokeStyle = '#5ce1ff';
+        ctx.fillStyle = '#5ce1ff';
+        ctx.lineWidth = 1.2;
+
+        // Top ⊙
+        ctx.beginPath(); ctx.arc(bx, topY, 4.5, 0, 2 * PI); ctx.stroke();
+        ctx.beginPath(); ctx.arc(bx, topY, 1.5, 0, 2 * PI); ctx.fill();
+
+        // Bottom ⊗
+        ctx.beginPath(); ctx.arc(bx, botY, 4.5, 0, 2 * PI); ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(bx - 2.6, botY - 2.6); ctx.lineTo(bx + 2.6, botY + 2.6);
+        ctx.moveTo(bx + 2.6, botY - 2.6); ctx.lineTo(bx - 2.6, botY + 2.6);
+        ctx.stroke();
+      }
+    }
+
+    ctx.restore();
+
+    // Label tag underneath
+    ctx.save();
+    ctx.fillStyle = 'rgba(200, 220, 255, 0.78)';
+    ctx.font = '700 10.5px ' + getComputedStyle(document.body).getPropertyValue('--mono');
+    ctx.textAlign = 'center';
+    const tag = `${label}: ${mat.short}${isDraggable ? ' (DRAG)' : ''}`;
+    ctx.fillText(tag, cx, cy + diamPx * 0.5 + (P.layers.currents ? 26 : 16));
+    ctx.restore();
+  }
+
+  function drawForceAndCalliper(tf) {
+    const P = state.press;
+    const { magA, magB, force } = P;
+    const [bx, by] = tf.toScreen(magB.x, magB.y);
+    const [ax, ay] = tf.toScreen(magA.x, magA.y);
+
+    // Draw Axial Force arrow on Magnet B
+    const fScale = Math.min(92, 16 + Math.sqrt(Math.abs(force.fx)) * 7.2);
+    if (Math.abs(force.fx) > 0.15) {
+      const dir = force.fx >= 0 ? 1 : -1;
+      const startX = bx + dir * (magB.L * 0.5 * tf.scale + 8);
+      const endX = startX + dir * fScale;
+      drawArrow(ctx, startX, by, endX, by, force.fx >= 0 ? '#ff5d84' : '#48f0b0', 3.2);
+      ctx.fillStyle = force.fx >= 0 ? '#ff9eb0' : '#96ffd8';
+      ctx.font = '800 11px ' + getComputedStyle(document.body).getPropertyValue('--mono');
+      ctx.textAlign = dir > 0 ? 'left' : 'right';
+      ctx.fillText(`${Math.abs(force.fx).toFixed(1)} N ${force.fx >= 0 ? 'PUSH' : 'PULL'}`, endX + dir * 6, by + 4);
+    }
+
+    // Draw Sideways Earnshaw Shear Force Fy if present!
+    if (Math.abs(force.fy) > 0.25) {
+      const fyLen = Math.min(72, 12 + Math.sqrt(Math.abs(force.fy)) * 6.5);
+      const dirY = force.fy >= 0 ? -1 : 1; // screen y-down
+      const sy0 = by + dirY * (magB.R * tf.scale + 10);
+      drawArrow(ctx, bx, sy0, bx, sy0 + dirY * fyLen, '#ffbe58', 2.8);
+      ctx.fillStyle = '#ffdf9e';
+      ctx.font = '700 10.5px ' + getComputedStyle(document.body).getPropertyValue('--mono');
+      ctx.textAlign = 'center';
+      ctx.fillText(`Shear ${Math.abs(force.fy).toFixed(1)} N`, bx, sy0 + dirY * (fyLen + 11));
+    }
+
+    // Draw Torque Arc if tilting/offset
+    if (Math.abs(force.tz) > 0.008) {
+      const rArc = magB.R * tf.scale + 22;
+      const ccw = force.tz > 0; // world +z is CCW (negative screen angle)
+      ctx.save();
+      ctx.strokeStyle = '#b08cff';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      if (ccw) ctx.arc(bx, by, rArc, -0.35, -1.25, true);
+      else ctx.arc(bx, by, rArc, 0.35, 1.25, false);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Precision Gap Calliper between Pole Faces
+    const faceAx = ax + magA.L * 0.5 * tf.scale;
+    const faceBx = bx - magB.L * 0.5 * tf.scale;
+    const calY = Math.min(ay, by) - magA.R * tf.scale - 26;
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255, 190, 88, 0.65)';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(faceAx, calY - 5); ctx.lineTo(faceAx, calY + 5);
+    ctx.moveTo(faceBx, calY - 5); ctx.lineTo(faceBx, calY + 5);
+    ctx.moveTo(faceAx, calY); ctx.lineTo(faceBx, calY);
+    ctx.stroke();
+    ctx.fillStyle = P.gapMM <= 0.15 ? '#ff708c' : '#ffcf78';
+    ctx.font = '800 11px ' + getComputedStyle(document.body).getPropertyValue('--mono');
+    ctx.textAlign = 'center';
+    ctx.fillText(P.gapMM <= 0.15 ? 'd = 0.0 mm (CONTACT!)' : `d = ${P.gapMM.toFixed(1)} mm`, 0.5 * (faceAx + faceBx), calY - 7);
+    ctx.restore();
+  }
+
+  function drawArrow(c, x1, y1, x2, y2, color, width = 2.4) {
+    const ang = Math.atan2(y2 - y1, x2 - x1);
+    c.save();
+    c.strokeStyle = color;
+    c.fillStyle = color;
+    c.lineWidth = width;
+    c.lineCap = 'round';
+    c.beginPath();
+    c.moveTo(x1, y1); c.lineTo(x2, y2);
+    c.stroke();
+    c.beginPath();
+    c.moveTo(x2, y2);
+    c.lineTo(x2 - Math.cos(ang - 0.45) * 9, y2 - Math.sin(ang - 0.45) * 9);
+    c.lineTo(x2 - Math.cos(ang + 0.45) * 9, y2 - Math.sin(ang + 0.45) * 9);
+    c.closePath();
+    c.fill();
+    c.restore();
+  }
+
+  // =========================================================================
+  // LAB 2: 3D VOLUMETRIC CYLINDERS & RADIAL FLUX-JET RENDERER
+  // =========================================================================
+  function project3D(x, y, z, W, H, yaw, pitch, zoom) {
+    const cy = Math.cos(yaw), sy = Math.sin(yaw);
+    const cp = Math.cos(pitch), sp = Math.sin(pitch);
+    const x1 = x * cy - z * sy;
+    const z1 = x * sy + z * cy;
+    const y2 = y * cp - z1 * sp;
+    const z2 = y * sp + z1 * cp;
+    const camDist = 0.24;
+    const persp = camDist / Math.max(0.05, camDist - z2);
+    return {
+      sx: W * 0.5 + x1 * zoom * persp,
+      sy: H * 0.5 - y2 * zoom * persp,
+      depth: z2,
+      persp
+    };
+  }
+
+  function render3DLab(dt) {
+    const V = state.view3d;
+    const W = mainCanvas.clientWidth || 780;
+    const H = mainCanvas.clientHeight || 500;
+    const zoom = Math.min(W, H) * 8.2;
+
+    if (V.autoSpin && !V.dragging) V.yaw += dt * 0.26;
+    if (V.anim) {
+      V.gapMM += V.animDir * (V.gapMM < 6 ? 8 : 15) * dt;
+      if (V.gapMM <= 0) { V.gapMM = 0; V.animDir = 1; AudioFX.playClack(0.9); }
+      if (V.gapMM >= 44) { V.gapMM = 44; V.animDir = -1; }
+      document.getElementById('sl3dGap').value = V.gapMM.toFixed(1);
+      document.getElementById('val3dGap').textContent = V.gapMM.toFixed(1) + ' mm';
+    }
+
+    ctx.clearRect(0, 0, W, H);
+    const R = 0.009, L = 0.020;
+    const gap = V.gapMM * 1e-3;
+    const xA = -(gap * 0.5 + L * 0.5);
+    const xB = +(gap * 0.5 + L * 0.5);
+
+    // Draw subtle 3D desk floor grid at y = -0.018
+    ctx.strokeStyle = 'rgba(100, 155, 255, 0.1)';
+    ctx.lineWidth = 1;
+    const floorY = -0.018;
+    for (let g = -6; g <= 6; g++) {
+      const p1 = project3D(g * 0.01, floorY, -0.06, W, H, V.yaw, V.pitch, zoom);
+      const p2 = project3D(g * 0.01, floorY, 0.06, W, H, V.yaw, V.pitch, zoom);
+      ctx.beginPath(); ctx.moveTo(p1.sx, p1.sy); ctx.lineTo(p2.sx, p2.sy); ctx.stroke();
+      const q1 = project3D(-0.06, floorY, g * 0.01, W, H, V.yaw, V.pitch, zoom);
+      const q2 = project3D(0.06, floorY, g * 0.01, W, H, V.yaw, V.pitch, zoom);
+      ctx.beginPath(); ctx.moveTo(q1.sx, q1.sy); ctx.lineTo(q2.sx, q2.sy); ctx.stroke();
+    }
+
+    // Draw Glowing Radial "Magnetic Pressure Pancake" in the x = 0 seam when Repelling!
+    if (V.pancake && V.polarity === 'repel') {
+      const squeeze = 1 - Math.min(1, V.gapMM / 34);
+      const maxRad = R * (1.35 + squeeze * 2.1);
+      for (let ring = 4; ring >= 1; ring--) {
+        const rr = (ring / 4) * maxRad;
+        ctx.beginPath();
+        for (let k = 0; k <= 40; k++) {
+          const a = (k / 40) * 2 * PI;
+          const p = project3D(0, Math.cos(a) * rr, Math.sin(a) * rr, W, H, V.yaw, V.pitch, zoom);
+          if (k === 0) ctx.moveTo(p.sx, p.sy); else ctx.lineTo(p.sx, p.sy);
+        }
+        ctx.closePath();
+        const alpha = (0.07 + squeeze * 0.22) * (1.25 - ring * 0.22);
+        ctx.fillStyle = ring <= 2 ? `rgba(255, 190, 90, ${alpha})` : `rgba(255, 85, 125, ${alpha})`;
+        ctx.fill();
+        ctx.strokeStyle = `rgba(255, 220, 140, ${alpha * 1.4})`;
+        ctx.lineWidth = 1.1;
+        ctx.stroke();
+      }
+    }
+
+    // Build 3D Cylinder Painter's Primitives (sorted back-to-front)
+    const draw3DCylinder = (cx, flipPoles) => {
+      const segs = 28;
+      const quads = [];
+      const x0 = cx - L * 0.5, xm = cx, x1 = cx + L * 0.5;
+      const colLeft = flipPoles ? [235, 68, 98] : [55, 148, 248];
+      const colRight = flipPoles ? [55, 148, 248] : [235, 68, 98];
+
+      // Barrel quads (left half + right half)
+      const halves = [[x0, xm, colLeft], [xm, x1, colRight]];
+      for (const [xa, xb, col] of halves) {
+        for (let i = 0; i < segs; i++) {
+          const a0 = (i / segs) * 2 * PI;
+          const a1 = ((i + 1) / segs) * 2 * PI;
+          const p00 = project3D(xa, Math.cos(a0) * R, Math.sin(a0) * R, W, H, V.yaw, V.pitch, zoom);
+          const p10 = project3D(xb, Math.cos(a0) * R, Math.sin(a0) * R, W, H, V.yaw, V.pitch, zoom);
+          const p11 = project3D(xb, Math.cos(a1) * R, Math.sin(a1) * R, W, H, V.yaw, V.pitch, zoom);
+          const p01 = project3D(xa, Math.cos(a1) * R, Math.sin(a1) * R, W, H, V.yaw, V.pitch, zoom);
+          const am = 0.5 * (a0 + a1);
+          const light = 0.42 + 0.58 * Math.max(0, Math.cos(am - 0.65));
+          quads.push({
+            depth: 0.25 * (p00.depth + p10.depth + p11.depth + p01.depth),
+            pts: [p00, p10, p11, p01],
+            color: `rgb(${Math.floor(col[0] * light)},${Math.floor(col[1] * light)},${Math.floor(col[2] * light)})`
+          });
+        }
+      }
+      // End caps
+      [[x0, colLeft, -1], [x1, colRight, 1]].forEach(([xc, col, sgn]) => {
+        const pts = [];
+        let dSum = 0;
+        for (let i = 0; i < segs; i++) {
+          const a = (i / segs) * 2 * PI;
+          const p = project3D(xc, Math.cos(a) * R, Math.sin(a) * R, W, H, V.yaw, V.pitch, zoom);
+          pts.push(p); dSum += p.depth;
+        }
+        const light = sgn > 0 ? 0.88 : 0.68;
+        quads.push({
+          depth: dSum / segs + 0.0005,
+          pts,
+          color: `rgb(${Math.floor(col[0] * light)},${Math.floor(col[1] * light)},${Math.floor(col[2] * light)})`,
+          stroke: 'rgba(255,255,255,0.28)'
+        });
+      });
+      return quads;
+    };
+
+    const allQuads = [
+      ...draw3DCylinder(xA, false),
+      ...draw3DCylinder(xB, V.polarity === 'repel')
+    ];
+    allQuads.sort((a, b) => a.depth - b.depth);
+
+    for (const q of allQuads) {
+      ctx.beginPath();
+      q.pts.forEach((p, idx) => idx === 0 ? ctx.moveTo(p.sx, p.sy) : ctx.lineTo(p.sx, p.sy));
+      ctx.closePath();
+      ctx.fillStyle = q.color;
+      ctx.fill();
+      if (q.stroke) { ctx.strokeStyle = q.stroke; ctx.lineWidth = 1.2; ctx.stroke(); }
+    }
+
+    // 3D Swirling Amperian Bound Surface Current Rings
+    if (V.amperian) {
+      const drawCurrents = (cx, dirSign) => {
+        for (let k = -1; k <= 1; k++) {
+          const xRing = cx + k * L * 0.3;
+          ctx.beginPath();
+          for (let i = 0; i <= 32; i++) {
+            const a = (i / 32) * 2 * PI;
+            const p = project3D(xRing, Math.cos(a) * (R * 1.07), Math.sin(a) * (R * 1.07), W, H, V.yaw, V.pitch, zoom);
+            if (i === 0) ctx.moveTo(p.sx, p.sy); else ctx.lineTo(p.sx, p.sy);
+          }
+          ctx.strokeStyle = 'rgba(92, 225, 255, 0.55)';
+          ctx.lineWidth = 1.3;
+          ctx.stroke();
+
+          // Moving glowing current bead
+          const beadAng = dirSign * state.time * 3.8 + k * 2.1;
+          const bp = project3D(xRing, Math.cos(beadAng) * (R * 1.07), Math.sin(beadAng) * (R * 1.07), W, H, V.yaw, V.pitch, zoom);
+          ctx.fillStyle = '#aaf4ff';
+          ctx.beginPath(); ctx.arc(bp.sx, bp.sy, 3.2, 0, 2 * PI); ctx.fill();
+        }
+      };
+      drawCurrents(xA, 1);
+      drawCurrents(xB, V.polarity === 'repel' ? -1 : 1);
+    }
+
+    // 3D Volumetric Field Tubes (Axisymmetric 2D exact trace rotated around X into 8 azimuths!)
+    if (V.ribbons) {
+      const M = 1.15e6;
+      const mA = { x: xA, y: 0, ex: 1, ey: 0, R, L, M };
+      const mB = { x: xB, y: 0, ex: V.polarity === 'repel' ? -1 : 1, ey: 0, R, L, M };
+      const radSeeds = [0.25 * R, 0.58 * R, 0.88 * R];
+      const nAz = 8;
+
+      for (const rSeed of radSeeds) {
+        const lineA = traceFieldLine(xA + L * 0.5 + 0.0008, rSeed, 1, mA, mB, 70);
+        const lineB = V.polarity === 'repel' ? traceFieldLine(xB - L * 0.5 - 0.0008, rSeed, 1, mA, mB, 70) : [];
+        const lines = [lineA, lineB];
+
+        for (let az = 0; az < nAz; az++) {
+          const phi = (az / nAz) * 2 * PI;
+          const cp = Math.cos(phi), sp = Math.sin(phi);
+          for (const ln of lines) {
+            if (ln.length < 3) continue;
+            ctx.beginPath();
+            for (let i = 0; i < ln.length; i++) {
+              const wx = ln[i][0];
+              const wr = ln[i][1];
+              const p = project3D(wx, wr * cp, wr * sp, W, H, V.yaw, V.pitch, zoom);
+              if (i === 0) ctx.moveTo(p.sx, p.sy); else ctx.lineTo(p.sx, p.sy);
+            }
+            ctx.strokeStyle = V.polarity === 'repel'
+              ? `rgba(115, 228, 255, ${0.34 + 0.25 * (rSeed / R)})`
+              : `rgba(85, 245, 190, ${0.38 + 0.28 * (rSeed / R)})`;
+            ctx.lineWidth = 1.35;
+            ctx.stroke();
+          }
+        }
+      }
+    }
+
+    // Update HUD for Lab 2
+    const mA2 = { x: xA, y: 0, ex: 1, ey: 0, R, L, M: 1.15e6 };
+    const mB2 = { x: xB, y: 0, ex: V.polarity === 'repel' ? -1 : 1, ey: 0, R, L, M: 1.15e6 };
+    const ft3 = computeExactForceTorque(mA2, mB2);
+    const rimEv = evaluateTwoCylinders(0, R * 1.06, mA2, mB2);
+    const rimP = (rimEv.bMag * rimEv.bMag) / (2 * MU0);
+    setTelemetry([
+      ['3D Axial Force', `${Math.abs(ft3.fx).toFixed(1)} N`, `${(Math.abs(ft3.fx) / 9.81).toFixed(2)} kgf`],
+      ['Gap Spacing d', `${V.gapMM.toFixed(1)} mm`, V.gapMM < 0.3 ? 'FULL CONTACT' : 'Air gap'],
+      ['Seam Rim |B|', `${(rimEv.bMag * 1000).toFixed(0)} mT`, `${(rimEv.bMag * 1e4).toFixed(0)} Gauss`],
+      ['Seam Pressure', `${(rimP / 1000).toFixed(1)} kPa`, `${(rimP / 101325).toFixed(2)} atm`],
+      ['360° Flux Pattern', V.polarity === 'repel' ? 'Radial Jet' : 'Axial Bridge', 'Drag to orbit 3D']
+    ]);
+  }
+
+  // =========================================================================
+  // LAB 3: ATOMIC SPINS, WEISS DOMAINS & HYSTERESIS ENGINE
+  // =========================================================================
+  function initDomains() {
+    const D = state.domains;
+    const N = D.gridN;
+    D.spins = new Float32Array(N * N);
+    D.grainEasy = new Float32Array(N * N);
+    D.grainPin = new Float32Array(N * N);
+    // Partition into 7 realistic Voronoi crystal grains
+    const centers = [];
+    for (let g = 0; g < 7; g++) {
+      centers.push({
+        x: Math.random() * N,
+        y: Math.random() * N,
+        ang: (Math.random() - 0.5) * 0.75 + (g % 2 === 0 ? 0 : PI),
+        pin: 0.7 + Math.random() * 0.6
+      });
+    }
+    for (let y = 0; y < N; y++) {
+      for (let x = 0; x < N; x++) {
+        let best = 0, bestD = 1e9;
+        for (let g = 0; g < centers.length; g++) {
+          const d2 = (x - centers[g].x) ** 2 + (y - centers[g].y) ** 2;
+          if (d2 < bestD) { bestD = d2; best = g; }
+        }
+        const idx = y * N + x;
+        D.grainEasy[idx] = centers[best].ang;
+        D.grainPin[idx] = centers[best].pin;
+        D.spins[idx] = centers[best].ang; // demagnetized multi-domain initial state
+      }
+    }
+    D.history = [];
+  }
+
+  function updateDomains(dt) {
+    const D = state.domains;
+    if (D.sweeping) {
+      D.sweepPhase += dt * 0.9;
+      D.Hext = Math.round(Math.sin(D.sweepPhase) * 1150);
+      document.getElementById('slDomH').value = D.Hext;
+      document.getElementById('valDomH').textContent = D.Hext + ' kA/m';
+    }
+
+    const N = D.gridN;
+    const alloyCfg = {
+      hard: { J: 1.35, K: 0.95, hScale: 1 / 620 },
+      alnico: { J: 1.25, K: 0.34, hScale: 1 / 320 },
+      soft: { J: 1.45, K: 0.08, hScale: 1 / 180 }
+    }[D.alloy];
+
+    const hNorm = D.Hext * alloyCfg.hScale;
+    const thermal = Math.pow(D.Tnorm, 1.55) * 2.25;
+    let flipCount = 0;
+
+    // 2 sweeps of overdamped Landau-Lifshitz / Metropolis-like spin relaxation
+    for (let pass = 0; pass < 2; pass++) {
+      for (let y = 0; y < N; y++) {
+        for (let x = 0; x < N; x++) {
+          const idx = y * N + x;
+          const th = D.spins[idx];
+          // Exchange coupling to 4 neighbors
+          let exX = 0, exY = 0;
+          if (x > 0) { exX += Math.cos(D.spins[idx - 1]); exY += Math.sin(D.spins[idx - 1]); }
+          if (x < N - 1) { exX += Math.cos(D.spins[idx + 1]); exY += Math.sin(D.spins[idx + 1]); }
+          if (y > 0) { exX += Math.cos(D.spins[idx - N]); exY += Math.sin(D.spins[idx - N]); }
+          if (y < N - 1) { exX += Math.cos(D.spins[idx + N]); exY += Math.sin(D.spins[idx + N]); }
+
+          // Effective torque: exchange + applied H (+x) + uniaxial crystal anisotropy sin(2*(easy - th))
+          const hTotX = alloyCfg.J * exX + hNorm * 1.45;
+          const hTotY = alloyCfg.J * exY;
+          const torqueExt = Math.cos(th) * hTotY - Math.sin(th) * hTotX;
+          const torqueAnis = alloyCfg.K * D.grainPin[idx] * Math.sin(2 * (D.grainEasy[idx] - th));
+          const noise = (Math.random() - 0.5) * thermal * 3.1;
+
+          const dth = (torqueExt + torqueAnis) * dt * 4.5 + noise * Math.sqrt(dt);
+          const prevCos = Math.cos(th);
+          D.spins[idx] = th + dth;
+          if (prevCos * Math.cos(D.spins[idx]) < 0) flipCount++;
+        }
+      }
+    }
+
+    if (flipCount > 5 && Math.random() < 0.35) AudioFX.playBarkhausen();
+
+    let sumCos = 0;
+    for (let i = 0; i < N * N; i++) sumCos += Math.cos(D.spins[i]);
+    D.Mnet = sumCos / (N * N); // -1..+1
+    const Ms = D.alloy === 'hard' ? 1.45 : (D.alloy === 'alnico' ? 1.25 : 1.75);
+    D.Bnet = Ms * D.Mnet + MU0 * D.Hext * 1e3;
+
+    if (D.history.length === 0 || Math.abs(D.history[D.history.length - 1].H - D.Hext) > 8 || Math.abs(D.history[D.history.length - 1].B - D.Bnet) > 0.03) {
+      D.history.push({ H: D.Hext, B: D.Bnet, M: D.Mnet });
+      if (D.history.length > 420) D.history.shift();
+    }
+  }
+
+  function renderDomainsLab() {
+    const D = state.domains;
+    const W = mainCanvas.clientWidth || 780;
+    const H = mainCanvas.clientHeight || 500;
+    ctx.clearRect(0, 0, W, H);
+
+    const N = D.gridN;
+    const pad = 28;
+    const cell = Math.min((W - 2 * pad) / N, (H - 2 * pad) / N);
+    const ox = (W - cell * N) * 0.5;
+    const oy = (H - cell * N) * 0.5;
+
+    for (let y = 0; y < N; y++) {
+      for (let x = 0; x < N; x++) {
+        const idx = y * N + x;
+        const th = D.spins[idx];
+        const c = Math.cos(th);
+        const s = Math.sin(th);
+
+        // Domain tint: +x aligned = North rose-red, -x aligned = South blue, transverse wall = glowing gold!
+        const cx = ox + (x + 0.5) * cell;
+        const cy = oy + (y + 0.5) * cell;
+
+        // Detect Bloch domain wall (neighbor misalignment)
+        let wallScore = 0;
+        if (x < N - 1) wallScore += 1 - Math.cos(th - D.spins[idx + 1]);
+        if (y < N - 1) wallScore += 1 - Math.cos(th - D.spins[idx + N]);
+        const isWall = wallScore > 0.65;
+
+        const r = c > 0 ? Math.floor(40 + c * 185) : Math.floor(24 + (1 + c) * 20);
+        const g = isWall ? 165 : Math.floor(42 + Math.abs(s) * 90);
+        const b = c < 0 ? Math.floor(45 + (-c) * 200) : Math.floor(55 + (1 - c) * 40);
+        ctx.fillStyle = `rgba(${r},${g},${b},${isWall ? 0.44 : 0.25})`;
+        ctx.fillRect(ox + x * cell + 1, oy + y * cell + 1, cell - 2, cell - 2);
+
+        // Spin arrow
+        const len = cell * 0.36;
+        ctx.strokeStyle = isWall ? '#ffdf80' : (c >= 0 ? '#ff859b' : '#7ac0ff');
+        ctx.lineWidth = 2.0;
+        ctx.beginPath();
+        ctx.moveTo(cx - c * len, cy + s * len);
+        ctx.lineTo(cx + c * len, cy - s * len);
+        ctx.stroke();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(cx + c * len, cy - s * len, 2.2, 0, 2 * PI);
+        ctx.fill();
+      }
+    }
+
+    // Applied H_ext giant indicator banner at top
+    if (Math.abs(D.Hext) > 15) {
+      const dir = D.Hext > 0 ? 1 : -1;
+      const len = Math.min(180, (Math.abs(D.Hext) / 1200) * 180);
+      drawArrow(ctx, W * 0.5 - dir * len * 0.5, 18, W * 0.5 + dir * len * 0.5, 18, '#5ce1ff', 3);
+      ctx.fillStyle = '#5ce1ff';
+      ctx.font = '700 11px ' + getComputedStyle(document.body).getPropertyValue('--mono');
+      ctx.textAlign = 'left';
+      ctx.fillText(`H_ext = ${D.Hext > 0 ? '+' : ''}${D.Hext} kA/m`, W * 0.5 + dir * len * 0.5 + (dir > 0 ? 8 : -140), 22);
+    }
+
+    setTelemetry([
+      ['Net Alignment M/M_s', `${(D.Mnet * 100).toFixed(1)}%`, D.Tnorm > 0.95 ? 'PARAMAGNETIC!' : 'Ferromagnetic order'],
+      ['Flux Density B', `${D.Bnet.toFixed(2)} T`, `${(D.Bnet * 1e4).toFixed(0)} Gauss`],
+      ['Applied H_ext', `${D.Hext} kA/m`, D.sweeping ? 'Sweeping loop...' : 'Manual field'],
+      ['Temperature T/T_C', `${D.Tnorm.toFixed(2)}`, D.Tnorm >= 1 ? 'Above Curie Pt!' : 'Below Curie Pt'],
+      ['Alloy Coercivity', D.alloy.toUpperCase(), D.alloy === 'hard' ? 'Pinned Bloch walls' : 'Mobile walls']
+    ]);
+  }
+
+  // =========================================================================
+  // LAB 4: MULTI-MAGNET HALBACH & FLUX-SHUNT SANDBOX
+  // =========================================================================
+  function loadSandboxPreset(name) {
+    const S = state.sandbox;
+    S.preset = name;
+    S.ironPlate = false;
+    S.magnets = [];
+    const M = 1.05e6;
+    if (name === 'halbach') {
+      // Classic 5-element Halbach array: 90° progressive rotation -> strong bottom, canceled top!
+      const angs = [PI * 0.5, 0, -PI * 0.5, PI, PI * 0.5];
+      for (let i = 0; i < 5; i++) {
+        S.magnets.push({ x: (i - 2) * 0.017, y: 0, ang: angs[i], R: 0.007, L: 0.014, M });
+      }
+    } else if (name === 'keeper') {
+      S.magnets.push({ x: -0.014, y: 0.008, ang: -PI * 0.5, R: 0.008, L: 0.018, M });
+      S.magnets.push({ x: 0.014, y: 0.008, ang: PI * 0.5, R: 0.008, L: 0.018, M });
+      S.ironPlate = true;
+      S.ironY = -0.016;
+    } else if (name === 'quadrupole') {
+      const r = 0.025;
+      S.magnets.push({ x: -r, y: 0, ang: 0, R: 0.0075, L: 0.016, M });
+      S.magnets.push({ x: r, y: 0, ang: PI, R: 0.0075, L: 0.016, M });
+      S.magnets.push({ x: 0, y: r, ang: -PI * 0.5, R: 0.0075, L: 0.016, M });
+      S.magnets.push({ x: 0, y: -r, ang: PI * 0.5, R: 0.0075, L: 0.016, M });
+    } else if (name === 'dipoleStack') {
+      for (let i = 0; i < 6; i++) {
+        S.magnets.push({ x: (i - 2.5) * 0.015, y: 0, ang: i % 2 === 0 ? -PI * 0.5 : PI * 0.5, R: 0.0065, L: 0.013, M });
+      }
+    }
+    S.selectedIdx = 0;
+    S.dirty = true;
+  }
+
+  function evalSandboxField(wx, wy) {
+    const S = state.sandbox;
+    let bx = 0, by = 0, insideAny = false;
+    for (let i = 0; i < S.magnets.length; i++) {
+      const m = S.magnets[i];
+      const ex = Math.cos(m.ang), ey = Math.sin(m.ang);
+      const f = cylinderField3D(wx, wy, 0, m.x, m.y, ex, ey, m.R, m.L, m.M);
+      bx += f.bx; by += f.by;
+      if (f.inside) insideAny = true;
+
+      // Method of images for soft-iron keeper plate (y = S.ironY, high mu_r)!
+      if (S.ironPlate) {
+        if (wy > S.ironY) {
+          // Above plate: mirror image magnet across y = S.ironY with reflected (ex, -ey) -> tangentially reversed, normal preserved!
+          const myImg = 2 * S.ironY - m.y;
+          const fImg = cylinderField3D(wx, wy, 0, m.x, myImg, -ex, ey, m.R, m.L, m.M * 0.88);
+          bx += fImg.bx; by += fImg.by;
+        }
+      }
+    }
+    // Below the soft iron keeper plate: strong magnetic shielding (flux shunted horizontally inside the iron!)
+    if (S.ironPlate && wy < S.ironY - 0.004) {
+      bx *= 0.14; by *= 0.14;
+    }
+    return { bx, by, bMag: Math.hypot(bx, by), insideAny };
+  }
+
+  function renderSandboxLab() {
+    const S = state.sandbox;
+    const tf = getPressTransform();
+    const { W, H } = tf;
+
+    if (S.dirty) {
+      const gw = 84, gh = 54;
+      if (!S.heatCanvas) {
+        S.heatCanvas = document.createElement('canvas');
+        S.heatCanvas.width = gw; S.heatCanvas.height = gh;
+      }
+      const hctx = S.heatCanvas.getContext('2d');
+      const img = hctx.createImageData(gw, gh);
+      const d = img.data;
+      for (let iy = 0; iy < gh; iy++) {
+        const sy = ((iy + 0.5) / gh) * H;
+        for (let ix = 0; ix < gw; ix++) {
+          const sx = ((ix + 0.5) / gw) * W;
+          const [wx, wy] = tf.toWorld(sx, sy);
+          const ev = evalSandboxField(wx, wy);
+          const v = Math.min(1, Math.log1p(ev.bMag * 10) / Math.log1p(7.5));
+          const p4 = (iy * gw + ix) * 4;
+          if (ev.insideAny) { d[p4 + 3] = 0; continue; }
+          d[p4] = Math.floor(15 + v * 235);
+          d[p4 + 1] = Math.floor(30 + Math.sin(v * PI) * 185 + v * 50);
+          d[p4 + 2] = Math.floor(75 + (1 - v) * 145);
+          d[p4 + 3] = Math.floor(v * 215);
+        }
+      }
+      hctx.putImageData(img, 0, 0);
+      S.dirty = false;
+    }
+
+    ctx.clearRect(0, 0, W, H);
+    if (S.showHeat && S.heatCanvas) {
+      ctx.save();
+      ctx.globalAlpha = 0.82;
+      ctx.drawImage(S.heatCanvas, 0, 0, W, H);
+      ctx.restore();
+    }
+
+    // Streamlines
+    if (S.showLines) {
+      ctx.save();
+      ctx.lineWidth = 1.2;
+      for (let i = 0; i < S.magnets.length; i++) {
+        const m = S.magnets[i];
+        const ex = Math.cos(m.ang), ey = Math.sin(m.ang);
+        const nx = -ey, ny = ex;
+        for (let k = -2; k <= 2; k++) {
+          for (const dir of [1, -1]) {
+            let x = m.x + dir * (m.L * 0.5 + 0.001) * ex + (k / 2.6) * m.R * nx;
+            let y = m.y + dir * (m.L * 0.5 + 0.001) * ey + (k / 2.6) * m.R * ny;
+            ctx.beginPath();
+            const [s0x, s0y] = tf.toScreen(x, y);
+            ctx.moveTo(s0x, s0y);
+            for (let step = 0; step < 64; step++) {
+              const ev = evalSandboxField(x, y);
+              if (ev.bMag < 1e-4) break;
+              x += dir * (ev.bx / ev.bMag) * 0.0018;
+              y += dir * (ev.by / ev.bMag) * 0.0018;
+              const [sx, sy] = tf.toScreen(x, y);
+              ctx.lineTo(sx, sy);
+              if (step > 3 && ev.insideAny) break;
+              if (S.ironPlate && y < S.ironY && y > S.ironY - 0.005) break;
+            }
+            ctx.strokeStyle = 'rgba(170, 236, 255, 0.55)';
+            ctx.stroke();
+          }
+        }
+      }
+      ctx.restore();
+    }
+
+    // Soft-Iron Keeper Plate
+    if (S.ironPlate) {
+      const [x1, y1] = tf.toScreen(-0.045, S.ironY);
+      const [x2, y2] = tf.toScreen(0.045, S.ironY - 0.005);
+      ctx.fillStyle = '#526075';
+      ctx.strokeStyle = '#a5bad6';
+      ctx.lineWidth = 1.6;
+      ctx.fillRect(x1, y1, x2 - x1, y2 - y1);
+      ctx.strokeRect(x1, y1, x2 - x1, y2 - y1);
+      ctx.fillStyle = '#d7e6ff';
+      ctx.font = '700 10px ' + getComputedStyle(document.body).getPropertyValue('--mono');
+      ctx.textAlign = 'center';
+      ctx.fillText('SOFT IRON FLUX KEEPER (μ_r ≈ 2000) — SHIELDED BELOW', (x1 + x2) * 0.5, y2 + 13);
+    }
+
+    // Draw Sandbox Magnets
+    S.magnets.forEach((m, idx) => {
+      const [cx, cy] = tf.toScreen(m.x, m.y);
+      const lenPx = m.L * tf.scale, diamPx = m.R * 2 * tf.scale;
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(-m.ang);
+      ctx.fillStyle = '#3c9bff';
+      ctx.fillRect(-lenPx * 0.5, -diamPx * 0.5, lenPx * 0.5, diamPx);
+      ctx.fillStyle = '#ff4f6d';
+      ctx.fillRect(0, -diamPx * 0.5, lenPx * 0.5, diamPx);
+      ctx.strokeStyle = idx === S.selectedIdx ? '#ffdf80' : 'rgba(255,255,255,0.45)';
+      ctx.lineWidth = idx === S.selectedIdx ? 2.6 : 1.2;
+      ctx.strokeRect(-lenPx * 0.5, -diamPx * 0.5, lenPx, diamPx);
+      ctx.fillStyle = '#fff';
+      ctx.font = '800 10px ' + getComputedStyle(document.body).getPropertyValue('--sans');
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('S', -lenPx * 0.28, 0);
+      ctx.fillText('N', lenPx * 0.28, 0);
+      ctx.restore();
+    });
+
+    // Compare Top vs Bottom field for Halbach readout!
+    const bTop = evalSandboxField(0, 0.018).bMag;
+    const bBot = evalSandboxField(0, -0.018).bMag;
+    const ratio = bBot / Math.max(1e-4, bTop);
+    setTelemetry([
+      ['Active Magnets', `${S.magnets.length}`, 'Drag · Wheel rotates'],
+      ['Top Field (+18 mm)', `${(bTop * 1000).toFixed(1)} mT`, S.preset === 'halbach' ? 'Destructive cancel!' : 'Upper zone'],
+      ['Bottom Field (-18 mm)', `${(bBot * 1000).toFixed(1)} mT`, S.preset === 'halbach' ? 'Constructive boost!' : 'Lower zone'],
+      ['Asymmetry Ratio', `${ratio.toFixed(2)}×`, 'Bottom / Top |B|'],
+      ['Iron Flux Keeper', S.ironPlate ? 'ACTIVE' : 'OFF', S.ironPlate ? 'Shunting flux' : 'Open air']
+    ]);
+  }
+
+  // =========================================================================
+  // LAB 5: COPPER TUBE EDDY-CURRENT DROP LAB
+  // =========================================================================
+  const TUBE_MATS = {
+    cu: { name: 'Copper', sigma: 59.6e6, color: '#d48252', rim: '#f5b287' },
+    ag: { name: 'Silver', sigma: 63.0e6, color: '#bfc8d6', rim: '#eef4ff' },
+    al: { name: 'Aluminum', sigma: 35.0e6, color: '#8f9eb5', rim: '#c4d2e8' },
+    brass: { name: 'Brass', sigma: 15.9e6, color: '#c4a64b', rim: '#ebd181' },
+    slotted: { name: 'Slotted Copper', sigma: 59.6e6 * 0.08, color: '#b56c43', rim: '#e6a37a', slotted: true },
+    pvc: { name: 'PVC Plastic', sigma: 0, color: '#5c6678', rim: '#8894a8' }
+  };
+
+  function resetEddyDrop() {
+    const E = state.eddy;
+    E.yAir = 0; E.vAir = 0;
+    E.yTube = 0; E.vTube = 0;
+    E.t = 0; E.jouleW = 0; E.totalHeatJ = 0;
+    E.history = [];
+    E.running = false;
+  }
+
+  function updateEddyLab(dt) {
+    const E = state.eddy;
+    const mat = TUBE_MATS[E.mat];
+    const mass = 0.028; // 28 g cylinder magnet
+    const g = 9.81;
+    // Magnet dipole moment m = (Br / mu0) * V
+    const R = 0.008, L = 0.018;
+    const mDip = (E.Br * INV_MU0) * (PI * R * R * L);
+    const tubeRad = 0.011; // 22 mm ID pipe
+    const wallM = E.wallMM * 1e-3;
+    // Exact textbook cylindrical dipole-in-conducting-pipe drag coefficient:
+    // gamma = (45 * pi / 1024) * (mu0^2 * m^2 * sigma * w) / a^4
+    const gamma = (45 * PI / 1024) * (MU0 * MU0 * mDip * mDip * mat.sigma * wallM) / Math.pow(tubeRad, 4);
+    E.gamma = gamma;
+    E.vTerm = gamma > 0.01 ? (mass * g) / gamma : 99;
+
+    if (E.running) {
+      E.t += dt;
+      // Free Air magnet
+      if (E.yAir < E.tubeLenM) {
+        E.vAir += g * dt;
+        E.yAir = Math.min(E.tubeLenM, E.yAir + E.vAir * dt);
+        if (E.yAir >= E.tubeLenM) AudioFX.playClack(0.7);
+      }
+      // Tube magnet
+      if (E.yTube < E.tubeLenM) {
+        const aTube = g - (gamma / mass) * E.vTube;
+        E.vTube = Math.max(0, E.vTube + aTube * dt);
+        E.yTube = Math.min(E.tubeLenM, E.yTube + E.vTube * dt);
+        E.jouleW = gamma * E.vTube * E.vTube;
+        E.totalHeatJ += E.jouleW * dt;
+        if (E.yTube >= E.tubeLenM) {
+          AudioFX.playClack(0.4);
+          E.jouleW = 0;
+        }
+      } else {
+        E.running = false;
+      }
+
+      E.history.push({ t: E.t, vAir: E.yAir < E.tubeLenM ? E.vAir : 0, vTube: E.yTube < E.tubeLenM ? E.vTube : 0, p: E.jouleW });
+      if (E.history.length > 350) E.history.shift();
+    }
+  }
+
+  function renderEddyLab() {
+    const E = state.eddy;
+    const mat = TUBE_MATS[E.mat];
+    const W = mainCanvas.clientWidth || 780;
+    const H = mainCanvas.clientHeight || 500;
+    ctx.clearRect(0, 0, W, H);
+
+    const topY = 56, botY = H - 48;
+    const tubeH = botY - topY;
+    const xAir = W * 0.30;
+    const xTube = W * 0.68;
+
+    // Floor desk surface
+    ctx.fillStyle = 'rgba(135, 180, 255, 0.12)';
+    ctx.fillRect(0, botY + 14, W, 3);
+
+    // Column labels
+    ctx.fillStyle = '#9db2d8';
+    ctx.font = '800 12px ' + getComputedStyle(document.body).getPropertyValue('--sans');
+    ctx.textAlign = 'center';
+    ctx.fillText('FREE AIR DROP (Gravity Only)', xAir, 32);
+    ctx.fillText(`${mat.name.toUpperCase()} TUBE (${E.wallMM.toFixed(1)} mm wall)`, xTube, 32);
+
+    // Draw Free-Air Ghost Guide
+    ctx.strokeStyle = 'rgba(135, 180, 255, 0.16)';
+    ctx.setLineDash([4, 6]);
+    ctx.strokeRect(xAir - 28, topY, 56, tubeH);
+    ctx.setLineDash([]);
+
+    // Draw Cutaway Conductive Tube Walls
+    const wallPx = 6 + E.wallMM * 2.1;
+    const innerHalf = 26;
+    const gradWall = ctx.createLinearGradient(xTube - innerHalf - wallPx, 0, xTube + innerHalf + wallPx, 0);
+    gradWall.addColorStop(0, mat.color);
+    gradWall.addColorStop(0.5, mat.rim);
+    gradWall.addColorStop(1, mat.color);
+
+    // Translucent back wall of cutaway pipe
+    ctx.fillStyle = 'rgba(180, 120, 80, 0.12)';
+    ctx.fillRect(xTube - innerHalf, topY, innerHalf * 2, tubeH);
+
+    // Left & Right metallic walls
+    ctx.fillStyle = gradWall;
+    ctx.fillRect(xTube - innerHalf - wallPx, topY, wallPx, tubeH);
+    ctx.fillRect(xTube + innerHalf, topY, wallPx, tubeH);
+
+    // If slotted tube, show vertical dark gap!
+    if (mat.slotted) {
+      ctx.fillStyle = '#03060f';
+      ctx.fillRect(xTube - 3, topY, 6, tubeH);
+      ctx.fillStyle = '#ff859b';
+      ctx.font = '700 10px ' + getComputedStyle(document.body).getPropertyValue('--mono');
+      ctx.fillText('VERTICAL SLOT BREAKS EDDY RINGS!', xTube, botY + 32);
+    }
+
+    const drawFallingMag = (cx, yM) => {
+      const sy = topY + (yM / E.tubeLenM) * (tubeH - 36) + 18;
+      ctx.fillStyle = '#ff4f6d';
+      ctx.fillRect(cx - 17, sy - 18, 34, 18);
+      ctx.fillStyle = '#3c9bff';
+      ctx.fillRect(cx - 17, sy, 34, 18);
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.4;
+      ctx.strokeRect(cx - 17, sy - 18, 34, 36);
+      ctx.fillStyle = '#fff';
+      ctx.font = '800 11px ' + getComputedStyle(document.body).getPropertyValue('--sans');
+      ctx.textAlign = 'center';
+      ctx.fillText('N', cx, sy - 5);
+      ctx.fillText('S', cx, sy + 13);
+      return sy;
+    };
+
+    drawFallingMag(xAir, E.yAir);
+    const magTubeY = drawFallingMag(xTube, E.yTube);
+
+    // Glowing Counter-Rotating Eddy Current Rings in the Pipe Wall!
+    const eddyGlow = Math.min(1, E.jouleW / 0.12);
+    if (eddyGlow > 0.03 && E.yTube > 0.01 && E.yTube < E.tubeLenM) {
+      // Bottom ring (Opposing N-N Repulsive Cushion!)
+      const yBotRing = magTubeY + 32;
+      const yTopRing = magTubeY - 32;
+      ctx.save();
+      if (yBotRing < botY) {
+        ctx.strokeStyle = `rgba(255, 190, 88, ${0.25 + eddyGlow * 0.75})`;
+        ctx.lineWidth = 3 + eddyGlow * 3.5;
+        ctx.beginPath();
+        ctx.ellipse(xTube, yBotRing, innerHalf + wallPx * 0.5, 9, 0, 0, 2 * PI);
+        ctx.stroke();
+        ctx.fillStyle = '#ffdf9e';
+        ctx.font = '700 10px ' + getComputedStyle(document.body).getPropertyValue('--mono');
+        ctx.textAlign = 'left';
+        ctx.fillText('← EDDY RING (REPELS BELOW)', xTube + innerHalf + wallPx + 10, yBotRing + 4);
+      }
+      if (yTopRing > topY) {
+        ctx.strokeStyle = `rgba(92, 225, 255, ${0.25 + eddyGlow * 0.75})`;
+        ctx.lineWidth = 3 + eddyGlow * 3.5;
+        ctx.beginPath();
+        ctx.ellipse(xTube, yTopRing, innerHalf + wallPx * 0.5, 9, 0, 0, 2 * PI);
+        ctx.stroke();
+        ctx.fillStyle = '#9feaff';
+        ctx.font = '700 10px ' + getComputedStyle(document.body).getPropertyValue('--mono');
+        ctx.textAlign = 'left';
+        ctx.fillText('← EDDY RING (PULLS ABOVE)', xTube + innerHalf + wallPx + 10, yTopRing + 4);
+      }
+      ctx.restore();
+    }
+
+    setTelemetry([
+      ['Free-Air Speed', `${E.vAir.toFixed(2)} m/s`, `Drop: ${(E.yAir * 100).toFixed(0)} / 90 cm`],
+      ['Tube Speed v', `${E.vTube.toFixed(3)} m/s`, `Drop: ${(E.yTube * 100).toFixed(0)} / 90 cm`],
+      ['Terminal Velocity', E.vTerm > 10 ? 'No limit' : `${(E.vTerm * 100).toFixed(1)} cm/s`, `Est fall: ${(E.tubeLenM / Math.min(4, E.vTerm)).toFixed(1)} s`],
+      ['Eddy Drag γ', `${E.gamma.toFixed(2)} N·s/m`, `F_brake = ${(E.gamma * E.vTube).toFixed(2)} N`],
+      ['Joule Heat I²R', `${(E.jouleW * 1000).toFixed(1)} mW`, `Total: ${(E.totalHeatJ * 1000).toFixed(1)} mJ`]
+    ]);
+  }
+
+  // =========================================================================
+  // RIGHT-DOCK ANALYTICAL PLOTS (LIVE FOR ALL LABS)
+  // =========================================================================
+  function renderPlots() {
+    if (state.lab === 'press' || state.lab === 'view3d') {
+      renderPlotForceCurve();
+      renderPlotBHCurve();
+      renderPlotSaddle();
+    } else if (state.lab === 'domains') {
+      renderPlotHysteresisFull();
+      renderPlotCurieCurve();
+      renderPlotDomainDist();
+    } else if (state.lab === 'eddy') {
+      renderPlotEddyVelocity();
+      renderPlotEddyPower();
+      renderPlotSaddle();
+    } else {
+      renderPlotForceCurve();
+      renderPlotBHCurve();
+      renderPlotSaddle();
+    }
+  }
+
+  function renderPlotForceCurve() {
+    const W = plot1.clientWidth || 320, H = plot1.clientHeight || 174;
+    pctx1.clearRect(0, 0, W, H);
+    const c = state.press.curveCache;
+    if (!c.length) return;
+
+    const padL = 42, padR = 38, padT = 16, padB = 26;
+    const pw = W - padL - padR, ph = H - padT - padB;
+
+    let maxF = 5, maxU = 0.05;
+    for (const pt of c) {
+      if (Math.abs(pt.fx) > maxF) maxF = Math.abs(pt.fx);
+      if (Math.abs(pt.U) > maxU) maxU = Math.abs(pt.U);
+    }
+    maxF *= 1.12; maxU *= 1.15;
+
+    // Grid & axes
+    pctx1.strokeStyle = 'rgba(135,180,255,0.14)';
+    pctx1.lineWidth = 1;
+    pctx1.beginPath();
+    for (let i = 0; i <= 4; i++) {
+      const y = padT + (i / 4) * ph;
+      pctx1.moveTo(padL, y); pctx1.lineTo(W - padR, y);
+    }
+    pctx1.stroke();
+
+    const toX = dMM => padL + (dMM / 55) * pw;
+    const toYF = f => padT + ph - (Math.abs(f) / maxF) * ph;
+    const toYU = u => padT + ph - (Math.abs(u) / maxU) * ph;
+
+    // Shaded work area ∫ F dx from live gap to 55 mm
+    const curGap = state.lab === 'view3d' ? state.view3d.gapMM : state.press.gapMM;
+    pctx1.beginPath();
+    let started = false;
+    for (const pt of c) {
+      if (pt.dMM >= curGap) {
+        const x = toX(pt.dMM), y = toYF(pt.fx);
+        if (!started) { pctx1.moveTo(x, padT + ph); pctx1.lineTo(x, y); started = true; }
+        else pctx1.lineTo(x, y);
+      }
+    }
+    pctx1.lineTo(toX(55), padT + ph);
+    pctx1.closePath();
+    pctx1.fillStyle = state.press.polarity === 'repel' ? 'rgba(255, 93, 132, 0.16)' : 'rgba(72, 240, 176, 0.16)';
+    pctx1.fill();
+
+    // Stored Energy Curve U(d)
+    pctx1.beginPath();
+    c.forEach((pt, i) => {
+      const x = toX(pt.dMM), y = toYU(pt.U);
+      if (i === 0) pctx1.moveTo(x, y); else pctx1.lineTo(x, y);
+    });
+    pctx1.strokeStyle = '#5ce1ff';
+    pctx1.lineWidth = 1.7;
+    pctx1.stroke();
+
+    // Force Curve F(d)
+    pctx1.beginPath();
+    c.forEach((pt, i) => {
+      const x = toX(pt.dMM), y = toYF(pt.fx);
+      if (i === 0) pctx1.moveTo(x, y); else pctx1.lineTo(x, y);
+    });
+    pctx1.strokeStyle = state.press.polarity === 'repel' ? '#ff5d84' : '#48f0b0';
+    pctx1.lineWidth = 2.4;
+    pctx1.stroke();
+
+    // Peak finite contact force marker at d = 0!
+    pctx1.fillStyle = '#ff9eb0';
+    pctx1.font = '700 9.5px ' + getComputedStyle(document.body).getPropertyValue('--mono');
+    pctx1.fillText(`F_max(0) = ${Math.abs(c[0].fx).toFixed(1)} N`, padL + 4, padT + 10);
+
+    // Live vertical cursor
+    const lx = toX(Math.min(55, curGap));
+    pctx1.strokeStyle = 'rgba(255, 190, 88, 0.8)';
+    pctx1.setLineDash([3, 3]);
+    pctx1.beginPath(); pctx1.moveTo(lx, padT); pctx1.lineTo(lx, padT + ph); pctx1.stroke();
+    pctx1.setLineDash([]);
+
+    const liveF = Math.abs(state.press.force.fx);
+    pctx1.fillStyle = '#ffbe58';
+    pctx1.beginPath(); pctx1.arc(lx, toYF(liveF), 4.2, 0, 2 * PI); pctx1.fill();
+
+    // Axis labels
+    pctx1.fillStyle = '#7f95bd';
+    pctx1.font = '600 9.5px ' + getComputedStyle(document.body).getPropertyValue('--mono');
+    pctx1.fillText('0 mm', padL - 6, H - 8);
+    pctx1.fillText('25 mm', padL + pw * 0.45 - 12, H - 8);
+    pctx1.fillText('55 mm', W - padR - 22, H - 8);
+    pctx1.fillText(`${maxF.toFixed(0)}N`, 4, padT + 8);
+    pctx1.fillText('0N', 12, padT + ph + 3);
+    pctx1.fillStyle = '#5ce1ff';
+    pctx1.fillText(`${maxU.toFixed(2)}J`, W - padR + 3, padT + 8);
+  }
+
+  function renderPlotBHCurve() {
+    const W = plot2.clientWidth || 320, H = plot2.clientHeight || 196;
+    pctx2.clearRect(0, 0, W, H);
+    const P = state.press;
+    const demB = P.demagB;
+    if (!demB) return;
+
+    const p = demB.props;
+    const padL = 38, padR = 16, padT = 16, padB = 26;
+    const pw = W - padL - padR, ph = H - padT - padB;
+
+    // 2nd quadrant: H from -Hmax to 0 (right edge = H=0), B & J from -0.25*Br to 1.15*Br
+    const hMax = Math.max(p.Hci * 1.32, 350e3);
+    const bMax = Math.max(1.6, p.Br * 1.18);
+    const bMin = -0.35;
+
+    const toX = hVal => padL + pw * (1 + Math.max(-1.05, Math.min(0.02, hVal / hMax)));
+    const toY = bVal => padT + ph * (1 - (bVal - bMin) / (bMax - bMin));
+
+    // Zero lines
+    const y0 = toY(0);
+    const x0 = toX(0);
+    pctx2.strokeStyle = 'rgba(135,180,255,0.28)';
+    pctx2.lineWidth = 1.1;
+    pctx2.beginPath();
+    pctx2.moveTo(padL, y0); pctx2.lineTo(W - padR, y0);
+    pctx2.moveTo(x0, padT); pctx2.lineTo(x0, padT + ph);
+    pctx2.stroke();
+
+    // Knee danger zone shading (H < -Hk)
+    const xKnee = toX(-p.Hk);
+    pctx2.fillStyle = 'rgba(255, 79, 109, 0.11)';
+    pctx2.fillRect(padL, padT, Math.max(0, xKnee - padL), ph);
+    pctx2.strokeStyle = 'rgba(255, 79, 109, 0.45)';
+    pctx2.setLineDash([3, 3]);
+    pctx2.beginPath(); pctx2.moveTo(xKnee, padT); pctx2.lineTo(xKnee, padT + ph); pctx2.stroke();
+    pctx2.setLineDash([]);
+
+    // Draw Intrinsic J(H) and Normal B(H) curves for Magnet B
+    const width = Math.max(8e3, (p.Hci - p.Hk) * 0.55);
+    pctx2.beginPath();
+    for (let i = 0; i <= 80; i++) {
+      const h = -(i / 80) * hMax;
+      const hOpp = -h;
+      const jf = 1.0 - 2.0 / (1.0 + Math.exp((p.Hci - hOpp) / width));
+      const J = p.Br * jf;
+      const x = toX(h), y = toY(J);
+      if (i === 0) pctx2.moveTo(x, y); else pctx2.lineTo(x, y);
+    }
+    pctx2.strokeStyle = '#ffbe58';
+    pctx2.lineWidth = 1.8;
+    pctx2.stroke();
+
+    pctx2.beginPath();
+    for (let i = 0; i <= 80; i++) {
+      const h = -(i / 80) * hMax;
+      const hOpp = -h;
+      const jf = 1.0 - 2.0 / (1.0 + Math.exp((p.Hci - hOpp) / width));
+      const B = p.Br * jf + MU0 * h;
+      const x = toX(h), y = toY(B);
+      if (i === 0) pctx2.moveTo(x, y); else pctx2.lineTo(x, y);
+    }
+    pctx2.strokeStyle = '#ff6b8b';
+    pctx2.lineWidth = 2.3;
+    pctx2.stroke();
+
+    // Draw Recoil Line if Magnet B suffered permanent demag!
+    if (P.healthB.irrev < 0.98) {
+      const BrRec = p.Br * P.healthB.irrev;
+      pctx2.strokeStyle = '#5ce1ff';
+      pctx2.setLineDash([4, 3]);
+      pctx2.lineWidth = 1.6;
+      pctx2.beginPath();
+      pctx2.moveTo(toX(0), toY(BrRec));
+      pctx2.lineTo(toX(-p.Hci * 0.8), toY(BrRec - MU0 * p.muRec * p.Hci * 0.8));
+      pctx2.stroke();
+      pctx2.setLineDash([]);
+    }
+
+    // Plot Live Operating Point of Magnet B (Core & Face Skin!)
+    const pxCore = toX(demB.hAxCore), pyCore = toY(demB.bAxCore);
+    const pxFace = toX(demB.hAxFace), pyFace = toY(demB.bAxFace);
+
+    // Load line from origin to live face point
+    pctx2.strokeStyle = 'rgba(72, 240, 176, 0.45)';
+    pctx2.lineWidth = 1.2;
+    pctx2.beginPath(); pctx2.moveTo(x0, y0); pctx2.lineTo(pxFace, pyFace); pctx2.stroke();
+
+    pctx2.fillStyle = '#5ce1ff';
+    pctx2.beginPath(); pctx2.arc(pxCore, pyCore, 4.2, 0, 2 * PI); pctx2.fill();
+
+    pctx2.fillStyle = demB.pastKnee ? '#ff4f6d' : '#48f0b0';
+    pctx2.beginPath(); pctx2.arc(pxFace, pyFace, 5.5, 0, 2 * PI); pctx2.fill();
+    pctx2.strokeStyle = '#fff'; pctx2.lineWidth = 1.4; pctx2.stroke();
+
+    // Labels
+    pctx2.fillStyle = '#a0b5db';
+    pctx2.font = '600 9.5px ' + getComputedStyle(document.body).getPropertyValue('--mono');
+    pctx2.fillText(`-${(hMax / 1e3).toFixed(0)} kA/m`, padL, H - 8);
+    pctx2.fillText('0', x0 - 4, H - 8);
+    pctx2.fillText(`${p.Br.toFixed(2)}T`, 4, toY(p.Br) + 3);
+    pctx2.fillStyle = '#ff9eb0';
+    pctx2.fillText('KNEE', Math.max(padL + 3, xKnee - 26), padT + 11);
+    pctx2.fillStyle = '#fff';
+    pctx2.fillText(`Mag B: ${p.short} (${P.tempC}°C)`, padL + 4, H - 30);
+  }
+
+  function renderPlotSaddle() {
+    const W = plot3.clientWidth || 320, H = plot3.clientHeight || 174;
+    pctx3.clearRect(0, 0, W, H);
+    const P = state.press;
+    if (!P.saddleCanvas) return;
+
+    pctx3.drawImage(P.saddleCanvas, 0, 0, W, H);
+
+    // Center axis ridge line (y = 0)
+    pctx3.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+    pctx3.setLineDash([4, 4]);
+    pctx3.beginPath(); pctx3.moveTo(0, H * 0.5); pctx3.lineTo(W, H * 0.5); pctx3.stroke();
+    pctx3.setLineDash([]);
+
+    // Current position of Magnet B on the (gap, Δy) saddle!
+    const px = ((Math.max(2, Math.min(50, P.gapMM)) - 2) / 48) * W;
+    const py = (0.5 - P.offsetYMM / 56) * H;
+    pctx3.fillStyle = '#ffdf80';
+    pctx3.beginPath(); pctx3.arc(px, py, 5.5, 0, 2 * PI); pctx3.fill();
+    pctx3.strokeStyle = '#040711'; pctx3.lineWidth = 1.8; pctx3.stroke();
+
+    // Explanatory overlay
+    pctx3.fillStyle = 'rgba(4, 7, 17, 0.72)';
+    pctx3.fillRect(6, 6, 176, 30);
+    pctx3.fillStyle = '#eef4ff';
+    pctx3.font = '700 9.5px ' + getComputedStyle(document.body).getPropertyValue('--mono');
+    pctx3.fillText(P.polarity === 'repel' ? 'N↔N: UNSTABLE SADDLE CREST' : 'N↔S: STABLE SNAP VALLEY', 11, 18);
+    pctx3.fillStyle = '#ffcf78';
+    pctx3.fillText('← Closer (d→0) | Δy ±28mm ↕', 11, 31);
+  }
+
+  // Lab 3 Plots: Full 4-Quadrant Hysteresis, Curie M(T), Spin Orientation Histogram
+  function renderPlotHysteresisFull() {
+    const W = plot1.clientWidth || 320, H = plot1.clientHeight || 174;
+    pctx1.clearRect(0, 0, W, H);
+    const D = state.domains;
+    const cx = W * 0.5, cy = H * 0.5;
+    pctx1.strokeStyle = 'rgba(135,180,255,0.22)';
+    pctx1.beginPath();
+    pctx1.moveTo(14, cy); pctx1.lineTo(W - 14, cy);
+    pctx1.moveTo(cx, 12); pctx1.lineTo(cx, H - 12);
+    pctx1.stroke();
+
+    if (D.history.length > 1) {
+      pctx1.beginPath();
+      D.history.forEach((pt, i) => {
+        const x = cx + (pt.H / 1250) * (W * 0.44);
+        const y = cy - (pt.B / 2.6) * (H * 0.42);
+        if (i === 0) pctx1.moveTo(x, y); else pctx1.lineTo(x, y);
+      });
+      pctx1.strokeStyle = '#5ce1ff';
+      pctx1.lineWidth = 2.0;
+      pctx1.stroke();
+    }
+    const lx = cx + (D.Hext / 1250) * (W * 0.44);
+    const ly = cy - (D.Bnet / 2.6) * (H * 0.42);
+    pctx1.fillStyle = '#ffbe58';
+    pctx1.beginPath(); pctx1.arc(lx, ly, 4.8, 0, 2 * PI); pctx1.fill();
+    pctx1.fillStyle = '#8da6d0';
+    pctx1.font = '700 9.5px ' + getComputedStyle(document.body).getPropertyValue('--mono');
+    pctx1.fillText('+H', W - 26, cy - 5);
+    pctx1.fillText('+B', cx + 5, 18);
+  }
+
+  function renderPlotCurieCurve() {
+    const W = plot2.clientWidth || 320, H = plot2.clientHeight || 196;
+    pctx2.clearRect(0, 0, W, H);
+    const padL = 34, padR = 16, padT = 16, padB = 26;
+    const pw = W - padL - padR, ph = H - padT - padB;
+    pctx2.strokeStyle = 'rgba(135,180,255,0.2)';
+    pctx2.strokeRect(padL, padT, pw, ph);
+
+    // Spontaneous magnetization M(T)/Ms ~ (1 - T/Tc)^0.365
+    pctx2.beginPath();
+    for (let i = 0; i <= 80; i++) {
+      const tn = (i / 80) * 1.35;
+      const m = tn < 1 ? Math.pow(1 - tn, 0.365) : 0;
+      const x = padL + (tn / 1.35) * pw;
+      const y = padT + ph * (1 - m * 0.9);
+      if (i === 0) pctx2.moveTo(x, y); else pctx2.lineTo(x, y);
+    }
+    pctx2.strokeStyle = '#ff6b8b';
+    pctx2.lineWidth = 2.2;
+    pctx2.stroke();
+
+    const cx = padL + (state.domains.Tnorm / 1.35) * pw;
+    const cy = padT + ph * (1 - Math.abs(state.domains.Mnet) * 0.9);
+    pctx2.fillStyle = '#ffbe58';
+    pctx2.beginPath(); pctx2.arc(cx, cy, 5, 0, 2 * PI); pctx2.fill();
+
+    const tcX = padL + (1.0 / 1.35) * pw;
+    pctx2.strokeStyle = 'rgba(255,190,88,0.5)';
+    pctx2.setLineDash([3, 3]);
+    pctx2.beginPath(); pctx2.moveTo(tcX, padT); pctx2.lineTo(tcX, padT + ph); pctx2.stroke();
+    pctx2.setLineDash([]);
+    pctx2.fillStyle = '#ffcf78';
+    pctx2.font = '700 9.5px ' + getComputedStyle(document.body).getPropertyValue('--mono');
+    pctx2.fillText('T_C (Curie)', tcX - 28, padT + 12);
+    pctx2.fillText('T / T_C →', padL + pw * 0.4, H - 8);
+  }
+
+  function renderPlotDomainDist() {
+    const W = plot3.clientWidth || 320, H = plot3.clientHeight || 174;
+    pctx3.clearRect(0, 0, W, H);
+    const bins = new Int32Array(12);
+    const D = state.domains;
+    for (let i = 0; i < D.spins.length; i++) {
+      let a = D.spins[i] % (2 * PI);
+      if (a < 0) a += 2 * PI;
+      bins[Math.floor((a / (2 * PI)) * 12) % 12]++;
+    }
+    const maxB = Math.max(10, ...bins);
+    const bw = (W - 28) / 12;
+    for (let i = 0; i < 12; i++) {
+      const bh = (bins[i] / maxB) * (H - 36);
+      const ang = ((i + 0.5) / 12) * 2 * PI;
+      pctx3.fillStyle = Math.cos(ang) >= 0 ? '#ff6b8b' : '#4fa4ff';
+      pctx3.fillRect(14 + i * bw + 2, H - 22 - bh, bw - 4, bh);
+    }
+    pctx3.fillStyle = '#9db2d8';
+    pctx3.font = '600 9.5px ' + getComputedStyle(document.body).getPropertyValue('--mono');
+    pctx3.fillText('Spin Angle Distribution (0° = +x, 180° = -x)', 14, H - 7);
+  }
+
+  // Lab 5 Plots: Velocity Race & Joule Braking Power
+  function renderPlotEddyVelocity() {
+    const W = plot1.clientWidth || 320, H = plot1.clientHeight || 174;
+    pctx1.clearRect(0, 0, W, H);
+    const h = state.eddy.history;
+    const padL = 34, padR = 12, padT = 14, padB = 22;
+    const pw = W - padL - padR, ph = H - padT - padB;
+    pctx1.strokeStyle = 'rgba(135,180,255,0.2)';
+    pctx1.strokeRect(padL, padT, pw, ph);
+    if (h.length < 2) {
+      pctx1.fillStyle = '#7f95bd';
+      pctx1.font = '700 11px ' + getComputedStyle(document.body).getPropertyValue('--mono');
+      pctx1.fillText('Click "Drop Both Magnets!" to plot v(t)', padL + 16, H * 0.5);
+      return;
+    }
+    const tMax = Math.max(2, h[h.length - 1].t);
+    const vMax = 4.5;
+    // Free air
+    pctx1.beginPath();
+    h.forEach((pt, i) => {
+      const x = padL + (pt.t / tMax) * pw;
+      const y = padT + ph * (1 - Math.min(1, pt.vAir / vMax));
+      if (i === 0) pctx1.moveTo(x, y); else pctx1.lineTo(x, y);
+    });
+    pctx1.strokeStyle = '#ff6b8b'; pctx1.lineWidth = 2; pctx1.stroke();
+    // Tube
+    pctx1.beginPath();
+    h.forEach((pt, i) => {
+      const x = padL + (pt.t / tMax) * pw;
+      const y = padT + ph * (1 - Math.min(1, pt.vTube / vMax));
+      if (i === 0) pctx1.moveTo(x, y); else pctx1.lineTo(x, y);
+    });
+    pctx1.strokeStyle = '#48f0b0'; pctx1.lineWidth = 2.4; pctx1.stroke();
+    pctx1.fillStyle = '#9db2d8';
+    pctx1.font = '600 9.5px ' + getComputedStyle(document.body).getPropertyValue('--mono');
+    pctx1.fillText('4.5 m/s', 2, padT + 9);
+    pctx1.fillText(`t = ${tMax.toFixed(1)} s`, W - 64, H - 6);
+  }
+
+  function renderPlotEddyPower() {
+    const W = plot2.clientWidth || 320, H = plot2.clientHeight || 196;
+    pctx2.clearRect(0, 0, W, H);
+    const h = state.eddy.history;
+    const padL = 38, padR = 12, padT = 14, padB = 22;
+    const pw = W - padL - padR, ph = H - padT - padB;
+    pctx2.strokeStyle = 'rgba(135,180,255,0.2)';
+    pctx2.strokeRect(padL, padT, pw, ph);
+    if (h.length < 2) return;
+    const tMax = Math.max(2, h[h.length - 1].t);
+    const pMax = Math.max(0.05, ...h.map(x => x.p)) * 1.2;
+    pctx2.beginPath();
+    h.forEach((pt, i) => {
+      const x = padL + (pt.t / tMax) * pw;
+      const y = padT + ph * (1 - pt.p / pMax);
+      if (i === 0) pctx2.moveTo(x, y); else pctx2.lineTo(x, y);
+    });
+    pctx2.strokeStyle = '#ffbe58'; pctx2.lineWidth = 2.2; pctx2.stroke();
+    pctx2.fillStyle = '#ffcf78';
+    pctx2.font = '600 9.5px ' + getComputedStyle(document.body).getPropertyValue('--mono');
+    pctx2.fillText(`${(pMax * 1000).toFixed(0)} mW`, 2, padT + 9);
+    pctx2.fillText('Eddy Joule Heating Power I²R(t)', padL + 8, H - 6);
+  }
+
+  // =========================================================================
+  // TELEMETRY, HUD & LIVE PHYSICS NARRATOR UPDATES
+  // =========================================================================
+  function setTelemetry(items) {
+    for (let i = 0; i < 5; i++) {
+      document.getElementById('telK' + i).textContent = items[i][0];
+      document.getElementById('telV' + i).textContent = items[i][1];
+      document.getElementById('telS' + i).textContent = items[i][2];
+    }
+  }
+
+  function updatePressUI() {
+    const P = state.press;
+    const f = P.force;
+    const kgf = Math.abs(f.fx) / 9.80665;
+    const lbf = Math.abs(f.fx) * 0.224809;
+    const pAtm = P.peakPressurePa / 101325;
+    const demB = P.demagB;
+    const hOppK = demB ? Math.max(0, -demB.hAxFace) / 1000 : 0;
+    const hkK = demB ? demB.props.Hk / 1000 : 800;
+    const marginPct = ((hkK - hOppK) / Math.max(1, hkK)) * 100;
+
+    setTelemetry([
+      ['Axial Force F_x', `${Math.abs(f.fx).toFixed(1)} N`, `${kgf.toFixed(2)} kgf · ${lbf.toFixed(1)} lbf`],
+      ['Sideways Shear / τ', `${Math.abs(f.fy).toFixed(1)} N`, `τ = ${(f.tz * 1000).toFixed(1)} mN·m`],
+      ['Stored Field Energy', `${P.storedEnergyJ.toFixed(3)} J`, P.polarity === 'repel' ? 'W = ∫F·dx compressed' : 'Released snap work'],
+      ['Peak Field Pressure', `${(P.peakPressurePa / 1000).toFixed(1)} kPa`, `${pAtm.toFixed(2)} atm (B²/2μ₀)`],
+      ['Internal Face H_opp', `${hOppK.toFixed(0)} kA/m`, demB && demB.pastKnee ? 'PAST KNEE! DEMAG!' : `Knee margin: ${marginPct.toFixed(0)}%`]
+    ]);
+
+    // Health bars
+    const updHealth = (h, lblId, barId) => {
+      const pct = Math.round(h.irrev * 100);
+      const lbl = document.getElementById(lblId);
+      const bar = document.getElementById(barId);
+      lbl.textContent = pct < 0 ? `FLIP ${pct}%` : `${pct}%`;
+      bar.style.width = `${Math.min(100, Math.abs(pct))}%`;
+      const col = pct < 0 ? 'var(--rose)' : (pct < 85 ? 'var(--amber)' : 'var(--mint)');
+      lbl.style.color = col; bar.style.background = col;
+    };
+    updHealth(P.healthA, 'healthALbl', 'healthABar');
+    updHealth(P.healthB, 'healthBLbl', 'healthBBar');
+
+    // Top status pill & HUD
+    const pill = document.getElementById('statusPill');
+    const hudState = document.getElementById('hudState');
+    const hudDot = document.getElementById('hudDot');
+    document.getElementById('hudPressurePill').textContent = `Peak Gap Pressure: ${pAtm.toFixed(2)} atm (${(P.peakPressurePa / 1000).toFixed(0)} kPa)`;
+
+    if ((demB && demB.pastKnee) || P.healthB.irrev < 0.85 || P.healthA.irrev < 0.85) {
+      pill.textContent = '⚠ PAST KNEE · DEMAGNETIZING';
+      pill.className = 'status-pill danger';
+    } else if (P.gapMM <= 0.2 && P.polarity === 'repel') {
+      pill.textContent = '💥 FULL CONTACT · FLUX JETTING';
+      pill.className = 'status-pill warn';
+    } else {
+      pill.textContent = P.polarity === 'repel' ? 'MAXWELL WALL · REPELLING' : 'MAXWELL TENSION · ATTRACTING';
+      pill.className = 'status-pill';
+    }
+    hudState.textContent = P.polarity === 'repel'
+      ? (P.gapMM <= 0.2 ? 'N ↔ N CONTACT · B=0 NULL SEAM' : 'N ↔ N REPULSIVE WALL')
+      : 'N ↔ S ATTRACTIVE TENSION BRIDGE';
+    hudDot.style.background = P.polarity === 'repel' ? 'var(--rose)' : 'var(--mint)';
+
+    // Live contextual narrator
+    const box = document.getElementById('insightBox');
+    if (P.healthB.irrev < 0) {
+      box.innerHTML = `<strong>Pole Reversal Happened!</strong> Magnet A's opposing <code>H</code>-field overwhelmed Magnet B's low coercivity (<code>H_ci = ${(demB.props.Hci/1e3).toFixed(0)} kA/m</code>), flipping Magnet B's internal domains backward! Pull them apart and watch—it stays reversed until you hit <code>⚡ 5 Tesla Re-Magnetize Pulse</code>.`;
+    } else if (demB && demB.pastKnee) {
+      box.innerHTML = `<strong>Pushing Past the B–H Knee!</strong> The backward field inside Magnet B's pole face reached <code>${hOppK.toFixed(0)} kA/m</code>, exceeding its knee (<code>${hkK.toFixed(0)} kA/m</code>). Watch the green dot on the 2nd-quadrant B–H curve slide off the cliff—the domains are permanently softening!`;
+    } else if (P.polarity === 'repel' && P.gapMM <= 0.3) {
+      box.innerHTML = `<strong>Full Contact (d = 0.0 mm)!</strong> Notice the force hits a <em>finite</em> maximum (<code>${Math.abs(f.fx).toFixed(1)} N</code> / <code>${lbf.toFixed(1)} lbf</code>)—not infinity! Right at the contact seam, axial <code>B_x = 0</code> as all flux turns 90° and jets radially out the rim at <code>${pAtm.toFixed(2)} atm</code> of pure magnetic pressure, while internal <code>H_opp</code> spikes to <code>${hOppK.toFixed(0)} kA/m</code> behind each pole face.`;
+    } else if (P.mode === 'free' && (Math.abs(f.fy) > 2 || Math.abs(P.tiltDeg) > 12)) {
+      box.innerHTML = `<strong>Earnshaw's Sideways Kick in Action!</strong> Because <code>∇²U = 0</code>, pushing N against N balances on a razor-sharp saddle crest. Your tiny offset created <code>${Math.abs(f.fy).toFixed(1)} N</code> of sideways shear and <code>${(Math.abs(f.tz)*1000).toFixed(1)} mN·m</code> of flipping torque trying to whip the cylinder 180° to snap N-to-S!`;
+    } else if (P.polarity === 'attract') {
+      box.innerHTML = `<strong>Maxwell Tension (N ↔ S Attraction):</strong> Now the field lines bridge straight across the gap like stretched rubber bands pulling lengthwise (<code>+B²/2μ₀</code> tension) instead of shoving sideways. Notice the internal <code>H</code>-field actually <em>drops</em> as they approach—opposing magnets protect each other from self-demagnetization!`;
+    } else {
+      box.innerHTML = `<strong>The Solid Wall of Empty Air:</strong> At <code>d = ${P.gapMM.toFixed(1)} mm</code>, you are compressing <code>${P.storedEnergyJ.toFixed(3)} J</code> of energy into the squeezed flux between the poles—building <code>${pAtm.toFixed(2)} atm</code> of real Maxwell pressure (<code>P = B²/2μ₀</code>) around the glowing <code>B = 0</code> null node. Drag the right cylinder all the way to <code>0.0 mm</code> to see the contact state!`;
+    }
+
+    // Live Hall Probe readout
+    if (state.mouse.inside && state.lab === 'press') {
+      const ev = evaluateTwoCylinders(state.mouse.wx, state.mouse.wy, P.magA, P.magB);
+      const pm = (ev.bMag * ev.bMag) / (2 * MU0);
+      const loc = ev.inA ? 'INSIDE MAG A' : (ev.inB ? 'INSIDE MAG B' : 'AIR GAP');
+      document.getElementById('probeReadout').innerHTML =
+        `Zone: <span style="color:var(--amber)">${loc}</span><br>` +
+        `|B| = <b>${(ev.bMag * 1000).toFixed(1)} mT</b> (${(ev.bMag * 1e4).toFixed(0)} G)<br>` +
+        `|H| = <b>${(ev.hMag / 1000).toFixed(0)} kA/m</b><br>` +
+        `P_m = <b>${(pm / 1000).toFixed(1)} kPa</b> (${(pm / 101325).toFixed(2)} atm)`;
+    }
+  }
+
+  // =========================================================================
+  // INTERACTIVE POINTER / DRAG CONTROLS
+  // =========================================================================
+  function getCanvasPos(e) {
+    const r = mainCanvas.getBoundingClientRect();
+    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+    const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+    return [clientX - r.left, clientY - r.top];
+  }
+
+  mainCanvas.addEventListener('pointerdown', e => {
+    mainCanvas.setPointerCapture(e.pointerId);
+    const [sx, sy] = getCanvasPos(e);
+    state.mouse.down = true;
+    state.mouse.x = sx; state.mouse.y = sy;
+
+    if (state.lab === 'press') {
+      const tf = getPressTransform();
+      const [wx, wy] = tf.toWorld(sx, sy);
+      const P = state.press;
+      // Check if grabbing near Magnet B (generous hit box for effortless dragging)
+      if (Math.hypot(wx - P.magB.x, wy - P.magB.y) < Math.max(P.magB.L, P.magB.R * 2) * 1.45) {
+        P.draggingB = true;
+        P.autoPress = false;
+        document.getElementById('btnAutoPress').textContent = '▶ Auto-Press to d = 0';
+      }
+    } else if (state.lab === 'view3d') {
+      state.view3d.dragging = true;
+      state.view3d.lastX = sx;
+      state.view3d.lastY = sy;
+    } else if (state.lab === 'sandbox') {
+      const tf = getPressTransform();
+      const [wx, wy] = tf.toWorld(sx, sy);
+      const S = state.sandbox;
+      let hit = -1, bestD = 0.016;
+      S.magnets.forEach((m, i) => {
+        const d = Math.hypot(wx - m.x, wy - m.y);
+        if (d < bestD) { bestD = d; hit = i; }
+      });
+      if (hit >= 0) {
+        S.selectedIdx = hit;
+        S.dragging = true;
+      }
+    }
+  });
+
+  mainCanvas.addEventListener('pointermove', e => {
+    const [sx, sy] = getCanvasPos(e);
+    state.mouse.x = sx; state.mouse.y = sy; state.mouse.inside = true;
+
+    if (state.lab === 'press') {
+      const tf = getPressTransform();
+      const [wx, wy] = tf.toWorld(sx, sy);
+      state.mouse.wx = wx; state.mouse.wy = wy;
+      const P = state.press;
+      if (P.draggingB) {
+        const faceAx = P.magA.x + P.magA.L * 0.5;
+        let newGapMM = ((wx - P.magB.L * 0.5) - faceAx) * 1000;
+        newGapMM = Math.max(0, Math.min(55, newGapMM));
+        P.gapMM = newGapMM;
+        P.targetGapMM = newGapMM;
+        if (P.mode === 'free') {
+          P.targetOffsetYMM = Math.max(-22, Math.min(22, wy * 1000));
+        } else {
+          const newOffY = Math.max(-22, Math.min(22, wy * 1000));
+          // Gentle snap-to-center rail feel when within 3.5 mm of y = 0
+          P.offsetYMM = Math.abs(newOffY) < 3.5 ? 0 : newOffY;
+          P.curveDirty = true;
+        }
+        P.fieldDirty = true;
+        syncPressSliders();
+      }
+    } else if (state.lab === 'view3d' && state.view3d.dragging) {
+      const dx = sx - state.view3d.lastX;
+      const dy = sy - state.view3d.lastY;
+      state.view3d.yaw += dx * 0.0085;
+      state.view3d.pitch = Math.max(-1.25, Math.min(1.25, state.view3d.pitch + dy * 0.0085));
+      state.view3d.lastX = sx;
+      state.view3d.lastY = sy;
+    } else if (state.lab === 'sandbox') {
+      const tf = getPressTransform();
+      const [wx, wy] = tf.toWorld(sx, sy);
+      state.mouse.wx = wx; state.mouse.wy = wy;
+      const S = state.sandbox;
+      if (S.dragging && S.magnets[S.selectedIdx]) {
+        S.magnets[S.selectedIdx].x = Math.max(-0.058, Math.min(0.058, wx));
+        S.magnets[S.selectedIdx].y = Math.max(-0.036, Math.min(0.036, wy));
+        S.dirty = true;
+      }
+      const ev = evalSandboxField(wx, wy);
+      document.getElementById('probeReadout').innerHTML =
+        `|B| = <b>${(ev.bMag * 1000).toFixed(1)} mT</b><br>` +
+        `B_x = ${(ev.bx * 1000).toFixed(1)} mT<br>` +
+        `B_y = ${(ev.by * 1000).toFixed(1)} mT`;
+    }
+  });
+
+  window.addEventListener('pointerup', () => {
+    state.mouse.down = false;
+    state.press.draggingB = false;
+    state.view3d.dragging = false;
+    state.sandbox.dragging = false;
+  });
+
+  mainCanvas.addEventListener('pointerleave', () => { state.mouse.inside = false; });
+
+  mainCanvas.addEventListener('wheel', e => {
+    if (state.lab === 'sandbox' && state.sandbox.magnets[state.sandbox.selectedIdx]) {
+      e.preventDefault();
+      state.sandbox.magnets[state.sandbox.selectedIdx].ang += (e.deltaY > 0 ? -1 : 1) * (PI / 12);
+      state.sandbox.dirty = true;
+    }
+  }, { passive: false });
+
+  window.addEventListener('keydown', e => {
+    if (state.lab === 'sandbox' && (e.key === 'r' || e.key === 'R') && state.sandbox.magnets[state.sandbox.selectedIdx]) {
+      state.sandbox.magnets[state.sandbox.selectedIdx].ang += PI / 4;
+      state.sandbox.dirty = true;
+    }
+  });
+
+  // =========================================================================
+  // UI WIRING & PRESETS
+  // =========================================================================
+  function syncPressSliders() {
+    const P = state.press;
+    document.getElementById('slGap').value = P.gapMM.toFixed(1);
+    document.getElementById('valGap').textContent = P.gapMM.toFixed(1) + ' mm';
+    document.getElementById('slOffsetY').value = P.offsetYMM.toFixed(1);
+    document.getElementById('valOffsetY').textContent = P.offsetYMM.toFixed(1) + ' mm';
+    document.getElementById('slTilt').value = Math.max(-60, Math.min(60, P.tiltDeg)).toFixed(1);
+    document.getElementById('valTilt').textContent = P.tiltDeg.toFixed(1) + '°';
+    document.getElementById('slDiam').value = P.diamMM;
+    document.getElementById('valDiam').textContent = P.diamMM + ' mm';
+    document.getElementById('slLen').value = P.lenMM;
+    document.getElementById('valLen').textContent = P.lenMM + ' mm';
+    document.getElementById('slTemp').value = P.tempC;
+    document.getElementById('valTemp').textContent = P.tempC + ' °C';
+    document.getElementById('selMatA').value = P.matA;
+    document.getElementById('selMatB').value = P.matB;
+  }
+
+  function applyPressPreset(key) {
+    const P = state.press;
+    P.autoPress = false;
+    document.getElementById('btnAutoPress').textContent = '▶ Auto-Press to d = 0';
+    P.healthA.irrev = 1.0; P.healthB.irrev = 1.0;
+    P.vx = 0; P.vy = 0; P.omega = 0; P.snapped = false;
+
+    if (key === 'deskN52') {
+      P.gapMM = 14.0; P.offsetYMM = 0; P.tiltDeg = 0; P.diamMM = 16; P.lenMM = 18;
+      P.tempC = 22; P.polarity = 'repel'; P.mode = 'rail'; P.matA = 'N52'; P.matB = 'N52';
+    } else if (key === 'contactCrush') {
+      P.gapMM = 0.0; P.offsetYMM = 0; P.tiltDeg = 0; P.diamMM = 18; P.lenMM = 20;
+      P.tempC = 22; P.polarity = 'repel'; P.mode = 'rail'; P.matA = 'N52'; P.matB = 'N52';
+    } else if (key === 'alnicoCrush') {
+      P.gapMM = 24.0; P.offsetYMM = 0; P.tiltDeg = 0; P.diamMM = 16; P.lenMM = 18;
+      P.tempC = 22; P.polarity = 'repel'; P.mode = 'rail'; P.matA = 'N52'; P.matB = 'Alnico5';
+      P.autoPress = true; P.autoDir = -1;
+      document.getElementById('btnAutoPress').textContent = '⏸ Pause Auto-Press';
+    } else if (key === 'earnshawKick') {
+      P.gapMM = 10.5; P.offsetYMM = 1.8; P.targetOffsetYMM = 0; P.tiltDeg = 4; P.diamMM = 16; P.lenMM = 18;
+      P.tempC = 22; P.polarity = 'repel'; P.mode = 'free'; P.grip = 0.55; P.matA = 'N52'; P.matB = 'N52';
+      document.getElementById('slGrip').value = 0.55;
+      document.getElementById('valGrip').textContent = 'Loose';
+    } else if (key === 'hotDemag') {
+      P.gapMM = 18.0; P.offsetYMM = 0; P.tiltDeg = 0; P.diamMM = 16; P.lenMM = 16;
+      P.tempC = 160; P.polarity = 'repel'; P.mode = 'rail'; P.matA = 'N52'; P.matB = 'N52';
+      P.autoPress = true; P.autoDir = -1;
+      document.getElementById('btnAutoPress').textContent = '⏸ Pause Auto-Press';
+    }
+
+    document.getElementById('btnPolRepel').classList.toggle('active', P.polarity === 'repel');
+    document.getElementById('btnPolAttract').classList.toggle('active', P.polarity === 'attract');
+    document.getElementById('btnModeRail').classList.toggle('active', P.mode === 'rail');
+    document.getElementById('btnModeFree').classList.toggle('active', P.mode === 'free');
+    document.getElementById('gripWrap').style.display = P.mode === 'free' ? 'block' : 'none';
+    document.querySelectorAll('[data-preset]').forEach(b => b.classList.toggle('active', b.dataset.preset === key));
+
+    syncPressSliders();
+    P.fieldDirty = true; P.curveDirty = true; P.saddleDirty = true;
+  }
+
+  function switchLab(labName) {
+    state.lab = labName;
+    document.querySelectorAll('.lab-tab').forEach(b => b.classList.toggle('active', b.dataset.lab === labName));
+    document.querySelectorAll('.lab-ctrl-section').forEach(s => s.classList.toggle('active', s.dataset.ctrl === labName));
+
+    const titles = {
+      press: ['🧲 Opposing Cylinders Force-Press — Exact Elliptic-Ring Solver', 'Drag the right cylinder left toward d = 0 mm · Hover anywhere with the Hall Probe'],
+      view3d: ['🧊 3D Volumetric Contact Seam & 360° Radial Flux Jet', 'Drag canvas to orbit in 3D · Watch the radial pressure disc erupt at d = 0'],
+      domains: ['⚛️ Quantum Spin Lattice, Weiss Domains & Bloch Walls', 'Sweep H_ext to drive hysteresis · Raise T past T_C to melt ferromagnetic order'],
+      sandbox: ['⚙️ Halbach Arrays & Soft-Iron Flux Shunting Sandbox', 'Drag any magnet · Scroll wheel or press R to rotate 45° · Watch flux amplify on one side'],
+      eddy: ['🧪 Copper Tube Eddy-Current Braking — Lenz\'s Law Race', 'Drop identical N52 cylinders through air vs conductive pipe · Try Slotted Copper!']
+    };
+    document.getElementById('stageTitle').textContent = titles[labName][0];
+    document.getElementById('stageHint').textContent = titles[labName][1];
+    document.getElementById('canvasHud').style.display = labName === 'press' ? 'flex' : 'none';
+    document.getElementById('probeHud').style.display = (labName === 'press' || labName === 'sandbox') ? 'block' : 'none';
+
+    // Update Plot Panel Titles per lab
+    if (labName === 'domains') {
+      document.getElementById('plot1Title').innerHTML = 'Live 4-Quadrant B–H Hysteresis Loop <span class="tag">Sweep H_ext</span>';
+      document.getElementById('plot2Title').innerHTML = 'Curie Transition M(T) <span class="tag">Order → Chaos</span>';
+      document.getElementById('plot3Title').innerHTML = 'Domain Spin Orientation Histogram <span class="tag">0° → 360°</span>';
+      document.getElementById('insightBox').innerHTML = '<strong>Inside the Ferromagnet:</strong> Glowing yellow boundaries are <code>Bloch Domain Walls</code>. Sweeping <code>H_ext</code> moves walls in discrete Barkhausen jumps. Push <code>T / T_C &gt; 1.0</code> to watch thermal entropy destroy spontaneous alignment!';
+    } else if (labName === 'eddy') {
+      document.getElementById('plot1Title').innerHTML = 'Fall Velocity Race v(t) <span class="tag">Air vs Tube</span>';
+      document.getElementById('plot2Title').innerHTML = 'Induced Eddy Joule Heating P = I²R <span class="tag">Energy Conservation</span>';
+      document.getElementById('plot3Title').innerHTML = 'Reference: Opposing Saddle U(x,y) <span class="tag">Lab 1 Link</span>';
+      document.getElementById('insightBox').innerHTML = '<strong>Lenz\'s Law in Slow Motion:</strong> Copper is non-magnetic, yet the falling magnet induces glowing eddy rings in the wall—creating a repulsive pole ahead and an attractive pole behind! Switch to <code>Slotted Copper Tube</code> to break the current loop and see the cushion vanish.';
+    } else if (labName === 'sandbox') {
+      document.getElementById('plot1Title').innerHTML = 'Force F(d) Reference <span class="tag">Lab 1 Pair</span>';
+      document.getElementById('plot2Title').innerHTML = '2nd-Quadrant B–H Curve <span class="tag">Lab 1 Pair</span>';
+      document.getElementById('plot3Title').innerHTML = 'Earnshaw Potential Saddle <span class="tag">Lab 1 Pair</span>';
+      document.getElementById('insightBox').innerHTML = '<strong>Flux Engineering:</strong> In a <code>Halbach Array</code>, rotating each magnet by 90° makes flux loops interfere destructively on top and constructively on the bottom! Drag magnets or toggle the <code>Soft-Iron Keeper</code> plate to bend and shield field lines.';
+    } else {
+      document.getElementById('plot1Title').innerHTML = 'Force F(d) &amp; Work Stored U(d) <span class="tag">0 → 55 mm</span>';
+      document.getElementById('plot2Title').innerHTML = '2nd-Quadrant B–H Demag Curve <span class="tag">Internal State</span>';
+      document.getElementById('plot3Title').innerHTML = 'Earnshaw Potential Saddle U(x,y) <span class="tag">Why It Kicks Sideways</span>';
+    }
+
+    AudioFX.updateWallHum(0, false);
+    state.press.fieldDirty = true;
+    state.sandbox.dirty = true;
+  }
+
+  function bindAllControls() {
+    // View mode tabs (Interactive Lab / Split / Deep Reference)
+    document.querySelectorAll('[data-view]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-view]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        document.body.classList.remove('mode-workbench', 'mode-split', 'mode-reference');
+        document.body.classList.add('mode-' + btn.dataset.view);
+        setTimeout(resizeCanvases, 30);
+      });
+    });
+
+    // Lab switcher tabs
+    document.querySelectorAll('.lab-tab').forEach(btn => {
+      btn.addEventListener('click', () => switchLab(btn.dataset.lab));
+    });
+
+    // Audio toggle
+    document.getElementById('audioToggle').addEventListener('click', e => {
+      const next = !AudioFX.enabled;
+      AudioFX.setEnabled(next);
+      e.target.classList.toggle('on', next);
+      e.target.textContent = next ? '🔊 Tactile Audio ON' : '🔇 Tactile Audio';
+      if (next) AudioFX.playClack(0.45);
+    });
+
+    // Lab 1 Sliders & Buttons
+    const P = state.press;
+    document.getElementById('slGap').addEventListener('input', e => {
+      P.gapMM = parseFloat(e.target.value); P.targetGapMM = P.gapMM;
+      P.autoPress = false; document.getElementById('btnAutoPress').textContent = '▶ Auto-Press to d = 0';
+      document.getElementById('valGap').textContent = P.gapMM.toFixed(1) + ' mm';
+      P.fieldDirty = true;
+    });
+    document.getElementById('slOffsetY').addEventListener('input', e => {
+      P.offsetYMM = parseFloat(e.target.value); P.targetOffsetYMM = P.offsetYMM;
+      document.getElementById('valOffsetY').textContent = P.offsetYMM.toFixed(1) + ' mm';
+      P.fieldDirty = true; P.curveDirty = true;
+    });
+    document.getElementById('slTilt').addEventListener('input', e => {
+      P.tiltDeg = parseFloat(e.target.value);
+      document.getElementById('valTilt').textContent = P.tiltDeg.toFixed(1) + '°';
+      P.fieldDirty = true; P.curveDirty = true;
+    });
+    document.getElementById('slGrip').addEventListener('input', e => {
+      P.grip = parseFloat(e.target.value);
+      document.getElementById('valGrip').textContent = P.grip < 0.65 ? 'Loose' : (P.grip > 1.5 ? 'Vice Grip' : 'Medium');
+    });
+    document.getElementById('slDiam').addEventListener('input', e => {
+      P.diamMM = parseInt(e.target.value, 10);
+      document.getElementById('valDiam').textContent = P.diamMM + ' mm';
+      P.fieldDirty = true; P.curveDirty = true; P.saddleDirty = true;
+    });
+    document.getElementById('slLen').addEventListener('input', e => {
+      P.lenMM = parseInt(e.target.value, 10);
+      document.getElementById('valLen').textContent = P.lenMM + ' mm';
+      P.fieldDirty = true; P.curveDirty = true; P.saddleDirty = true;
+    });
+    document.getElementById('slTemp').addEventListener('input', e => {
+      P.tempC = parseInt(e.target.value, 10);
+      document.getElementById('valTemp').textContent = P.tempC + ' °C';
+      P.fieldDirty = true; P.curveDirty = true; P.saddleDirty = true;
+    });
+    document.getElementById('selMatA').addEventListener('change', e => {
+      P.matA = e.target.value; P.healthA.irrev = 1.0;
+      P.fieldDirty = true; P.curveDirty = true; P.saddleDirty = true;
+    });
+    document.getElementById('selMatB').addEventListener('change', e => {
+      P.matB = e.target.value; P.healthB.irrev = 1.0;
+      P.fieldDirty = true; P.curveDirty = true; P.saddleDirty = true;
+    });
+
+    document.getElementById('btnAutoPress').addEventListener('click', e => {
+      P.autoPress = !P.autoPress;
+      if (P.autoPress && P.gapMM < 1) P.autoDir = 1; else if (P.autoPress) P.autoDir = -1;
+      e.target.textContent = P.autoPress ? '⏸ Pause Auto-Press' : '▶ Auto-Press to d = 0';
+    });
+    document.getElementById('btnResetPress').addEventListener('click', () => applyPressPreset('deskN52'));
+    document.getElementById('btnPolRepel').addEventListener('click', () => {
+      P.polarity = 'repel'; P.tiltDeg = 0; P.omega = 0; P.snapped = false;
+      document.getElementById('btnPolRepel').classList.add('active');
+      document.getElementById('btnPolAttract').classList.remove('active');
+      syncPressSliders(); P.fieldDirty = true; P.curveDirty = true; P.saddleDirty = true;
+    });
+    document.getElementById('btnPolAttract').addEventListener('click', () => {
+      P.polarity = 'attract'; P.tiltDeg = 0; P.omega = 0; P.snapped = false;
+      document.getElementById('btnPolAttract').classList.add('active');
+      document.getElementById('btnPolRepel').classList.remove('active');
+      syncPressSliders(); P.fieldDirty = true; P.curveDirty = true; P.saddleDirty = true;
+    });
+    document.getElementById('btnModeRail').addEventListener('click', () => {
+      P.mode = 'rail'; P.offsetYMM = 0; P.tiltDeg = 0; P.vy = 0; P.omega = 0;
+      document.getElementById('btnModeRail').classList.add('active');
+      document.getElementById('btnModeFree').classList.remove('active');
+      document.getElementById('gripWrap').style.display = 'none';
+      syncPressSliders(); P.fieldDirty = true; P.curveDirty = true;
+    });
+    document.getElementById('btnModeFree').addEventListener('click', () => {
+      P.mode = 'free'; P.targetOffsetYMM = P.offsetYMM;
+      document.getElementById('btnModeFree').classList.add('active');
+      document.getElementById('btnModeRail').classList.remove('active');
+      document.getElementById('gripWrap').style.display = 'block';
+    });
+    document.getElementById('btnRemag').addEventListener('click', () => {
+      P.healthA.irrev = 1.0; P.healthB.irrev = 1.0;
+      P.fieldDirty = true; P.curveDirty = true;
+      AudioFX.playClack(0.5);
+    });
+
+    // Layer checkboxes
+    [['chkPressure', 'pressure'], ['chkLines', 'lines'], ['chkXray', 'xray'],
+     ['chkCurrents', 'currents'], ['chkFilings', 'filings'], ['chkVectors', 'vectors']].forEach(([id, key]) => {
+      const el = document.getElementById(id);
+      el.addEventListener('change', () => {
+        P.layers[key] = el.checked;
+        el.parentElement.classList.toggle('on', el.checked);
+      });
+    });
+
+    // Presets
+    document.querySelectorAll('[data-preset]').forEach(btn => {
+      btn.addEventListener('click', () => applyPressPreset(btn.dataset.preset));
+    });
+
+    // Lab 2 (3D) Controls
+    const V = state.view3d;
+    document.getElementById('sl3dGap').addEventListener('input', e => {
+      V.gapMM = parseFloat(e.target.value);
+      document.getElementById('val3dGap').textContent = V.gapMM.toFixed(1) + ' mm';
+    });
+    document.getElementById('btn3dAnim').addEventListener('click', e => {
+      V.anim = !V.anim;
+      e.target.textContent = V.anim ? '⏸ Pause Crush' : '▶ Animate Crush';
+    });
+    document.getElementById('btn3dResetCam').addEventListener('click', () => { V.yaw = 0.58; V.pitch = 0.34; });
+    document.getElementById('btn3dRepel').addEventListener('click', () => {
+      V.polarity = 'repel';
+      document.getElementById('btn3dRepel').classList.add('active');
+      document.getElementById('btn3dAttract').classList.remove('active');
+    });
+    document.getElementById('btn3dAttract').addEventListener('click', () => {
+      V.polarity = 'attract';
+      document.getElementById('btn3dAttract').classList.add('active');
+      document.getElementById('btn3dRepel').classList.remove('active');
+    });
+    [['chk3dRibbons', 'ribbons'], ['chk3dPancake', 'pancake'], ['chk3dAmperian', 'amperian'], ['chk3dAutoSpin', 'autoSpin']].forEach(([id, k]) => {
+      const el = document.getElementById(id);
+      el.addEventListener('change', () => { V[k] = el.checked; el.parentElement.classList.toggle('on', el.checked); });
+    });
+    document.querySelectorAll('[data-cam3d]').forEach(b => {
+      b.addEventListener('click', () => {
+        V.autoSpin = false; document.getElementById('chk3dAutoSpin').checked = false;
+        document.getElementById('chk3dAutoSpin').parentElement.classList.remove('on');
+        if (b.dataset.cam3d === 'iso') { V.yaw = 0.58; V.pitch = 0.34; }
+        if (b.dataset.cam3d === 'seam') { V.yaw = 0.04; V.pitch = 0.08; V.gapMM = 2.0; document.getElementById('sl3dGap').value = 2.0; document.getElementById('val3dGap').textContent = '2.0 mm'; }
+        if (b.dataset.cam3d === 'axial') { V.yaw = 1.48; V.pitch = 0.06; }
+      });
+    });
+
+    // Lab 3 (Domains) Controls
+    const D = state.domains;
+    document.getElementById('selDomAlloy').addEventListener('change', e => { D.alloy = e.target.value; D.history = []; });
+    document.getElementById('slDomH').addEventListener('input', e => {
+      D.sweeping = false; D.Hext = parseInt(e.target.value, 10);
+      document.getElementById('valDomH').textContent = D.Hext + ' kA/m';
+    });
+    document.getElementById('slDomT').addEventListener('input', e => {
+      D.Tnorm = parseFloat(e.target.value);
+      document.getElementById('valDomT').textContent = D.Tnorm.toFixed(2) + ' T_C';
+    });
+    document.getElementById('btnDomSweep').addEventListener('click', e => {
+      D.sweeping = !D.sweeping;
+      e.target.textContent = D.sweeping ? '⏸ Stop Sweep' : '🔄 Auto Hysteresis Sweep';
+    });
+    document.getElementById('btnDomDemag').addEventListener('click', () => {
+      D.sweeping = false; D.Hext = 0; document.getElementById('slDomH').value = 0;
+      document.getElementById('valDomH').textContent = '0 kA/m';
+      initDomains();
+    });
+    document.getElementById('btnDomSatPos').addEventListener('click', () => {
+      D.sweeping = false; D.Hext = 1150; document.getElementById('slDomH').value = 1150;
+      document.getElementById('valDomH').textContent = '+1150 kA/m';
+    });
+    document.getElementById('btnDomSatNeg').addEventListener('click', () => {
+      D.sweeping = false; D.Hext = -1150; document.getElementById('slDomH').value = -1150;
+      document.getElementById('valDomH').textContent = '-1150 kA/m';
+    });
+
+    // Lab 4 (Sandbox) Controls
+    const S = state.sandbox;
+    document.querySelectorAll('[data-sb]').forEach(b => {
+      b.addEventListener('click', () => {
+        document.querySelectorAll('[data-sb]').forEach(x => x.classList.remove('active'));
+        b.classList.add('active');
+        loadSandboxPreset(b.dataset.sb);
+      });
+    });
+    document.getElementById('btnSbAdd').addEventListener('click', () => {
+      if (S.magnets.length < 10) {
+        S.magnets.push({ x: (Math.random() - 0.5) * 0.04, y: (Math.random() - 0.5) * 0.025, ang: 0, R: 0.007, L: 0.015, M: 1.05e6 });
+        S.selectedIdx = S.magnets.length - 1;
+        S.dirty = true;
+      }
+    });
+    document.getElementById('btnSbRotate').addEventListener('click', () => {
+      if (S.magnets[S.selectedIdx]) { S.magnets[S.selectedIdx].ang += PI / 4; S.dirty = true; }
+    });
+    document.getElementById('btnSbToggleIron').addEventListener('click', () => { S.ironPlate = !S.ironPlate; S.dirty = true; });
+    document.getElementById('btnSbClear').addEventListener('click', () => {
+      if (S.magnets.length > 1) { S.magnets.splice(S.selectedIdx, 1); S.selectedIdx = 0; S.dirty = true; }
+    });
+    document.getElementById('chkSbHeat').addEventListener('change', e => {
+      S.showHeat = e.target.checked; e.target.parentElement.classList.toggle('on', S.showHeat);
+    });
+    document.getElementById('chkSbLines').addEventListener('change', e => {
+      S.showLines = e.target.checked; e.target.parentElement.classList.toggle('on', S.showLines);
+    });
+
+    // Lab 5 (Eddy Tube) Controls
+    const E = state.eddy;
+    document.getElementById('selTubeMat').addEventListener('change', e => { E.mat = e.target.value; resetEddyDrop(); });
+    document.getElementById('slTubeWall').addEventListener('input', e => {
+      E.wallMM = parseFloat(e.target.value);
+      document.getElementById('valTubeWall').textContent = E.wallMM.toFixed(1) + ' mm';
+    });
+    document.getElementById('slEddyBr').addEventListener('input', e => {
+      E.Br = parseFloat(e.target.value);
+      document.getElementById('valEddyBr').textContent = E.Br.toFixed(2) + ' T';
+    });
+    document.getElementById('btnEddyDrop').addEventListener('click', () => { resetEddyDrop(); E.running = true; });
+    document.getElementById('btnEddyReset').addEventListener('click', () => resetEddyDrop());
+  }
+
+  // =========================================================================
+  // MAIN ANIMATION LOOP
+  // =========================================================================
+  let lastT = performance.now();
+  function frame(now) {
+    const dt = Math.min(0.05, (now - lastT) / 1000);
+    lastT = now;
+    state.time += dt;
+
+    if (state.lab === 'press') {
+      updatePressPhysics(dt);
+      renderPressLab();
+      updatePressUI();
+    } else if (state.lab === 'view3d') {
+      updatePressPhysics(dt); // keeps right-dock curves synced
+      render3DLab(dt);
+    } else if (state.lab === 'domains') {
+      updateDomains(dt);
+      renderDomainsLab();
+    } else if (state.lab === 'sandbox') {
+      renderSandboxLab();
+    } else if (state.lab === 'eddy') {
+      updateEddyLab(dt);
+      renderEddyLab();
+    }
+
+    renderPlots();
+    requestAnimationFrame(frame);
+  }
+
+  // Bootstrap!
+  initFilings();
+  initDomains();
+  loadSandboxPreset('halbach');
+  bindAllControls();
+  resizeCanvases();
+  window.addEventListener('resize', resizeCanvases);
+  applyPressPreset('deskN52');
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

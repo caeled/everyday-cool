@@ -1,7 +1,7 @@
 {
   "commit": null,
   "files": {
-    "COLLECTION.md": "5aff05529bcddc00508b8dc4abaf2e576ee9ed3c7c585e26d17c52eecafdd4e1",
+    "COLLECTION.md": "8b3f8870ffe8bafe978c95dc0327d28a26bf02d4f64c176968f2549e8ba5662c",
     "LICENSE": "b905e4d256fe4344267c33fee7695435013df8755dcb3055f9485ffbe7d4e97e",
     "LICENSE-CONTENT.md": "200ae3bc34587bdb4c43b7d5d968168b759015980968356501097769ba0cb092",
     "README.md": "987d9b9a1d7e1d1c9ceccedd33108f9b799361d88b6d5715db9761187d0ce305",
@@ -57,7 +57,7 @@
     "heat-engines-pv.html": "0edc351882e1b0042f6fb23cfe7ff85fd18a135de14f19a3cc6ace9a8e03ee38",
     "hill-climb-suspension-lesson.html": "07c5df5a0f60e0e9429405755f37f1fc1531dc4dc9a80b1944941b9f3d45b646",
     "hill-climb-suspension.html": "07c7bceb6569bc36ce7e97607a7c5c4c906fc7af40ea0384113150ebd49e9e29",
-    "index.html": "c6551531e71d0bb8c83be028a79d37ede7f3ecb352a124e0cc1f299287f46ec2",
+    "index.html": "f2d98354cf569b42557b489ad741dffbfb19cf3c99fe63eccc56ad0239a805b4",
     "ising-magnet-lesson.html": "fc9aa74b64c95afb9975dfeb3b3e110f2e3e0ddaf398bc3053f025f0be8fad47",
     "ising-magnet.html": "68a2a07f3e3f6623a9f87803fbcb04eb9441c8466edfec21801f445674564e7a",
     "jelly-softbody-platformer-lesson.html": "a978620e424b4f1d9fb01632a9bf8ac253319985ddf0763216513ae8b35d2952",
@@ -84,7 +84,7 @@
     "pendulum-grapple-swinger-lesson.html": "65391e464c4b4eb5275ed7b54e80abc1b096182146399005ba8b87e8df1c704a",
     "pendulum-grapple-swinger.html": "75aef249bccedf57b6ef9b051098effb6170c2fef155c4213430c3b84f5e7044",
     "phys.js": "50f4e6044f7dd95eb63d70827a61f398543e00bf7ff0c9058639119b53741c87",
-    "physics-game-table.html": "e197c6f0224fa5e235e74a533cb4f18e7b12cee81159d35256615ac9e8bafacd",
+    "physics-game-table.html": "2e08b637e1b7c773d277f8a16dc3ab71e80b2fcfbb57cd4228b3e0fb9ae29e37",
     "pid-inverted-pendulum-lesson.html": "f5401d122eda693092a69bb6a5451d01f424b8efbf62b14667131177ef2684d0",
     "pid-inverted-pendulum.html": "3eb804e3805061062582343a36473613170dc66808b3a802f58447add7c813e1",
     "pool-table-physics-lesson.html": "ecf779c4a4e6c2aaeba334654e70a26e3bf5a95cfba2b0471f2161f9e1d14345",
@@ -123,7 +123,7 @@
     "style.css": "28a023ccc2ef92ecc00421813fdc8b74ac6153852f2123a514b4614b99cbc65b",
     "supersonic-mach-lab-lesson.html": "ed0120168dea8c6eabe81f304b9267e4b1a00912119ab2bab47fe8d705da9bfb",
     "supersonic-mach-lab.html": "f1a12448700a86171920dcd90e6e6c86b27b5a4ae6419a9cc11c12eece83fead",
-    "test.cjs": "8015bb417d807833dc59796ba0ad358266f6221737ffc2dae645d967378d9d39",
+    "test.cjs": "0a4ec48a88663ccf78450bf02f8ea632c9b02da257a14dd3a1d9c601d99d3b1a",
     "turing-garden-lesson.html": "2f76bc1a95a914e076e3fe43fa2eefaa6429d185c01db9a0fc0b84fff8d60597",
     "turing-garden.html": "ca5a6d90498244b96af5f44f012338b27309fd074299b60f7813bf2bfc7465b9",
     "wind-tunnel-lesson.html": "7faa821d99ea2c9d016789a5740dbc653e6ebbfecf7127b835efe5c00c4667e3",
@@ -131,7 +131,9 @@
     "magnetic-chamber-vr.html": "a8845cefd0863473537a624b40f3d153a16d7625679862ca2da1655a48cdb6ff",
     "physics-hall-vr/hall.js": "68212ef3f5879a100146b0f63d6c7529f95f5ded9ff0789613c56cd2ee11e089",
     "physics-hall-vr.html": "9c6ba14ef549c5fcc20b6b70510b291178317bff5ff129e20f79beed30b55c7a",
-    "serve-vr-quest3.py": "405c8ed3475a569b6a5c5cb52369e8cf74f245fd7944c9a519b62ed410734b22"
+    "serve-vr-quest3.py": "405c8ed3475a569b6a5c5cb52369e8cf74f245fd7944c9a519b62ed410734b22",
+    "magnetism-workbench-lesson.html": "0a6fbbf6292311dae4d19b2ad02cc3353039aeed65aa662ac21b458e3be2d5cb",
+    "magnetism-workbench.html": "c7d73c64e2833bdf5d11798453e584f677db29c69a2b21516018e8737d5ef0ba"
   },
   "format": "sha256",
   "imported": "2026-11-18",
