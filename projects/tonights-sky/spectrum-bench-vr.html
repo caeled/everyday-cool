@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>The Spectrum Bench VR — The Rest of the Light, All Around You · Tonight's Sky</title>
+<script src="https://aframe.io/releases/1.7.0/aframe.min.js"></script>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #05070f; }
+  #help { position: fixed; left: 10px; bottom: 10px; z-index: 10; max-width: 410px;
+    background: rgba(6,10,24,.85); color: #d6def5; border: 1px solid #2a3644; border-radius: 10px;
+    padding: 10px 12px; font: 13px/1.5 system-ui, sans-serif; }
+  #help a { color: #7ec8ff; } #help b { color: #fff; }
+</style>
+</head>
+<body>
+<div id="help"><b>The Spectrum Bench VR.</b> The visible sky is 0.0035% of the light there is.
+Here the rest of it is on dials: the field fills the planetarium dome ahead, and the lectern
+in front of you adds real infrared, X-ray and radio photographs on top of the visible view —
+<b>added, never overwritten</b>. <b>Headset:</b> point at a lectern button and pull the trigger
+(− / + step a band by 10). <b>Desktop:</b> click the lectern buttons.
+<a href="spectrum-bench.html">Flat bench</a> · <a href="spectrum-bench-lesson.html">📖 The lesson</a></div>
+
+<a-scene background="color: #05070f" renderer="antialias: true">
+  <a-entity id="rig" position="0 0 0.6">
+    <a-entity camera look-controls position="0 1.6 0"></a-entity>
+    <a-entity id="handL" laser-controls="hand: left"></a-entity>
+    <a-entity id="handR" laser-controls="hand: right"></a-entity>
+    <a-entity cursor="rayOrigin: mouse" raycaster="objects: .btn"></a-entity>
+  </a-entity>
+
+  <a-circle rotation="-90 0 0" radius="13" color="#080b16"></a-circle>
+  <a-entity id="dome"></a-entity>
+  <a-entity id="screen"></a-entity>
+  <a-text id="fieldName" value="The Orion Nebula · M42" align="center" color="#ffcf7d"
+          width="6" position="0 4.35 -6.4"></a-text>
+
+  <!-- the lectern: one drawn panel, invisible-hand-friendly hit boxes over it -->
+  <a-entity id="lectern" position="0 0.98 -0.72" rotation="-24 0 0">
+    <a-plane id="panel" width="1.46" height="0.92"></a-plane>
+    <a-entity id="buttons"></a-entity>
+  </a-entity>
+
+  <a-entity light="type: ambient; intensity: 0.85"></a-entity>
+  <a-entity light="type: directional; intensity: 0.5" position="1 3 2"></a-entity>
+</a-scene>
+
+<script>
+(function(){
+'use strict';
+var FIELDS={
+ m42:{ name:'The Orion Nebula · M42', base:'spectrum-data/m42-visible.jpg',
+   layers:[
+    {id:'ir', img:'spectrum-data/m42-2mass.jpg', chip:'#ff9a3c', band:'Near-infrared', wave:'2MASS', spec:'ir'},
+    {id:'ir2', img:'spectrum-data/m42-wise.jpg', chip:'#ff5d5d', band:'Mid-infrared', wave:'WISE', spec:'ir'},
+    {id:'xray', img:'spectrum-data/m42-xray.jpg', chip:'#7ec8ff', band:'X-ray', wave:'ROSAT', spec:'xray'},
+    {id:'radio', img:'spectrum-data/m42-radio.jpg', chip:'#b48cff', band:'Radio', wave:'NVSS 1.4 GHz', spec:'radio'}
+   ]},
+ crab:{ name:'The Crab Nebula · M1', base:'spectrum-data/crab-visible.jpg',
+   layers:[
+    {id:'ir', img:'spectrum-data/crab-2mass.jpg', chip:'#ff9a3c', band:'Near-infrared', wave:'2MASS', spec:'ir'},
+    {id:'xray', img:'spectrum-data/crab-xray.jpg', chip:'#7ec8ff', band:'X-ray', wave:'ROSAT', spec:'xray'},
+    {id:'radio', img:'spectrum-data/crab-radio.jpg', chip:'#b48cff', band:'Radio', wave:'NVSS 1.4 GHz', spec:'radio'}
+   ]}
+};
+var SPEC=[['radio','RADIO','#b48cff'],['micro','MICRO','#7e8cff'],['ir','INFRARED','#ff9a3c'],
+          ['visible','VISIBLE','#ffe9a3'],['uv','UV','#c07eff'],['xray','X-RAY','#7ec8ff'],['gamma','GAMMA','#e8e8f2']];
+var current='m42', levels={}, images={}, ready=false, draws=0;
+var compCvs=document.createElement('canvas'); compCvs.width=760; compCvs.height=760;
+var compCtx=compCvs.getContext('2d');
+var compTex=null, panelTex=null;
+var panelCvs=document.createElement('canvas'); panelCvs.width=1024; panelCvs.height=646;
+var pctx=panelCvs.getContext('2d');
+var ROW_Y=[], BTNS=[];
+
+function loadField(field, cb){
+  var F=FIELDS[field], need=[F.base].concat(F.layers.map(function(l){ return l.img; })), done=0;
+  need.forEach(function(src){
+    if(images[src]){ if(++done===need.length) cb(); return; }
+    var im=new Image();
+    im.onload=function(){ images[src]=im; if(++done===need.length) cb(); };
+    im.onerror=function(){ images[src]=null; if(++done===need.length) cb(); };
+    im.src=src;
+  });
+}
+function drawComposite(){
+  var F=FIELDS[current];
+  compCtx.globalCompositeOperation='source-over'; compCtx.globalAlpha=1;
+  compCtx.fillStyle='#000'; compCtx.fillRect(0,0,760,760);
+  var b=images[F.base]; if(b) compCtx.drawImage(b,0,0,760,760);
+  compCtx.globalCompositeOperation='screen';
+  F.layers.forEach(function(L){
+    var v=(levels[L.id]||0)/100, im=images[L.img];
+    if(v>0 && im){ compCtx.globalAlpha=v; compCtx.drawImage(im,0,0,760,760); }
+  });
+  compCtx.globalAlpha=1;
+  if(compTex) compTex.needsUpdate=true;
+  draws++;
+}
+function drawPanel(){
+  var F=FIELDS[current], W=1024, H=646;
+  pctx.fillStyle='#0d1524'; pctx.fillRect(0,0,W,H);
+  pctx.strokeStyle='#33507e'; pctx.lineWidth=4; pctx.strokeRect(4,4,W-8,H-8);
+  pctx.fillStyle='#ffcf7d'; pctx.font='700 34px system-ui'; pctx.textAlign='center';
+  pctx.fillText('THE SPECTRUM BENCH', W/2, 52);
+  pctx.fillStyle='#8fa3c8'; pctx.font='22px system-ui';
+  pctx.fillText('add the invisible — the visible view is never touched', W/2, 86);
+  ROW_Y=[];
+  var y=118;
+  F.layers.forEach(function(L){
+    var v=levels[L.id]||0;
+    pctx.textAlign='left'; pctx.fillStyle=L.chip;
+    pctx.beginPath(); pctx.arc(44, y+16, 11, 0, 7); pctx.fill();
+    pctx.fillStyle='#eef3ff'; pctx.font='650 27px system-ui';
+    pctx.fillText(L.band, 68, y+26);
+    pctx.fillStyle='#8fa3c8'; pctx.font='19px system-ui';
+    pctx.fillText(L.wave, 68, y+52);
+    /* the bar */
+    pctx.fillStyle='#131c33'; pctx.fillRect(300, y+4, 470, 26);
+    pctx.fillStyle=L.chip; pctx.fillRect(300, y+4, 470*v/100, 26);
+    pctx.strokeStyle='#263355'; pctx.lineWidth=2; pctx.strokeRect(300, y+4, 470, 26);
+    pctx.fillStyle='#ffcf7d'; pctx.font='700 26px system-ui'; pctx.textAlign='right';
+    pctx.fillText(v+'%', 806, y+27);
+    pctx.fillStyle='#dbe4f7'; pctx.font='700 30px system-ui'; pctx.textAlign='center';
+    pctx.fillText('−', 864, y+28); pctx.fillText('+', 958, y+28);
+    pctx.strokeStyle='#33507e'; pctx.strokeRect(838, y, 52, 36); pctx.strokeRect(932, y, 52, 36);
+    ROW_Y.push(y); y+=62;
+  });
+  /* presets row */
+  var py=y+8;
+  pctx.textAlign='center'; pctx.font='650 24px system-ui';
+  [['EYES ONLY',70],['HALF',390],['EVERYTHING',660]].forEach(function(pr){
+    pctx.fillStyle='#16223e'; pctx.fillRect(pr[1], py, 250, 44);
+    pctx.strokeStyle='#33507e'; pctx.strokeRect(pr[1], py, 250, 44);
+    pctx.fillStyle='#dbe4f7'; pctx.fillText(pr[0], pr[1]+125, py+30);
+  });
+  /* spectrum strip */
+  var sy=py+66;
+  var lit={visible:true};
+  F.layers.forEach(function(L){ if((levels[L.id]||0)>0) lit[L.spec]=true; });
+  var flex=[26,10,16,3,9,12,14], total=90, x=40;
+  SPEC.forEach(function(sp, i){
+    var w=(W-80)*flex[i]/total;
+    pctx.globalAlpha=lit[sp[0]]?1:0.30; pctx.fillStyle=sp[2];
+    pctx.fillRect(x, sy, w-3, 30);
+    pctx.globalAlpha=1; pctx.fillStyle='#0a0e1a'; pctx.font='700 16px system-ui';
+    if(w>58) pctx.fillText(sp[1], x+w/2-1, sy+20);
+    x+=w;
+  });
+  /* field row */
+  pctx.fillStyle='#eef3ff'; pctx.font='650 25px system-ui';
+  pctx.fillText('FIELD: '+F.name+'   —   tap to switch', W/2, sy+66);
+  if(panelTex) panelTex.needsUpdate=true;
+}
+
+/* ---- hit boxes over the drawn panel ----
+   Buttons answer 'click' only — in the Quest one trigger pull delivers
+   triggerdown at the press and the cursor's click at the release, so a
+   button wired to click alone steps exactly once per pull. */
+function px2x(cx){ return (cx/1024 - 0.5) * 1.46; }
+function px2y(cy){ return (0.5 - cy/646) * 0.92; }
+function addBtn(cx, cy, wPx, hPx, action, id, val){
+  var el=document.createElement('a-box');
+  el.setAttribute('width', (wPx/1024*1.46).toFixed(3));
+  el.setAttribute('height', (hPx/646*0.92).toFixed(3));
+  el.setAttribute('depth', 0.02);
+  el.setAttribute('position', px2x(cx).toFixed(3)+' '+px2y(cy).toFixed(3)+' 0.012');
+  el.setAttribute('material', 'color: #ffffff; opacity: 0.10; transparent: true');
+  el.setAttribute('class', 'btn');
+  el.addEventListener('click', function(){ press(action, id, val); });
+  document.getElementById('buttons').appendChild(el);
+}
+function buildButtons(){
+  var holder=document.getElementById('buttons');
+  while(holder.firstChild) holder.removeChild(holder.firstChild);
+  var F=FIELDS[current];
+  F.layers.forEach(function(L, i){
+    var y=ROW_Y[i]+18;
+    addBtn(864, y, 56, 40, 'minus', L.id, 0);
+    addBtn(958, y, 56, 40, 'plus', L.id, 0);
+  });
+  var py=118 + F.layers.length*62 + 8 + 22;
+  addBtn(195, py, 254, 48, 'preset', null, 0);
+  addBtn(515, py, 254, 48, 'preset', null, 50);
+  addBtn(785, py, 254, 48, 'preset', null, 88);
+  var sy=py + 44 + 22;
+  addBtn(512, sy+40, 760, 48, 'field', null, 0);
+}
+function press(action, id, val){
+  if(action==='minus') levels[id]=Math.max(0, (levels[id]||0)-10);
+  else if(action==='plus') levels[id]=Math.min(100, (levels[id]||0)+10);
+  else if(action==='preset'){ FIELDS[current].layers.forEach(function(L){ levels[L.id]=val; }); }
+  else if(action==='field'){ switchField(); return; }
+  drawComposite(); drawPanel();
+}
+function setAll(v){ FIELDS[current].layers.forEach(function(L){ levels[L.id]=v; }); drawComposite(); drawPanel(); }
+function switchField(){
+  current = (current==='m42') ? 'crab' : 'm42';
+  levels={};
+  document.getElementById('fieldName').setAttribute('value', FIELDS[current].name);
+  loadField(current, function(){ buildButtons(); drawComposite(); drawPanel(); });
+}
+
+/* ---- the room ---- */
+function init(){
+  /* stars on the dome */
+  var n=900, pos=new Float32Array(n*3);
+  for(var i=0;i<n;i++){
+    var th=Math.random()*Math.PI*2, ph=Math.acos(Math.random()*0.92);
+    var r=13.2;
+    pos[i*3]=r*Math.sin(ph)*Math.cos(th); pos[i*3+1]=r*Math.cos(ph)+0.2; pos[i*3+2]=r*Math.sin(ph)*Math.sin(th);
+  }
+  var sg=new THREE.BufferGeometry();
+  sg.setAttribute('position', new THREE.BufferAttribute(pos,3));
+  var stars=new THREE.Points(sg, new THREE.PointsMaterial({ color:0xbcd0ff, size:0.05, sizeAttenuation:true, transparent:true, opacity:0.85 }));
+  document.getElementById('dome').object3D.add(stars);
+  /* the screen: a cylinder segment ahead, the field projected on it */
+  compTex=new THREE.CanvasTexture(compCvs);
+  compTex.wrapS=THREE.RepeatWrapping; compTex.repeat.x=-1; /* viewed from inside: un-mirror it */
+  var geo=new THREE.CylinderGeometry(10.5, 10.5, 7.6, 48, 1, true, Math.PI-0.62, 1.24);
+  var mesh=new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map:compTex, side:THREE.BackSide }));
+  mesh.position.set(0, 2.6, 0.6);
+  document.getElementById('screen').object3D.add(mesh);
+  /* the lectern panel texture */
+  panelTex=new THREE.CanvasTexture(panelCvs);
+  var pm=document.getElementById('panel').getObject3D('mesh');
+  if(pm) pm.material=new THREE.MeshBasicMaterial({ map:panelTex });
+  loadField('m42', function(){ buildButtons(); drawComposite(); drawPanel(); ready=true; });
+}
+var sceneEl=document.querySelector('a-scene');
+if(sceneEl.hasLoaded) init(); else sceneEl.addEventListener('loaded', init);
+
+window.__specvr={
+  ready:function(){ return ready; },
+  field:function(){ return current; },
+  levels:function(){ var o={}; Object.keys(levels).forEach(function(k){ o[k]=levels[k]; }); return o; },
+  draws:function(){ return draws; },
+  setBand:function(id, v){ levels[id]=v; drawComposite(); drawPanel(); },
+  setAll:setAll,
+  switchField:switchField,
+  press:press
+};
+})();
+</script>
+</body>
+</html>

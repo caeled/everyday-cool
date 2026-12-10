@@ -13,7 +13,7 @@
   "commit": null,
   "files": {
     ".gitignore": "235f1fb09aff391a0d326e977a7675cafd2aee644c75928fdb3e3aa125b7998e",
-    "COLLECTION.md": "3ceb42c29864f516a4e8a3d453d2c85df73d9c508f8914e26c95224222caff28",
+    "COLLECTION.md": "833dbb47d9e660aec78841e00024207c709be0cf7658aa6ba6ff6f86cd1958b4",
     "LICENSE": "b905e4d256fe4344267c33fee7695435013df8755dcb3055f9485ffbe7d4e97e",
     "LICENSE-CONTENT.md": "200ae3bc34587bdb4c43b7d5d968168b759015980968356501097769ba0cb092",
     "Launch.cmd": "0edbd8f5b22789c3f11971244871f1b36e23f9e710fdc8b25ca6429165ec81be",
@@ -36,7 +36,7 @@
     "hydrogen-line-banner.webp": "6bf26d877992217083afd8a63e1da3b497ac9f8f22e21e6748294852d92fb50b",
     "hydrogen-line-lesson.html": "4bb5c1ffa4b374440996822b0fb19f1908506e1c5983cc6e98974929b5a423d8",
     "hydrogen-line.html": "24987a8b8914335c07e95876fbd5446af3685a2a8ff8c74f070d34b89bce6842",
-    "index.html": "b7fdd29afc38b69da17d3f4821bf20816fdf3af698a50c5ebd9cdcfd7445f249",
+    "index.html": "3635cc609e767bba25cab77bc3469a4e270d60c38f5e5764ee310459bfe2df60",
     "is-the-earth-flat-lesson.html": "3258dcf798cfbb5a6eebf2209128ab35fed2e5612335f70aa15dfb3c018ea5b0",
     "is-the-earth-flat.html": "57fa8b8394feca121a6a1308b44c93ad52dc2f409f0826095ec9b603cc5b79cd",
     "objects.js": "12dc14c4c026fede8f45f44093e9541eb75ccdb15260ff446a3b782904c7a559",
@@ -97,8 +97,8 @@
     "vendor/satellite.min.js": "272c249d24483d4afaa5ca267661e92f20effa6c4fd1c1bb6a73adcdf051ca3a",
     "vr.html": "348384520e353632818fa5e41ca2d39777086c439e15a615662d01a4fd394517",
     "vr.js": "85c90bef9b0bb39b26a19dd733bb96a0d6f66bb0bf9ff208dd5ebc1a4e9625e5",
-    "spectrum-bench-lesson.html": "e0c2a20bf8135f4d8c691f4d4ec6bc615f3a8de033a6bcb6e27545dd5b518074",
-    "spectrum-bench.html": "c99c0e6beb416971a739819bd19b933a61fb8f1b49743967fa4ca76e0330542d",
+    "spectrum-bench-lesson.html": "2f1e3f679ae93c406ce2b48093a0f6c0a6fdbf762cf5f3e8519d49e4a032d8a8",
+    "spectrum-bench.html": "039eeb9a019b2f450611532ed9f55f4eb1ca9595204b1871a76cf226b3a17227",
     "spectrum-data/crab-2mass.jpg": "c2e9b38ac52c6aa81be2d262ce36f9886ac855e747cfb7d9000348cfeb2fb96f",
     "spectrum-data/crab-radio.jpg": "8ba92fa1fc4eb7fac174cbc5865ddf194f1c5ae1b0f5b179965653aef1b44f28",
     "spectrum-data/crab-visible.jpg": "219250b0d3202039cd139ed067a3c98d90eb4298b7010b10c645877fc6b1d21c",
@@ -109,7 +109,8 @@
     "spectrum-data/m42-wise.jpg": "df10370c6c440669920bd1bda01aec88a4502be0d6e221452302502058588031",
     "spectrum-data/m42-xray.jpg": "267d30af5cf17a625cd202b60b28462daf62960f1a1818f96dbf527b901686b5",
     "theatre-img/mars-bump-2048.jpg": "bf794e313ef3ac6eb43951660f2acb01ecd77d77b8098cf2b67550678056f625",
-    "theatre-img/mars-color-4096.jpg": "6413cc7f4e9a4959b0b68dec57da313777a7be20e5da3637caf2dbe85508d1bf"
+    "theatre-img/mars-color-4096.jpg": "6413cc7f4e9a4959b0b68dec57da313777a7be20e5da3637caf2dbe85508d1bf",
+    "spectrum-bench-vr.html": "41e3088d4ca8845db4ffe62740b2c5d97410dcbe76f84b65f99f2332f785d600"
   },
   "format": "sha256",
   "imported": "2026-11-14",
