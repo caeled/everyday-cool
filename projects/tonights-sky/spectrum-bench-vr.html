@@ -22,12 +22,11 @@ in front of you adds real infrared, X-ray and radio photographs on top of the vi
 <b>Behind you</b> stands the door to the Planetarium Theatre — turn around and step through.
 <a href="spectrum-bench.html">Flat bench</a> · <a href="spectrum-bench-lesson.html">📖 The lesson</a></div>
 
-<a-scene background="color: #05070f" renderer="antialias: true">
+<a-scene background="color: #05070f" renderer="antialias: true" cursor="rayOrigin: mouse; fuse: false" raycaster="objects: .btn; far: 30">
   <a-entity id="rig" position="0 0 0.6">
     <a-entity camera look-controls position="0 1.6 0"></a-entity>
-    <a-entity id="handL" laser-controls="hand: left"></a-entity>
-    <a-entity id="handR" laser-controls="hand: right"></a-entity>
-    <a-entity cursor="rayOrigin: mouse" raycaster="objects: .btn"></a-entity>
+    <a-entity id="handL" laser-controls="hand: left" raycaster="objects: .btn; far: 30"></a-entity>
+    <a-entity id="handR" laser-controls="hand: right" raycaster="objects: .btn; far: 30"></a-entity>
   </a-entity>
 
   <a-circle rotation="-90 0 0" radius="13" color="#080b16"></a-circle>
@@ -183,7 +182,13 @@ function addBtn(cx, cy, wPx, hPx, action, id, val){
   el.setAttribute('position', px2x(cx).toFixed(3)+' '+px2y(cy).toFixed(3)+' 0.012');
   el.setAttribute('material', 'color: #ffffff; opacity: 0.10; transparent: true');
   el.setAttribute('class', 'btn');
-  el.addEventListener('click', function(){ press(action, id, val); });
+  el.addEventListener('mouseenter', function(){ el.setAttribute('material', 'opacity', 0.38); });
+  el.addEventListener('mouseleave', function(){ el.setAttribute('material', 'opacity', 0.10); });
+  el.addEventListener('click', function(){
+    el.setAttribute('material', 'opacity', 0.65);
+    setTimeout(function(){ el.setAttribute('material', 'opacity', 0.10); }, 160);
+    press(action, id, val);
+  });
   document.getElementById('buttons').appendChild(el);
 }
 function buildButtons(){
@@ -242,9 +247,10 @@ function init(){
   var pm=document.getElementById('panel').getObject3D('mesh');
   if(pm) pm.material=new THREE.MeshBasicMaterial({ map:panelTex });
   /* the door: click only, so one trigger pull walks through exactly once */
-  document.getElementById('doorHit').addEventListener('click', function(){
-    window.location.href='theatre.html';
-  });
+  var dh=document.getElementById('doorHit');
+  dh.addEventListener('mouseenter', function(){ dh.setAttribute('material', 'opacity', 0.22); });
+  dh.addEventListener('mouseleave', function(){ dh.setAttribute('material', 'opacity', 0.05); });
+  dh.addEventListener('click', function(){ window.location.href='theatre.html'; });
   loadField('m42', function(){ buildButtons(); drawComposite(); drawPanel(); ready=true; });
 }
 var sceneEl=document.querySelector('a-scene');

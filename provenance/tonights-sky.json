@@ -13,7 +13,7 @@
   "commit": null,
   "files": {
     ".gitignore": "235f1fb09aff391a0d326e977a7675cafd2aee644c75928fdb3e3aa125b7998e",
-    "COLLECTION.md": "3868653d0c10d8a12f00420d594a74706f28b2bf6918dbb955e7fef874eac856",
+    "COLLECTION.md": "a9ba9cc0866b99d23ab235ee73c8b32ffd6756b07da2059b93ce5e019f0281c7",
     "LICENSE": "b905e4d256fe4344267c33fee7695435013df8755dcb3055f9485ffbe7d4e97e",
     "LICENSE-CONTENT.md": "200ae3bc34587bdb4c43b7d5d968168b759015980968356501097769ba0cb092",
     "Launch.cmd": "0edbd8f5b22789c3f11971244871f1b36e23f9e710fdc8b25ca6429165ec81be",
@@ -110,7 +110,7 @@
     "spectrum-data/m42-xray.jpg": "267d30af5cf17a625cd202b60b28462daf62960f1a1818f96dbf527b901686b5",
     "theatre-img/mars-bump-2048.jpg": "bf794e313ef3ac6eb43951660f2acb01ecd77d77b8098cf2b67550678056f625",
     "theatre-img/mars-color-4096.jpg": "6413cc7f4e9a4959b0b68dec57da313777a7be20e5da3637caf2dbe85508d1bf",
-    "spectrum-bench-vr.html": "7036b3dd0fb3c747cc159bfa16cf89dce7823f14f86f1c2c6b6507640321ea88"
+    "spectrum-bench-vr.html": "d3bb719720285a2a51e62bd05eacb1fc63f0447828ad9207d5e3008f82255cbd"
   },
   "format": "sha256",
   "imported": "2026-11-14",
