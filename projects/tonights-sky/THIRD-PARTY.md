@@ -83,3 +83,7 @@ NASA Radio JOVE, the Society of Amateur Radio Astronomers, NRAO, Green Bank Obse
 ## Model limits
 
 Approximate positions: Sun and planets within a few hundredths of a degree near 2026, the Moon within about 0.1–0.3°, decreasing slowly for dates far from today. Atmospheric refraction, ΔT, nutation, aberration and stellar proper motion are ignored. The Sun, Moon and planets are drawn larger than life. Twilight colours and faint-star limits are a sketch. Satellite predictions depend on orbit age (good for about 1–2 weeks) and use a cylindrical Earth shadow; brightness is not predicted. The radio sky picture, hydrogen spectrum, interferometer fringes and pulsar sounds are labelled simulations.
+
+## Spectrum Bench survey imagery (added 10 December 2026)
+
+The nine JPEGs in `spectrum-data/` are cutouts of public all-sky survey data, generated at build time by the CDS (Centre de Données astronomiques de Strasbourg) **hips2fits** service from these surveys: SDSS (Sloan Digital Sky Survey) and DSS2 (Digitized Sky Survey) for visible light; 2MASS (Two Micron All Sky Survey) for near-infrared; WISE (Wide-field Infrared Survey Explorer) for mid-infrared; ROSAT All-Sky Survey (RASS) for X-ray; NVSS (NRAO VLA Sky Survey) for radio. All cutouts share one requested frame per field (Orion Nebula: RA 83.8221, Dec −5.3911, 1.1° field; Crab Nebula: RA 83.6331, Dec +22.0145, 0.45° field; 760×760, TAN projection), which is what aligns the layers. Survey data are public scientific data; the surveys and CDS are credited on the bench page itself and in its lesson.

@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Spectrum Bench — The Lesson · Tonight's Sky</title>
+<meta name="description" content="Why the sky looks different in every band, where the bench's real survey data comes from, and what the audit verified — including the two bands the bench honestly leaves out.">
+<style>
+  body{margin:0;background:#05070f;color:#dbe4f7;font:16.5px/1.62 "Segoe UI",system-ui,-apple-system,sans-serif}
+  .wrap{max-width:880px;margin:0 auto;padding:28px 20px 64px}
+  .crumb{color:#ffcf7d;letter-spacing:.18em;font-size:12px;text-transform:uppercase}
+  h1{font-size:30px;line-height:1.25;margin:6px 0 12px;color:#eef3ff}
+  h2{font-size:21px;margin:30px 0 8px;color:#eef3ff;border-bottom:1px solid #263355;padding-bottom:5px}
+  p,li{color:#a7b4d4}
+  b,strong{color:#eef3ff}
+  a{color:#6fd3ff}
+  code{background:#131c33;padding:1px 6px;border-radius:6px;font-size:.92em;color:#cfe3ff}
+  .verdict{background:#0d1524;border:1px solid #263355;border-radius:12px;padding:14px 18px;margin:16px 0}
+  .verdict p{margin:5px 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="crumb">Tonight's Sky · Back-Door Lesson</p>
+  <h1>The Spectrum Bench — the rest of the light</h1>
+  <p><strong>Origin:</strong> Steven went out with his telescope on the night of 9–10 December 2026 (the clouds won), came back to a meme — <i>"Humans see just a tiny fraction of reality. Our eyes detect 0.0035% of the electromagnetic spectrum"</i> — and asked the design question the bench is built to answer: <i>"Could we with real telescope data build a work bench that would dial up the visual, add (not overwrite), what you would see if you could see more of the spectrum?"</i> His two constraints are the bench's constitution: <strong>real data</strong>, and <strong>add, never overwrite</strong>. He also named its future home the same breath: "an amazing setting in the VR planetarium" — that port is future work, at his word; this flat bench is the first look.</p>
+
+  <div class="verdict">
+    <p><strong>Why the sky changes with the band:</strong> different temperatures shine at different wavelengths. Cool dust and newborn stars glow in the infrared; gas at millions of degrees speaks X-ray; electrons spiralling in magnetic fields hum in radio. One object, many skies — each band is a different physical process telling its part of the story, and the visible band is the thinnest part of it.</p>
+  </div>
+
+  <h2>Where the pictures come from</h2>
+  <p>Every layer is a real survey cutout, fetched at build time from the <strong>CDS hips2fits service</strong> (Centre de Données astronomiques de Strasbourg), which cuts any sky position out of the great all-sky surveys and reprojects the cut onto a frame you choose. The bench asked for the same centre, the same field of view (1.1° for Orion, 0.45° for the Crab) and the same 760×760 grid from each survey — so the layers stack pixel-for-pixel because the <i>service</i> aligned them, not because we nudged them. The surveys: <strong>SDSS</strong> and <strong>DSS2</strong> (visible), <strong>2MASS</strong> (near-infrared), <strong>WISE</strong> (mid-infrared), <strong>ROSAT/RASS</strong> (X-ray), <strong>NVSS</strong> (radio, 1.4 GHz — the 21 cm band's neighbourhood, mapped by the Very Large Array). On the bench the layers are combined with screen blending: black adds nothing, light adds light — the visible photograph underneath is never altered, only added to.</p>
+
+  <h2>The honest edges</h2>
+  <p><strong>False colour is admitted on the bench's face.</strong> Infrared has no colour; neither does X-ray. The colours in the added layers are the surveys' own published mappings of wavelength to colour — a translation, printed as one. <strong>Resolution differs because the instruments differ:</strong> the radio layer is a soft oval and the X-ray layer is coarse because the NVSS beam and the ROSAT detector genuinely see that softly; the bench adds no sharpening and no blur of its own. <strong>Two bands are missing, on purpose and in the open:</strong> GALEX never photographed the Orion field (it avoided the brightest stars), so there is no ultraviolet dial for M42; and Fermi's gamma-ray eye is so blurry at the Crab's field size that its layer would be a featureless wash, so there is no gamma dial for the Crab. A bench that invents the missing bands would be lying with real data's face on. And the meme's 0.0035% is the standard figure for the visible band's share of the spectrum measured on a logarithmic frequency scale — the honest way to say it is the bench's own: at true scale, the visible sliver in its spectrum strip would be too thin to print.</p>
+
+  <h2>The audit</h2>
+  <p>The bench was driven headless through its own controls before shipping: each band's dial was set through the page's seam and the layer's computed opacity followed it; the master dial moved every layer together; the field switch swapped base, layers and notes between Orion and the Crab; the spectrum strip lit each band as its dial rose. Every layer image was checked for real signal before it was shelved (mean and variance measured — that check is what caught the blank GALEX cutout: a pure-white frame, mean 255, variance zero, the service's way of returning an empty field). The one receipt that matters most is alignment: because all nine cutouts share one requested frame, a star in the visible view sits under the same star in every band — verified by eye on the Orion pair, where the bright star below the nebula holds its place in both the SDSS and 2MASS frames. Zero page errors across the pass.</p>
+
+  <p><a href="spectrum-bench.html"><strong>Open the bench →</strong></a> · <a href="index.html">Back to Tonight's Sky</a></p>
+</div>
+</body>
+</html>

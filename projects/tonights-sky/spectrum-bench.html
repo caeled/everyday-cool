@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Spectrum Bench — See the Rest of the Light · Tonight's Sky</title>
+<meta name="description" content="Real telescope survey data, stacked honestly: the visible-light view stays untouched, and a dial per band adds what your eyes cannot see — infrared, X-ray, radio — on top of the same sky.">
+<style>
+  body{margin:0;background:#05070f;color:#dbe4f7;font:16px/1.55 "Segoe UI",system-ui,-apple-system,sans-serif}
+  .wrap{max-width:860px;margin:0 auto;padding:22px 16px 60px}
+  .crumb{color:#ffcf7d;letter-spacing:.18em;font-size:12px;text-transform:uppercase}
+  h1{font-size:29px;line-height:1.25;margin:6px 0 8px;color:#eef3ff}
+  p{color:#a7b4d4} b,strong{color:#eef3ff} a{color:#6fd3ff}
+  .fields{margin:14px 0}
+  .fields button, .presets button{background:#131c33;color:#dbe4f7;border:1px solid #33507e;border-radius:9px;padding:8px 15px;font-size:14.5px;cursor:pointer;margin-right:8px}
+  .fields button.on, .presets button:hover{background:#1d2c50;border-color:#6fd3ff}
+  #stage{position:relative;width:100%;max-width:760px;aspect-ratio:1/1;margin:10px auto;background:#000;border-radius:12px;overflow:hidden;box-shadow:0 10px 44px rgba(0,0,0,.6)}
+  #stage img{position:absolute;inset:0;width:100%;height:100%;display:block}
+  #stage img.layer{mix-blend-mode:screen;opacity:0}
+  #fname{text-align:center;color:#eef3ff;font-weight:650;margin:4px 0 0}
+  #fnote{text-align:center;font-size:13.5px;margin:2px 0 8px}
+  .dial{display:flex;gap:12px;align-items:flex-start;background:#0d1524;border:1px solid #263355;border-radius:12px;padding:11px 14px;margin:9px 0}
+  .dial .chip{flex:0 0 auto;width:14px;height:14px;border-radius:50%;margin-top:5px}
+  .dial .body{flex:1}
+  .dial label{font-weight:650;color:#eef3ff;font-size:15px}
+  .dial .wave{color:#8fa3c8;font-weight:400;font-size:13px}
+  .dial input[type=range]{width:100%;margin:7px 0 4px;accent-color:#6fd3ff}
+  .dial .note{font-size:13.5px;color:#a7b4d4;margin:0}
+  .dial .val{flex:0 0 auto;font-weight:700;color:#ffcf7d;min-width:44px;text-align:right}
+  #spectrum{display:flex;height:26px;border-radius:7px;overflow:hidden;margin:16px 0 4px;border:1px solid #263355}
+  #spectrum div{display:flex;align-items:center;justify-content:center;font-size:10.5px;letter-spacing:.06em;color:#0a0e1a;font-weight:700;opacity:.35}
+  #spectrum div.lit{opacity:1}
+  .specnote{font-size:12.5px;color:#8fa3c8;text-align:center;margin:0 0 6px}
+  .credits{font-size:12.5px;color:#8fa3c8;border-top:1px solid #263355;margin-top:22px;padding-top:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="crumb">Tonight's Sky · Workbench</p>
+  <h1>The Spectrum Bench — see the rest of the light</h1>
+  <p>Your eyes catch about <strong>0.0035%</strong> of the electromagnetic spectrum. Everything else is there — the sky is shouting in infrared, X-ray and radio — your senses just never got the dials. This bench borrows them from the survey telescopes. The picture underneath is the <strong>real visible-light view, and it is never touched</strong>. Each dial below <i>adds</i> one more band of real telescope data on top of the same sky, in the same place, at the same scale. Dial up only what you want to see.</p>
+
+  <div class="fields">
+    <button id="f-m42" class="on">The Orion Nebula · M42</button>
+    <button id="f-crab">The Crab Nebula · M1</button>
+  </div>
+
+  <div id="stage"><img id="base" src="spectrum-data/m42-visible.jpg" alt="The visible-light view"></div>
+  <p id="fname">The Orion Nebula — the view through your telescope tonight</p>
+  <p id="fnote">Visible light: SDSS. The green is real — doubly-ionised oxygen glows teal, the same colour the eyepiece shows.</p>
+
+  <div class="presets">
+    <button data-preset="0">👁 Eyes only</button>
+    <button data-preset="50">Half the invisible</button>
+    <button data-preset="88">Everything at once</button>
+  </div>
+
+  <div id="dials"></div>
+
+  <div class="dial" style="align-items:center">
+    <div class="chip" style="background:#ffffff"></div>
+    <div class="body"><label>All bands together <span class="wave">— one hand on every dial</span></label>
+    <input type="range" id="master" min="0" max="100" value="0"></div>
+    <div class="val" id="masterVal">0%</div>
+  </div>
+
+  <div id="spectrum">
+    <div data-band="radio" style="flex:26;background:#b48cff">RADIO</div>
+    <div data-band="micro" style="flex:10;background:#7e8cff">MICROWAVE</div>
+    <div data-band="ir" style="flex:16;background:#ff9a3c">INFRARED</div>
+    <div data-band="visible" class="lit" style="flex:3;background:#ffe9a3">VISIBLE</div>
+    <div data-band="uv" style="flex:9;background:#c07eff">UV</div>
+    <div data-band="xray" style="flex:12;background:#7ec8ff">X-RAY</div>
+    <div data-band="gamma" style="flex:14;background:#e8e8f2">GAMMA</div>
+  </div>
+  <p class="specnote">The spectrum, radio to gamma. The visible sliver is drawn far wider than life — at true scale it would be thinner than this page can print. Bands light up as you dial them in; some bands have no layer for a given field, and the bench says why instead of faking one.</p>
+
+  <p class="credits">Data: real survey cutouts served by the CDS <i>hips2fits</i> service (Strasbourg) from the SDSS, DSS2, 2MASS, WISE, ROSAT (RASS) and NVSS surveys, all reprojected onto one frame so the layers stack exactly. Colours in the added bands are the surveys' own published colour mappings; the softness of the radio and X-ray layers is the instruments' real resolution, not a blur we added. <a href="spectrum-bench-lesson.html">📖 Read the lesson</a> · <a href="index.html">Back to Tonight's Sky</a></p>
+</div>
+<script>
+(function(){
+'use strict';
+var FIELDS={
+ m42:{ name:'The Orion Nebula — the view through your telescope tonight',
+   note:'Visible light: SDSS. The green is real — doubly-ionised oxygen glows teal, the same colour the eyepiece shows.',
+   base:'spectrum-data/m42-visible.jpg',
+   layers:[
+    {id:'ir', img:'spectrum-data/m42-2mass.jpg', chip:'#ff9a3c', band:'Near-infrared', wave:'2MASS · 1.2–2.2 µm',
+     note:'Dust turns transparent at these wavelengths. The young star cluster hiding inside the nebula — the Trapezium and hundreds of its siblings — stands up through the cloud that hides it from your eyes.'},
+    {id:'ir2', img:'spectrum-data/m42-wise.jpg', chip:'#ff5d5d', band:'Mid-infrared', wave:'WISE · 3.4–22 µm', spec:'ir',
+     note:'Now the dust itself glows, warmed by the newborn stars inside it. In visible light the nebula is a lantern; in the mid-infrared it is a heater.'},
+    {id:'xray', img:'spectrum-data/m42-xray.jpg', chip:'#7ec8ff', band:'X-ray', wave:'ROSAT · 0.1–2.4 keV',
+     note:'Only the hottest things speak here: million-degree gas and the most violent young stars. The calm glow of the visible view is gone — this is the field\u2019s fever chart.'},
+    {id:'radio', img:'spectrum-data/m42-radio.jpg', chip:'#b48cff', band:'Radio', wave:'NVSS · 1.4 GHz (21 cm band)',
+     note:'The ionised gas hums at radio wavelengths — free-free emission from the same cloud, mapped by the Very Large Array. The backyard dish project in this room listens on this very band.'}
+   ],
+   missing:'No ultraviolet layer: GALEX, the UV survey telescope, never photographed this field (it steered around the brightest stars). The dial is absent because the data is — not hidden, just never taken.'},
+ crab:{ name:'The Crab Nebula — a star that exploded in 1054 AD',
+   note:'Visible light: DSS2. Chinese astronomers recorded the explosion; this is the wreckage, still expanding.',
+   base:'spectrum-data/crab-visible.jpg',
+   layers:[
+    {id:'ir', img:'spectrum-data/crab-2mass.jpg', chip:'#ff9a3c', band:'Near-infrared', wave:'2MASS · 1.2–2.2 µm',
+     note:'The filaments cool toward the red and the synchrotron glow filling the optical view thins out; ordinary field stars, unremarkable in visible light, take over the frame.'},
+    {id:'xray', img:'spectrum-data/crab-xray.jpg', chip:'#7ec8ff', band:'X-ray', wave:'ROSAT · 0.1–2.4 keV',
+     note:'The engine room. At the centre sits a pulsar — a city-sized cinder spinning 30 times a second — heating its surroundings to millions of degrees. In X-rays the wreck concentrates into its furnace.'},
+    {id:'radio', img:'spectrum-data/crab-radio.jpg', chip:'#b48cff', band:'Radio', wave:'NVSS · 1.4 GHz (21 cm band)',
+     note:'The whole nebula swells. Electrons spiralling in its magnetic field shine at radio wavelengths far beyond the optical filaments — the Crab is considerably bigger than it looks.'}
+   ],
+   missing:'No gamma-ray layer: the Fermi telescope does see the Crab — it is one of the brightest gamma sources in the sky — but its eye is so blurry at this field size that an honest layer would be a featureless wash, so the bench leaves it out and says so.'}
+};
+var stage=document.getElementById('stage'), dialsEl=document.getElementById('dials');
+var current='m42', sliders={};
+function specKey(l){ return l.spec || (l.id==='ir'||l.id==='ir2' ? 'ir' : l.id); }
+function refreshSpectrum(){
+  var lit={visible:true};
+  Object.keys(sliders).forEach(function(id){ if(+sliders[id].input.value>0) lit[specKey(sliders[id].layer)]=true; });
+  document.querySelectorAll('#spectrum div').forEach(function(d){
+    d.classList.toggle('lit', !!lit[d.getAttribute('data-band')]);
+  });
+}
+function build(field){
+  current=field; var F=FIELDS[field];
+  document.getElementById('fname').textContent=F.name;
+  document.getElementById('fnote').textContent=F.note;
+  stage.querySelectorAll('img.layer').forEach(function(n){ n.remove(); });
+  document.getElementById('base').src=F.base;
+  dialsEl.innerHTML=''; sliders={};
+  F.layers.forEach(function(L){
+    var img=document.createElement('img');
+    img.className='layer'; img.src=L.img; img.alt=L.band+' layer';
+    stage.appendChild(img);
+    var row=document.createElement('div'); row.className='dial';
+    row.innerHTML='<div class="chip" style="background:'+L.chip+'"></div><div class="body"><label>'+L.band+' <span class="wave">'+L.wave+'</span></label><input type="range" min="0" max="100" value="0"><p class="note">'+L.note+'</p></div><div class="val">0%</div>';
+    dialsEl.appendChild(row);
+    var input=row.querySelector('input'), val=row.querySelector('.val');
+    sliders[L.id]={input:input, layer:L};
+    input.addEventListener('input', function(){
+      img.style.opacity=input.value/100; val.textContent=input.value+'%'; refreshSpectrum();
+    });
+  });
+  var miss=document.createElement('p');
+  miss.style.cssText='font-size:13px;color:#8fa3c8;margin:6px 2px 0';
+  miss.textContent='⌀ '+F.missing;
+  dialsEl.appendChild(miss);
+  document.getElementById('master').value=0;
+  document.getElementById('masterVal').textContent='0%';
+  refreshSpectrum();
+}
+function setAll(v){
+  Object.keys(sliders).forEach(function(id){
+    var s=sliders[id]; s.input.value=v;
+    s.input.dispatchEvent(new Event('input'));
+  });
+  document.getElementById('master').value=v;
+  document.getElementById('masterVal').textContent=v+'%';
+}
+document.getElementById('master').addEventListener('input', function(e){
+  document.getElementById('masterVal').textContent=e.target.value+'%';
+  Object.keys(sliders).forEach(function(id){
+    var s=sliders[id]; s.input.value=e.target.value;
+    s.input.dispatchEvent(new Event('input'));
+  });
+});
+document.querySelectorAll('.presets button').forEach(function(b){
+  b.addEventListener('click', function(){ setAll(+b.getAttribute('data-preset')); });
+});
+document.getElementById('f-m42').addEventListener('click', function(){
+  this.classList.add('on'); document.getElementById('f-crab').classList.remove('on'); build('m42');
+});
+document.getElementById('f-crab').addEventListener('click', function(){
+  this.classList.add('on'); document.getElementById('f-m42').classList.remove('on'); build('crab');
+});
+build('m42');
+window.__spectrum={
+  field:function(){ return current; },
+  setBand:function(id, v){ var s=sliders[id]; if(!s) return false; s.input.value=v; s.input.dispatchEvent(new Event('input')); return true; },
+  opacities:function(){ var o={}; document.querySelectorAll('#stage img.layer').forEach(function(n,i){ o[i]=n.style.opacity; }); return o; },
+  setAll:setAll, build:build
+};
+})();
+</script>
+</body>
+</html>
