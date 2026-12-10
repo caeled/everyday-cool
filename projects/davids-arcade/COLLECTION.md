@@ -242,3 +242,7 @@ The cabinet received the amateur mode with its home room (record in the Nerd Hea
 ## Air Hockey cabinet · 10 December 2026
 
 A flat cabinet for Dad's newest original, visiting from Nerd Heaven (record there): `games/air-hockey.html` — the Nerd Heaven build with its lesson and VR links re-pointed across to the original folder, the same arrangement as Kiss the Pocket's cabinet. Card on `index.html` after Kiss the Pocket's; service worker `davids-arcade-v27` → `davids-arcade-v28` with `games/air-hockey.html` added to the precache. The VR table itself stays in Nerd Heaven for now; a table for it in David's VR Room is Steven's call, as it was with Kiss the Pocket.
+
+## Shardstorm cabinet — time, accounted · 10 December 2026
+
+The cabinet copy of Shardstorm took the same change as the Nerd Heaven original (record there): hits now pay base × 60 ÷ the seconds since the last hit, clamped [×1, ×60], with the run's time, average orient and fastest orient on the game-over screen and the ORIENT readout on the HUD. Bench proof ran on the original; this copy is byte-identical in the game's script apart from the cabinet's own links. Service worker `davids-arcade-v28` → `davids-arcade-v29`. Files: `games/shardstorm.html`, `sw.js`, `COLLECTION.md`.

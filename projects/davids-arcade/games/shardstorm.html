@@ -67,6 +67,7 @@
       <span>WAVE <b id="hud-wave">1</b></span>
       <span>SHOTS <b id="hud-shots">0</b></span>
       <span>ACCURACY <b id="hud-acc">—</b></span>
+      <span>ORIENT <b id="hud-orient">—</b></span>
       <span class="sides">SIDES ON FIELD <b id="hud-sides">0</b></span>
       <span><button id="xray-btn" type="button">X-RAY: OFF</button></span>
       <span><button id="chords-btn" type="button">CHORDS: ON</button></span>
@@ -325,6 +326,13 @@ var mode = 'flow', bestLives = 0, bestFlow = 0, bestLivesIni = '', bestFlowIni =
    took — "Ya you got to 10k, but with 20k shots." Shots count on the real fire
    path, hits count where a bullet meets a rock, and a best keeps its tally. */
 var shots = 0, hits = 0, bestLivesSh = null, bestLivesHt = null, bestFlowSh = null, bestFlowHt = null;
+/* Time, accounted (Steven's ask, 2026-12-10): the tally counts shots; this counts
+   the seconds between hits - the orienting. A hit pays its base times 60 divided
+   by the seconds since the last hit (the wave's start, for a wave's first hit),
+   clamped between x1 and x60: one second to orient pays sixty-fold, a full
+   minute pays face value. The run keeps its time, its average orient and its
+   fastest, and the game-over screen shows all three beside the tally. */
+var playTime = 0, orientStart = 0, lastOrient = 0, lastMult = 1, hitMult = 1, orientSum = 0, orientCount = 0, fastestOrient = 0;
 function accStr(sh, ht) { return (!sh && sh !== 0) || sh === null ? '' : (sh === 0 ? 'no shots' : Math.round(100 * ht / sh) + '% on ' + fmt(sh) + ' shots'); }
 function loadBest(key) { try { var v = localStorage.getItem(key); if (!v) return { s: 0, i: '', sh: null, ht: null }; if (v.charAt(0) === '{') { var o = JSON.parse(v); return { s: Number(o.s) || 0, i: String(o.i || ''), sh: (o.sh === undefined || o.sh === null) ? null : Number(o.sh) || 0, ht: (o.ht === undefined || o.ht === null) ? null : Number(o.ht) || 0 }; } return { s: Number(v) || 0, i: '', sh: null, ht: null }; } catch (e) { return { s: 0, i: '', sh: null, ht: null }; } }
 function saveBest(key, s, i, sh, ht) { try { localStorage.setItem(key, JSON.stringify(sh === null || sh === undefined ? { s: s, i: i } : { s: s, i: i, sh: sh, ht: ht })); } catch (e) {} }
@@ -335,12 +343,14 @@ function signSet(v) { if (signing === 'lives') { bestLivesIni = v; saveBest('sha
 var started = false;
 var xray = false, chords = true, cutNotes = [];
 function fmt(n) { return Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+function fmtTime(s) { s = Math.floor(s); return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); }
 function note(x, y, text, sub) { cutNotes.push({ x: x, y: y, text: text, sub: sub, life: 2.8 }); if (!tmVerifying && tmMode !== 'idle') tmEvents.push({ tick: tickCount, text: text, sub: sub }); }
 
 function resetShip() {
   ship = { x: W / 2, y: H / 2, vx: 0, vy: 0, ang: -Math.PI / 2, invuln: 2.5 };
 }
 function spawnWave(n) {
+  orientStart = playTime;
   rocks = [];
   var count = 3 + n;
   for (var i = 0; i < count; i++) {
@@ -369,6 +379,7 @@ function newGame() {
   srand((20261125 + gamesStarted * 7919) >>> 0);
   score = 0; lives = 3; wave = 1; nextExtra = 10000;
   shots = 0; hits = 0;
+  playTime = 0; orientStart = 0; lastOrient = 0; lastMult = 1; hitMult = 1; orientSum = 0; orientCount = 0; fastestOrient = 0;
   bullets = []; sparks = []; fireCooldown = 0; respawnTimer = 0;
   recoilOn = true; tickCount = 0;
   resetShip(); spawnWave(wave);
@@ -376,7 +387,7 @@ function newGame() {
   tmReset();
 }
 function addScore(n) {
-  score += n;
+  score += Math.round(n * hitMult);
   if (score >= nextExtra) { lives++; nextExtra += 10000; flash('EXTRA SHIP'); }
 }
 var msgTimer = 0, msgText = '';
@@ -393,6 +404,9 @@ function vaporize(rock, idx) {
 }
 function hitRock(bullet, idx) {
   hits++;
+  var dtO = playTime - orientStart; orientStart = playTime;
+  lastOrient = dtO; lastMult = dtO > 0 ? Math.min(60, Math.max(1, 60 / dtO)) : 60; hitMult = lastMult;
+  orientSum += dtO; orientCount++; if (!fastestOrient || dtO < fastestOrient) fastestOrient = dtO;
   var rock = rocks[idx];
   var area = polyArea(rock.pts);
   var nSides = rock.pts.length, cen0 = polyCentroid(rock.pts);
@@ -727,6 +741,7 @@ function step(dt) {
     if (cutNotes[nk].life <= 0) cutNotes.splice(nk, 1);
   }
   if (msgTimer > 0) msgTimer -= dt;
+  if (state === 'playing') playTime += dt;
   if (rocks.length === 0 && state === 'playing') {
     wave++; flash('WAVE ' + wave);
     spawnWave(wave);
@@ -861,8 +876,9 @@ function draw() {
     ctx.font = '17px "Segoe UI",system-ui,sans-serif'; ctx.fillStyle = '#9aa7bd';
     ctx.fillText(signing ? 'NEW BEST! Type your initials — ENTER when done' : 'Final score ' + score + ' · press ENTER to play again', W / 2, H / 2 + 12);
     ctx.fillText('SHOTS ' + fmt(shots) + ' · HITS ' + fmt(hits) + ' · ' + (shots ? Math.round(100 * hits / shots) + '% ON TARGET' : 'NO SHOTS FIRED'), W / 2, H / 2 + 38);
-    if (signing) ctx.fillText('SIGNING: ' + (signIni() || '...'), W / 2, H / 2 + 64);
-    else if (mode === 'lives') ctx.fillText('BEST (3 LIVES): ' + bestLives + (bestLivesIni ? ' · ' + bestLivesIni : '') + (bestLivesSh !== null ? ' · ' + accStr(bestLivesSh, bestLivesHt) : ''), W / 2, H / 2 + 64); else ctx.fillText('BEST (FLOW): ' + bestFlow + (bestFlowIni ? ' · ' + bestFlowIni : '') + (bestFlowSh !== null ? ' · ' + accStr(bestFlowSh, bestFlowHt) : ''), W / 2, H / 2 + 64);
+    ctx.fillText('TIME ' + fmtTime(playTime) + ' · AVG ORIENT ' + (orientCount ? (orientSum / orientCount).toFixed(1) + 's' : '—') + ' · FASTEST ' + (fastestOrient ? fastestOrient.toFixed(1) + 's' : '—'), W / 2, H / 2 + 64);
+    if (signing) ctx.fillText('SIGNING: ' + (signIni() || '...'), W / 2, H / 2 + 92);
+    else if (mode === 'lives') ctx.fillText('BEST (3 LIVES): ' + bestLives + (bestLivesIni ? ' · ' + bestLivesIni : '') + (bestLivesSh !== null ? ' · ' + accStr(bestLivesSh, bestLivesHt) : ''), W / 2, H / 2 + 92); else ctx.fillText('BEST (FLOW): ' + bestFlow + (bestFlowIni ? ' · ' + bestFlowIni : '') + (bestFlowSh !== null ? ' · ' + accStr(bestFlowSh, bestFlowHt) : ''), W / 2, H / 2 + 92);
   } else if (state === 'paused') {
     ctx.fillText('PAUSED', W / 2, H / 2);
   }
@@ -874,6 +890,7 @@ function draw() {
   document.getElementById('hud-score').textContent = score;
   document.getElementById('hud-shots').textContent = shots;
   document.getElementById('hud-acc').textContent = shots ? Math.round(100 * hits / shots) + '%' : '—';
+  document.getElementById('hud-orient').textContent = orientCount ? lastOrient.toFixed(1) + 's ×' + Math.round(lastMult) : '—';
   document.getElementById('hud-lives').textContent = Math.max(0, lives);
   document.getElementById('hud-wave').textContent = wave;
   var sides = 0;
@@ -1014,6 +1031,7 @@ window.__shard = {
   state: function () {
     return {
       state: state, score: score, lives: lives, wave: wave, mode: mode, bestLives: bestLives, bestFlow: bestFlow, bestLivesIni: bestLivesIni, bestFlowIni: bestFlowIni, signing: signing, xray: xray, chords: chords, notes: cutNotes.length, shots: shots, hits: hits, bestLivesSh: bestLivesSh, bestLivesHt: bestLivesHt, bestFlowSh: bestFlowSh, bestFlowHt: bestFlowHt,
+      playTime: Math.round(playTime * 10) / 10, lastOrient: Math.round(lastOrient * 100) / 100, lastMult: Math.round(lastMult), avgOrient: orientCount ? Math.round(orientSum / orientCount * 100) / 100 : 0, fastestOrient: Math.round(fastestOrient * 100) / 100,
       rocks: rocks.map(function (r) { var c = polyCentroid(r.pts); return { sides: r.pts.length, area: Math.round(polyArea(r.pts)), cx: Math.round(c.x), cy: Math.round(c.y), vx: Math.round(r.vx * 10) / 10, vy: Math.round(r.vy * 10) / 10 }; }),
       ship: { x: Math.round(ship.x), y: Math.round(ship.y), vx: Math.round(ship.vx * 10) / 10, vy: Math.round(ship.vy * 10) / 10 },
       bullets: bullets.length
