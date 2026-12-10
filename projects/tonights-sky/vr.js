@@ -410,6 +410,7 @@
     ['pulsar-lighthouse.html', 'PULSAR\nLIGHTHOUSE', 'radio timing', '#9fd8ff'],
     ['hydrogen-line.html', 'HYDROGEN\nLINE', '21 cm song', '#ffb27a'],
     ['backyard-radio-telescope.html', 'BACKYARD RADIO\nTELESCOPE', 'the plan', '#ffb27a'],
+    ['spectrum-bench-vr.html', 'THE SPECTRUM\nBENCH VR', 'the rest of the light, in VR', '#7ec8ff'],
     ['../vr-zone/index.html', 'THE VR ZONE', 'back to the entrance hall', '#a78bfa']
   ];
 

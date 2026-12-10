@@ -13,7 +13,7 @@
   "commit": null,
   "files": {
     ".gitignore": "235f1fb09aff391a0d326e977a7675cafd2aee644c75928fdb3e3aa125b7998e",
-    "COLLECTION.md": "d1c83885a806386cbe3c233cb2455d572c643a6548aeb260edcadaf9e56d9ef9",
+    "COLLECTION.md": "3868653d0c10d8a12f00420d594a74706f28b2bf6918dbb955e7fef874eac856",
     "LICENSE": "b905e4d256fe4344267c33fee7695435013df8755dcb3055f9485ffbe7d4e97e",
     "LICENSE-CONTENT.md": "200ae3bc34587bdb4c43b7d5d968168b759015980968356501097769ba0cb092",
     "Launch.cmd": "0edbd8f5b22789c3f11971244871f1b36e23f9e710fdc8b25ca6429165ec81be",
@@ -96,7 +96,7 @@
     "vendor/satellite-js-LICENSE.md": "68f09159260abc93ae30985052af180e38cc62d16b4ba1f58a98d576fbaa0859",
     "vendor/satellite.min.js": "272c249d24483d4afaa5ca267661e92f20effa6c4fd1c1bb6a73adcdf051ca3a",
     "vr.html": "348384520e353632818fa5e41ca2d39777086c439e15a615662d01a4fd394517",
-    "vr.js": "85c90bef9b0bb39b26a19dd733bb96a0d6f66bb0bf9ff208dd5ebc1a4e9625e5",
+    "vr.js": "e4bcaaee11abdc5da21b4d3ed9f879ead6f4b22e2ea0450d15f78a5f74868955",
     "spectrum-bench-lesson.html": "2f1e3f679ae93c406ce2b48093a0f6c0a6fdbf762cf5f3e8519d49e4a032d8a8",
     "spectrum-bench.html": "039eeb9a019b2f450611532ed9f55f4eb1ca9595204b1871a76cf226b3a17227",
     "spectrum-data/crab-2mass.jpg": "c2e9b38ac52c6aa81be2d262ce36f9886ac855e747cfb7d9000348cfeb2fb96f",
