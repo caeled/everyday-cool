@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>PulseRelay — See the Air · Nerd Heaven Tech Support</title>
+<style>
+  :root{
+    --bg:#040711; --panel:rgba(9,13,24,.88); --panel2:#0a1020; --border:rgba(148,179,255,.16);
+    --text:#eef3ff; --dim:#9aa9cc; --amber:#ffbe5c; --cyan:#58dcff;
+    --mint:#4af2b2; --rose:#ff6083; --violet:#a78bfa;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(1000px 520px at 70% -10%,#101a3a 0%,var(--bg) 55%);color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,sans-serif;line-height:1.6}
+  .wrap{max-width:920px;margin:0 auto;padding:22px 18px 44px}
+  .eyebrow{color:var(--amber);font-size:11.5px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;margin:0 0 6px}
+  h1{font-size:27px;margin:0 0 8px;font-weight:700;letter-spacing:-.3px}
+  h1 span{color:var(--cyan)}
+  h2{font-size:20px;margin:30px 0 8px;font-weight:700;border-top:1px solid var(--border);padding-top:20px}
+  p{color:#c9d4f2;font-size:14.5px;margin:8px 0}
+  .lead{font-size:15.5px;color:var(--text)}
+  a{color:var(--cyan)}
+  .honest{background:var(--panel2);border:1px dashed var(--border);border-radius:10px;padding:10px 15px;margin:12px 0}
+  .honest p{margin:2px 0;font-size:13.5px}
+  .honest b{color:var(--amber)}
+  .mode{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:14px 16px;margin:12px 0}
+  .mode h3{margin:0 0 4px;font-size:16.5px}
+  .mode h3 span{color:var(--cyan)}
+  code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;color:#ffd9a0;
+    background:#0a1020;border:1px solid var(--border);border-radius:6px;padding:1px 6px}
+  pre{background:#0a1020;border:1px solid var(--border);border-radius:10px;padding:10px 14px;overflow-x:auto}
+  pre code{background:none;border:none;padding:0}
+  .get{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0}
+  .get a{display:inline-block;background:#0a2e3d;border:1px solid rgba(88,220,255,.5);color:var(--cyan);
+    border-radius:9px;padding:9px 16px;font-weight:650;text-decoration:none;font-size:14.5px}
+  .get a.primary{background:#123a4a;color:var(--text);border-color:var(--cyan)}
+  footer{margin-top:34px;padding-top:14px;border-top:1px solid var(--border);color:var(--dim);font-size:12.5px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="eyebrow">Nerd Heaven Tech Support · A real tool, on the shelf</p>
+  <h1>PulseRelay — <span>see the air</span></h1>
+  <p class="lead">A small Windows tool for a common, maddening problem: a Bluetooth controller sends a
+  one-way command — &ldquo;start,&rdquo; to a row of gym chairs, say — and the link is weak or noisy, so the
+  receiver often never gets a clean message. The controller works. The chairs work. <strong>The air between
+  them is the fault</strong> — and until now the air was the one part you couldn&rsquo;t see.</p>
+
+  <div class="get">
+    <a class="primary" href="https://github.com/caeled/pulse-relay/releases/download/v1.2/PulseRelay.zip">⬇ Download PulseRelay v1.2 (prebuilt zip)</a>
+    <a href="https://github.com/caeled/pulse-relay">The source — one file, Program.cs</a>
+    <a href="pulse-relay-lesson.html">📖 The lesson — measure the air</a>
+  </div>
+  <p>Shareware in the old sense: download, use, copy, change — contribute what you think it was worth,
+  if it was worth something. Tip jar: <a href="https://ko-fi.com/caeled">ko-fi.com/caeled</a>.
+  Needs Windows 10/11, a Bluetooth LE adapter, and the .NET 8 runtime.</p>
+
+  <h2>The three modes</h2>
+  <div class="mode">
+    <h3>1 · Scan — <span>see the air</span></h3>
+    <p><code>PulseRelay scan [--seconds N] [--log file.csv]</code></p>
+    <p>Every Bluetooth LE device in range, with live signal strength (RSSI), the average, the packet
+    count — and <strong>jitter</strong>, the spread between the strongest and weakest readings. That column
+    is the diagnostic. A device sitting perfectly still has no reason to swing twenty points; when it
+    does, distance and noise are confessing. Stand where the receivers sit, watch the controller&rsquo;s
+    row, and the intermittent fault stops being an opinion.</p>
+  </div>
+  <div class="mode">
+    <h3>2 · Pulse — <span>send a one-way command</span></h3>
+    <p><code>PulseRelay pulse [--seconds N] [--command 0x01]</code></p>
+    <p>Broadcasts a Bluetooth LE advertisement carrying a small payload. No pairing, no connection,
+    fire-and-forget — the same shape as the controllers this tool exists to help.</p>
+  </div>
+  <div class="mode">
+    <h3>3 · Relay — <span>hear it weak, say it loud</span></h3>
+    <p><code>PulseRelay relay --learn</code> &nbsp;then&nbsp; <code>PulseRelay relay</code></p>
+    <p>Learn mode listens while you fire the existing controller and saves the exact signature it sends.
+    Relay mode then listens for that signature and re-broadcasts the identical payload at full local
+    power for a few seconds, debounced so one press becomes one shout. The relay box wants to be any
+    spare Windows machine with Bluetooth — the kind every IT team has in a drawer — parked near the
+    receivers.</p>
+  </div>
+
+  <div class="honest">
+    <p><b>Honest limit:</b> if a controller pairs and connects (GATT) instead of broadcasting, its command
+    never crosses the air as an advertisement, and learn mode will find nothing. The scan tells you which
+    world you&rsquo;re in before you invest anything.</p>
+    <p><b>Proven so far:</b> the scan — run by the tool&rsquo;s author on his own machine on the morning it
+    was built, live table, real devices. The relay&rsquo;s field confirmation at the gym it was built for
+    is the next step, and this page will say so until it happens.</p>
+  </div>
+
+  <h2>Build it yourself</h2>
+  <pre><code>dotnet build -c Release
+dotnet run -c Release -- scan</code></pre>
+  <p>The whole tool is one file, <code>Program.cs</code>, on purpose — the source is the documentation a
+  reviewer actually reads. That matters for this tool&rsquo;s road: it was built for a gym whose general
+  manager will pass it to a regional office, and public source is what makes that review easy.</p>
+
+  <footer>PulseRelay · a Nerd Heaven Tech Support tool · <a href="index.html">← Back to Nerd Heaven</a>
+  · <a href="pulse-relay-lesson.html">The lesson</a> · Its shelf-mates: <a href="pc-wifi-lens.html">PC Wi-Fi Lens</a>
+  reads the Wi-Fi air the same way this one reads Bluetooth.</footer>
+</div>
+</body>
+</html>

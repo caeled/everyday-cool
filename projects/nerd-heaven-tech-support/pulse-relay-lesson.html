@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PulseRelay — the Lesson · Measure the Air · Nerd Heaven Tech Support</title>
+<style>
+  body{margin:0;background:#0b0e1a;color:#e8ecf8;font:16px/1.65 Georgia,'Times New Roman',serif;}
+  .wrap{max-width:760px;margin:0 auto;padding:28px 20px 60px;}
+  .eyebrow{font:700 11px/1.4 -apple-system,'Segoe UI',sans-serif;letter-spacing:.18em;color:#ffbe5c;text-transform:uppercase;}
+  h1{font-size:30px;line-height:1.2;margin:6px 0 4px;}
+  .stamp{font:italic 14px Georgia,serif;color:#9fb0d8;margin:0 0 18px;}
+  h2{font-size:20px;margin:26px 0 6px;color:#ffd98a;}
+  p{margin:8px 0;}
+  a{color:#7ec8ff;}
+  .facts{background:#11172a;border:1px solid #263355;border-radius:10px;padding:12px 16px;margin:14px 0;
+    font:14px/1.6 -apple-system,'Segoe UI',sans-serif;}
+  .facts b{color:#ffd98a;}
+  .rule{border-left:3px solid #ffbe5c;padding:2px 0 2px 14px;margin:14px 0;font-style:italic;color:#f2e7c9;}
+  code{font:13.5px ui-monospace,Menlo,Consolas,monospace;color:#ffd9a0;background:#11172a;
+    border:1px solid #263355;border-radius:5px;padding:0 5px;}
+  footer{margin-top:34px;padding-top:12px;border-top:1px solid #263355;font:13px -apple-system,'Segoe UI',sans-serif;color:#8fa3c8;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="eyebrow">Nerd Heaven Tech Support · A real tool, and what it teaches</p>
+  <h1>PulseRelay — Measure the Air</h1>
+  <p class="stamp">The tool: <a href="pulse-relay.html">PulseRelay</a>, built December 10, 2026 for a real fault ·
+  its scan proven in its author's hands the same morning · the lesson is older than the tool</p>
+
+  <h2>The fault nobody could see</h2>
+  <p>A gym's Bluetooth controller sends one-way commands — <em>start</em> — to a row of chairs. Some
+  chairs start; some don't; which ones changes by the hour. The controller tests fine. The chairs test
+  fine. Every test passes, because every test is run standing next to the equipment, and the fault was
+  never in the equipment. It is in the air between them — a weak, noisy link that drops the one message
+  that matters — and the air was the one part nobody could see.</p>
+
+  <div class="facts">
+    <b>The three modes.</b> <b>Scan</b> lists every Bluetooth LE device in range with live RSSI, its
+    average, a packet count, and the jitter — the spread between the strongest and weakest readings.
+    <b>Pulse</b> broadcasts a one-way command advertisement, fire-and-forget, the same shape the
+    controllers themselves use. <b>Relay</b> learns an existing controller's advertisement signature
+    (<code>relay --learn</code>), then re-broadcasts the identical payload at full local power from a
+    spare box parked near the receivers — hear it weak, say it loud, debounced so one press becomes
+    one shout.
+  </div>
+
+  <h2>Jitter is the confession</h2>
+  <p>Signal strength alone can mislead: a reading of −78 dBm might be a device far away on a clean
+  path, holding steady, working fine. The column that tells the truth is the spread. A device sitting
+  perfectly still has no reason to swing twenty points between one reading and the next. When it does,
+  the path itself is unstable — reflections shifting, interference washing through, a link living on
+  the edge of audibility — and a one-way command with no acknowledgement and no retry is exactly the
+  message such a link eats.</p>
+  <p class="rule">Signal strength tells you where you stand. Jitter tells you whether the ground is shaking.</p>
+
+  <h2>Measure where the failure lives</h2>
+  <p>Intermittent is the worst kind of broken, because every test you run while standing next to the
+  equipment passes. The fix for intermittent is not a better guess; it is a measurement taken where
+  the failure actually happens. So the scan is run standing where the receivers sit — in the chair's
+  place, not the controller's — and at the worst hour, when the room is full and the air is crowded.
+  Run it there and the argument about whose device is at fault is over: the numbers hold the bag, and
+  everyone can read them.</p>
+
+  <h2>The relay, and its honest limit</h2>
+  <p>If the measurement convicts the link, the relay is the remedy that respects the equipment: nothing
+  is replaced, nothing is re-paired. A spare Windows box — the kind every IT team has in a drawer —
+  learns the controller's signature once, then sits near the chairs and repeats each command at full
+  local power, across the last few feet that were actually broken. And the limit is printed on the
+  tool, not buried: if a controller pairs and connects (GATT) instead of broadcasting, its command
+  never crosses the air as an advertisement, learn mode finds nothing, and the relay cannot help.
+  The scan tells you which world you are in before you invest anything — that ordering, diagnosis
+  before remedy, is the tool's real design.</p>
+
+  <h2>Receipts</h2>
+  <p>Stated plainly, in the house manner. The <strong>scan</strong> was run by the tool's author on his
+  own machine on the morning of December 10, 2026 — a live table of real devices, watched working.
+  The <strong>pulse</strong> and <strong>relay</strong> modes are built for the gym job and are stated
+  as built, not yet field-proven: the next step is the scan run at the gym itself, confirming the
+  jitter where the chairs sit. After that the tool goes to the gym's general manager, and from there
+  to regional — which is why the source is public and one file long: the source is the documentation
+  a reviewer actually reads, and this tool's road runs through reviewers. When the gym confirmation
+  lands, this page will carry it; until then it carries the plan, labelled as a plan.</p>
+  <p>PulseRelay is shareware in the old sense — download, use, copy, change; contribute what you think
+  it was worth. The shelf page has the download and the source:
+  <a href="pulse-relay.html">PulseRelay — see the air</a>. Its shelf-mate
+  <a href="pc-wifi-lens.html">PC Wi-Fi Lens</a> does the same work one band up: where PulseRelay reads
+  the Bluetooth air, the Lens reads Wi-Fi — two instruments, one habit. Measure the link at the
+  receiver, and the intermittent fault stops being an opinion.</p>
+
+  <footer>← Portal · <a href="index.html">Nerd Heaven Tech Support</a> · <a href="pulse-relay.html">The tool itself</a></footer>
+</div>
+</body>
+</html>
