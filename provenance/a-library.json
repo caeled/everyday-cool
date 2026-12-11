@@ -2,8 +2,8 @@
   "commit": null,
   "files": {
     "BannedBooks-Gutenberg-47-2026-11-30.zip": "fd98938f6fda444d44c11912e9dc4fb7a38871fa111b59b449987da4f2fb819d",
-    "BannedBooks.html": "eb4354122d4811b7343594a39e01a77c5037d5531cd8f09d7d72e7671c422ab2",
-    "COLLECTION.md": "277f1e62014fb1487cfab6c905f5892d03d9f9744443ded623bafa057541f69c",
+    "BannedBooks.html": "9a277af5cec80dc27d52ae07144c08df76f6541f88e3d2c70b105569d3935bd3",
+    "COLLECTION.md": "171c5ad183ecc4e6dcddd7cdcc7a5847564b9d41fb94847867d5b3c5c791d35b",
     "LICENSE": "b905e4d256fe4344267c33fee7695435013df8755dcb3055f9485ffbe7d4e97e",
     "LICENSE-CONTENT.md": "899fea27af3785c562c534bd5ec88558333b97058fb3e47e3aca54f09450e757",
     "Launch.cmd": "bb66881f170306e913bb917bc615996e58a14ee1f8c337bb0c3d97c943481626",
@@ -20,7 +20,7 @@
     "Books-Starter-Sample-2026-12-01.zip": "b681234c73e7d95d44a5c77961f85183209b7a72a26943b1801b5eca51ed71e6",
     "Books.html": "459328a2143c1771068b2b1a0cdc3cf0f191309b6fceb5ab91714f5854f3e04c",
     "IA-BannedBooks-Torrents-2026-11-30.zip": "a3b3ad38e4703166e46009859323caffa5a08933f381df542a9e44d720b86b7c",
-    "Websites.html": "5abbca1f12d909dda1e95166085af27219bd66ca320eed0deb5b597ee3f0eac4",
+    "Websites.html": "e27195838d7889df6a196096c9b137829af1e30526844f0a1c3a11233e8fac8d",
     "Wiki.html": "bd55eb827662a4f82ca9b5eb39f3344ef43bbbe686ac70397703f67e8e48de24",
     "banned-torrents.json": "82579ed70de3deb6bd65a818e994e4ff7f59f3cd09633f5e018d17ae21100444"
   },
