@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="description" content="The Erector Set in VR: a standing pegboard, girders, gears and one turning motor, placed by hand. Simple elements, ingenious combinations." />
+<title>The Erector Set VR · Everyday Cool</title>
+<script src="https://aframe.io/releases/1.7.0/aframe.min.js"></script>
+<style>
+  body{margin:0;background:#070a12;font-family:-apple-system,"Segoe UI",Roboto,sans-serif}
+  #note{position:fixed;left:10px;bottom:10px;color:#9aa9cc;font-size:12.5px;z-index:5;max-width:44ch;line-height:1.5}
+  #note a{color:#58dcff}
+</style>
+</head>
+<body>
+<div id="note">The Erector Set, standing up. Pick a part on the left panel, then touch a hole on the board.
+The motor switch is on the console. <a href="erector-set.html">Flat bench</a> · <a href="index.html">Project home</a></div>
+
+<a-scene background="color: #0a0e18" renderer="antialias: true">
+  <a-entity id="rig" position="0 0 0.6">
+    <a-entity id="cam" camera="near: 0.05" look-controls="pointerLockEnabled: false" position="0 1.55 0">
+      <a-entity id="cursor" cursor="rayOrigin: mouse" raycaster="objects: .btn, .hole; far: 30"
+        geometry="primitive: ring; radiusInner: 0.006; radiusOuter: 0.009" material="color: #ffbe5c; shader: flat"
+        position="0 0 -0.5"></a-entity>
+    </a-entity>
+    <a-entity id="handL" laser-controls="hand: left" raycaster="objects: .btn, .hole; far: 30"></a-entity>
+    <a-entity id="handR" laser-controls="hand: right" raycaster="objects: .btn, .hole; far: 30"></a-entity>
+  </a-entity>
+
+  <a-plane rotation="-90 0 0" width="30" height="30" color="#0d1120"></a-plane>
+  <a-box position="0 0.02 -2.42" width="3.1" height="0.04" depth="0.1" color="#1a2132"></a-box>
+
+  <!-- the standing pegboard -->
+  <a-entity id="board" position="0 1.5 -2.4">
+    <a-box width="2.86" height="1.82" depth="0.05" color="#181d29"></a-box>
+    <a-text value="THE ERECTOR SET" position="0 1.02 0.04" align="center" color="#ffbe5c" width="3.4"></a-text>
+    <a-entity id="holes"></a-entity>
+    <a-entity id="parts"></a-entity>
+    <a-entity id="scenery"></a-entity>
+  </a-entity>
+
+  <!-- palette, left -->
+  <a-entity id="palette" position="-2.05 1.5 -2.2" rotation="0 18 0">
+    <a-box width="0.62" height="1.9" depth="0.04" color="#0d1322"></a-box>
+    <a-text value="PARTS" position="0 0.86 0.04" align="center" color="#ffbe5c" width="1.6"></a-text>
+    <a-entity id="palBtns"></a-entity>
+  </a-entity>
+
+  <!-- console, below the board -->
+  <a-entity id="console" position="0 0.52 -1.95" rotation="-18 0 0">
+    <a-box width="2.9" height="0.34" depth="0.05" color="#0d1322"></a-box>
+    <a-entity id="conBtns"></a-entity>
+  </a-entity>
+
+  <a-entity id="readout3d" position="0 2.62 -2.4">
+    <a-text id="readoutText" value="Pick a part, then touch a hole." align="center" color="#eef3ff" width="4.6"></a-text>
+  </a-entity>
+
+  <a-light type="ambient" intensity="0.75" color="#cdd8ff"></a-light>
+  <a-light type="point" position="0 3.2 0.5" intensity="0.9" color="#ffe9c4"></a-light>
+</a-scene>
+
+<script>
+'use strict';
+var COLS = 20, ROWS = 12, CELL = 0.13, DECK = 5, SPAN0 = 6, SPAN1 = 13;
+var struct = [], axle = {}, angles = {}, ratios = {};
+var tool = 'girder5', pendingRot = 0, motorOn = false, motorSpeed = 1, bridgeMode = false, truck = null;
+var boardEl, partsEl, scenEl, readoutEl;
+
+function hx(c){ return (c - (COLS - 1) / 2) * CELL; }
+function hy(r){ return ((ROWS - 1) / 2 - r) * CELL; }
+function say(s){ if (readoutEl) readoutEl.setAttribute('value', s.length > 92 ? s.slice(0, 92) : s); }
+
+var PALETTE = [
+  ['girder3', 'GIRDER 3'], ['girder5', 'GIRDER 5'], ['girder7', 'GIRDER 7'], ['plate', 'PLATE'],
+  ['gearS', 'GEAR · S'], ['gearL', 'GEAR · L'], ['wheel', 'WHEEL'], ['motor', 'MOTOR'],
+  ['rotate', 'ROTATE'], ['erase', 'ERASE']
+];
+var CONSOLE = [
+  ['motor', 'MOTOR · OFF'], ['starter', 'GEAR TRAIN'], ['bridge', 'THE BRIDGE'],
+  ['truck', 'ROLL TRUCK'], ['clear', 'CLEAR'], ['flat', 'FLAT BENCH →']
+];
+
+function structCells(p){
+  var cells = [], i;
+  if (p.kind === 'girder'){ for (i = 0; i < p.len; i++) cells.push(p.rot ? [p.x, p.y + i] : [p.x + i, p.y]); }
+  else { var w = p.rot ? 2 : 3, h = p.rot ? 3 : 2; for (var a = 0; a < w; a++) for (var b = 0; b < h; b++) cells.push([p.x + a, p.y + b]); }
+  return cells;
+}
+function structAt(x, y, except){
+  for (var i = 0; i < struct.length; i++){
+    if (struct[i] === except) continue;
+    var cs = structCells(struct[i]);
+    for (var j = 0; j < cs.length; j++) if (cs[j][0] === x && cs[j][1] === y) return struct[i];
+  }
+  return null;
+}
+function fits(p){
+  var cs = structCells(p);
+  for (var j = 0; j < cs.length; j++){
+    if (cs[j][0] < 0 || cs[j][1] < 0 || cs[j][0] >= COLS || cs[j][1] >= ROWS) return false;
+    if (structAt(cs[j][0], cs[j][1], p)) return false;
+  }
+  return true;
+}
+function computeRatios(){
+  ratios = {};
+  var nodes = {};
+  Object.keys(axle).forEach(function(k){
+    var a = axle[k];
+    if (a.motor || a.gear === 'gearS') nodes[k] = 1;
+    else if (a.gear === 'gearL') nodes[k] = 2;
+  });
+  var queue = [];
+  Object.keys(axle).forEach(function(k){ if (axle[k].motor){ ratios[k] = 1; queue.push(k); } });
+  while (queue.length){
+    var k = queue.shift(), a = axle[k], r1 = nodes[k];
+    Object.keys(nodes).forEach(function(k2){
+      if (k2 === k || ratios[k2] !== undefined) return;
+      var b = axle[k2], dx = Math.abs(a.x - b.x), dy = Math.abs(a.y - b.y);
+      if (Math.abs(Math.sqrt(dx * dx + dy * dy) - (r1 + nodes[k2])) < 0.01){
+        ratios[k2] = -ratios[k] * (r1 / nodes[k2]); queue.push(k2);
+      }
+    });
+  }
+}
+
+/* ===== 3D construction ===== */
+function el(tag, attrs, parent){
+  var e = document.createElement(tag);
+  Object.keys(attrs).forEach(function(k){ e.setAttribute(k, attrs[k]); });
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function buildHoles(){
+  var host = document.getElementById('holes');
+  for (var y = 0; y < ROWS; y++) for (var x = 0; x < COLS; x++){
+    var h = el('a-circle', { radius: 0.016, color: '#04060a', position: hx(x) + ' ' + hy(y) + ' 0.028',
+      class: 'hole', 'data-x': x, 'data-y': y }, host);
+    wireHover(h);
+    (function(hx2, hy2){ h.addEventListener('click', function(){ holeClicked(hx2, hy2); }); })(x, y);
+  }
+}
+function wireHover(e){
+  var base = e.getAttribute('color') || '#ffffff';
+  e.addEventListener('mouseenter', function(){ e.setAttribute('scale', '1.25 1.25 1.25'); });
+  e.addEventListener('mouseleave', function(){ e.setAttribute('scale', '1 1 1'); });
+}
+function gearEntity(rCells, teeth, color){
+  var g = document.createElement('a-entity');
+  var cyl = el('a-cylinder', { radius: rCells * CELL * 0.92, height: 0.035, 'rotation': '90 0 0',
+    color: color, 'segments-radial': 28 }, g);
+  for (var i = 0; i < teeth; i++){
+    var a = (i / teeth) * Math.PI * 2;
+    el('a-box', { width: CELL * 0.22, height: CELL * 0.3, depth: 0.035, color: color,
+      position: (Math.cos(a) * rCells * CELL * 1.0) + ' ' + (Math.sin(a) * rCells * CELL * 1.0) + ' 0',
+      rotation: '0 0 ' + (a * 180 / Math.PI - 90) }, g);
+  }
+  el('a-cylinder', { radius: 0.016, height: 0.06, rotation: '90 0 0', color: '#0d1322' }, g);
+  var mark = el('a-box', { width: 0.012, height: rCells * CELL * 0.7, depth: 0.042, color: '#ffbe5c',
+    position: '0 ' + (rCells * CELL * 0.42) + ' 0' }, g);
+  return g;
+}
+function render(){
+  partsEl.innerHTML = '';
+  scenEl.innerHTML = '';
+  if (bridgeMode){
+    el('a-box', { width: SPAN0 * CELL + 0.06, height: (ROWS - DECK) * CELL, depth: 0.04, color: '#5a4632',
+      position: (hx(0) + (SPAN0 * CELL) / 2 - CELL / 2) + ' ' + (hy(DECK) - ((ROWS - DECK) * CELL) / 2 + CELL / 2) + ' 0.005' }, scenEl);
+    el('a-box', { width: (COLS - SPAN1 - 1) * CELL + 0.06, height: (ROWS - DECK) * CELL, depth: 0.04, color: '#5a4632',
+      position: (hx(SPAN1) + ((COLS - SPAN1 - 1) * CELL) / 2 + CELL / 2) + ' ' + (hy(DECK) - ((ROWS - DECK) * CELL) / 2 + CELL / 2) + ' 0.005' }, scenEl);
+    el('a-box', { width: (SPAN1 - SPAN0 + 1) * CELL, height: (ROWS - DECK) * CELL, depth: 0.02, color: '#2b6ea8',
+      position: ((hx(SPAN0) + hx(SPAN1)) / 2) + ' ' + (hy(DECK) - ((ROWS - DECK) * CELL) / 2 + CELL / 2) + ' -0.01' }, scenEl);
+  }
+  struct.forEach(function(p){
+    var cells = structCells(p);
+    if (p.kind === 'girder'){
+      var horiz = !p.rot, len = p.len * CELL;
+      var cxm = (hx(cells[0][0]) + hx(cells[cells.length - 1][0])) / 2, cym = (hy(cells[0][1]) + hy(cells[cells.length - 1][1])) / 2;
+      el('a-box', { width: horiz ? len : CELL * 0.52, height: horiz ? CELL * 0.52 : len, depth: 0.03,
+        color: '#d8453a', position: cxm + ' ' + cym + ' 0.045' }, partsEl);
+    } else {
+      var xs = cells.map(function(c){ return c[0]; }), ys = cells.map(function(c){ return c[1]; });
+      var w = (Math.max.apply(null, xs) - Math.min.apply(null, xs) + 0.84) * CELL, h = (Math.max.apply(null, ys) - Math.min.apply(null, ys) + 0.84) * CELL;
+      el('a-box', { width: w, height: h, depth: 0.025, color: '#8fa3c4',
+        position: hx((Math.min.apply(null, xs) + Math.max.apply(null, xs)) / 2) + ' ' + hy((Math.min.apply(null, ys) + Math.max.apply(null, ys)) / 2) + ' 0.04' }, partsEl);
+    }
+  });
+  Object.keys(axle).forEach(function(k){
+    var a = axle[k], host = document.createElement('a-entity');
+    host.setAttribute('position', hx(a.x) + ' ' + hy(a.y) + ' 0.075');
+    host.setAttribute('id', 'spin-' + k.replace(',', '-'));
+    if (a.gear === 'gearS') host.appendChild(gearEntity(1, 12, '#c9a227'));
+    if (a.gear === 'gearL') host.appendChild(gearEntity(2, 20, '#aeb9cc'));
+    if (a.wheel){
+      var w = document.createElement('a-entity');
+      el('a-torus', { radius: CELL * 0.88, 'radius-tubular': 0.014, color: '#15181f' }, w);
+      el('a-cylinder', { radius: 0.02, height: 0.05, rotation: '90 0 0', color: '#8fa3c4' }, w);
+      for (var s = 0; s < 3; s++)
+        el('a-box', { width: CELL * 1.6, height: 0.012, depth: 0.02, color: '#8fa3c4', rotation: '0 0 ' + (s * 60) }, w);
+      host.appendChild(w);
+    }
+    if (a.motor){
+      var m = document.createElement('a-entity');
+      el('a-box', { width: CELL * 1.7, height: CELL * 1.25, depth: 0.07, color: motorOn ? '#274b38' : '#333a48' }, m);
+      var t = el('a-text', { value: 'MOTOR', align: 'center', color: '#eef3ff', width: 0.9, position: '0 0 0.04' }, m);
+      host.appendChild(m);
+    }
+    partsEl.appendChild(host);
+  });
+  if (truck){
+    var t = document.createElement('a-entity');
+    t.setAttribute('id', 'truck3d');
+    t.setAttribute('position', hx(truck.x) + ' ' + (hy(DECK) + CELL * 0.75 - truck.drop) + ' 0.09');
+    t.setAttribute('rotation', '0 0 ' + (truck.rot * 57.3));
+    el('a-box', { width: 0.3, height: 0.09, depth: 0.08, color: '#d8453a', position: '0 0.02 0' }, t);
+    el('a-box', { width: 0.09, height: 0.07, depth: 0.08, color: '#d8453a', position: '0.09 0.1 0' }, t);
+    partsEl.appendChild(t);
+  }
+}
+function changed(){ computeRatios(); render(); }
+
+/* ===== interaction ===== */
+function holeClicked(x, y){
+  var key = x + ',' + y;
+  if (tool === 'erase'){
+    if (axle[key]){ delete axle[key]; delete angles[key]; say('Axle assembly off.'); changed(); return; }
+    var s = structAt(x, y);
+    if (s){ struct.splice(struct.indexOf(s), 1); say('Part off the board.'); changed(); }
+    return;
+  }
+  if (tool === 'girder3' || tool === 'girder5' || tool === 'girder7'){
+    var g = { kind: 'girder', x: x, y: y, len: +tool.slice(6), rot: pendingRot };
+    if (!fits(g)){ say('No room there — a girder needs its whole run free.'); return; }
+    struct.push(g); say('Girder bolted down.'); changed(); return;
+  }
+  if (tool === 'plate'){
+    var pl = { kind: 'plate', x: x, y: y, rot: pendingRot };
+    if (!fits(pl)){ say('No room there — the plate needs its whole panel free.'); return; }
+    struct.push(pl); say('Plate bolted down.'); changed(); return;
+  }
+  var cur = axle[key] || { gear: null, wheel: false, motor: false, x: x, y: y };
+  if (tool === 'motor'){
+    if (cur.gear || cur.wheel || cur.motor){ say('The motor needs a bare hole.'); return; }
+    cur.motor = true; say('Motor mounted. Mesh a gear 2 holes from its shaft.');
+  } else if (tool === 'wheel'){
+    if (cur.motor || cur.wheel){ say('That axle cannot take a wheel.'); return; }
+    cur.wheel = true; say('Wheel on its axle.');
+  } else if (tool === 'gearS' || tool === 'gearL'){
+    if (cur.motor || cur.gear){ say('That axle cannot take a gear.'); return; }
+    cur.gear = tool; say('Gear on its axle.');
+  } else return;
+  axle[key] = cur; changed();
+}
+function setMotor(on){
+  motorOn = on;
+  var b = document.getElementById('con-motor');
+  if (b) b.setAttribute('color', on ? '#0a2e1c' : '#3d0a12');
+  var bt = document.getElementById('con-motor-text');
+  if (bt) bt.setAttribute('value', on ? 'MOTOR · ON' : 'MOTOR · OFF');
+  render();
+  say(on ? 'Motor on. Every mesh flips direction.' : 'Motor off.');
+}
+function clearBoard(){ struct = []; axle = {}; angles = {}; truck = null; changed(); }
+function starter(){
+  clearBoard(); bridgeMode = false;
+  struct.push({ kind: 'girder', x: 2, y: 9, len: 7, rot: 0 });
+  struct.push({ kind: 'girder', x: 3, y: 6, len: 3, rot: 1 });
+  struct.push({ kind: 'girder', x: 9, y: 6, len: 3, rot: 1 });
+  axle['3,5'] = { gear: null, wheel: false, motor: true, x: 3, y: 5 };
+  axle['6,5'] = { gear: 'gearL', wheel: false, motor: false, x: 6, y: 5 };
+  axle['9,5'] = { gear: 'gearS', wheel: true, motor: false, x: 9, y: 5 };
+  changed(); say('A gear train: motor, large gear, small gear with a wheel.');
+}
+function bridgeScene(){
+  clearBoard(); bridgeMode = true; changed();
+  say('The river is open. Deck across the row level with the cliff tops.');
+}
+function deckGap(){ for (var x = SPAN0; x <= SPAN1; x++) if (!structAt(x, DECK)) return x; return -1; }
+function rollTruck(){
+  if (!bridgeMode){ say('Press THE BRIDGE first.'); return; }
+  truck = { x: 2, drop: 0, rot: 0, state: 'roll' }; render();
+}
+function pressConsole(id){
+  if (id === 'motor') setMotor(!motorOn);
+  else if (id === 'starter') starter();
+  else if (id === 'bridge') bridgeScene();
+  else if (id === 'truck') rollTruck();
+  else if (id === 'clear'){ bridgeMode = false; clearBoard(); say('Board cleared.'); }
+  else if (id === 'flat') window.location.href = 'erector-set.html';
+}
+function pressPalette(id){
+  if (id === 'rotate'){ pendingRot = 1 - pendingRot; say(pendingRot ? 'Next girder or plate goes in vertical.' : 'Next girder or plate goes in flat.'); return; }
+  tool = id;
+  document.querySelectorAll('.palbtn').forEach(function(b){
+    b.setAttribute('color', b.getAttribute('data-tool') === id ? '#2a1f08' : '#0d1322');
+  });
+  say('Placing: ' + id + '. Touch a hole.');
+}
+
+function buildPanels(){
+  var palHost = document.getElementById('palBtns');
+  PALETTE.forEach(function(p, i){
+    var y = 0.68 - i * 0.155;
+    var b = el('a-box', { width: 0.54, height: 0.13, depth: 0.03, color: '#0d1322', position: '0 ' + y + ' 0.035',
+      class: 'btn palbtn', 'data-tool': p[0], id: 'pal-' + p[0] }, palHost);
+    el('a-text', { value: p[1], align: 'center', color: '#eef3ff', width: 1.35, position: '0 ' + y + ' 0.055' }, palHost);
+    wireHover(b);
+    b.addEventListener('click', function(){ pressPalette(p[0]); });
+  });
+  var conHost = document.getElementById('conBtns');
+  CONSOLE.forEach(function(p, i){
+    var x = -1.2 + i * 0.48;
+    var b = el('a-box', { width: 0.44, height: 0.2, depth: 0.03, color: p[0] === 'motor' ? '#3d0a12' : '#0d1322',
+      position: x + ' 0 0.035', class: 'btn', id: 'con-' + p[0] }, conHost);
+    el('a-text', { value: p[1], align: 'center', color: '#eef3ff', width: 1.05, position: x + ' 0 0.055',
+      id: p[0] === 'motor' ? 'con-motor-text' : '' }, conHost);
+    wireHover(b);
+    b.addEventListener('click', function(){ pressConsole(p[0]); });
+  });
+}
+
+/* ===== main loop ===== */
+var lastT = 0;
+function tick(){
+  var now = performance.now();
+  var dt = Math.min(0.05, lastT ? (now - lastT) / 1000 : 0); lastT = now;
+  if (motorOn){
+    Object.keys(ratios).forEach(function(k){
+      angles[k] = (angles[k] || 0) + ratios[k] * 2.2 * motorSpeed * dt;
+      var e = document.getElementById('spin-' + k.replace(',', '-'));
+      if (e) e.setAttribute('rotation', '0 0 ' + (-angles[k] * 57.2958));
+    });
+  }
+  if (truck && truck.state !== 'done'){
+    if (truck.state === 'roll'){
+      truck.x += dt * 4.2;
+      var front = Math.floor(truck.x + 0.8);
+      if (front >= SPAN0 && front <= SPAN1 && !structAt(front, DECK)) truck.state = 'fall';
+      if (truck.x >= 17.5){ truck.state = 'done'; say('Across. The bridge holds.'); }
+    } else if (truck.state === 'fall'){
+      truck.drop += dt * 1.1; truck.rot += dt * 1.6; truck.x += dt * 1.2;
+      if (truck.drop > 0.8){ truck.state = 'done'; say('Down it goes — the truck found the gap.'); }
+    }
+    render();
+  }
+  requestAnimationFrame(tick);
+}
+
+document.querySelector('a-scene').addEventListener('loaded', function(){
+  boardEl = document.getElementById('board');
+  partsEl = document.getElementById('parts');
+  scenEl = document.getElementById('scenery');
+  readoutEl = document.getElementById('readoutText');
+  buildHoles(); buildPanels(); starter();
+  requestAnimationFrame(tick);
+});
+
+/* ===== audit seam ===== */
+window.__erectorvr = {
+  place: function(t, x, y, rot){ tool = t; pendingRot = rot ? 1 : 0; holeClicked(x, y); },
+  pressPalette: pressPalette, pressConsole: pressConsole,
+  setMotor: setMotor, speeds: function(){ return Object.assign({}, ratios); },
+  angles: function(){ return Object.assign({}, angles); },
+  deckGap: deckGap,
+  counts: function(){ return { struct: struct.length, axle: Object.keys(axle).length }; },
+  tool: function(){ return tool; }
+};
+</script>
+</body>
+</html>

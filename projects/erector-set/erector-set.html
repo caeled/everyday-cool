@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="description" content="The Erector Set: a pegboard bench of girders, plates, axles, wheels, gears and one turning motor. Simple elements, put together in ingenious ways — flat screen edition." />
+<title>The Erector Set · Everyday Cool</title>
+<style>
+  :root{ --bg:#070a12; --panel:#0d1322; --panel2:#0a0f1c; --border:rgba(148,179,255,.18);
+    --text:#eef3ff; --dim:#9aa9cc; --amber:#ffbe5c; --cyan:#58dcff; --mint:#4af2b2; --rose:#ff6083; --red:#d8453a; }
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(1000px 520px at 70% -10%,#131c3a 0%,var(--bg) 55%);color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,sans-serif;line-height:1.55}
+  .wrap{max-width:1020px;margin:0 auto;padding:18px 16px 40px}
+  header.bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;justify-content:space-between}
+  .brand{color:var(--text);text-decoration:none;font-weight:700}.brand span{color:var(--amber)}
+  nav.top{display:flex;gap:14px;flex-wrap:wrap} nav.top a{color:var(--cyan);text-decoration:none;font-size:14px}
+  .eyebrow{color:var(--amber);font-size:11.5px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;margin:14px 0 4px}
+  h1{font-size:29px;margin:0 0 6px;font-weight:700} h1 span{color:var(--cyan)}
+  p.lead{color:#c9d4f2;font-size:15px;max-width:74ch;margin:6px 0 12px}
+  .palette{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0}
+  .pbtn{background:var(--panel);border:1px solid var(--border);color:var(--text);border-radius:9px;
+    padding:7px 11px;font-size:13.5px;font-weight:600;cursor:pointer}
+  .pbtn small{display:block;color:var(--dim);font-weight:400;font-size:11px}
+  .pbtn.sel{border-color:var(--amber);background:#2a1f08;color:var(--amber)}
+  .pbtn.tool.sel{border-color:var(--cyan);background:#0a2e3d;color:var(--cyan)}
+  .bench{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:12px}
+  canvas{display:block;width:100%;height:auto;background:#11141c;border-radius:9px;touch-action:none}
+  .hud{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:11px}
+  .switch{background:#3d0a12;border:1px solid rgba(255,96,131,.55);color:var(--rose);border-radius:10px;
+    padding:9px 18px;font-size:15px;font-weight:700;cursor:pointer}
+  .switch.on{background:#0a2e1c;border-color:rgba(74,242,178,.6);color:var(--mint)}
+  .hud label{color:var(--dim);font-size:13px;display:flex;gap:7px;align-items:center}
+  .hud input[type=range]{accent-color:var(--amber)}
+  .abtn{background:var(--panel2);border:1px solid var(--border);color:var(--text);border-radius:9px;
+    padding:8px 13px;font-size:13.5px;font-weight:600;cursor:pointer}
+  #readout{color:var(--amber);font-size:14px;min-height:22px;margin-top:9px}
+  #verdict{color:var(--mint);font-size:14.5px;min-height:22px}
+  details.help{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:12px 16px;margin-top:14px}
+  details.help summary{cursor:pointer;font-weight:700;color:var(--cyan)}
+  details.help p, details.help li{color:#c9d4f2;font-size:14px}
+  footer{color:var(--dim);font-size:12.5px;margin-top:18px}
+  footer a{color:var(--cyan);text-decoration:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="bar">
+    <a class="brand" href="index.html">Everyday Cool <span>·</span> The Erector Set</a>
+    <nav class="top">
+      <a href="erector-set-vr.html">VR bench</a>
+      <a href="erector-set-lesson.html">Lesson</a>
+      <a href="../../index.html">Everyday Cool hub</a>
+    </nav>
+  </header>
+
+  <p class="eyebrow">Simple elements · ingenious combinations</p>
+  <h1>The Erector <span>Set</span></h1>
+  <p class="lead">A pegboard, a handful of girders and plates, axles, wheels, two sizes of gear — and one
+  motor that actually turns. Pick a part, click a hole to bolt it down. Mesh the gears right and the whole
+  train moves: every mesh flips the direction, and the size ratio sets the speed. Then clear the board,
+  open the river, and spend the afternoon on a bridge.</p>
+
+  <div class="palette" id="palette"></div>
+
+  <div class="bench">
+    <canvas id="board" width="920" height="566"></canvas>
+    <div class="hud">
+      <button class="switch" id="motorBtn">MOTOR · OFF</button>
+      <label>Motor speed <input type="range" id="speed" min="0.4" max="3" step="0.1" value="1"></label>
+      <button class="abtn" id="starterBtn">Starter: gear train</button>
+      <button class="abtn" id="bridgeBtn">The bridge</button>
+      <button class="abtn" id="truckBtn">Roll the truck</button>
+      <button class="abtn" id="clearBtn">Clear the board</button>
+    </div>
+    <div id="readout">Pick a part above, then click a hole on the board.</div>
+    <div id="verdict"></div>
+  </div>
+
+  <details class="help">
+    <summary>Help — how the bench works</summary>
+    <p><strong>Placing.</strong> Click a part in the tray, then click a hole. Girders and plates can be
+    rotated with the <em>Rotate</em> tool (or the R key) before you place them. The <strong>Grab</strong>
+    tool drags a placed part to a new hole; the <strong>Erase</strong> tool (or Delete key) takes one off.</p>
+    <p><strong>Layers.</strong> Like the real set, a hole can hold a girder <em>and</em> an axle assembly.
+    Girders and plates live on the structure layer; gears, wheels and the motor live on the axle layer of
+    their hole. A wheel turns when a gear shares its hole — the gear drives the axle, the axle drives the wheel.</p>
+    <p><strong>Gears.</strong> A small gear has a pitch radius of 1 hole, a large gear 2 holes. Two gears
+    mesh when their centres sit exactly radius + radius apart (2, 3 or 4 holes, straight along a row or
+    column). The motor's shaft counts as a small gear. Every mesh reverses direction; a large gear driving
+    a small one doubles its speed, a small driving a large halves it. Click any gear to read its speed.</p>
+    <p><strong>The bridge.</strong> The bridge button clears the board and opens a ten-hole river.
+    Lay girders across the deck row (the row level with the cliff tops) until no column over the water is
+    missing its road, then roll the truck. It crosses — or it finds the gap for you.</p>
+    <p><strong>Saving.</strong> The board saves itself in this browser as you build. Clear wipes it.</p>
+  </details>
+
+  <footer>The Erector Set · an Everyday Cool workshop · Erector is the classic A. C. Gilbert construction
+  set this bench remembers; this page is a tribute built from simple elements. · <a href="erector-set-lesson.html">The lesson</a></footer>
+</div>
+
+<script>
+'use strict';
+/* ===== The Erector Set - flat bench ===== */
+var COLS = 26, ROWS = 15, CELL = 34, OX = 18, OY = 34;
+var cv = document.getElementById('board'), ctx = cv.getContext('2d');
+var readout = document.getElementById('readout'), verdict = document.getElementById('verdict');
+
+/* parts: structure layer {kind:'girder'|'plate', x,y,len,rot} (rot 0=H,1=V)
+   axle layer: map "x,y" -> {kind:'gearS'|'gearL'|'wheel'|'motor'} */
+var struct = [], axle = {}, angles = {}, ratios = {};
+var tool = 'girder5', pendingRot = 0, selected = null;
+var motorOn = false, motorSpeed = 1, hover = null, dragPart = null;
+var bridgeMode = false, truck = null;
+
+var PARTS = [
+  ['girder3','Girder · 3','three holes'], ['girder5','Girder · 5','five holes'],
+  ['girder7','Girder · 7','seven holes'], ['plate','Plate 3×2','a flat panel'],
+  ['gearS','Gear · small','radius 1 hole'], ['gearL','Gear · large','radius 2 holes'],
+  ['wheel','Wheel','rides an axle'], ['motor','Motor','the one that turns'],
+  ['grab','Grab','move a part'], ['rotate','Rotate','turn the next part'], ['erase','Erase','take a part off']
+];
+var pal = document.getElementById('palette');
+PARTS.forEach(function(p){
+  var b = document.createElement('button');
+  b.className = 'pbtn' + (['grab','rotate','erase'].indexOf(p[0]) >= 0 ? ' tool' : '');
+  b.id = 'pb-' + p[0];
+  b.innerHTML = p[1] + '<small>' + p[2] + '</small>';
+  b.onclick = function(){ pickTool(p[0]); };
+  pal.appendChild(b);
+});
+function pickTool(t){
+  if (t === 'rotate'){ pendingRot = 1 - pendingRot; say(pendingRot ? 'Next girder or plate goes in vertical.' : 'Next girder or plate goes in flat.'); markTools(); return; }
+  tool = t; markTools();
+  say({grab:'Click a part and drag it to a new hole.', erase:'Click a part to take it off the board.'}[t] ||
+      'Placing: ' + t + '. Click a hole on the board.');
+}
+function markTools(){
+  PARTS.forEach(function(p){
+    var b = document.getElementById('pb-' + p[0]);
+    if (b) b.classList.toggle('sel', p[0] === tool || (p[0] === 'rotate' && pendingRot === 1));
+  });
+}
+function say(s){ readout.textContent = s; }
+markTools();
+
+function holeXY(e){
+  var r = cv.getBoundingClientRect();
+  var px = (e.clientX - r.left) * (cv.width / r.width), py = (e.clientY - r.top) * (cv.height / r.height);
+  var x = Math.round((px - OX) / CELL), y = Math.round((py - OY) / CELL);
+  if (x < 0 || y < 0 || x >= COLS || y >= ROWS) return null;
+  if (Math.abs(px - (OX + x * CELL)) > CELL * 0.55 || Math.abs(py - (OY + y * CELL)) > CELL * 0.55) return null;
+  return { x: x, y: y };
+}
+function structCells(p){
+  var cells = [], i;
+  if (p.kind === 'girder'){ for (i = 0; i < p.len; i++) cells.push(p.rot ? [p.x, p.y + i] : [p.x + i, p.y]); }
+  else { var w = p.rot ? 2 : 3, h = p.rot ? 3 : 2; for (var a = 0; a < w; a++) for (var b = 0; b < h; b++) cells.push([p.x + a, p.y + b]); }
+  return cells;
+}
+function structAt(x, y, except){
+  for (var i = 0; i < struct.length; i++){
+    if (struct[i] === except) continue;
+    var cs = structCells(struct[i]);
+    for (var j = 0; j < cs.length; j++) if (cs[j][0] === x && cs[j][1] === y) return struct[i];
+  }
+  return null;
+}
+function fits(p){
+  var cs = structCells(p);
+  for (var j = 0; j < cs.length; j++){
+    if (cs[j][0] < 0 || cs[j][1] < 0 || cs[j][0] >= COLS || cs[j][1] >= ROWS) return false;
+    if (structAt(cs[j][0], cs[j][1], p)) return false;
+  }
+  return true;
+}
+function placeAt(h){
+  var key = h.x + ',' + h.y;
+  if (tool === 'girder3' || tool === 'girder5' || tool === 'girder7'){
+    var g = { kind: 'girder', x: h.x, y: h.y, len: +tool.slice(6), rot: pendingRot };
+    if (!fits(g)){ say('No room there — a girder needs its whole run of holes free.'); return; }
+    struct.push(g); selected = g; say('Girder bolted down.'); changed(); return;
+  }
+  if (tool === 'plate'){
+    var pl = { kind: 'plate', x: h.x, y: h.y, rot: pendingRot };
+    if (!fits(pl)){ say('No room there — the plate needs its whole panel free.'); return; }
+    struct.push(pl); selected = pl; say('Plate bolted down.'); changed(); return;
+  }
+  if (tool === 'gearS' || tool === 'gearL' || tool === 'wheel' || tool === 'motor'){
+    var cur = axle[key] || { gear: null, wheel: false, motor: false, x: h.x, y: h.y };
+    if (tool === 'motor'){
+      if (cur.gear || cur.wheel || cur.motor){ say('The motor needs a bare hole — its shaft is the axle.'); return; }
+      cur.motor = true; say('Motor mounted. Its shaft is a small gear — mesh a gear 2 holes away.');
+    } else if (tool === 'wheel'){
+      if (cur.motor){ say('The motor shaft takes a gear, not a wheel.'); return; }
+      if (cur.wheel){ say('That axle already carries a wheel.'); return; }
+      cur.wheel = true; say(cur.gear ? 'Wheel keyed to the same axle as the gear — it will turn with it.' : 'Wheel on its axle. Add a gear to the same hole and the axle can be driven.');
+    } else {
+      if (cur.motor){ say('The motor shaft is its own gear — mesh to it from another hole.'); return; }
+      if (cur.gear){ say('That axle already carries a gear.'); return; }
+      cur.gear = tool; say(cur.wheel ? 'Gear keyed to the wheel’s axle.' : 'Gear on its axle.');
+    }
+    axle[key] = cur; selected = cur; changed(); return;
+  }
+}
+function eraseAt(h){
+  var key = h.x + ',' + h.y;
+  if (axle[key]){ delete axle[key]; delete angles[key]; say('Axle assembly off.'); selected = null; changed(); return; }
+  var s = structAt(h.x, h.y);
+  if (s){ struct.splice(struct.indexOf(s), 1); say('Part off the board.'); selected = null; changed(); }
+}
+function describeAxle(a){
+  var key = a.x + ',' + a.y, r = ratios[key], bits = [];
+  if (a.motor) return 'The motor. ' + (motorOn ? 'Turning — everything meshed to it moves.' : 'Off. Flip the switch under the board.');
+  if (a.gear) bits.push((a.gear === 'gearL' ? 'Large gear (radius 2)' : 'Small gear (radius 1)'));
+  if (a.wheel) bits.push('a wheel on the same axle');
+  return bits.join(' and ') + '. ' + (r !== undefined ?
+    'Turning at ' + fmtR(r) + ' of motor speed' + (r < 0 ? ', direction reversed by the mesh.' : '.') :
+    'Still — no path of meshes leads back to the motor.');
+}
+function fmtR(r){ var a = Math.abs(r); return (a === 1 ? 'full' : a.toFixed(2).replace(/0+$/, '').replace(/\.$/, '')) + '×'; }
+
+function computeRatios(){
+  ratios = {};
+  var nodes = {};
+  Object.keys(axle).forEach(function(k){
+    var a = axle[k];
+    if (a.motor || a.gear === 'gearS') nodes[k] = 1;
+    else if (a.gear === 'gearL') nodes[k] = 2;
+  });
+  var queue = [];
+  Object.keys(axle).forEach(function(k){ if (axle[k].motor){ ratios[k] = 1; queue.push(k); } });
+  while (queue.length){
+    var k = queue.shift(), a = axle[k], r1 = nodes[k];
+    Object.keys(nodes).forEach(function(k2){
+      if (k2 === k || ratios[k2] !== undefined) return;
+      var b = axle[k2], dx = Math.abs(a.x - b.x), dy = Math.abs(a.y - b.y);
+      var dist = Math.sqrt(dx * dx + dy * dy);
+      if (Math.abs(dist - (r1 + nodes[k2])) < 0.01){
+        ratios[k2] = -ratios[k] * (r1 / nodes[k2]); queue.push(k2);
+      }
+    });
+  }
+  /* a wheel shares its hole's key with the gear on the same axle, so it inherits
+     the hole's ratio directly - keyed to the same shaft, like the real set. */
+}
+function changed(){ computeRatios(); save(); }
+
+function save(){ try { localStorage.setItem('erector-set-v1', JSON.stringify({ s: struct, a: axle, b: bridgeMode })); } catch (e) {} }
+function load(){
+  try {
+    var d = JSON.parse(localStorage.getItem('erector-set-v1') || 'null');
+    if (d){ struct = d.s || []; axle = d.a || {}; bridgeMode = !!d.b; }
+  } catch (e) {}
+}
+/* ===== drawing ===== */
+function cx(x){ return OX + x * CELL; }
+function cy(y){ return OY + y * CELL; }
+var DECK = 6, SPAN0 = 8, SPAN1 = 17;
+function drawGear(x, y, rCells, teeth, ang, fill, edge){
+  var R = rCells * CELL, cxp = cx(x), cyp = cy(y);
+  ctx.beginPath();
+  for (var i = 0; i < teeth; i++){
+    var a0 = ang + (i / teeth) * Math.PI * 2, a1 = ang + ((i + 0.45) / teeth) * Math.PI * 2;
+    var a2 = ang + ((i + 0.55) / teeth) * Math.PI * 2, a3 = ang + ((i + 1) / teeth) * Math.PI * 2;
+    var ro = R * 1.1, ri = R * 0.9;
+    if (i === 0) ctx.moveTo(cxp + Math.cos(a0) * ro, cyp + Math.sin(a0) * ro);
+    else ctx.lineTo(cxp + Math.cos(a0) * ro, cyp + Math.sin(a0) * ro);
+    ctx.lineTo(cxp + Math.cos(a1) * ro, cyp + Math.sin(a1) * ro);
+    ctx.lineTo(cxp + Math.cos(a2) * ri, cyp + Math.sin(a2) * ri);
+    ctx.lineTo(cxp + Math.cos(a3) * ri, cyp + Math.sin(a3) * ri);
+  }
+  ctx.closePath(); ctx.fillStyle = fill; ctx.fill(); ctx.strokeStyle = edge; ctx.lineWidth = 2; ctx.stroke();
+  ctx.beginPath(); ctx.arc(cxp, cyp, R * 0.3, 0, Math.PI * 2); ctx.fillStyle = '#0d1322'; ctx.fill();
+  ctx.strokeStyle = edge; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(cxp, cyp); ctx.lineTo(cxp + Math.cos(ang) * R * 0.85, cyp + Math.sin(ang) * R * 0.85);
+  ctx.strokeStyle = '#ffbe5c'; ctx.lineWidth = 3; ctx.stroke();
+}
+function draw(){
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  /* pegboard */
+  ctx.fillStyle = '#181d29'; ctx.fillRect(OX - CELL * 0.6, OY - CELL * 0.6, COLS * CELL + CELL * 0.2, ROWS * CELL + CELL * 0.2);
+  if (bridgeMode){
+    ctx.fillStyle = '#2b6ea8'; ctx.fillRect(cx(SPAN0) - CELL / 2, cy(DECK) + CELL * 0.5, (SPAN1 - SPAN0 + 1) * CELL, (ROWS - DECK) * CELL);
+    ctx.fillStyle = '#5a4632';
+    ctx.fillRect(OX - CELL * 0.6, cy(DECK) + CELL * 0.5, (SPAN0) * CELL + CELL * 0.1, (ROWS - DECK) * CELL);
+    ctx.fillRect(cx(SPAN1) + CELL / 2, cy(DECK) + CELL * 0.5, (COLS - SPAN1 - 1) * CELL + CELL * 0.1, (ROWS - DECK) * CELL);
+    ctx.fillStyle = '#9aa9cc'; ctx.font = '12px sans-serif'; ctx.fillText('the river — ten holes wide. Deck row is level with the cliff tops.', cx(SPAN0), cy(DECK) - CELL * 0.75);
+  }
+  ctx.fillStyle = '#04060a';
+  for (var x = 0; x < COLS; x++) for (var y = 0; y < ROWS; y++){
+    ctx.beginPath(); ctx.arc(cx(x), cy(y), 3.4, 0, Math.PI * 2); ctx.fill();
+  }
+  if (bridgeMode){ ctx.strokeStyle = 'rgba(255,190,92,.5)'; ctx.setLineDash([5, 5]); ctx.beginPath();
+    ctx.moveTo(cx(SPAN0) - CELL / 2, cy(DECK)); ctx.lineTo(cx(SPAN1) + CELL / 2, cy(DECK)); ctx.stroke(); ctx.setLineDash([]); }
+  /* structure */
+  struct.forEach(function(p){
+    var cells = structCells(p);
+    if (p.kind === 'girder'){
+      var x0 = cx(cells[0][0]), y0 = cy(cells[0][1]), x1 = cx(cells[cells.length - 1][0]), y1 = cy(cells[cells.length - 1][1]);
+      ctx.strokeStyle = '#d8453a'; ctx.lineWidth = CELL * 0.52; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+      ctx.lineWidth = 2; ctx.strokeStyle = '#7e1f18';
+      ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+    } else {
+      var minx = Math.min.apply(null, cells.map(function(c){ return c[0]; })), miny = Math.min.apply(null, cells.map(function(c){ return c[1]; }));
+      var maxx = Math.max.apply(null, cells.map(function(c){ return c[0]; })), maxy = Math.max.apply(null, cells.map(function(c){ return c[1]; }));
+      ctx.fillStyle = '#8fa3c4'; ctx.fillRect(cx(minx) - CELL * 0.42, cy(miny) - CELL * 0.42, (maxx - minx) * CELL + CELL * 0.84, (maxy - miny) * CELL + CELL * 0.84);
+      ctx.strokeStyle = '#54678c'; ctx.lineWidth = 2; ctx.strokeRect(cx(minx) - CELL * 0.42, cy(miny) - CELL * 0.42, (maxx - minx) * CELL + CELL * 0.84, (maxy - miny) * CELL + CELL * 0.84);
+    }
+    ctx.fillStyle = '#e8edf7';
+    cells.forEach(function(c){ ctx.beginPath(); ctx.arc(cx(c[0]), cy(c[1]), 3, 0, Math.PI * 2); ctx.fill(); });
+    if (selected === p){ ctx.strokeStyle = '#ffbe5c'; ctx.lineWidth = 2; ctx.setLineDash([4, 4]);
+      ctx.strokeRect(cx(cells[0][0]) - CELL * 0.55, cy(cells[0][1]) - CELL * 0.55,
+        (Math.max.apply(null, cells.map(function(c){ return c[0]; })) - cells[0][0]) * CELL + CELL * 1.1,
+        (Math.max.apply(null, cells.map(function(c){ return c[1]; })) - cells[0][1]) * CELL + CELL * 1.1); ctx.setLineDash([]); }
+  });
+  /* axle layer */
+  Object.keys(axle).forEach(function(k){
+    var a = axle[k], ang = angles[k] || 0;
+    if (a.gear === 'gearS') drawGear(a.x, a.y, 1, 12, ang, '#c9a227', '#7a5f10');
+    if (a.gear === 'gearL') drawGear(a.x, a.y, 2, 20, ang, '#aeb9cc', '#5d6a82');
+    if (a.wheel){
+      ctx.beginPath(); ctx.arc(cx(a.x), cy(a.y), CELL * 0.92, 0, Math.PI * 2);
+      ctx.fillStyle = '#15181f'; ctx.fill(); ctx.strokeStyle = '#3c4354'; ctx.lineWidth = 3; ctx.stroke();
+      ctx.strokeStyle = '#8fa3c4'; ctx.lineWidth = 3;
+      for (var s = 0; s < 3; s++){ var aa = ang + s * Math.PI / 3;
+        ctx.beginPath(); ctx.moveTo(cx(a.x) - Math.cos(aa) * CELL * 0.8, cy(a.y) - Math.sin(aa) * CELL * 0.8);
+        ctx.lineTo(cx(a.x) + Math.cos(aa) * CELL * 0.8, cy(a.y) + Math.sin(aa) * CELL * 0.8); ctx.stroke(); }
+    }
+    if (a.motor){
+      ctx.fillStyle = motorOn ? '#274b38' : '#333a48';
+      ctx.strokeStyle = motorOn ? '#4af2b2' : '#6b768c'; ctx.lineWidth = 2;
+      var w = CELL * 1.7, h = CELL * 1.25;
+      ctx.beginPath(); ctx.roundRect(cx(a.x) - w / 2, cy(a.y) - h / 2, w, h, 7); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#eef3ff'; ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('MOTOR', cx(a.x), cy(a.y) + 4); ctx.textAlign = 'left';
+      ctx.beginPath(); ctx.moveTo(cx(a.x), cy(a.y) - h / 2);
+      ctx.lineTo(cx(a.x) + Math.cos(ang - Math.PI / 2) * 8, cy(a.y) - h / 2 + Math.sin(ang - Math.PI / 2) * 8);
+      ctx.strokeStyle = '#ffbe5c'; ctx.stroke();
+    }
+    if (selected === a){ ctx.strokeStyle = '#ffbe5c'; ctx.setLineDash([4, 4]); ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(cx(a.x), cy(a.y), CELL * (a.gear === 'gearL' ? 2.3 : 1.25), 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]); }
+  });
+  /* ghost */
+  if (hover && ['girder3','girder5','girder7','plate','gearS','gearL','wheel','motor'].indexOf(tool) >= 0){
+    ctx.globalAlpha = 0.4; ctx.fillStyle = '#58dcff';
+    ctx.beginPath(); ctx.arc(cx(hover.x), cy(hover.y), CELL * (tool === 'gearL' ? 2 : 0.5), 0, Math.PI * 2); ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+  /* truck */
+  if (truck){
+    var tx = cx(truck.x), ty = cy(DECK) - CELL * 0.55 + truck.drop;
+    ctx.save(); ctx.translate(tx, ty); ctx.rotate(truck.rot);
+    ctx.fillStyle = '#d8453a'; ctx.fillRect(-26, -16, 40, 16); ctx.fillRect(8, -26, 14, 11);
+    ctx.fillStyle = '#0c0f16'; ctx.beginPath(); ctx.arc(-14, 2, 6, 0, Math.PI * 2); ctx.arc(14, 2, 6, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+  ctx.fillStyle = '#9aa9cc'; ctx.font = '12px sans-serif';
+  ctx.fillText(bridgeMode ? 'Bridge on the board. Girders across the dashed deck row, then roll the truck.' : 'The bench. Red is girder, steel is plate, brass is the small gear, silver the large.', OX, 18);
+}
+
+/* ===== interaction (the human path) ===== */
+var drag = null;
+cv.addEventListener('mousemove', function(e){
+  hover = holeXY(e);
+  if (drag){
+    var h = hover; if (!h) return;
+    if (drag.type === 'struct'){
+      var nx = h.x - drag.grabDX, ny = h.y - drag.grabDY;
+      var test = { kind: drag.part.kind, x: nx, y: ny, len: drag.part.len, rot: drag.part.rot };
+      if (fits(test)){ drag.part.x = nx; drag.part.y = ny; }
+    } else {
+      var nk = h.x + ',' + h.y;
+      if (!axle[nk] || nk === drag.from){ delete axle[drag.from]; drag.part.x = h.x; drag.part.y = h.y; axle[nk] = drag.part; drag.from = nk; computeRatios(); }
+    }
+  }
+});
+cv.addEventListener('mousedown', function(e){
+  var h = holeXY(e); if (!h) return;
+  var key = h.x + ',' + h.y;
+  if (tool === 'erase'){ eraseAt(h); return; }
+  if (tool === 'grab'){
+    if (axle[key]){ drag = { type: 'axle', part: axle[key], from: key }; selected = axle[key]; say(describeAxle(axle[key])); return; }
+    var s = structAt(h.x, h.y);
+    if (s){ drag = { type: 'struct', part: s, grabDX: h.x - s.x, grabDY: h.y - s.y }; selected = s; say('A ' + s.kind + '. Drag to move it.'); return; }
+    return;
+  }
+  /* placement tools: clicking an existing part on the tool's own layer selects it */
+  if (['gearS','gearL','wheel','motor'].indexOf(tool) >= 0 && axle[key]){ selected = axle[key]; say(describeAxle(axle[key])); return; }
+  if (['girder3','girder5','girder7','plate'].indexOf(tool) >= 0 && structAt(h.x, h.y)){ var s2 = structAt(h.x, h.y); selected = s2; say('A ' + s2.kind + ' — already bolted there. Grab tool moves it, Erase takes it off.'); return; }
+  placeAt(h);
+});
+window.addEventListener('mouseup', function(){ if (drag){ drag = null; changed(); } });
+cv.addEventListener('mouseleave', function(){ hover = null; });
+document.addEventListener('keydown', function(e){
+  if (e.key === 'r' || e.key === 'R') pickTool('rotate');
+  if ((e.key === 'Delete' || e.key === 'Backspace') && selected){
+    if (struct.indexOf(selected) >= 0) struct.splice(struct.indexOf(selected), 1);
+    else { var k = selected.x + ',' + selected.y; if (axle[k] === selected) delete axle[k]; }
+    selected = null; say('Part off the board.'); changed();
+  }
+});
+
+/* ===== buttons & scenes ===== */
+var motorBtn = document.getElementById('motorBtn');
+function setMotor(on){
+  motorOn = on;
+  motorBtn.textContent = on ? 'MOTOR · ON' : 'MOTOR · OFF';
+  motorBtn.classList.toggle('on', on);
+  say(on ? 'Motor on. Watch the train: every mesh flips direction.' : 'Motor off.');
+}
+motorBtn.onclick = function(){ setMotor(!motorOn); };
+document.getElementById('speed').oninput = function(e){ motorSpeed = +e.target.value; };
+function clearBoard(){ struct = []; axle = {}; angles = {}; selected = null; truck = null; verdict.textContent = ''; changed(); }
+function starter(){
+  clearBoard(); bridgeMode = false;
+  struct.push({ kind: 'girder', x: 2, y: 11, len: 7, rot: 0 });
+  struct.push({ kind: 'girder', x: 3, y: 8, len: 3, rot: 1 });
+  struct.push({ kind: 'girder', x: 9, y: 8, len: 3, rot: 1 });
+  axle['3,7'] = { gear: null, wheel: false, motor: true, x: 3, y: 7 };
+  axle['6,7'] = { gear: 'gearL', wheel: false, motor: false, x: 6, y: 7 };
+  axle['9,7'] = { gear: 'gearS', wheel: true, motor: false, x: 9, y: 7 };
+  changed(); say('A gear train: motor, large gear, small gear with a wheel. Flip the motor switch and read the speeds.');
+}
+function bridge(){
+  clearBoard(); bridgeMode = true; changed();
+  say('The river is open: ten holes wide. Lay the deck across the dashed row, cliff to cliff, then roll the truck.');
+}
+function deckGap(){
+  for (var x = SPAN0; x <= SPAN1; x++) if (!structAt(x, DECK)) return x;
+  return -1;
+}
+function rollTruck(){
+  if (!bridgeMode){ say('The truck needs the bridge scene — press “The bridge” first.'); return; }
+  truck = { x: 2, drop: 0, rot: 0, state: 'roll' };
+  verdict.textContent = 'Rolling…';
+}
+document.getElementById('starterBtn').onclick = starter;
+document.getElementById('bridgeBtn').onclick = bridge;
+document.getElementById('truckBtn').onclick = rollTruck;
+document.getElementById('clearBtn').onclick = function(){ bridgeMode = false; clearBoard(); say('Board cleared. A blank pegboard, full of afternoons.'); };
+
+/* ===== main loop ===== */
+var lastT = 0;
+function frame(t){
+  var dt = Math.min(0.05, (t - lastT) / 1000 || 0); lastT = t;
+  if (motorOn){
+    Object.keys(ratios).forEach(function(k){ angles[k] = (angles[k] || 0) + ratios[k] * 2.2 * motorSpeed * dt; });
+  }
+  if (truck){
+    if (truck.state === 'roll'){
+      truck.x += dt * 4.2;
+      var front = Math.floor(truck.x + 0.8);
+      if (front >= SPAN0 && front <= SPAN1 && !structAt(front, DECK)){ truck.state = 'fall'; }
+      if (truck.x >= 23.5){ truck.state = 'done'; verdict.textContent = 'Across. The bridge holds — girders, bolted hole to hole, doing the whole job.'; }
+    } else if (truck.state === 'fall'){
+      truck.drop += dt * 190; truck.rot += dt * 1.6; truck.x += dt * 1.2;
+      if (truck.drop > ROWS * CELL * 0.6){ truck.state = 'done'; verdict.textContent = 'Down it goes — the truck found the gap in the deck. One more girder where it fell.'; }
+    }
+  }
+  draw();
+  requestAnimationFrame(frame);
+}
+
+/* ===== audit seam ===== */
+window.__erector = {
+  place: function(toolName, x, y, rot){ tool = toolName; pendingRot = rot ? 1 : 0; placeAt({ x: x, y: y }); },
+  erase: function(x, y){ eraseAt({ x: x, y: y }); },
+  clear: clearBoard, starter: starter, bridge: bridge,
+  setMotor: function(on, sp){ if (sp) motorSpeed = sp; setMotor(on); },
+  speeds: function(){ return Object.assign({}, ratios); },
+  angles: function(){ return Object.assign({}, angles); },
+  deckGap: deckGap,
+  counts: function(){ return { struct: struct.length, axle: Object.keys(axle).length }; },
+  describe: function(x, y){ var a = axle[x + ',' + y]; return a ? describeAxle(a) : 'nothing on that axle'; }
+};
+
+load(); computeRatios();
+if (!struct.length && !Object.keys(axle).length) starter();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
