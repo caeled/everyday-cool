@@ -80,9 +80,11 @@
   <details class="help">
     <summary>Help — how the bench works</summary>
     <p><strong>Placing.</strong> Click a part in the tray, then click a hole. The <strong>Rotate</strong>
-    tool aims a placed piece: click the girder, then click the hole it should point to — the diagonal
-    takes any of its true angles that way, mirrors included; a plain girder points along its row or
-    column. (R does the same for the selected piece; a plate just flips.) Clicked on an empty hole,
+    tool aims a placed piece: click the girder, then click the hole it should point to. A girder pivots
+    on its bolt and points at any hole you click — its far end lands a full length away along that line,
+    square on a hole when the geometry is kind, between holes when it is not, like a real strip bolted at
+    one end. The diagonal (Girder · 6) is the exact part: it only takes angles that bolt at both ends.
+    (R does the same for the selected piece; a plate just flips.) Clicked on an empty hole,
     Rotate flips the direction of the next part you place. The <strong>Grab</strong>
     tool drags a placed part to a new hole; the <strong>Erase</strong> tool (or Delete key) takes one off.</p>
     <p><strong>Layers.</strong> Like the real set, a hole can hold a girder <em>and</em> an axle assembly.
@@ -161,14 +163,26 @@ function aimAt(p, h){
     if (!fits(np, p)){ say('No room along that line — another part is in the way.'); return; }
     p.dx = dx; p.dy = dy; aimPart = null; say('Aimed. The diagonal now runs to ' + h.x + ',' + h.y + '.'); changed(); return;
   }
-  if (dx !== 0 && dy !== 0){ say('This girder’s length has no diagonal on a square grid — it can only point along its row or column. The Girder · 6 is the diagonal part.'); aimPart = null; return; }
-  var want = (dx === 0) ? 1 : 0;
-  if (want !== p.rot){
+  if (dx === 0 && dy === 0) return;
+  if (dx === 0 || dy === 0){
+    var want = (dx === 0) ? 1 : 0;
     var tp = { kind: p.kind, x: p.x, y: p.y, len: p.len, rot: want };
-    if (!fits(tp, p)){ say('No room to swing it that way.'); aimPart = null; return; }
-    p.rot = want;
+    if (!fits(tp, p)){ say('No room to swing it that way.'); return; }
+    p.rot = want; p.ang = null; delete p.x2; delete p.y2;
+    aimPart = null; say('Aimed along its ' + (want ? 'column.' : 'row.')); changed(); return;
   }
-  aimPart = null; say('Aimed along its ' + (want ? 'column.' : 'row.')); changed();
+  /* free aim: the girder pivots on its bolt and points at the clicked hole;
+     its far end lands a full span away along that line - on a hole when the
+     geometry is kind, between holes when it is not, like a real strip. */
+  var span = p.len - 1, dist = Math.sqrt(dx * dx + dy * dy);
+  var np = { kind: 'girder', x: p.x, y: p.y, len: p.len, ang: Math.atan2(dy, dx),
+             x2: p.x + (dx / dist) * span, y2: p.y + (dy / dist) * span };
+  if (!fits(np, p)){ say('No room along that line — another part is in the way.'); return; }
+  p.ang = np.ang; p.x2 = np.x2; p.y2 = np.y2; aimPart = null;
+  var onHole = Math.abs(p.x2 - Math.round(p.x2)) < 0.02 && Math.abs(p.y2 - Math.round(p.y2)) < 0.02;
+  say(onHole ? 'Aimed — and its far end lands square on hole ' + Math.round(p.x2) + ',' + Math.round(p.y2) + '. Bolted at both ends.' :
+               'Aimed at ' + h.x + ',' + h.y + '. Its far end lands between holes — bolted at the pivot, free at the tip, like a real strip.');
+  changed();
 }
 function pickTool(t){
   if (t === 'rotate'){ tool = 'rotate'; markTools(); say('Rotate: click a girder to aim it, then click the hole it should point to. Click a plate to flip it; an empty hole flips the next part’s direction.'); return; }
@@ -194,16 +208,18 @@ function holeXY(e){
   if (Math.abs(px - (OX + x * CELL)) > CELL * 0.55 || Math.abs(py - (OY + y * CELL)) > CELL * 0.55) return null;
   return { x: x, y: y };
 }
+function lineCells(x, y, x2, y2){
+  var cells = [], seen = {};
+  for (var t = 0; t <= 1.0001; t += 0.03){
+    var gx = Math.round(x + (x2 - x) * t), gy = Math.round(y + (y2 - y) * t), k = gx + ',' + gy;
+    if (!seen[k]){ seen[k] = 1; cells.push([gx, gy]); }
+  }
+  return cells;
+}
 function structCells(p){
   var cells = [], i;
-  if (p.kind === 'girder6'){
-    var seen = {};
-    for (var t = 0; t <= 1.0001; t += 0.04){
-      var gx = Math.round(p.x + p.dx * t), gy = Math.round(p.y + p.dy * t), k = gx + ',' + gy;
-      if (!seen[k]){ seen[k] = 1; cells.push([gx, gy]); }
-    }
-    return cells;
-  }
+  if (p.kind === 'girder6') return lineCells(p.x, p.y, p.x + p.dx, p.y + p.dy);
+  if (p.kind === 'girder' && p.ang != null) return lineCells(p.x, p.y, p.x2, p.y2);
   if (p.kind === 'girder'){ for (i = 0; i < p.len; i++) cells.push(p.rot ? [p.x, p.y + i] : [p.x + i, p.y]); }
   else { var w = p.rot ? 2 : 3, h = p.rot ? 3 : 2; for (var a = 0; a < w; a++) for (var b = 0; b < h; b++) cells.push([p.x + a, p.y + b]); }
   return cells;
@@ -362,6 +378,15 @@ function draw(){
       ctx.fillStyle = '#e8edf7';
       for (var t6 = 0; t6 <= 1.001; t6 += 0.2){ ctx.beginPath(); ctx.arc(cx(p.x) + (cx(p.x + p.dx) - cx(p.x)) * t6, cy(p.y) + (cy(p.y + p.dy) - cy(p.y)) * t6, 3, 0, Math.PI * 2); ctx.fill(); }
     }
+    else if (p.kind === 'girder' && p.ang != null){
+      ctx.strokeStyle = '#d8453a'; ctx.lineWidth = CELL * 0.52; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(cx(p.x), cy(p.y)); ctx.lineTo(cx(p.x2), cy(p.y2)); ctx.stroke();
+      ctx.lineWidth = 2; ctx.strokeStyle = '#7e1f18';
+      ctx.beginPath(); ctx.moveTo(cx(p.x), cy(p.y)); ctx.lineTo(cx(p.x2), cy(p.y2)); ctx.stroke();
+      ctx.fillStyle = '#e8edf7';
+      for (var gi = 0; gi < p.len; gi++){ var gt = gi / (p.len - 1);
+        ctx.beginPath(); ctx.arc(cx(p.x) + (cx(p.x2) - cx(p.x)) * gt, cy(p.y) + (cy(p.y2) - cy(p.y)) * gt, 3, 0, Math.PI * 2); ctx.fill(); }
+    }
     else if (p.kind === 'girder'){
       var x0 = cx(cells[0][0]), y0 = cy(cells[0][1]), x1 = cx(cells[cells.length - 1][0]), y1 = cy(cells[cells.length - 1][1]);
       ctx.strokeStyle = '#d8453a'; ctx.lineWidth = CELL * 0.52; ctx.lineCap = 'round';
@@ -374,7 +399,7 @@ function draw(){
       ctx.fillStyle = '#8fa3c4'; ctx.fillRect(cx(minx) - CELL * 0.42, cy(miny) - CELL * 0.42, (maxx - minx) * CELL + CELL * 0.84, (maxy - miny) * CELL + CELL * 0.84);
       ctx.strokeStyle = '#54678c'; ctx.lineWidth = 2; ctx.strokeRect(cx(minx) - CELL * 0.42, cy(miny) - CELL * 0.42, (maxx - minx) * CELL + CELL * 0.84, (maxy - miny) * CELL + CELL * 0.84);
     }
-    if (p.kind !== 'girder6'){ ctx.fillStyle = '#e8edf7';
+    if (p.kind !== 'girder6' && !(p.kind === 'girder' && p.ang != null)){ ctx.fillStyle = '#e8edf7';
       cells.forEach(function(c){ ctx.beginPath(); ctx.arc(cx(c[0]), cy(c[1]), 3, 0, Math.PI * 2); ctx.fill(); }); }
     if (selected === p){ ctx.strokeStyle = '#ffbe5c'; ctx.lineWidth = 2; ctx.setLineDash([4, 4]);
       var mnx = Math.min.apply(null, cells.map(function(c){ return c[0]; })), mny = Math.min.apply(null, cells.map(function(c){ return c[1]; }));
@@ -454,8 +479,10 @@ cv.addEventListener('mousemove', function(e){
     var h = hover; if (!h) return;
     if (drag.type === 'struct'){
       var nx = h.x - drag.grabDX, ny = h.y - drag.grabDY;
-      var test = { kind: drag.part.kind, x: nx, y: ny, len: drag.part.len, rot: drag.part.rot, dx: drag.part.dx, dy: drag.part.dy };
-      if (fits(test, drag.part)){ drag.part.x = nx; drag.part.y = ny; }
+      var shx = nx - drag.part.x, shy = ny - drag.part.y;
+      var test = { kind: drag.part.kind, x: nx, y: ny, len: drag.part.len, rot: drag.part.rot, dx: drag.part.dx, dy: drag.part.dy,
+                   ang: drag.part.ang, x2: drag.part.x2 != null ? drag.part.x2 + shx : undefined, y2: drag.part.y2 != null ? drag.part.y2 + shy : undefined };
+      if (fits(test, drag.part)){ drag.part.x = nx; drag.part.y = ny; if (drag.part.x2 != null){ drag.part.x2 += shx; drag.part.y2 += shy; } }
     } else {
       var nk = h.x + ',' + h.y;
       if (!axle[nk] || nk === drag.from){ delete axle[drag.from]; drag.part.x = h.x; drag.part.y = h.y; axle[nk] = drag.part; drag.from = nk; computeRatios(); }

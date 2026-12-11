@@ -84,16 +84,18 @@ var CONSOLE = [
   ['truck', 'ROLL TRUCK'], ['clear', 'CLEAR'], ['flat', 'FLAT BENCH →']
 ];
 
+function lineCells(x, y, x2, y2){
+  var cells = [], seen = {};
+  for (var t = 0; t <= 1.0001; t += 0.03){
+    var gx = Math.round(x + (x2 - x) * t), gy = Math.round(y + (y2 - y) * t), k = gx + ',' + gy;
+    if (!seen[k]){ seen[k] = 1; cells.push([gx, gy]); }
+  }
+  return cells;
+}
 function structCells(p){
   var cells = [], i;
-  if (p.kind === 'girder6'){
-    var seen = {};
-    for (var t = 0; t <= 1.0001; t += 0.04){
-      var gx = Math.round(p.x + p.dx * t), gy = Math.round(p.y + p.dy * t), k = gx + ',' + gy;
-      if (!seen[k]){ seen[k] = 1; cells.push([gx, gy]); }
-    }
-    return cells;
-  }
+  if (p.kind === 'girder6') return lineCells(p.x, p.y, p.x + p.dx, p.y + p.dy);
+  if (p.kind === 'girder' && p.ang != null) return lineCells(p.x, p.y, p.x2, p.y2);
   if (p.kind === 'girder'){ for (i = 0; i < p.len; i++) cells.push(p.rot ? [p.x, p.y + i] : [p.x + i, p.y]); }
   else { var w = p.rot ? 2 : 3, h = p.rot ? 3 : 2; for (var a = 0; a < w; a++) for (var b = 0; b < h; b++) cells.push([p.x + a, p.y + b]); }
   return cells;
@@ -196,6 +198,16 @@ function render(){
         el('a-circle', { radius: 0.008, color: '#e8edf7', position: (t6 * 5 * CELL) + ' 0 0.017' }, grp);
       partsEl.appendChild(grp);
     }
+    else if (p.kind === 'girder' && p.ang != null){
+      var grp2 = document.createElement('a-entity');
+      grp2.setAttribute('position', hx(p.x) + ' ' + hy(p.y) + ' 0.045');
+      grp2.setAttribute('rotation', '0 0 ' + (-p.ang * 57.2958));
+      el('a-box', { width: (p.len - 1) * CELL + CELL * 0.4, height: CELL * 0.52, depth: 0.03, color: '#d8453a',
+        position: ((p.len - 1) * CELL / 2) + ' 0 0' }, grp2);
+      for (var gi = 0; gi < p.len; gi++)
+        el('a-circle', { radius: 0.008, color: '#e8edf7', position: (gi * CELL) + ' 0 0.017' }, grp2);
+      partsEl.appendChild(grp2);
+    }
     else if (p.kind === 'girder'){
       var horiz = !p.rot, len = p.len * CELL;
       var cxm = (hx(cells[0][0]) + hx(cells[cells.length - 1][0])) / 2, cym = (hy(cells[0][1]) + hy(cells[cells.length - 1][1])) / 2;
@@ -265,14 +277,19 @@ function holeClicked(x, y){
         if (!fits(np, p)){ say('No room along that line.'); return; }
         p.dx = dx; p.dy = dy; aimPart = null; say('Aimed.'); changed(); return;
       }
-      if (dx !== 0 && dy !== 0){ say('This girder has no diagonal at its length — row or column only. Girder 6 is the diagonal.'); aimPart = null; return; }
-      var want = (dx === 0) ? 1 : 0;
-      if (want !== p.rot){
+      if (dx === 0 && dy === 0) return;
+      if (dx === 0 || dy === 0){
+        var want = (dx === 0) ? 1 : 0;
         var tp = { kind: p.kind, x: p.x, y: p.y, len: p.len, rot: want };
-        if (!fits(tp, p)){ say('No room to swing it that way.'); aimPart = null; return; }
-        p.rot = want;
+        if (!fits(tp, p)){ say('No room to swing it that way.'); return; }
+        p.rot = want; p.ang = null; delete p.x2; delete p.y2;
+        aimPart = null; say('Aimed.'); changed(); return;
       }
-      aimPart = null; say('Aimed.'); changed(); return;
+      var span = p.len - 1, dist = Math.sqrt(dx * dx + dy * dy);
+      var np = { kind: 'girder', x: p.x, y: p.y, len: p.len, ang: Math.atan2(dy, dx),
+                 x2: p.x + (dx / dist) * span, y2: p.y + (dy / dist) * span };
+      if (!fits(np, p)){ say('No room along that line.'); return; }
+      p.ang = np.ang; p.x2 = np.x2; p.y2 = np.y2; aimPart = null; say('Aimed.'); changed(); return;
     }
     var rs = structAt(x, y);
     if (rs && rs.kind !== 'plate'){ aimPart = rs; say('Aiming from its bolt — now touch the hole it should point to.'); }
