@@ -5,13 +5,14 @@
   "origin": "The Erector Set, added 11 December 2026 at Steven Powell's direction: the classic A. C. Gilbert construction set as a pegboard bench in two rooms (flat and VR), with his modern additions - a simple turning motor and a gear set - and his framing carried in the lesson: complex structures from simple elements put together in ingenious ways; a mechanical illustration of the logic gates inside a computer, with force. Gear ratios and directions are computed from the mesh graph; a bridge scene and a truck test deck continuity. Full provenance is in the project's COLLECTION.md and its lesson.",
   "sourceType": "original Everyday Cool workshop (Muse-built at Steven Powell's direction)",
   "files": {
-    "index.html": "6c9ad311375d915a25752b1f8021de206624489efe6c1bc66928ae242111ea50",
-    "COLLECTION.md": "f8afcda70e74d85e1763748cee3abaa142a5e11f6e280d50ea9da0d81c3ebc7a",
+    "index.html": "bcbafddc26a4ea3ca6ea93bcbb52f6069a3457071b1a9a03e01c2f00c0ff5beb",
+    "COLLECTION.md": "dc1ebcb5a2eaa2dd44feee7d81891d99fae2999629eaf6c702962d184e222fc3",
     "LICENSE": "b905e4d256fe4344267c33fee7695435013df8755dcb3055f9485ffbe7d4e97e",
     "LICENSE-CONTENT.md": "200ae3bc34587bdb4c43b7d5d968168b759015980968356501097769ba0cb092",
-    "README.md": "294494c646a2828b76003cc27202588cd16c513562f359227804d5639903586a",
-    "erector-set-lesson.html": "f093295a6c5771cd53fd0f3ced3dfe178d22f556a09e114e52a4ab0a812399db",
+    "README.md": "68e516ed3c7f3eb55602e782ef84ee460c5825fd73a9dcc083f0e5fd5c2402ad",
+    "erector-set-lesson.html": "e259bdaf6bdba59fff192e54d4aa8f2e1ad5eb1984a19e7e30b2069f70792be0",
     "erector-set-vr.html": "bf1a0598f9fe8d08abf4644f3ca71da7a1599119cd9802bc210afa8d98e0ac9d",
-    "erector-set.html": "16634c90cdd9e7eaeef2c7337d440006320718eba6dbafdb176d7a682320a6a9"
+    "erector-set.html": "dd9ef9563a5e66bac9eefeaccf73c82c3080e31cc17015fad2353c3f398d8475",
+    "erector-set-3d-vr.html": "6e6085cf25a5f236e76ef1c9a7a777c4034eaac9a31e22b3d36068fe67fb5d46"
   }
 }

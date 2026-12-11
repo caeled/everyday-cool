@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="description" content="The Erector Set in a true 3D VR workspace: a lattice of nodes in width, height and depth, struts that span the volume, and gears that turn on axles pointing any way." />
+<title>The Erector Set 3D Space · Everyday Cool</title>
+<script src="https://aframe.io/releases/1.7.0/aframe.min.js"></script>
+<style>
+  body{margin:0;background:#070a12;font-family:-apple-system,"Segoe UI",Roboto,sans-serif}
+  #note{position:fixed;left:10px;bottom:10px;color:#9aa9cc;font-size:12.5px;z-index:5;max-width:48ch;line-height:1.5}
+  #note a{color:#58dcff}
+</style>
+</head>
+<body>
+<div id="note">The Erector Set as a space, not a board. Pick a strut, touch one node, then touch a
+second node the right span away — sideways, upward, or into the depth of the room. Green nodes are a
+true reach from the node you picked. <a href="erector-set-vr.html">Standing board</a> ·
+<a href="erector-set.html">Flat bench</a> · <a href="index.html">Project home</a></div>
+
+<a-scene background="color: #0a0e18" renderer="antialias: true">
+  <a-entity id="rig" position="0 0 1.15">
+    <a-entity id="cam" camera="near: 0.05" look-controls="pointerLockEnabled: false" position="0 1.55 0">
+      <a-entity id="cursor" cursor="rayOrigin: mouse" raycaster="objects: .btn, .node, .strut; far: 30"
+        geometry="primitive: ring; radiusInner: 0.006; radiusOuter: 0.009" material="color: #ffbe5c; shader: flat"
+        position="0 0 -0.5"></a-entity>
+    </a-entity>
+    <a-entity id="handL" laser-controls="hand: left" raycaster="objects: .btn, .node, .strut; far: 30"></a-entity>
+    <a-entity id="handR" laser-controls="hand: right" raycaster="objects: .btn, .node, .strut; far: 30"></a-entity>
+  </a-entity>
+
+  <a-plane rotation="-90 0 0" width="30" height="30" color="#0d1120"></a-plane>
+
+  <!-- the build volume: a lattice of nodes in width, height and depth -->
+  <a-entity id="volume" position="0 1.45 -2.35">
+    <a-box width="1.76" height="1.32" depth="0.88" material="color: #33415e; wireframe: true; opacity: 0.5; transparent: true"></a-box>
+    <a-text value="THE ERECTOR SET · 3D SPACE" position="0 0.82 0" align="center" color="#ffbe5c" width="3.6"></a-text>
+    <a-text value="WIDTH →" position="0 -0.78 0.48" align="center" color="#58dcff" width="1.7"></a-text>
+    <a-text value="↑ HEIGHT" position="-1.02 0 0.48" align="center" color="#58dcff" width="1.7" rotation="0 0 90"></a-text>
+    <a-text value="DEPTH ↙" position="1.08 -0.72 -0.2" align="center" color="#58dcff" width="1.7"></a-text>
+    <a-entity id="preview" visible="false"></a-entity>
+    <a-entity id="nodes"></a-entity>
+    <a-entity id="parts"></a-entity>
+  </a-entity>
+
+  <!-- palette, left -->
+  <a-entity id="palette" position="-1.78 1.5 -2.05" rotation="0 18 0">
+    <a-box width="0.66" height="2.02" depth="0.04" color="#0d1322"></a-box>
+    <a-text value="PARTS" position="0 0.9 0.04" align="center" color="#ffbe5c" width="1.6"></a-text>
+    <a-entity id="palBtns"></a-entity>
+  </a-entity>
+
+  <!-- console, below the volume -->
+  <a-entity id="console" position="0 0.5 -1.82" rotation="-18 0 0">
+    <a-box width="3.55" height="0.34" depth="0.05" color="#0d1322"></a-box>
+    <a-entity id="conBtns"></a-entity>
+  </a-entity>
+
+  <a-entity id="readout3d" position="0 2.48 -2.35">
+    <a-text id="readoutText" value="Pick a strut, then touch two nodes." align="center" color="#eef3ff" width="4.8"></a-text>
+  </a-entity>
+
+  <a-light type="ambient" intensity="1.05" color="#cdd8ff"></a-light>
+  <a-light type="point" position="0 3.2 0.5" intensity="0.95" color="#ffe9c4"></a-light>
+  <a-light type="point" position="-1.6 2.2 -0.9" intensity="0.55" color="#dfe8ff"></a-light>
+</a-scene>
+
+<script>
+'use strict';
+/* The lattice: 9 wide x 7 high x 5 deep. A strut is two nodes; its length is
+   the straight-line distance between them, in node steps. The tray's spans are
+   the distances a square-and-cube lattice honestly offers: 2, 4 and 6 straight,
+   and 5 wherever a 3-4-5 triangle fits — in any plane, or through the volume. */
+var NX = 9, NY = 7, NZ = 5, CELL = 0.22;
+var SPANS = { strut3: 2, strut5: 4, strut6: 5, strut7: 6 };
+var struts = [], axles = {}, angles = {}, ratios = {};
+var tool = 'strut5', anchor = null, motorOn = false, currentAxis = 'z';
+var volumeEl, nodesEl, partsEl, previewEl, readoutEl;
+
+function key(x, y, z){ return x + ',' + y + ',' + z; }
+function pos(x, y, z){ return [(x - (NX - 1) / 2) * CELL, (y - (NY - 1) / 2) * CELL, (z - (NZ - 1) / 2) * CELL]; }
+function posStr(p){ return p[0] + ' ' + p[1] + ' ' + p[2]; }
+function dist2(a, b){ var dx = a[0] - b[0], dy = a[1] - b[1], dz = a[2] - b[2]; return dx * dx + dy * dy + dz * dz; }
+function say(s){ if (readoutEl) readoutEl.setAttribute('value', s.length > 96 ? s.slice(0, 96) : s); }
+function cycleAxis(a){ return a === 'z' ? 'x' : a === 'x' ? 'y' : 'z'; }
+function axisName(a){ return a === 'z' ? 'front-to-back' : a === 'x' ? 'side-to-side' : 'up-and-down'; }
+
+var PALETTE = [
+  ['strut3', 'STRUT · 3'], ['strut5', 'STRUT · 5'], ['strut6', 'STRUT · 6'], ['strut7', 'STRUT · 7'],
+  ['gearS', 'GEAR · S'], ['gearL', 'GEAR · L'], ['wheel', 'WHEEL'], ['motor', 'MOTOR'],
+  ['axis', 'AXIS · Z'], ['erase', 'ERASE']
+];
+var CONSOLE = [
+  ['motor', 'MOTOR · OFF'], ['gears', 'GEAR TRAIN'], ['truss', 'TRUSS'], ['cube', 'CUBE'],
+  ['clear', 'CLEAR'], ['board', '2D BOARD →'], ['flat', 'FLAT →']
+];
+
+function el(tag, attrs, parent){
+  var e = document.createElement(tag);
+  Object.keys(attrs).forEach(function(k){ e.setAttribute(k, attrs[k]); });
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function wireHover(e){
+  e.addEventListener('mouseenter', function(){ e.setAttribute('scale', '1.25 1.25 1.25'); });
+  e.addEventListener('mouseleave', function(){ e.setAttribute('scale', '1 1 1'); });
+}
+/* ===== nodes and struts ===== */
+function strutKey(a, b){
+  var ka = key(a[0], a[1], a[2]), kb = key(b[0], b[1], b[2]);
+  return ka < kb ? ka + '|' + kb : kb + '|' + ka;
+}
+function hasStrut(a, b){
+  var k = strutKey(a, b);
+  return struts.some(function(s){ return strutKey(s.a, s.b) === k; });
+}
+function legalTarget(x, y, z){
+  if (!anchor || !SPANS[tool]) return false;
+  var d2 = dist2(anchor, [x, y, z]);
+  return d2 === SPANS[tool] * SPANS[tool] && !hasStrut(anchor, [x, y, z]);
+}
+function refreshNodes(){
+  if (!nodesEl) return;
+  var list = nodesEl.querySelectorAll('.node');
+  for (var i = 0; i < list.length; i++){
+    var n = list[i], x = +n.getAttribute('data-x'), y = +n.getAttribute('data-y'), z = +n.getAttribute('data-z');
+    if (anchor && anchor[0] === x && anchor[1] === y && anchor[2] === z){
+      n.setAttribute('color', '#ffbe5c'); n.setAttribute('scale', '1.6 1.6 1.6');
+    } else if (legalTarget(x, y, z)){
+      n.setAttribute('color', '#4af2b2'); n.setAttribute('scale', '1.35 1.35 1.35');
+    } else {
+      n.setAttribute('color', '#7183a3'); n.setAttribute('scale', '1 1 1');
+    }
+  }
+}
+function buildNodes(){
+  nodesEl.innerHTML = '';
+  for (var z = 0; z < NZ; z++) for (var y = 0; y < NY; y++) for (var x = 0; x < NX; x++){
+    var n = el('a-sphere', { radius: 0.032, color: '#7183a3', position: posStr(pos(x, y, z)),
+      class: 'node', 'data-x': x, 'data-y': y, 'data-z': z }, nodesEl);
+    (function(nx, ny, nz, node){
+      node.addEventListener('mouseenter', function(){
+        node.setAttribute('scale', '1.45 1.45 1.45');
+        if (anchor && SPANS[tool]){
+          var good = legalTarget(nx, ny, nz);
+          previewEl.setAttribute('line', 'start: ' + posStr(pos(anchor[0], anchor[1], anchor[2])) +
+            '; end: ' + posStr(pos(nx, ny, nz)) + '; color: ' + (good ? '#4af2b2' : '#d8453a'));
+          previewEl.setAttribute('visible', 'true');
+        }
+      });
+      node.addEventListener('mouseleave', function(){ previewEl.setAttribute('visible', 'false'); refreshNodes(); });
+      node.addEventListener('click', function(){ nodeClicked(nx, ny, nz); });
+    })(x, y, z, n);
+  }
+  refreshNodes();
+}
+function renderStruts(){
+  partsEl.querySelectorAll('.strutgrp').forEach(function(g){ g.parentNode.removeChild(g); });
+  struts.forEach(function(s, i){
+    var a = pos(s.a[0], s.a[1], s.a[2]), b = pos(s.b[0], s.b[1], s.b[2]);
+    var g = document.createElement('a-entity'); g.setAttribute('class', 'strutgrp'); partsEl.appendChild(g);
+    var mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2];
+    var len = Math.sqrt(dist2(s.a, s.b)) * CELL;
+    var cyl = el('a-cylinder', { radius: 0.026, height: len, color: '#d8453a', position: posStr(mid),
+      class: 'strut', 'data-index': i }, g);
+    var dir = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]).normalize();
+    cyl.object3D.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+    var eul = new THREE.Euler().setFromQuaternion(cyl.object3D.quaternion, 'XYZ');
+    cyl.setAttribute('rotation', (eul.x * 57.2958) + ' ' + (eul.y * 57.2958) + ' ' + (eul.z * 57.2958));
+    cyl.addEventListener('click', function(){ strutClicked(i); });
+    wireHover(cyl);
+    [a, b].forEach(function(p){ el('a-sphere', { radius: 0.033, color: '#ffbe5c', position: posStr(p) }, g); });
+    for (var t = 1; t < Math.sqrt(dist2(s.a, s.b)); t++){
+      var f = t / Math.sqrt(dist2(s.a, s.b));
+      el('a-sphere', { radius: 0.011, color: '#e8edf7', position: posStr([
+        a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f]) }, g);
+    }
+  });
+}
+function strutClicked(i){
+  var s = struts[i]; if (!s) return;
+  if (tool === 'erase'){
+    struts.splice(i, 1); say('Strut off. The space keeps the rest.'); changed();
+  } else {
+    say('A strut of span ' + Math.sqrt(dist2(s.a, s.b)) + ' — node ' + s.a.join(',') + ' to node ' + s.b.join(',') + '.');
+  }
+}
+function addStrut(a, b){
+  var d2 = dist2(a, b), span = Math.sqrt(d2);
+  if ([2, 4, 5, 6].indexOf(span) < 0 || hasStrut(a, b)) return false;
+  struts.push({ a: a.slice(), b: b.slice() }); return true;
+}
+
+/* ===== axles, gears and the motor, in three dimensions =====
+   An axle points along x, y or z. A gear is a disc across its axle. Two gears
+   mesh when their axles point the same way, they sit in the same plane across
+   that axle, and their centres are pitch-radius + pitch-radius apart in that
+   plane — the flat bench's rule, freed from the board. */
+function gearRadius(a){ return a.motor ? 1 : a.gear === 'gearS' ? 1 : a.gear === 'gearL' ? 2 : 0; }
+function computeRatios(){
+  ratios = {};
+  var ks = Object.keys(axles).filter(function(k){ return gearRadius(axles[k]) > 0; });
+  var queue = [];
+  ks.forEach(function(k){ if (axles[k].motor){ ratios[k] = 1; queue.push(k); } });
+  while (queue.length){
+    var k = queue.shift(), a = axles[k];
+    ks.forEach(function(k2){
+      if (k2 === k || ratios[k2] !== undefined) return;
+      var b = axles[k2];
+      if (a.axis !== b.axis || a[a.axis] !== b[b.axis]) return;
+      var others = ['x', 'y', 'z'].filter(function(c){ return c !== a.axis; });
+      var d = Math.hypot(a[others[0]] - b[others[0]], a[others[1]] - b[others[1]]);
+      if (Math.abs(d - (gearRadius(a) + gearRadius(b))) < 0.01){
+        ratios[k2] = -ratios[k] * (gearRadius(a) / gearRadius(b)); queue.push(k2);
+      }
+    });
+  }
+}
+function orientForAxis(axis){ return axis === 'x' ? '0 90 0' : axis === 'y' ? '90 0 0' : '0 0 0'; }
+function gearEntity(rCells, teeth, color){
+  var g = document.createElement('a-entity');
+  el('a-cylinder', { radius: rCells * CELL * 0.9, height: 0.04, rotation: '90 0 0', color: color, 'segments-radial': 28 }, g);
+  for (var i = 0; i < teeth; i++){
+    var a = (i / teeth) * Math.PI * 2;
+    el('a-box', { width: CELL * 0.24, height: CELL * 0.32, depth: 0.04, color: color,
+      position: (Math.cos(a) * rCells * CELL) + ' ' + (Math.sin(a) * rCells * CELL) + ' 0',
+      rotation: '0 0 ' + (a * 180 / Math.PI - 90) }, g);
+  }
+  el('a-cylinder', { radius: 0.018, height: 0.09, rotation: '90 0 0', color: '#0d1322' }, g);
+  el('a-box', { width: 0.014, height: rCells * CELL * 0.72, depth: 0.048, color: '#ffbe5c',
+    position: '0 ' + (rCells * CELL * 0.42) + ' 0' }, g);
+  return g;
+}
+function renderAxles(){
+  partsEl.querySelectorAll('.axlegrp').forEach(function(g){ g.parentNode.removeChild(g); });
+  Object.keys(axles).forEach(function(k){
+    var a = axles[k];
+    var host = document.createElement('a-entity');
+    host.setAttribute('class', 'axlegrp');
+    host.setAttribute('position', posStr(pos(a.x, a.y, a.z)));
+    host.setAttribute('rotation', orientForAxis(a.axis));
+    var spin = document.createElement('a-entity');
+    spin.setAttribute('id', 'spin3d-' + k.replace(/,/g, '-'));
+    host.appendChild(spin);
+    if (a.gear === 'gearS') spin.appendChild(gearEntity(1, 12, '#c9a227'));
+    if (a.gear === 'gearL') spin.appendChild(gearEntity(2, 20, '#aeb9cc'));
+    if (a.wheel){
+      var w = document.createElement('a-entity');
+      el('a-torus', { radius: CELL * 0.88, 'radius-tubular': 0.016, color: '#15181f' }, w);
+      el('a-cylinder', { radius: 0.02, height: 0.07, rotation: '90 0 0', color: '#8fa3c4' }, w);
+      for (var s = 0; s < 3; s++) el('a-box', { width: CELL * 1.6, height: 0.013, depth: 0.02, color: '#8fa3c4', rotation: '0 0 ' + (s * 60) }, w);
+      spin.appendChild(w);
+    }
+    if (a.motor){
+      el('a-box', { width: CELL * 1.7, height: CELL * 1.25, depth: 0.1, color: motorOn ? '#274b38' : '#333a48' }, host);
+      el('a-text', { value: 'MOTOR', align: 'center', color: '#eef3ff', width: 0.95, position: '0 0 0.06' }, host);
+      var shaft = document.createElement('a-entity'); shaft.appendChild(gearEntity(1, 12, '#7d8aa0')); spin.appendChild(shaft);
+    }
+    partsEl.appendChild(host);
+  });
+}
+function changed(){ computeRatios(); renderStruts(); renderAxles(); refreshNodes(); }
+
+/* ===== scenes ===== */
+function trussScene(){
+  struts = []; anchor = null;
+  var A = [1, 0, 0], B = [5, 0, 0], C = [5, 0, 4], D = [1, 0, 4];
+  var A2 = [1, 4, 0], B2 = [5, 4, 0], C2 = [5, 4, 4], D2 = [1, 4, 4];
+  [A, B, C, D, A2, B2, C2, D2];
+  [[A, B], [B, C], [C, D], [D, A], [A, A2], [B, B2], [C, C2], [D, D2],
+   [A2, B2], [B2, C2], [C2, D2], [D2, A2],
+   [A, [5, 3, 0]], [B, [1, 3, 0]], [D, [5, 3, 4]], [A, [1, 3, 4]], [C, [5, 3, 0]],
+   [A2, [4, 4, 4]]].forEach(function(p){ addStrut(p[0], p[1]); });
+  changed(); say('A truss standing in the volume: posts, beams, and 3-4-5 braces running through depth.');
+}
+function cubeScene(){
+  struts = []; anchor = null;
+  var lo = [2, 1, 0], hi = [6, 5, 4];
+  function P(x, y, z){ return [x, y, z]; }
+  [[P(lo[0], lo[1], lo[2]), P(hi[0], lo[1], lo[2])], [P(lo[0], hi[1], lo[2]), P(hi[0], hi[1], lo[2])],
+   [P(lo[0], lo[1], hi[2]), P(hi[0], lo[1], hi[2])], [P(lo[0], hi[1], hi[2]), P(hi[0], hi[1], hi[2])],
+   [P(lo[0], lo[1], lo[2]), P(lo[0], hi[1], lo[2])], [P(hi[0], lo[1], lo[2]), P(hi[0], hi[1], lo[2])],
+   [P(lo[0], lo[1], hi[2]), P(lo[0], hi[1], hi[2])], [P(hi[0], lo[1], hi[2]), P(hi[0], hi[1], hi[2])],
+   [P(lo[0], lo[1], lo[2]), P(lo[0], lo[1], hi[2])], [P(hi[0], lo[1], lo[2]), P(hi[0], lo[1], hi[2])],
+   [P(lo[0], hi[1], lo[2]), P(lo[0], hi[1], hi[2])], [P(hi[0], hi[1], lo[2]), P(hi[0], hi[1], hi[2])]
+  ].forEach(function(p){ addStrut(p[0], p[1]); });
+  changed(); say('A cube frame: twelve struts, every one of them running along a different edge of the space.');
+}
+function gearScene(){
+  axles = {}; angles = {};
+  axles[key(1, 3, 2)] = { x: 1, y: 3, z: 2, axis: 'z', gear: null, wheel: false, motor: true };
+  axles[key(4, 3, 2)] = { x: 4, y: 3, z: 2, axis: 'z', gear: 'gearL', wheel: false, motor: false };
+  axles[key(4, 6, 2)] = { x: 4, y: 6, z: 2, axis: 'z', gear: 'gearS', wheel: true, motor: false };
+  axles[key(7, 5, 0)] = { x: 7, y: 5, z: 0, axis: 'x', gear: null, wheel: false, motor: true };
+  axles[key(7, 5, 3)] = { x: 7, y: 5, z: 3, axis: 'x', gear: 'gearL', wheel: false, motor: false };
+  axles[key(7, 2, 3)] = { x: 7, y: 2, z: 3, axis: 'x', gear: 'gearS', wheel: true, motor: false };
+  changed(); say('Two gear trains on two different planes: one facing you, one turned side-on. Flip MOTOR.');
+}
+function starterSpace(){ struts = []; axles = {}; trussScene(); gearScene(); say('A truss in the volume, and gear trains on two planes. Pick a strut and touch two nodes.'); }
+function clearAll(){ struts = []; axles = {}; angles = {}; anchor = null; changed(); say('The space is empty. Every node is free.'); }
+
+/* ===== interaction ===== */
+function nodeClicked(x, y, z){
+  var k = key(x, y, z), cur = axles[k];
+  if (SPANS[tool]){
+    if (!anchor){ anchor = [x, y, z]; refreshNodes(); say('One end held at node ' + anchor.join(',') + '. Green nodes are a true ' + SPANS[tool] + ' span — in any direction.'); return; }
+    if (anchor[0] === x && anchor[1] === y && anchor[2] === z){ anchor = null; refreshNodes(); say('Anchor released.'); return; }
+    var d2 = dist2(anchor, [x, y, z]);
+    if (d2 !== SPANS[tool] * SPANS[tool]){
+      say('That node is ' + Math.sqrt(d2).toFixed(1) + ' steps away; a ' + tool.replace('strut', 'Strut · ') + ' spans exactly ' + SPANS[tool] + '. The anchor stays where it is.');
+      return;
+    }
+    if (hasStrut(anchor, [x, y, z])){ say('That strut is already in. The anchor stays — pick another green node.'); return; }
+    addStrut(anchor, [x, y, z]); anchor = null; changed();
+    say('Strut bolted through the space. Pick another pair of nodes.');
+    return;
+  }
+  if (tool === 'erase'){
+    if (cur){ delete axles[k]; delete angles[k]; say('Axle assembly off that node.'); changed(); }
+    else say('Touch a strut itself to take it out, or a node carrying an axle assembly.');
+    return;
+  }
+  if (tool === 'axis'){
+    if (cur){ cur.axis = cycleAxis(cur.axis); say('That axle now points ' + axisName(cur.axis) + '. Its gear turns in a new plane.'); changed(); }
+    else { currentAxis = cycleAxis(currentAxis); updateAxisLabel(); say('New axles will point ' + axisName(currentAxis) + '. Touch a node carrying an axle to turn that one.'); }
+    return;
+  }
+  cur = cur || { x: x, y: y, z: z, axis: currentAxis, gear: null, wheel: false, motor: false };
+  if (tool === 'motor'){
+    if (cur.gear || cur.wheel || cur.motor){ say('The motor needs a bare node.'); return; }
+    cur.motor = true; say('Motor mounted, axle pointing ' + axisName(cur.axis) + '. Its shaft is a small gear.');
+  } else if (tool === 'wheel'){
+    if (cur.motor || cur.wheel){ say('That axle cannot take a wheel.'); return; }
+    cur.wheel = true; say('Wheel on its axle.');
+  } else if (tool === 'gearS' || tool === 'gearL'){
+    if (cur.motor || cur.gear){ say('That axle cannot take a gear.'); return; }
+    cur.gear = tool; say('Gear on its axle, turning in the ' + (cur.axis === 'z' ? 'front' : cur.axis === 'x' ? 'side' : 'level') + ' plane.');
+  } else return;
+  axles[k] = cur; changed();
+}
+function setMotor(on){
+  motorOn = on;
+  var b = document.getElementById('con-motor');
+  if (b) b.setAttribute('color', on ? '#0a2e1c' : '#3d0a12');
+  var bt = document.getElementById('con-motor-text');
+  if (bt) bt.setAttribute('value', on ? 'MOTOR · ON' : 'MOTOR · OFF');
+  renderAxles();
+  say(on ? 'Motors on. Every mesh flips direction, on whichever plane it lives.' : 'Motors off.');
+}
+function updateAxisLabel(){
+  var t = document.getElementById('pal-axis-text');
+  if (t) t.setAttribute('value', 'AXIS · ' + currentAxis.toUpperCase());
+}
+function pressPalette(id){
+  if (id === 'axis'){ tool = 'axis'; currentAxis = cycleAxis(currentAxis); updateAxisLabel(); }
+  else tool = id;
+  anchor = null; refreshNodes();
+  document.querySelectorAll('.palbtn').forEach(function(b){
+    b.setAttribute('color', b.getAttribute('data-tool') === id ? '#2a1f08' : '#0d1322');
+  });
+  if (SPANS[id]) say('Placing a ' + id.replace('strut', 'Strut · ') + ': touch one node, then a green one.');
+  else if (id === 'axis') say('Axle direction for new assemblies: ' + axisName(currentAxis) + '. Touch a carried axle to turn that one instead.');
+  else if (id === 'erase') say('Erase: touch a strut, or a node carrying an axle assembly.');
+  else say('Placing: ' + id + '. Touch a node.');
+}
+function pressConsole(id){
+  if (id === 'motor') setMotor(!motorOn);
+  else if (id === 'gears') gearScene();
+  else if (id === 'truss') trussScene();
+  else if (id === 'cube') cubeScene();
+  else if (id === 'clear') clearAll();
+  else if (id === 'board') window.location.href = 'erector-set-vr.html';
+  else if (id === 'flat') window.location.href = 'erector-set.html';
+}
+function buildPanels(){
+  var palHost = document.getElementById('palBtns');
+  PALETTE.forEach(function(p, i){
+    var y = 0.72 - i * 0.16;
+    var b = el('a-box', { width: 0.58, height: 0.135, depth: 0.03, color: p[0] === tool ? '#2a1f08' : '#0d1322',
+      position: '0 ' + y + ' 0.035', class: 'btn palbtn', 'data-tool': p[0], id: 'pal-' + p[0] }, palHost);
+    el('a-text', { value: p[1], align: 'center', color: '#eef3ff', width: 1.4, position: '0 ' + y + ' 0.055',
+      id: p[0] === 'axis' ? 'pal-axis-text' : '' }, palHost);
+    wireHover(b);
+    b.addEventListener('click', function(){ pressPalette(p[0]); });
+  });
+  var conHost = document.getElementById('conBtns');
+  CONSOLE.forEach(function(p, i){
+    var x = -1.5 + i * 0.5;
+    var b = el('a-box', { width: 0.46, height: 0.2, depth: 0.03, color: p[0] === 'motor' ? '#3d0a12' : '#0d1322',
+      position: x + ' 0 0.035', class: 'btn', id: 'con-' + p[0] }, conHost);
+    el('a-text', { value: p[1], align: 'center', color: '#eef3ff', width: 1.1, position: x + ' 0 0.055',
+      id: p[0] === 'motor' ? 'con-motor-text' : '' }, conHost);
+    wireHover(b);
+    b.addEventListener('click', function(){ pressConsole(p[0]); });
+  });
+}
+
+/* ===== main loop ===== */
+var lastT = 0;
+function tick(){
+  var now = performance.now();
+  var dt = Math.min(0.05, lastT ? (now - lastT) / 1000 : 0); lastT = now;
+  if (motorOn){
+    Object.keys(ratios).forEach(function(k){
+      angles[k] = (angles[k] || 0) + ratios[k] * 2.2 * dt;
+      var e = document.getElementById('spin3d-' + k.replace(/,/g, '-'));
+      if (e) e.setAttribute('rotation', '0 0 ' + (-angles[k] * 57.2958));
+    });
+  }
+  requestAnimationFrame(tick);
+}
+document.querySelector('a-scene').addEventListener('loaded', function(){
+  volumeEl = document.getElementById('volume');
+  nodesEl = document.getElementById('nodes');
+  partsEl = document.getElementById('parts');
+  previewEl = document.getElementById('preview');
+  readoutEl = document.getElementById('readoutText');
+  buildNodes(); buildPanels(); starterSpace();
+  requestAnimationFrame(tick);
+});
+
+/* ===== audit seam ===== */
+window.__erector3d = {
+  nodeClicked: nodeClicked, pressPalette: pressPalette, pressConsole: pressConsole,
+  setMotor: setMotor, setAxis: function(a){ currentAxis = a; updateAxisLabel(); },
+  placeStrut: function(a, b){ var ok = addStrut(a, b); if (ok) changed(); return ok; },
+  counts: function(){ return { nodes: NX * NY * NZ, struts: struts.length, axles: Object.keys(axles).length }; },
+  struts: function(){ return JSON.parse(JSON.stringify(struts)); },
+  ratios: function(){ return Object.assign({}, ratios); },
+  angles: function(){ return Object.assign({}, angles); },
+  legalTargets: function(){
+    var out = [];
+    if (anchor && SPANS[tool]) for (var x = 0; x < NX; x++) for (var y = 0; y < NY; y++) for (var z = 0; z < NZ; z++)
+      if (legalTarget(x, y, z)) out.push([x, y, z]);
+    return out;
+  },
+  anchor: function(){ return anchor ? anchor.slice() : null; },
+  tool: function(){ return tool; }
+};
+</script>
+</body>
+</html>

@@ -13,5 +13,7 @@ a mechanical illustration of the logic gates inside a computer, with force.
 Babbage did it with gears.
 
 Files: `index.html` (landing), `erector-set.html` (flat bench),
-`erector-set-vr.html` (VR room, A-Frame), `erector-set-lesson.html` (the lesson).
+`erector-set-vr.html` (VR room, A-Frame), `erector-set-3d-vr.html` (the 3D space:
+a 9 x 7 x 5 node lattice, node-to-node struts, axles pointing any way),
+`erector-set-lesson.html` (the lesson).
 Part of the Everyday Cool collection: https://caeled.github.io/everyday-cool/
