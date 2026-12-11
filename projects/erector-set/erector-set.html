@@ -80,8 +80,10 @@
   <details class="help">
     <summary>Help — how the bench works</summary>
     <p><strong>Placing.</strong> Click a part in the tray, then click a hole. The <strong>Rotate</strong>
-    tool (or the R key) turns a placed girder or plate where it stands; clicked on an empty hole, it flips
-    the direction of the next part you place. The <strong>Grab</strong>
+    tool aims a placed piece: click the girder, then click the hole it should point to — the diagonal
+    takes any of its true angles that way, mirrors included; a plain girder points along its row or
+    column. (R does the same for the selected piece; a plate just flips.) Clicked on an empty hole,
+    Rotate flips the direction of the next part you place. The <strong>Grab</strong>
     tool drags a placed part to a new hole; the <strong>Erase</strong> tool (or Delete key) takes one off.</p>
     <p><strong>Layers.</strong> Like the real set, a hole can hold a girder <em>and</em> an axle assembly.
     Girders and plates live on the structure layer; gears, wheels and the motor live on the axle layer of
@@ -115,7 +117,7 @@ var readout = document.getElementById('readout'), verdict = document.getElementB
 /* parts: structure layer {kind:'girder'|'plate', x,y,len,rot} (rot 0=H,1=V)
    axle layer: map "x,y" -> {kind:'gearS'|'gearL'|'wheel'|'motor'} */
 var struct = [], axle = {}, angles = {}, ratios = {};
-var tool = 'girder5', pendingRot = 0, selected = null, anchor6 = null;
+var tool = 'girder5', pendingRot = 0, selected = null, anchor6 = null, aimPart = null;
 var LEGAL6 = [[5,0],[-5,0],[0,5],[0,-5],[3,4],[3,-4],[-3,4],[-3,-4],[4,3],[4,-3],[-4,3],[-4,-3]];
 function legal6(dx, dy){ return LEGAL6.some(function(o){ return o[0] === dx && o[1] === dy; }); }
 var motorOn = false, motorSpeed = 1, hover = null, dragPart = null;
@@ -151,9 +153,26 @@ function rotatePart(p){
   say('Turned. ' + (p.rot ? 'It stands vertical now.' : 'It lies flat now.'));
   changed();
 }
+function aimAt(p, h){
+  var dx = h.x - p.x, dy = h.y - p.y;
+  if (p.kind === 'girder6'){
+    if (!legal6(dx, dy)){ say('That hole is not a true angle from its bolt — the glowing rule is 3-4-5 or straight 5. Click a hole that is, or the piece again to stop aiming.'); return; }
+    var np = { kind: 'girder6', x: p.x, y: p.y, dx: dx, dy: dy };
+    if (!fits(np, p)){ say('No room along that line — another part is in the way.'); return; }
+    p.dx = dx; p.dy = dy; aimPart = null; say('Aimed. The diagonal now runs to ' + h.x + ',' + h.y + '.'); changed(); return;
+  }
+  if (dx !== 0 && dy !== 0){ say('This girder’s length has no diagonal on a square grid — it can only point along its row or column. The Girder · 6 is the diagonal part.'); aimPart = null; return; }
+  var want = (dx === 0) ? 1 : 0;
+  if (want !== p.rot){
+    var tp = { kind: p.kind, x: p.x, y: p.y, len: p.len, rot: want };
+    if (!fits(tp, p)){ say('No room to swing it that way.'); aimPart = null; return; }
+    p.rot = want;
+  }
+  aimPart = null; say('Aimed along its ' + (want ? 'column.' : 'row.')); changed();
+}
 function pickTool(t){
-  if (t === 'rotate'){ tool = 'rotate'; markTools(); say('Rotate: click a placed girder or plate to turn it where it stands. Click an empty hole to flip the direction of the next part.'); return; }
-  tool = t; markTools(); anchor6 = null;
+  if (t === 'rotate'){ tool = 'rotate'; markTools(); say('Rotate: click a girder to aim it, then click the hole it should point to. Click a plate to flip it; an empty hole flips the next part’s direction.'); return; }
+  tool = t; markTools(); anchor6 = null; aimPart = null;
   say({grab:'Click a part and drag it to a new hole.', erase:'Click a part to take it off the board.',
        girder6:'The diagonal: click one end hole, then click the far hole it bolts to. The glowing holes are the angles that truly bolt at both ends.'}[t] ||
       'Placing: ' + t + '. Click a hole on the board.');
@@ -408,6 +427,13 @@ function draw(){
     if (hover){ ctx.strokeStyle = legal6(hover.x - anchor6.x, hover.y - anchor6.y) ? '#4af2b2' : 'rgba(255,96,131,.6)';
       ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(cx(anchor6.x), cy(anchor6.y)); ctx.lineTo(cx(hover.x), cy(hover.y)); ctx.stroke(); ctx.setLineDash([]); }
   }
+  /* aiming a placed piece: ring its bolt, line to the hole under the mouse */
+  if (tool === 'rotate' && aimPart){
+    ctx.strokeStyle = '#ffbe5c'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(cx(aimPart.x), cy(aimPart.y), 9, 0, Math.PI * 2); ctx.stroke();
+    if (hover){ ctx.strokeStyle = 'rgba(88,220,255,.8)'; ctx.setLineDash([4, 4]);
+      ctx.beginPath(); ctx.moveTo(cx(aimPart.x), cy(aimPart.y)); ctx.lineTo(cx(hover.x), cy(hover.y)); ctx.stroke(); ctx.setLineDash([]); }
+  }
   /* truck */
   if (truck){
     var tx = cx(truck.x), ty = cy(DECK) - CELL * 0.55 + truck.drop;
@@ -441,8 +467,10 @@ cv.addEventListener('mousedown', function(e){
   var key = h.x + ',' + h.y;
   if (tool === 'erase'){ eraseAt(h); return; }
   if (tool === 'rotate'){
+    if (aimPart){ if (structAt(h.x, h.y) === aimPart){ aimPart = null; say('Aiming cancelled.'); } else aimAt(aimPart, h); return; }
     var rs = structAt(h.x, h.y);
-    if (rs) rotatePart(rs);
+    if (rs && rs.kind !== 'plate'){ aimPart = rs; selected = rs; say('Aiming the ' + (rs.kind === 'girder6' ? 'diagonal' : 'girder') + ' from its bolt at ' + rs.x + ',' + rs.y + ' — now click the hole it should point to.'); }
+    else if (rs) rotatePart(rs);
     else { pendingRot = 1 - pendingRot; say(pendingRot ? 'Next girder or plate goes in vertical.' : 'Next girder or plate goes in flat.'); }
     return;
   }
@@ -461,7 +489,8 @@ window.addEventListener('mouseup', function(){ if (drag){ drag = null; changed()
 cv.addEventListener('mouseleave', function(){ hover = null; });
 document.addEventListener('keydown', function(e){
   if (e.key === 'r' || e.key === 'R'){
-    if (selected && struct.indexOf(selected) >= 0) rotatePart(selected);
+    if (selected && struct.indexOf(selected) >= 0 && selected.kind !== 'plate'){ tool = 'rotate'; markTools(); aimPart = selected; say('Aiming from its bolt at ' + selected.x + ',' + selected.y + ' — click the hole it should point to.'); }
+    else if (selected && struct.indexOf(selected) >= 0) rotatePart(selected);
     else { pendingRot = 1 - pendingRot; say(pendingRot ? 'Next girder or plate goes in vertical.' : 'Next girder or plate goes in flat.'); }
   }
   if ((e.key === 'Delete' || e.key === 'Backspace') && selected){

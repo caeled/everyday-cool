@@ -71,7 +71,7 @@ function hx(c){ return (c - (COLS - 1) / 2) * CELL; }
 function hy(r){ return ((ROWS - 1) / 2 - r) * CELL; }
 function say(s){ if (readoutEl) readoutEl.setAttribute('value', s.length > 92 ? s.slice(0, 92) : s); }
 
-var anchor6 = null;
+var anchor6 = null, aimPart = null;
 var LEGAL6 = [[5,0],[-5,0],[0,5],[0,-5],[3,4],[3,-4],[-3,4],[-3,-4],[4,3],[4,-3],[-4,3],[-4,-3]];
 function legal6(dx, dy){ return LEGAL6.some(function(o){ return o[0] === dx && o[1] === dy; }); }
 var PALETTE = [
@@ -256,8 +256,27 @@ function rotatePartVR(p){
 function holeClicked(x, y){
   var key = x + ',' + y;
   if (tool === 'rotate'){
+    if (aimPart){
+      if (structAt(x, y) === aimPart){ aimPart = null; say('Aiming cancelled.'); return; }
+      var p = aimPart, dx = x - p.x, dy = y - p.y;
+      if (p.kind === 'girder6'){
+        if (!legal6(dx, dy)){ say('Not a true angle from its bolt — 3-4-5 or straight 5.'); return; }
+        var np = { kind: 'girder6', x: p.x, y: p.y, dx: dx, dy: dy };
+        if (!fits(np, p)){ say('No room along that line.'); return; }
+        p.dx = dx; p.dy = dy; aimPart = null; say('Aimed.'); changed(); return;
+      }
+      if (dx !== 0 && dy !== 0){ say('This girder has no diagonal at its length — row or column only. Girder 6 is the diagonal.'); aimPart = null; return; }
+      var want = (dx === 0) ? 1 : 0;
+      if (want !== p.rot){
+        var tp = { kind: p.kind, x: p.x, y: p.y, len: p.len, rot: want };
+        if (!fits(tp, p)){ say('No room to swing it that way.'); aimPart = null; return; }
+        p.rot = want;
+      }
+      aimPart = null; say('Aimed.'); changed(); return;
+    }
     var rs = structAt(x, y);
-    if (rs) rotatePartVR(rs);
+    if (rs && rs.kind !== 'plate'){ aimPart = rs; say('Aiming from its bolt — now touch the hole it should point to.'); }
+    else if (rs) rotatePartVR(rs);
     else { pendingRot = 1 - pendingRot; say(pendingRot ? 'Next girder or plate goes in vertical.' : 'Next girder or plate goes in flat.'); }
     return;
   }
@@ -340,7 +359,7 @@ function pressPalette(id){
   document.querySelectorAll('.palbtn').forEach(function(b){
     b.setAttribute('color', b.getAttribute('data-tool') === id ? '#2a1f08' : '#0d1322');
   });
-  say(id === 'rotate' ? 'Rotate: touch a placed girder or plate to turn it. Touch an empty hole to flip the next part.' : 'Placing: ' + id + '. Touch a hole.');
+  say(id === 'rotate' ? 'Rotate: touch a girder to aim it, then the hole it should point to.' : id === 'girder6' ? 'The diagonal: touch one end hole, then the far hole.' : 'Placing: ' + id + '. Touch a hole.');
 }
 
 function buildPanels(){
