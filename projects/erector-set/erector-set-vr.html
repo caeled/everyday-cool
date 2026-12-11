@@ -71,8 +71,11 @@ function hx(c){ return (c - (COLS - 1) / 2) * CELL; }
 function hy(r){ return ((ROWS - 1) / 2 - r) * CELL; }
 function say(s){ if (readoutEl) readoutEl.setAttribute('value', s.length > 92 ? s.slice(0, 92) : s); }
 
+var anchor6 = null;
+var LEGAL6 = [[5,0],[-5,0],[0,5],[0,-5],[3,4],[3,-4],[-3,4],[-3,-4],[4,3],[4,-3],[-4,3],[-4,-3]];
+function legal6(dx, dy){ return LEGAL6.some(function(o){ return o[0] === dx && o[1] === dy; }); }
 var PALETTE = [
-  ['girder3', 'GIRDER 3'], ['girder5', 'GIRDER 5'], ['girder7', 'GIRDER 7'], ['plate', 'PLATE'],
+  ['girder3', 'GIRDER 3'], ['girder5', 'GIRDER 5'], ['girder7', 'GIRDER 7'], ['girder6', 'GIRDER 6 · DIAG'], ['plate', 'PLATE'],
   ['gearS', 'GEAR · S'], ['gearL', 'GEAR · L'], ['wheel', 'WHEEL'], ['motor', 'MOTOR'],
   ['rotate', 'ROTATE'], ['erase', 'ERASE']
 ];
@@ -83,6 +86,14 @@ var CONSOLE = [
 
 function structCells(p){
   var cells = [], i;
+  if (p.kind === 'girder6'){
+    var seen = {};
+    for (var t = 0; t <= 1.0001; t += 0.04){
+      var gx = Math.round(p.x + p.dx * t), gy = Math.round(p.y + p.dy * t), k = gx + ',' + gy;
+      if (!seen[k]){ seen[k] = 1; cells.push([gx, gy]); }
+    }
+    return cells;
+  }
   if (p.kind === 'girder'){ for (i = 0; i < p.len; i++) cells.push(p.rot ? [p.x, p.y + i] : [p.x + i, p.y]); }
   else { var w = p.rot ? 2 : 3, h = p.rot ? 3 : 2; for (var a = 0; a < w; a++) for (var b = 0; b < h; b++) cells.push([p.x + a, p.y + b]); }
   return cells;
@@ -174,7 +185,18 @@ function render(){
   }
   struct.forEach(function(p){
     var cells = structCells(p);
-    if (p.kind === 'girder'){
+    if (p.kind === 'girder6'){
+      var grp = document.createElement('a-entity');
+      var ang = Math.atan2(-p.dy, p.dx);
+      grp.setAttribute('position', hx(p.x) + ' ' + hy(p.y) + ' 0.045');
+      grp.setAttribute('rotation', '0 0 ' + (ang * 57.2958));
+      el('a-box', { width: 5 * CELL + CELL * 0.4, height: CELL * 0.52, depth: 0.03, color: '#d8453a',
+        position: (2.5 * CELL) + ' 0 0' }, grp);
+      for (var t6 = 0; t6 <= 1.001; t6 += 0.2)
+        el('a-circle', { radius: 0.008, color: '#e8edf7', position: (t6 * 5 * CELL) + ' 0 0.017' }, grp);
+      partsEl.appendChild(grp);
+    }
+    else if (p.kind === 'girder'){
       var horiz = !p.rot, len = p.len * CELL;
       var cxm = (hx(cells[0][0]) + hx(cells[cells.length - 1][0])) / 2, cym = (hy(cells[0][1]) + hy(cells[cells.length - 1][1])) / 2;
       el('a-box', { width: horiz ? len : CELL * 0.52, height: horiz ? CELL * 0.52 : len, depth: 0.03,
@@ -222,6 +244,11 @@ function changed(){ computeRatios(); render(); }
 
 /* ===== interaction ===== */
 function rotatePartVR(p){
+  if (p.kind === 'girder6'){
+    var spun = { kind: 'girder6', x: p.x, y: p.y, dx: -p.dy, dy: p.dx };
+    if (!fits(spun, p)){ say('No room to swing the diagonal there.'); return; }
+    p.dx = spun.dx; p.dy = spun.dy; say('The diagonal swung a quarter turn.'); changed(); return;
+  }
   var turned = { kind: p.kind, x: p.x, y: p.y, len: p.len, rot: 1 - p.rot };
   if (!fits(turned, p)){ say('No room to turn it there.'); return; }
   p.rot = 1 - p.rot; say('Turned.'); changed();
@@ -239,6 +266,14 @@ function holeClicked(x, y){
     var s = structAt(x, y);
     if (s){ struct.splice(struct.indexOf(s), 1); say('Part off the board.'); changed(); }
     return;
+  }
+  if (tool === 'girder6'){
+    if (!anchor6){ anchor6 = { x: x, y: y }; say('One end bolted. Now touch the far hole — a 3-4-5 reach, or straight 5.'); return; }
+    var dx6 = x - anchor6.x, dy6 = y - anchor6.y;
+    if (!legal6(dx6, dy6)){ anchor6 = { x: x, y: y }; say('That angle cannot bolt at both ends — the anchor moved here.'); return; }
+    var d6 = { kind: 'girder6', x: anchor6.x, y: anchor6.y, dx: dx6, dy: dy6 };
+    if (!fits(d6)){ say('The diagonal would run through another part.'); return; }
+    struct.push(d6); anchor6 = null; say('Diagonal bolted, end to end.'); changed(); return;
   }
   if (tool === 'girder3' || tool === 'girder5' || tool === 'girder7'){
     var g = { kind: 'girder', x: x, y: y, len: +tool.slice(6), rot: pendingRot };
@@ -373,7 +408,8 @@ window.__erectorvr = {
   setMotor: setMotor, speeds: function(){ return Object.assign({}, ratios); },
   angles: function(){ return Object.assign({}, angles); },
   deckGap: deckGap,
-  rotateAt: function(x, y){ var s = structAt(x, y); if (s) rotatePartVR(s); return s ? s.rot : null; },
+  rotateAt: function(x, y){ var s = structAt(x, y); if (s) rotatePartVR(s); return s ? (s.kind === 'girder6' ? [s.dx, s.dy] : s.rot) : null; },
+  place6: function(x, y, dx, dy){ var d = { kind: 'girder6', x: x, y: y, dx: dx, dy: dy }; if (legal6(dx, dy) && fits(d)){ struct.push(d); changed(); return true; } return false; },
   parts: function(){ return JSON.parse(JSON.stringify(struct)); },
   counts: function(){ return { struct: struct.length, axle: Object.keys(axle).length }; },
   tool: function(){ return tool; }

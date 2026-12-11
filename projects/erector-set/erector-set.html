@@ -86,7 +86,12 @@
     <p><strong>Layers.</strong> Like the real set, a hole can hold a girder <em>and</em> an axle assembly.
     Girders and plates live on the structure layer; gears, wheels and the motor live on the axle layer of
     their hole. A wheel turns when a gear shares its hole — the gear drives the axle, the axle drives the wheel.</p>
-    <p><strong>Gears.</strong> A small gear has a pitch radius of 1 hole, a large gear 2 holes. Two gears
+    <p><strong>The diagonal.</strong> Girder · 6 is placed by its two ends: click one hole, then the far
+    hole. On a square grid, a strip can only bolt at both ends at angles whose reach is a whole number of
+    holes both ways — the 3-4-5 triangle (3 across, 4 down, 5 along the strip) and its mirror images, plus
+    straight runs of 5. Those are the glowing holes. It is the same reason real trusses are full of 3-4-5
+    geometry. The Rotate tool swings a placed diagonal a quarter turn at a time.</p>
+    <p><strong>Gears.</strong> A small gear has a pitch radius of 1 hole, a large gear 2 holes. Two gears</p>
     mesh when their centres sit exactly radius + radius apart (2, 3 or 4 holes, straight along a row or
     column). The motor's shaft counts as a small gear. Every mesh reverses direction; a large gear driving
     a small one doubles its speed, a small driving a large halves it. Click any gear to read its speed.</p>
@@ -110,13 +115,16 @@ var readout = document.getElementById('readout'), verdict = document.getElementB
 /* parts: structure layer {kind:'girder'|'plate', x,y,len,rot} (rot 0=H,1=V)
    axle layer: map "x,y" -> {kind:'gearS'|'gearL'|'wheel'|'motor'} */
 var struct = [], axle = {}, angles = {}, ratios = {};
-var tool = 'girder5', pendingRot = 0, selected = null;
+var tool = 'girder5', pendingRot = 0, selected = null, anchor6 = null;
+var LEGAL6 = [[5,0],[-5,0],[0,5],[0,-5],[3,4],[3,-4],[-3,4],[-3,-4],[4,3],[4,-3],[-4,3],[-4,-3]];
+function legal6(dx, dy){ return LEGAL6.some(function(o){ return o[0] === dx && o[1] === dy; }); }
 var motorOn = false, motorSpeed = 1, hover = null, dragPart = null;
 var bridgeMode = false, truck = null;
 
 var PARTS = [
   ['girder3','Girder · 3','three holes'], ['girder5','Girder · 5','five holes'],
-  ['girder7','Girder · 7','seven holes'], ['plate','Plate 3×2','a flat panel'],
+  ['girder7','Girder · 7','seven holes'], ['girder6','Girder · 6 — diagonal','the 3-4-5 angle, two clicks'],
+  ['plate','Plate 3×2','a flat panel'],
   ['gearS','Gear · small','radius 1 hole'], ['gearL','Gear · large','radius 2 holes'],
   ['wheel','Wheel','rides an axle'], ['motor','Motor','the one that turns'],
   ['grab','Grab','move a part'], ['rotate','Rotate','turn a placed part'], ['erase','Erase','take a part off']
@@ -131,6 +139,12 @@ PARTS.forEach(function(p){
   pal.appendChild(b);
 });
 function rotatePart(p){
+  if (p.kind === 'girder6'){
+    var spun = { kind: 'girder6', x: p.x, y: p.y, dx: -p.dy, dy: p.dx };
+    if (!fits(spun, p)){ say('No room to swing the diagonal there.'); return; }
+    p.dx = spun.dx; p.dy = spun.dy;
+    selected = p; say('The diagonal swung a quarter turn.'); changed(); return;
+  }
   var turned = { kind: p.kind, x: p.x, y: p.y, len: p.len, rot: 1 - p.rot };
   if (!fits(turned, p)){ say('No room to turn it there — the swung part would run off the board or into another part.'); return; }
   p.rot = 1 - p.rot; selected = p;
@@ -139,8 +153,9 @@ function rotatePart(p){
 }
 function pickTool(t){
   if (t === 'rotate'){ tool = 'rotate'; markTools(); say('Rotate: click a placed girder or plate to turn it where it stands. Click an empty hole to flip the direction of the next part.'); return; }
-  tool = t; markTools();
-  say({grab:'Click a part and drag it to a new hole.', erase:'Click a part to take it off the board.'}[t] ||
+  tool = t; markTools(); anchor6 = null;
+  say({grab:'Click a part and drag it to a new hole.', erase:'Click a part to take it off the board.',
+       girder6:'The diagonal: click one end hole, then click the far hole it bolts to. The glowing holes are the angles that truly bolt at both ends.'}[t] ||
       'Placing: ' + t + '. Click a hole on the board.');
 }
 function markTools(){
@@ -162,6 +177,14 @@ function holeXY(e){
 }
 function structCells(p){
   var cells = [], i;
+  if (p.kind === 'girder6'){
+    var seen = {};
+    for (var t = 0; t <= 1.0001; t += 0.04){
+      var gx = Math.round(p.x + p.dx * t), gy = Math.round(p.y + p.dy * t), k = gx + ',' + gy;
+      if (!seen[k]){ seen[k] = 1; cells.push([gx, gy]); }
+    }
+    return cells;
+  }
   if (p.kind === 'girder'){ for (i = 0; i < p.len; i++) cells.push(p.rot ? [p.x, p.y + i] : [p.x + i, p.y]); }
   else { var w = p.rot ? 2 : 3, h = p.rot ? 3 : 2; for (var a = 0; a < w; a++) for (var b = 0; b < h; b++) cells.push([p.x + a, p.y + b]); }
   return cells;
@@ -184,6 +207,14 @@ function fits(p, except){
 }
 function placeAt(h){
   var key = h.x + ',' + h.y;
+  if (tool === 'girder6'){
+    if (!anchor6){ anchor6 = { x: h.x, y: h.y }; say('One end bolted at ' + h.x + ',' + h.y + '. Now click the far hole — the glowing ones are true angles.'); return; }
+    var dx = h.x - anchor6.x, dy = h.y - anchor6.y;
+    if (!legal6(dx, dy)){ anchor6 = { x: h.x, y: h.y }; say('That angle cannot bolt at both ends on a square grid — the anchor moved here instead. The diagonal wants a 3-4-5 reach (or straight 5).'); return; }
+    var d6 = { kind: 'girder6', x: anchor6.x, y: anchor6.y, dx: dx, dy: dy };
+    if (!fits(d6)){ say('The diagonal would run through another part — no room along its line.'); return; }
+    struct.push(d6); selected = d6; anchor6 = null; say('Diagonal bolted, end to end. That is a truss angle.'); changed(); return;
+  }
   if (tool === 'girder3' || tool === 'girder5' || tool === 'girder7'){
     var g = { kind: 'girder', x: h.x, y: h.y, len: +tool.slice(6), rot: pendingRot };
     if (!fits(g)){ say('No room there — a girder needs its whole run of holes free.'); return; }
@@ -304,7 +335,15 @@ function draw(){
   /* structure */
   struct.forEach(function(p){
     var cells = structCells(p);
-    if (p.kind === 'girder'){
+    if (p.kind === 'girder6'){
+      ctx.strokeStyle = '#d8453a'; ctx.lineWidth = CELL * 0.52; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(cx(p.x), cy(p.y)); ctx.lineTo(cx(p.x + p.dx), cy(p.y + p.dy)); ctx.stroke();
+      ctx.lineWidth = 2; ctx.strokeStyle = '#7e1f18';
+      ctx.beginPath(); ctx.moveTo(cx(p.x), cy(p.y)); ctx.lineTo(cx(p.x + p.dx), cy(p.y + p.dy)); ctx.stroke();
+      ctx.fillStyle = '#e8edf7';
+      for (var t6 = 0; t6 <= 1.001; t6 += 0.2){ ctx.beginPath(); ctx.arc(cx(p.x) + (cx(p.x + p.dx) - cx(p.x)) * t6, cy(p.y) + (cy(p.y + p.dy) - cy(p.y)) * t6, 3, 0, Math.PI * 2); ctx.fill(); }
+    }
+    else if (p.kind === 'girder'){
       var x0 = cx(cells[0][0]), y0 = cy(cells[0][1]), x1 = cx(cells[cells.length - 1][0]), y1 = cy(cells[cells.length - 1][1]);
       ctx.strokeStyle = '#d8453a'; ctx.lineWidth = CELL * 0.52; ctx.lineCap = 'round';
       ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
@@ -316,12 +355,12 @@ function draw(){
       ctx.fillStyle = '#8fa3c4'; ctx.fillRect(cx(minx) - CELL * 0.42, cy(miny) - CELL * 0.42, (maxx - minx) * CELL + CELL * 0.84, (maxy - miny) * CELL + CELL * 0.84);
       ctx.strokeStyle = '#54678c'; ctx.lineWidth = 2; ctx.strokeRect(cx(minx) - CELL * 0.42, cy(miny) - CELL * 0.42, (maxx - minx) * CELL + CELL * 0.84, (maxy - miny) * CELL + CELL * 0.84);
     }
-    ctx.fillStyle = '#e8edf7';
-    cells.forEach(function(c){ ctx.beginPath(); ctx.arc(cx(c[0]), cy(c[1]), 3, 0, Math.PI * 2); ctx.fill(); });
+    if (p.kind !== 'girder6'){ ctx.fillStyle = '#e8edf7';
+      cells.forEach(function(c){ ctx.beginPath(); ctx.arc(cx(c[0]), cy(c[1]), 3, 0, Math.PI * 2); ctx.fill(); }); }
     if (selected === p){ ctx.strokeStyle = '#ffbe5c'; ctx.lineWidth = 2; ctx.setLineDash([4, 4]);
-      ctx.strokeRect(cx(cells[0][0]) - CELL * 0.55, cy(cells[0][1]) - CELL * 0.55,
-        (Math.max.apply(null, cells.map(function(c){ return c[0]; })) - cells[0][0]) * CELL + CELL * 1.1,
-        (Math.max.apply(null, cells.map(function(c){ return c[1]; })) - cells[0][1]) * CELL + CELL * 1.1); ctx.setLineDash([]); }
+      var mnx = Math.min.apply(null, cells.map(function(c){ return c[0]; })), mny = Math.min.apply(null, cells.map(function(c){ return c[1]; }));
+      var mxx = Math.max.apply(null, cells.map(function(c){ return c[0]; })), mxy = Math.max.apply(null, cells.map(function(c){ return c[1]; }));
+      ctx.strokeRect(cx(mnx) - CELL * 0.55, cy(mny) - CELL * 0.55, (mxx - mnx) * CELL + CELL * 1.1, (mxy - mny) * CELL + CELL * 1.1); ctx.setLineDash([]); }
   });
   /* axle layer */
   Object.keys(axle).forEach(function(k){
@@ -356,6 +395,19 @@ function draw(){
     ctx.beginPath(); ctx.arc(cx(hover.x), cy(hover.y), CELL * (tool === 'gearL' ? 2 : 0.5), 0, Math.PI * 2); ctx.fill();
     ctx.globalAlpha = 1;
   }
+  /* the diagonal's two-click placement: anchor, legal ends, and the reach line */
+  if (tool === 'girder6' && anchor6){
+    ctx.strokeStyle = '#ffbe5c'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(cx(anchor6.x), cy(anchor6.y), 8, 0, Math.PI * 2); ctx.stroke();
+    LEGAL6.forEach(function(o){
+      var ex = anchor6.x + o[0], ey = anchor6.y + o[1];
+      if (ex < 0 || ey < 0 || ex >= COLS || ey >= ROWS) return;
+      ctx.fillStyle = 'rgba(74,242,178,.75)';
+      ctx.beginPath(); ctx.arc(cx(ex), cy(ey), 5, 0, Math.PI * 2); ctx.fill();
+    });
+    if (hover){ ctx.strokeStyle = legal6(hover.x - anchor6.x, hover.y - anchor6.y) ? '#4af2b2' : 'rgba(255,96,131,.6)';
+      ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(cx(anchor6.x), cy(anchor6.y)); ctx.lineTo(cx(hover.x), cy(hover.y)); ctx.stroke(); ctx.setLineDash([]); }
+  }
   /* truck */
   if (truck){
     var tx = cx(truck.x), ty = cy(DECK) - CELL * 0.55 + truck.drop;
@@ -376,7 +428,7 @@ cv.addEventListener('mousemove', function(e){
     var h = hover; if (!h) return;
     if (drag.type === 'struct'){
       var nx = h.x - drag.grabDX, ny = h.y - drag.grabDY;
-      var test = { kind: drag.part.kind, x: nx, y: ny, len: drag.part.len, rot: drag.part.rot };
+      var test = { kind: drag.part.kind, x: nx, y: ny, len: drag.part.len, rot: drag.part.rot, dx: drag.part.dx, dy: drag.part.dy };
       if (fits(test, drag.part)){ drag.part.x = nx; drag.part.y = ny; }
     } else {
       var nk = h.x + ',' + h.y;
@@ -490,7 +542,8 @@ window.__erector = {
   angles: function(){ return Object.assign({}, angles); },
   deckGap: deckGap,
   counts: function(){ return { struct: struct.length, axle: Object.keys(axle).length }; },
-  rotateAt: function(x, y){ var s = structAt(x, y); if (s) rotatePart(s); return s ? s.rot : null; },
+  rotateAt: function(x, y){ var s = structAt(x, y); if (s) rotatePart(s); return s ? (s.kind === 'girder6' ? [s.dx, s.dy] : s.rot) : null; },
+  place6: function(x, y, dx, dy){ var d = { kind: 'girder6', x: x, y: y, dx: dx, dy: dy }; if (legal6(dx, dy) && fits(d)){ struct.push(d); changed(); return true; } return false; },
   parts: function(){ return JSON.parse(JSON.stringify(struct)); },
   describe: function(x, y){ var a = axle[x + ',' + y]; return a ? describeAxle(a) : 'nothing on that axle'; }
 };
