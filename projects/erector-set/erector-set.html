@@ -79,8 +79,9 @@
 
   <details class="help">
     <summary>Help — how the bench works</summary>
-    <p><strong>Placing.</strong> Click a part in the tray, then click a hole. Girders and plates can be
-    rotated with the <em>Rotate</em> tool (or the R key) before you place them. The <strong>Grab</strong>
+    <p><strong>Placing.</strong> Click a part in the tray, then click a hole. The <strong>Rotate</strong>
+    tool (or the R key) turns a placed girder or plate where it stands; clicked on an empty hole, it flips
+    the direction of the next part you place. The <strong>Grab</strong>
     tool drags a placed part to a new hole; the <strong>Erase</strong> tool (or Delete key) takes one off.</p>
     <p><strong>Layers.</strong> Like the real set, a hole can hold a girder <em>and</em> an axle assembly.
     Girders and plates live on the structure layer; gears, wheels and the motor live on the axle layer of
@@ -118,7 +119,7 @@ var PARTS = [
   ['girder7','Girder · 7','seven holes'], ['plate','Plate 3×2','a flat panel'],
   ['gearS','Gear · small','radius 1 hole'], ['gearL','Gear · large','radius 2 holes'],
   ['wheel','Wheel','rides an axle'], ['motor','Motor','the one that turns'],
-  ['grab','Grab','move a part'], ['rotate','Rotate','turn the next part'], ['erase','Erase','take a part off']
+  ['grab','Grab','move a part'], ['rotate','Rotate','turn a placed part'], ['erase','Erase','take a part off']
 ];
 var pal = document.getElementById('palette');
 PARTS.forEach(function(p){
@@ -129,8 +130,15 @@ PARTS.forEach(function(p){
   b.onclick = function(){ pickTool(p[0]); };
   pal.appendChild(b);
 });
+function rotatePart(p){
+  var turned = { kind: p.kind, x: p.x, y: p.y, len: p.len, rot: 1 - p.rot };
+  if (!fits(turned, p)){ say('No room to turn it there — the swung part would run off the board or into another part.'); return; }
+  p.rot = 1 - p.rot; selected = p;
+  say('Turned. ' + (p.rot ? 'It stands vertical now.' : 'It lies flat now.'));
+  changed();
+}
 function pickTool(t){
-  if (t === 'rotate'){ pendingRot = 1 - pendingRot; say(pendingRot ? 'Next girder or plate goes in vertical.' : 'Next girder or plate goes in flat.'); markTools(); return; }
+  if (t === 'rotate'){ tool = 'rotate'; markTools(); say('Rotate: click a placed girder or plate to turn it where it stands. Click an empty hole to flip the direction of the next part.'); return; }
   tool = t; markTools();
   say({grab:'Click a part and drag it to a new hole.', erase:'Click a part to take it off the board.'}[t] ||
       'Placing: ' + t + '. Click a hole on the board.');
@@ -166,11 +174,11 @@ function structAt(x, y, except){
   }
   return null;
 }
-function fits(p){
+function fits(p, except){
   var cs = structCells(p);
   for (var j = 0; j < cs.length; j++){
     if (cs[j][0] < 0 || cs[j][1] < 0 || cs[j][0] >= COLS || cs[j][1] >= ROWS) return false;
-    if (structAt(cs[j][0], cs[j][1], p)) return false;
+    if (structAt(cs[j][0], cs[j][1], except || p)) return false;
   }
   return true;
 }
@@ -369,7 +377,7 @@ cv.addEventListener('mousemove', function(e){
     if (drag.type === 'struct'){
       var nx = h.x - drag.grabDX, ny = h.y - drag.grabDY;
       var test = { kind: drag.part.kind, x: nx, y: ny, len: drag.part.len, rot: drag.part.rot };
-      if (fits(test)){ drag.part.x = nx; drag.part.y = ny; }
+      if (fits(test, drag.part)){ drag.part.x = nx; drag.part.y = ny; }
     } else {
       var nk = h.x + ',' + h.y;
       if (!axle[nk] || nk === drag.from){ delete axle[drag.from]; drag.part.x = h.x; drag.part.y = h.y; axle[nk] = drag.part; drag.from = nk; computeRatios(); }
@@ -380,6 +388,12 @@ cv.addEventListener('mousedown', function(e){
   var h = holeXY(e); if (!h) return;
   var key = h.x + ',' + h.y;
   if (tool === 'erase'){ eraseAt(h); return; }
+  if (tool === 'rotate'){
+    var rs = structAt(h.x, h.y);
+    if (rs) rotatePart(rs);
+    else { pendingRot = 1 - pendingRot; say(pendingRot ? 'Next girder or plate goes in vertical.' : 'Next girder or plate goes in flat.'); }
+    return;
+  }
   if (tool === 'grab'){
     if (axle[key]){ drag = { type: 'axle', part: axle[key], from: key }; selected = axle[key]; say(describeAxle(axle[key])); return; }
     var s = structAt(h.x, h.y);
@@ -394,7 +408,10 @@ cv.addEventListener('mousedown', function(e){
 window.addEventListener('mouseup', function(){ if (drag){ drag = null; changed(); } });
 cv.addEventListener('mouseleave', function(){ hover = null; });
 document.addEventListener('keydown', function(e){
-  if (e.key === 'r' || e.key === 'R') pickTool('rotate');
+  if (e.key === 'r' || e.key === 'R'){
+    if (selected && struct.indexOf(selected) >= 0) rotatePart(selected);
+    else { pendingRot = 1 - pendingRot; say(pendingRot ? 'Next girder or plate goes in vertical.' : 'Next girder or plate goes in flat.'); }
+  }
   if ((e.key === 'Delete' || e.key === 'Backspace') && selected){
     if (struct.indexOf(selected) >= 0) struct.splice(struct.indexOf(selected), 1);
     else { var k = selected.x + ',' + selected.y; if (axle[k] === selected) delete axle[k]; }
@@ -473,6 +490,8 @@ window.__erector = {
   angles: function(){ return Object.assign({}, angles); },
   deckGap: deckGap,
   counts: function(){ return { struct: struct.length, axle: Object.keys(axle).length }; },
+  rotateAt: function(x, y){ var s = structAt(x, y); if (s) rotatePart(s); return s ? s.rot : null; },
+  parts: function(){ return JSON.parse(JSON.stringify(struct)); },
   describe: function(x, y){ var a = axle[x + ',' + y]; return a ? describeAxle(a) : 'nothing on that axle'; }
 };
 
