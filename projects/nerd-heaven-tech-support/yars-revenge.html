@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yars' Revenge — the fly and the Qotile · Nerd Heaven</title>
+<meta name="description" content="A tribute to Howard Scott Warshaw's Yars' Revenge (Atari 2600, 1981): nibble the shield, charge the Zorlon cannon, and kill the Qotile — without your own cannon killing you.">
+<style>
+  :root{--ink:#e8ecf4;--dim:#9aa7bd;--accent:#7ee2ff;--gold:#ffcf7d;--red:#ff7d7d;--panel:#12182b;--line:#263355}
+  *{box-sizing:border-box}
+  body{margin:0;background:#05070f;color:var(--ink);font:16px/1.55 "Segoe UI",system-ui,-apple-system,sans-serif}
+  .wrap{max-width:1020px;margin:0 auto;padding:28px 20px 60px}
+  .crumb{color:var(--gold);letter-spacing:.18em;font-size:12px;text-transform:uppercase;margin:0 0 8px}
+  h1{font-size:32px;margin:0 0 10px;line-height:1.2}
+  h1 .thin{color:var(--accent)}
+  p.lede{color:var(--dim);max-width:72ch}
+  .stage{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin:18px 0}
+  canvas{display:block;width:100%;height:auto;background:#07030d;border-radius:8px;cursor:crosshair}
+  .hud{display:flex;gap:22px;flex-wrap:wrap;font-family:ui-monospace,Consolas,monospace;font-size:14px;color:var(--dim);padding:10px 4px 2px}
+  .hud b{color:var(--ink)}
+  .hud button{background:#0d1322;color:var(--dim);border:1px solid var(--line);border-radius:8px;padding:3px 12px;font:inherit;cursor:pointer}
+  .hud button.on{color:var(--gold);border-color:var(--gold)}
+  table.keys{border-collapse:collapse;margin:10px 0;font-size:15px}
+  table.keys td{padding:3px 14px 3px 0;color:var(--dim)}
+  table.keys td:first-child{color:var(--ink);font-family:ui-monospace,Consolas,monospace;white-space:nowrap}
+  details{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin:16px 0}
+  summary{cursor:pointer;font-weight:600}
+  details p,details li{color:var(--dim)}
+  details b,details strong{color:var(--ink)}
+  .note{border-left:3px solid var(--gold);background:#0d1322;padding:12px 16px;border-radius:0 10px 10px 0;margin:16px 0;color:var(--dim)}
+  .note b{color:var(--ink)}
+  a{color:var(--accent)}
+  footer{margin-top:34px;color:var(--dim);font-size:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="crumb">Nerd Heaven · Dad's Arcade · By Request</p>
+  <h1>Yars' Revenge <span class="thin">— the fly and the Qotile</span></h1>
+  <p class="lede">A tribute to Howard Scott Warshaw's <b>Yars' Revenge</b> (Atari 2600, 1981) — the best-selling original
+  game on the machine, and one of the strangest briefs ever handed to a programmer: you are a fly. Across the field, behind
+  a wall of cells, sits the Qotile. Nibble its shield, or brush the Qotile itself, to charge the Zorlon cannon; then fire
+  it and steer the shot home — while a homing destroyer missile hunts you everywhere except the shimmering neutral zone,
+  and the Qotile itself sometimes becomes a spinning Swirl and comes for you personally.</p>
+
+  <div class="stage">
+    <canvas id="cv" width="900" height="600" aria-label="Yars' Revenge field"></canvas>
+    <div class="hud">
+      <span>SCORE <b id="hScore">0</b></span>
+      <span>BEST <b id="hBest">0</b></span>
+      <span>LEVEL <b id="hLevel">1</b></span>
+      <span>FLIES <b id="hLives">3</b></span>
+      <span>CANNON <b id="hCannon">—</b></span>
+      <button id="btnStart">▶ Start</button>
+      <button id="btnPause">⏸ Pause</button>
+      <button id="btnSound" class="on">🔊 Sound</button>
+    </div>
+  </div>
+
+  <table class="keys">
+    <tr><td>Arrow keys / WASD</td><td>Fly (the mouse steers too — the Yar glides to it)</td></tr>
+    <tr><td>Eat</td><td>Touch a shield cell to nibble it away — this charges the cannon</td></tr>
+    <tr><td>Space / Click</td><td>Fire the Zorlon cannon (once charged) — then steer the shot with your own up/down</td></tr>
+    <tr><td>The rainbow band</td><td>The neutral zone: the destroyer missile cannot kill you in there. The Swirl can.</td></tr>
+    <tr><td>P</td><td>Pause</td></tr>
+  </table>
+
+  <details>
+    <summary>How it plays — and what the 1981 original did</summary>
+    <p><b>The cannon is the game.</b> Nothing you carry can hurt the Qotile. The only weapon is the Zorlon cannon on the
+    left edge, and it only exists after you've fed it — a shield cell eaten, or a brush against the Qotile itself. Fire
+    it and the shot crosses the whole field while you steer its height with your own body — which means the shot can also
+    cross <i>you</i>. The original's cruellest rule is kept whole: <b>your own cannon fire can kill you.</b> Fire, then
+    get out of the lane.</p>
+    <p><b>Two hunters, two rules.</b> The destroyer missile homes on you patiently and forever — but it cannot kill you
+    inside the neutral zone, the rainbow band mid-field (where you also cannot be the hero: it's a refuge, not a weapon).
+    The Swirl plays by no such rule: when the Qotile flashes, it is winding up to launch itself at you, zone or no zone.
+    Later levels add a shield that slowly rotates around its master.</p>
+    <p><b>The original</b> (1981) began life as a home port of the arcade's Star Castle and became something far stranger
+    and better: Warshaw named the fly Yar after Ray Kassar (Ray backwards), the planet Razak, and shipped the best-selling
+    original cartridge on the 2600 — with an Easter egg that could put his initials across the screen. This tribute keeps
+    the nibble, the cannon, the zone, and the self-endangering shot. <a href="yars-revenge-lesson.html">📖 Read the
+    lesson</a> — the Star Castle connection, the neutral zone as a design idea, and the most honest friendly-fire rule
+    in games.</p>
+  </details>
+
+  <p class="note"><b>House rules:</b> an original-code tribute — no ROMs, no original graphics or sound. Your best score
+  is kept in this browser only.</p>
+
+  <footer>
+    <p><a href="index.html">← Back to Nerd Heaven</a> · <a href="../../arcade.html">The Arcade shelf</a> ·
+    <a href="yars-revenge-lesson.html">📖 The Yars' Revenge lesson</a></p>
+  </footer>
+</div>
+<script>
+'use strict';
+/* ================= Yars' Revenge =================
+   The whole game is one weapon you do not carry. The Zorlon cannon lives on
+   the left edge, charges only when the Yar eats or touches, and its shot is
+   steered by the Yar's own height — so the shot's path and the player's
+   body are the same problem. Two hunters, two rules: the missile respects
+   the neutral zone; the Swirl does not. */
+var cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+var W = 900, H = 600, ZONE = { x: 428, w: 44 };
+var yar = { x: 120, y: 300, vx: 0, vy: 0, alive: true };
+var mouse = null, keys = {};
+var qotile = { x: 786, y: 300, baseY: 300, t: 0, state: 'sit', flash: 0, sx: 0, sy: 0, svx: 0, svy: 0 };
+var cells = [], cellSize = 17;
+var cannon = { charged: false, shot: null };
+var missile = { active: false, x: 0, y: 0, t: 0 };
+var score = 0, best = +(localStorage.getItem('yars-best') || 0);
+var lives = 3, level = 0, state = 'ready', deathT = 0, swirlT = 8, shieldRot = 0;
+var parts = [], sndOn = true, AC = null, paused = false;
+document.getElementById('hBest').textContent = best;
+
+function audio(){ if (!AC) { try { AC = new (window.AudioContext||window.webkitAudioContext)(); } catch(e){} }
+  if (AC && AC.state === 'suspended') AC.resume(); return AC; }
+function beep(fr, dur, type, vol, slide){
+  if (!sndOn || !audio()) return;
+  var t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain();
+  o.type = type || 'square'; o.frequency.setValueAtTime(fr, t);
+  if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, fr + slide), t + dur);
+  g.gain.setValueAtTime(vol || 0.05, t); g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+  o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + dur + 0.02);
+}
+function buildShield(){
+  cells = [];
+  var cols = 6, rows = 11;
+  for (var c = 0; c < cols; c++) for (var r = 0; r < rows; r++)
+    cells.push({ dx: -118 + c * cellSize, dy: (r - (rows - 1) / 2) * cellSize, alive: true });
+}
+function cellPos(cell){
+  var a = (level >= 3) ? shieldRot : 0;
+  var ca = Math.cos(a), sa = Math.sin(a);
+  return { x: qotile.x + cell.dx * ca - cell.dy * sa, y: qotile.y + cell.dx * sa + cell.dy * ca };
+}
+function startLevel(){
+  level++;
+  qotile.y = qotile.baseY = 300; qotile.t = 0; qotile.state = 'sit';
+  buildShield();
+  cannon.charged = false; cannon.shot = null;
+  missile.active = false; missile.t = -3;
+  swirlT = 8 + Math.random() * 5;
+  yar.x = 120; yar.y = 300; yar.alive = true;
+  document.getElementById('hLevel').textContent = level;
+  syncHud();
+}
+function startGame(){
+  score = 0; lives = 3; level = 0; state = 'play';
+  startLevel();
+  beep(392, 0.1, 'square', 0.05); setTimeout(function(){ beep(587, 0.14, 'square', 0.05); }, 110);
+}
+function syncHud(){
+  document.getElementById('hScore').textContent = score;
+  document.getElementById('hLives').textContent = lives;
+  document.getElementById('hCannon').textContent = cannon.shot ? 'FIRED' : (cannon.charged ? 'CHARGED' : '—');
+  if (score > best) { best = score; localStorage.setItem('yars-best', best); document.getElementById('hBest').textContent = best; }
+}
+function burst(x, y, col, n){
+  for (var i = 0; i < (n || 12); i++) parts.push({ x: x, y: y, vx: (Math.random()*2-1)*150, vy: (Math.random()*2-1)*150, t: 0, life: 0.55, col: col });
+}
+function killYar(why){
+  if (!yar.alive || state !== 'play') return;
+  yar.alive = false; lives--; burst(yar.x, yar.y, '#e8ecf4', 18);
+  beep(160, 0.4, 'sawtooth', 0.08, -110); syncHud();
+  deathT = 1.4;
+  if (lives <= 0) { state = 'over'; }
+}
+function fireCannon(){
+  if (state !== 'play' || !yar.alive || !cannon.charged || cannon.shot) return;
+  cannon.charged = false;
+  cannon.shot = { x: 26, y: yar.y, vx: 540, vy: 0 };
+  beep(180, 0.3, 'sawtooth', 0.07, 260); syncHud();
+}
+var lastT = performance.now();
+function inZone(x){ return x > ZONE.x && x < ZONE.x + ZONE.w; }
+function step(now){
+  var dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
+  if (!paused && state === 'play') {
+    if (level >= 3 && qotile.state === 'sit') shieldRot += dt * 0.25;
+    /* --- Yar movement: keys, or glide to the mouse --- */
+    if (yar.alive) {
+      var ax = 0, ay = 0;
+      if (keys.ArrowLeft || keys.a || keys.A) ax -= 1;
+      if (keys.ArrowRight || keys.d || keys.D) ax += 1;
+      if (keys.ArrowUp || keys.w || keys.W) ay -= 1;
+      if (keys.ArrowDown || keys.s || keys.S) ay += 1;
+      if (ax || ay) { yar.vx = ax * 265; yar.vy = ay * 265; mouse = null; }
+      else if (mouse) {
+        var dxm = mouse.x - yar.x, dym = mouse.y - yar.y, dm = Math.hypot(dxm, dym);
+        var sp = Math.min(340, dm * 7);
+        yar.vx = dm > 2 ? dxm / dm * sp : 0; yar.vy = dm > 2 ? dym / dm * sp : 0;
+      } else { yar.vx *= 0.8; yar.vy *= 0.8; }
+      yar.x = Math.max(14, Math.min(W - 14, yar.x + yar.vx * dt));
+      yar.y = Math.max(14, Math.min(H - 14, yar.y + yar.vy * dt));
+      /* eating: overlap a living cell and it is gone, and the cannon drinks */
+      cells.forEach(function(cell){
+        if (!cell.alive) return;
+        var p = cellPos(cell);
+        if (Math.abs(yar.x - p.x) < cellSize * 0.85 && Math.abs(yar.y - p.y) < cellSize * 0.85) {
+          cell.alive = false; score += 10;
+          if (!cannon.charged && !cannon.shot) { cannon.charged = true; beep(880, 0.07, 'square', 0.05, 220); }
+          else beep(520, 0.04, 'square', 0.03);
+          burst(p.x, p.y, '#ff9d4d', 3); syncHud();
+        }
+      });
+      /* brushing the Qotile also charges */
+      if (qotile.state === 'sit' && Math.hypot(yar.x - qotile.x, yar.y - qotile.y) < 30) {
+        if (!cannon.charged && !cannon.shot) { cannon.charged = true; beep(880, 0.07, 'square', 0.05, 220); syncHud(); }
+      }
+    } else {
+      deathT -= dt;
+      if (deathT <= 0 && state === 'play') {
+        yar.alive = true; yar.x = 120; yar.y = 300;
+        missile.active = false; missile.t = -2.5;
+        if (qotile.state === 'swirl') { qotile.state = 'sit'; }
+      }
+    }
+    /* --- Qotile: drift, flash, swirl --- */
+    qotile.t += dt;
+    if (qotile.state === 'sit') {
+      qotile.y = qotile.baseY + Math.sin(qotile.t * (0.35 + level * 0.05)) * 130;
+      swirlT -= dt;
+      if (swirlT <= 0) { qotile.state = 'flash'; qotile.flash = 0.85; beep(220, 0.12, 'square', 0.05, 60); }
+    } else if (qotile.state === 'flash') {
+      qotile.flash -= dt;
+      if (qotile.flash <= 0) {
+        qotile.state = 'swirl'; qotile.sx = qotile.x; qotile.sy = qotile.y;
+        var ang = Math.atan2(yar.y - qotile.y, yar.x - qotile.x);
+        qotile.svx = Math.cos(ang) * 305; qotile.svy = Math.sin(ang) * 305;
+        beep(140, 0.35, 'sawtooth', 0.07, 300);
+      }
+    } else if (qotile.state === 'swirl') {
+      if (level >= 3) { /* late swirls bend toward the Yar */
+        var a2 = Math.atan2(yar.y - qotile.sy, yar.x - qotile.sx), cur = Math.atan2(qotile.svy, qotile.svx);
+        var d = a2 - cur; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI;
+        cur += Math.max(-1.1 * dt, Math.min(1.1 * dt, d));
+        qotile.svx = Math.cos(cur) * 305; qotile.svy = Math.sin(cur) * 305;
+      }
+      qotile.sx += qotile.svx * dt; qotile.sy += qotile.svy * dt;
+      if (yar.alive && Math.hypot(yar.x - qotile.sx, yar.y - qotile.sy) < 20) killYar('swirl');
+      if (qotile.sx < -30 || qotile.sx > W + 30 || qotile.sy < -30 || qotile.sy > H + 30) {
+        qotile.state = 'sit'; qotile.t = 0; swirlT = 8 + Math.random() * 6;
+      }
+    }
+    /* --- the destroyer missile --- */
+    missile.t += dt;
+    if (!missile.active && missile.t > 0 && yar.alive) { missile.active = true; missile.x = qotile.x - 30; missile.y = qotile.y; }
+    if (missile.active) {
+      var tx = yar.x, ty = yar.y;
+      if (inZone(yar.x)) tx = (yar.x < ZONE.x + ZONE.w / 2) ? ZONE.x - 6 : ZONE.x + ZONE.w + 6;
+      var ma = Math.atan2(ty - missile.y, tx - missile.x), ms = 62 + level * 9;
+      missile.x += Math.cos(ma) * ms * dt; missile.y += Math.sin(ma) * ms * dt;
+      if (yar.alive && !inZone(yar.x) && Math.hypot(yar.x - missile.x, yar.y - missile.y) < 13) {
+        missile.active = false; missile.t = -3; killYar('missile');
+      }
+      if (!yar.alive) { missile.active = false; missile.t = -2.5; }
+    }
+    /* --- the Zorlon shot --- */
+    if (cannon.shot) {
+      var sh = cannon.shot;
+      sh.x += sh.vx * dt;
+      var want = (yar.y - sh.y);
+      sh.y += Math.max(-190 * dt, Math.min(190 * dt, want * 5 * dt));
+      var dead = false;
+      cells.forEach(function(cell){
+        if (dead || !cell.alive) return;
+        var p = cellPos(cell);
+        if (Math.abs(sh.x - p.x) < cellSize * 0.8 && Math.abs(sh.y - p.y) < cellSize * 0.8) {
+          cell.alive = false; score += 10; burst(p.x, p.y, '#ff9d4d', 6); dead = true; syncHud();
+        }
+      });
+      if (!dead && qotile.state === 'sit' && Math.hypot(sh.x - qotile.x, sh.y - qotile.y) < 26) {
+        score += 1000 + 100 * level; burst(qotile.x, qotile.y, '#ff7ee2', 26);
+        beep(120, 0.5, 'square', 0.09, 500); dead = true;
+        cannon.shot = null; syncHud();
+        setTimeout(function(){ if (state === 'play') startLevel(); }, 800);
+      }
+      if (!dead && yar.alive && Math.hypot(sh.x - yar.x, sh.y - yar.y) < 13 && sh.x > 60) { killYar('own shot'); dead = true; }
+      if (!dead && sh.x > W + 20) dead = true;
+      if (dead) cannon.shot = null, syncHud();
+    }
+  }
+  parts.forEach(function(p){ p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; });
+  parts = parts.filter(function(p){ return p.t < p.life; });
+  draw(now / 1000);
+  requestAnimationFrame(step);
+}
+function drawYar(x, y, t){
+  ctx.save(); ctx.translate(x, y);
+  ctx.strokeStyle = '#dfe8ff'; ctx.lineWidth = 1.8;
+  ctx.fillStyle = 'rgba(200,220,255,0.25)';
+  var flap = Math.sin(t * 40) * 4;
+  ctx.beginPath(); ctx.ellipse(-3, -8 - flap * 0.3, 9, 4.5, -0.5, 0, 6.29); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(3, -8 - flap * 0.3, 9, 4.5, 0.5, 0, 6.29); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#aebfff';
+  ctx.beginPath(); ctx.ellipse(0, 2, 5.5, 9, 0, 0, 6.29); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.arc(0, -8, 3.6, 0, 6.29); ctx.fillStyle = '#dfe8ff'; ctx.fill();
+  ctx.strokeStyle = '#aebfff';
+  [-1, 1].forEach(function(s){ ctx.beginPath(); ctx.moveTo(s * 4, 6); ctx.lineTo(s * 8, 12); ctx.stroke(); });
+  ctx.restore();
+}
+function draw(t){
+  ctx.fillStyle = '#07030d'; ctx.fillRect(0, 0, W, H);
+  /* neutral zone: the rainbow band */
+  for (var zx = 0; zx < ZONE.w; zx += 4) {
+    var hue = (zx * 6 + t * 130) % 360;
+    ctx.fillStyle = 'hsla(' + hue + ',90%,55%,0.5)';
+    ctx.fillRect(ZONE.x + zx, 0, 3, H);
+  }
+  ctx.fillStyle = 'rgba(255,255,255,0.06)'; ctx.fillRect(ZONE.x, 0, 1, H); ctx.fillRect(ZONE.x + ZONE.w - 1, 0, 1, H);
+  /* shield cells */
+  cells.forEach(function(cell){
+    if (!cell.alive) return;
+    var p = cellPos(cell);
+    ctx.fillStyle = '#e8641e'; ctx.fillRect(p.x - cellSize / 2 + 1, p.y - cellSize / 2 + 1, cellSize - 2, cellSize - 2);
+    ctx.fillStyle = '#ff9d4d'; ctx.fillRect(p.x - cellSize / 2 + 1, p.y - cellSize / 2 + 1, cellSize - 2, 4);
+  });
+  /* the Qotile */
+  if (qotile.state === 'sit' || qotile.state === 'flash') {
+    var blink = qotile.state === 'flash' && Math.floor(t * 14) % 2 === 0;
+    ctx.save(); ctx.translate(qotile.x, qotile.y);
+    ctx.strokeStyle = blink ? '#ffffff' : '#ff7ee2'; ctx.lineWidth = 2.4;
+    for (var r = 0; r < 3; r++) {
+      ctx.save(); ctx.rotate(t * (r + 1) * 0.7 + r);
+      var s = 22 - r * 6;
+      ctx.strokeRect(-s / 2, -s / 2, s, s); ctx.restore();
+    }
+    ctx.fillStyle = blink ? '#ffffff' : '#ff7ee2';
+    ctx.beginPath(); ctx.arc(0, 0, 3.4, 0, 6.29); ctx.fill();
+    ctx.restore();
+  } else if (qotile.state === 'swirl') {
+    ctx.save(); ctx.translate(qotile.sx, qotile.sy); ctx.rotate(t * 18);
+    ctx.strokeStyle = '#ff7ee2'; ctx.lineWidth = 2.4;
+    for (var a = 0; a < 3; a++) { ctx.beginPath(); ctx.arc(0, 0, 15, a * 2.09, a * 2.09 + 1.5); ctx.stroke(); }
+    ctx.restore();
+  }
+  /* the cannon, when charged or present */
+  if (cannon.charged && !cannon.shot) {
+    ctx.fillStyle = '#ffd97a'; ctx.strokeStyle = '#8a6d1f'; ctx.lineWidth = 1.5;
+    ctx.fillRect(4, yar.y - 9, 22, 18); ctx.strokeRect(4, yar.y - 9, 22, 18);
+    ctx.fillRect(24, yar.y - 3.5, 10, 7);
+  }
+  if (cannon.shot) {
+    ctx.fillStyle = '#ffd97a'; ctx.shadowColor = 'rgba(255,210,110,0.9)'; ctx.shadowBlur = 10;
+    ctx.fillRect(cannon.shot.x - 11, cannon.shot.y - 4, 22, 8); ctx.shadowBlur = 0;
+  }
+  /* the missile */
+  if (missile.active) {
+    ctx.fillStyle = Math.floor(t * 10) % 2 ? '#ffffff' : '#ff5040';
+    ctx.beginPath(); ctx.arc(missile.x, missile.y, 5, 0, 6.29); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,120,100,0.5)';
+    ctx.beginPath(); ctx.arc(missile.x, missile.y, 9, 0, 6.29); ctx.stroke();
+  }
+  if (yar.alive) drawYar(yar.x, yar.y, t);
+  parts.forEach(function(p){
+    ctx.strokeStyle = p.col; ctx.globalAlpha = 1 - p.t / p.life; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(p.x - 3.5, p.y); ctx.lineTo(p.x + 3.5, p.y); ctx.moveTo(p.x, p.y - 3.5); ctx.lineTo(p.x, p.y + 3.5); ctx.stroke();
+  });
+  ctx.globalAlpha = 1;
+  ctx.textAlign = 'center';
+  if (state === 'ready') {
+    ctx.fillStyle = 'rgba(4,2,10,0.74)'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#e8ecf4'; ctx.font = '700 38px "Segoe UI",sans-serif';
+    ctx.fillText("YARS' REVENGE", W/2, H/2 - 48);
+    ctx.fillStyle = '#c9b8e8'; ctx.font = '17px "Segoe UI",sans-serif';
+    ctx.fillText('Nibble the shield. Charge the cannon. Kill the Qotile.', W/2, H/2 - 10);
+    ctx.fillText('And whatever you do — after you fire, get out of the lane.', W/2, H/2 + 20);
+    ctx.fillStyle = '#ffcf7d'; ctx.font = '700 19px "Segoe UI",sans-serif';
+    ctx.fillText('Press ▶ Start, or hit Enter', W/2, H/2 + 64);
+  } else if (state === 'over') {
+    ctx.fillStyle = 'rgba(4,2,10,0.78)'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#ff7d7d'; ctx.font = '700 36px "Segoe UI",sans-serif';
+    ctx.fillText('THE LAST FLY FALLS', W/2, H/2 - 40);
+    ctx.fillStyle = '#e8ecf4'; ctx.font = '18px "Segoe UI",sans-serif';
+    ctx.fillText('Score ' + score + ' · reached level ' + level, W/2, H/2 + 2);
+    ctx.fillStyle = '#ffcf7d'; ctx.font = '700 18px "Segoe UI",sans-serif';
+    ctx.fillText('Press ▶ Start to swarm again', W/2, H/2 + 44);
+  }
+  ctx.textAlign = 'left';
+}
+/* ================= input ================= */
+function canvasPos(e){
+  var r = cv.getBoundingClientRect();
+  var cx = (e.touches ? e.touches[0].clientX : e.clientX), cy = (e.touches ? e.touches[0].clientY : e.clientY);
+  return { x: (cx - r.left) * W / r.width, y: (cy - r.top) * H / r.height };
+}
+cv.addEventListener('mousemove', function(e){ mouse = canvasPos(e); });
+cv.addEventListener('mousedown', function(){ if (state === 'play') fireCannon(); });
+cv.addEventListener('touchstart', function(e){ mouse = canvasPos(e); e.preventDefault(); }, { passive: false });
+cv.addEventListener('touchmove', function(e){ mouse = canvasPos(e); e.preventDefault(); }, { passive: false });
+cv.addEventListener('touchend', function(e){ if (state === 'play') fireCannon(); e.preventDefault(); }, { passive: false });
+window.addEventListener('keydown', function(e){
+  keys[e.key] = true;
+  if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].indexOf(e.key) >= 0) e.preventDefault();
+  if (e.key === ' ') fireCannon();
+  if (e.key === 'Enter' && state !== 'play') startGame();
+  if (e.key === 'p' || e.key === 'P') togglePause();
+});
+window.addEventListener('keyup', function(e){ keys[e.key] = false; });
+function togglePause(){
+  if (state !== 'play') return;
+  paused = !paused;
+  document.getElementById('btnPause').textContent = paused ? '▶ Resume' : '⏸ Pause';
+}
+document.getElementById('btnStart').addEventListener('click', startGame);
+document.getElementById('btnPause').addEventListener('click', togglePause);
+document.getElementById('btnSound').addEventListener('click', function(){
+  sndOn = !sndOn; this.classList.toggle('on', sndOn); this.textContent = sndOn ? '🔊 Sound' : '🔇 Muted';
+});
+requestAnimationFrame(step);
+window.__yars = {
+  state: function(){ return { state: state, score: score, lives: lives, level: level,
+    cells: cells.filter(function(c){ return c.alive; }).length,
+    charged: cannon.charged, shot: !!cannon.shot, missile: missile.active,
+    yar: { x: Math.round(yar.x), y: Math.round(yar.y), alive: yar.alive },
+    qotile: { y: Math.round(qotile.y), mode: qotile.state } }; },
+  start: startGame, fire: fireCannon,
+  place: function(x, y){ yar.x = x; yar.y = y; yar.vx = 0; yar.vy = 0; mouse = null; },
+  cellNear: function(){ for (var i = 0; i < cells.length; i++) { if (cells[i].alive) { var p = cellPos(cells[i]); return { x: Math.round(p.x), y: Math.round(p.y) }; } } return null; }
+};
+</script>
+</body>
+</html>

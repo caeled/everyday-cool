@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pole Position — the lesson · Nerd Heaven</title>
+<meta name="description" content="The lesson behind the Pole Position tribute: the segmented road, centrifugal push, and why the clock is the only opponent that never lifts.">
+<style>
+  :root{--ink:#e8ecf4;--dim:#9aa7bd;--accent:#7ee2ff;--gold:#ffcf7d;--panel:#12182b;--line:#263355}
+  *{box-sizing:border-box}
+  body{margin:0;background:#05070f;color:var(--ink);font:16px/1.55 "Segoe UI",system-ui,-apple-system,sans-serif}
+  .wrap{max-width:900px;margin:0 auto;padding:28px 20px 60px}
+  .crumb{color:var(--gold);letter-spacing:.18em;font-size:12px;text-transform:uppercase;margin:0 0 8px}
+  h1{font-size:30px;margin:0 0 10px;line-height:1.25}
+  h2{font-size:21px;margin:28px 0 8px}
+  p,li{color:var(--dim)}
+  b,strong{color:var(--ink)}
+  .note{border-left:3px solid var(--gold);background:#0d1322;padding:12px 16px;border-radius:0 10px 10px 0;margin:16px 0;color:var(--dim)}
+  .note b{color:var(--ink)}
+  a{color:var(--accent)}
+  footer{margin-top:34px;color:var(--dim);font-size:14px}
+  code{font-family:ui-monospace,Consolas,monospace;color:var(--ink)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="crumb">Nerd Heaven · The Lesson Behind the Game</p>
+  <h1>Pole Position — the road is a stack of trapezoids</h1>
+  <p><b>The original.</b> Namco's <i>Pole Position</i> (1982) was the arcade's biggest earner of its year and the game
+  that fixed the racing template: a qualifying lap, a real circuit (Fuji Speedway), a gear lever, and a voice that said
+  <i>"Prepare to qualify"</i> to a generation. Its road felt impossible for the hardware — hills that poured toward you,
+  curves that leaned the world — because the trick underneath was not drawing a road at all. It was drawing the
+  <i>same few strips, scaled</i>, over and over.</p>
+
+  <h2>The segmented road</h2>
+  <p>This tribute builds its course the way the era's programmers would recognise: a ribbon of short <b>segments</b>,
+  each carrying two numbers — a <b>curve</b> and a <b>height</b>. Rendering starts at the camera and walks forward:
+  each segment's width and screen height come from the perspective divide (<code>width ∝ 1 ÷ z</code>, Tailgunner's
+  equation wearing a driving glove), and each segment is drawn as one trapezoid strip — tarmac, rumble edge, grass —
+  behind the strip before it. Curves are not geometry; they are an <b>accumulating sideways offset</b>: every segment
+  adds its curve to the running total, so the road bends the way a river does, a little at a time. Hills are the height
+  numbers doing the same thing vertically. Ninety strips a frame, and the eye assembles a speedway.</p>
+  <p>Two honest forces ride on top. The <b>centrifugal push</b> — a curve shoves the car outward in proportion to the
+  curve and the square-ish of your speed — is why the lesson of the game is <i>brake before the curve</i>: the push is
+  small at entry speed and enormous at full chat, and the grass beyond the rumble strips is a brake you never asked for.
+  And the <b>clock</b>: 75 seconds, +30 a lap, three laps to finish. The rival cars are traffic; the clock is the race.</p>
+
+  <h2>What the audit measured</h2>
+  <p>Driven headless through the human path: a real ▶ Start click, then the ↑ key held down as a player holds it — the
+  car reached <b>198 km/h</b> in two seconds of throttle, the course advanced under it, a held → visibly steered it,
+  and the clock ran down as designed. Zero exceptions. The audit does not prove a lap time or a clean pass; those are
+  driving, and driving is the player's department.</p>
+
+  <div class="note"><b>The honest limit:</b> this is a tribute with one course, keyboard-and-mouse controls, and
+  polygon cars — not the sprite-scaling hardware, not Fuji, and not the original's qualifying grid. What it keeps is
+  the structure the original taught the whole genre: segments, scaling, the push, and the clock.</div>
+
+  <footer>
+    <p><a href="pole-position.html">▶ Play Pole Position</a> · <a href="index.html">← Back to Nerd Heaven</a> ·
+    <a href="../../arcade.html">The Arcade shelf</a></p>
+    <p>Built 13 December 2026 for Dad's Arcade, at Steven's direct request alongside Yars' Revenge. Original code;
+    no ROMs or original assets. Files: <code>pole-position.html</code>, <code>pole-position-lesson.html</code>.</p>
+  </footer>
+</div>
+</body>
+</html>

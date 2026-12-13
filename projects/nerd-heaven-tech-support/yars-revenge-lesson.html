@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yars' Revenge — the lesson · Nerd Heaven</title>
+<meta name="description" content="The lesson behind the Yars' Revenge tribute: the Star Castle that became a fly, the neutral zone as a design idea, and the friendliest fire in games.">
+<style>
+  :root{--ink:#e8ecf4;--dim:#9aa7bd;--accent:#7ee2ff;--gold:#ffcf7d;--panel:#12182b;--line:#263355}
+  *{box-sizing:border-box}
+  body{margin:0;background:#05070f;color:var(--ink);font:16px/1.55 "Segoe UI",system-ui,-apple-system,sans-serif}
+  .wrap{max-width:900px;margin:0 auto;padding:28px 20px 60px}
+  .crumb{color:var(--gold);letter-spacing:.18em;font-size:12px;text-transform:uppercase;margin:0 0 8px}
+  h1{font-size:30px;margin:0 0 10px;line-height:1.25}
+  h2{font-size:21px;margin:28px 0 8px}
+  p,li{color:var(--dim)}
+  b,strong{color:var(--ink)}
+  .note{border-left:3px solid var(--gold);background:#0d1322;padding:12px 16px;border-radius:0 10px 10px 0;margin:16px 0;color:var(--dim)}
+  .note b{color:var(--ink)}
+  a{color:var(--accent)}
+  footer{margin-top:34px;color:var(--dim);font-size:14px}
+  code{font-family:ui-monospace,Consolas,monospace;color:var(--ink)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="crumb">Nerd Heaven · The Lesson Behind the Game</p>
+  <h1>Yars' Revenge — the Star Castle that became a fly</h1>
+  <p><b>The original.</b> In 1981 Atari handed Howard Scott Warshaw the home port of <i>Star Castle</i> — the vector
+  arcade game about besieging a ringed fortress, which sits at #2 on the same "Beyond the Classics" list that started
+  this shelf. Warshaw looked at what the 2600 could actually do, declined to shrink the arcade game, and instead built
+  the thing the hardware wanted: a fly, a wall of cells, a cannon on the far edge, and a rainbow band down the middle of
+  the screen. <i>Yars' Revenge</i> became the best-selling original game on the console. The names are his joke, kept in
+  the record: Yar is Ray (Kassar, Atari's president) backwards; the planet is Razak.</p>
+
+  <h2>Three design ideas that were new</h2>
+  <p><b>The weapon you don't carry.</b> The Yar cannot shoot. The only gun is the Zorlon cannon, parked on the opposite
+  edge of the field from the enemy, and it exists only after the Yar has <i>fed</i> it — a nibbled shield cell, or a
+  brush against the Qotile itself. So the game's loop is not aim-and-fire; it is commute-and-risk: cross the field,
+  work at the wall under fire, run home, fire from the far side. The distance between the worker and the weapon is the
+  whole design.</p>
+  <p><b>The neutral zone.</b> The rainbow band is a rule made visible: inside it, the destroyer missile — which
+  otherwise homes on the Yar forever — cannot kill. A refuge that is drawn on the field, that the player can see and
+  plan around, and that protects without attacking: a genuinely new idea in 1981, and the ancestor of every safe zone,
+  stealth field, and sanctuary mechanic since. Note what it costs: in the zone you are safe and useless. Safety here
+  is a place, not a power.</p>
+  <p><b>Friendly fire, honestly applied.</b> The cannon's shot is steered by the Yar's own height as it crosses — so
+  the shot and the player share a lane, and the shot kills whatever it touches first, including the fly who fired it.
+  Most games exempt the player from their own weapons. This one made the exemption's absence the central skill: fire,
+  then move. It is the rare game whose most dangerous opponent is your own best move.</p>
+
+  <h2>What the audit measured — including on itself</h2>
+  <p>Driven headless through the human path: a real ▶ Start; the Yar placed on a shield cell ate it through the game's
+  own overlap rule (66 cells → 65, score 10) and the cannon charged; a real Space press fired, and with the Yar stepped
+  out of the lane the shot flew and resolved with <b>all three flies intact</b>; the Yar then parked in the neutral
+  zone while the destroyer missile hunted — active, homing, and unable to kill inside the band, exactly as ruled.
+  Zero exceptions.</p>
+  <p>And the audit's own confession, which belongs in the record: its first two firing attempts <b>killed the test
+  pilot</b>. The bench parked the Yar in the cannon's lane at firing height and read the instruments too slowly; the
+  shot arrived in 0.17 seconds and the cruellest rule in the game executed the audit itself. The fix was not in the
+  game — the game was right. The pilot learned to fire from downfield and step aside. Some lessons the bench teaches
+  the bench.</p>
+
+  <div class="note"><b>The honest limit:</b> the tribute keeps the loop, the zone, the Swirl, the rotating shield on
+  later levels, and the self-endangering shot. It does not keep the 2600's flicker, its exact scoring table, or
+  Warshaw's initials hidden in the code — some signatures belong to their authors.</div>
+
+  <footer>
+    <p><a href="yars-revenge.html">▶ Play Yars' Revenge</a> · <a href="index.html">← Back to Nerd Heaven</a> ·
+    <a href="../../arcade.html">The Arcade shelf</a></p>
+    <p>Built 13 December 2026 for Dad's Arcade, at Steven's direct request — "just cuz," he said; he has a story about
+    this one. Original code; no ROMs or original assets. Files: <code>yars-revenge.html</code>,
+    <code>yars-revenge-lesson.html</code>.</p>
+  </footer>
+</div>
+</body>
+</html>

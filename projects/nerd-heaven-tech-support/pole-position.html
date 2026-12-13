@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pole Position — prepare to qualify · Nerd Heaven</title>
+<meta name="description" content="A tribute to Namco's 1982 Pole Position: the sprite-scaling road that taught arcade racing its grammar — a segmented pseudo-3D course, rival cars, and a clock that only respects speed.">
+<style>
+  :root{--ink:#e8ecf4;--dim:#9aa7bd;--accent:#7ee2ff;--gold:#ffcf7d;--red:#ff7d7d;--panel:#12182b;--line:#263355}
+  *{box-sizing:border-box}
+  body{margin:0;background:#05070f;color:var(--ink);font:16px/1.55 "Segoe UI",system-ui,-apple-system,sans-serif}
+  .wrap{max-width:1020px;margin:0 auto;padding:28px 20px 60px}
+  .crumb{color:var(--gold);letter-spacing:.18em;font-size:12px;text-transform:uppercase;margin:0 0 8px}
+  h1{font-size:32px;margin:0 0 10px;line-height:1.2}
+  h1 .thin{color:var(--accent)}
+  p.lede{color:var(--dim);max-width:72ch}
+  .stage{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin:18px 0}
+  canvas{display:block;width:100%;height:auto;background:#0a1428;border-radius:8px;cursor:crosshair}
+  .hud{display:flex;gap:22px;flex-wrap:wrap;font-family:ui-monospace,Consolas,monospace;font-size:14px;color:var(--dim);padding:10px 4px 2px}
+  .hud b{color:var(--ink)}
+  .hud button{background:#0d1322;color:var(--dim);border:1px solid var(--line);border-radius:8px;padding:3px 12px;font:inherit;cursor:pointer}
+  .hud button.on{color:var(--gold);border-color:var(--gold)}
+  table.keys{border-collapse:collapse;margin:10px 0;font-size:15px}
+  table.keys td{padding:3px 14px 3px 0;color:var(--dim)}
+  table.keys td:first-child{color:var(--ink);font-family:ui-monospace,Consolas,monospace;white-space:nowrap}
+  details{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin:16px 0}
+  summary{cursor:pointer;font-weight:600}
+  details p,details li{color:var(--dim)}
+  details b,details strong{color:var(--ink)}
+  .note{border-left:3px solid var(--gold);background:#0d1322;padding:12px 16px;border-radius:0 10px 10px 0;margin:16px 0;color:var(--dim)}
+  .note b{color:var(--ink)}
+  a{color:var(--accent)}
+  footer{margin-top:34px;color:var(--dim);font-size:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="crumb">Nerd Heaven · Dad's Arcade · By Request</p>
+  <h1>Pole Position <span class="thin">— prepare to qualify</span></h1>
+  <p class="lede">A tribute to Namco's <b>Pole Position</b> (1982), the racer that wrote the grammar every driving game since
+  still speaks: a road that pours over hills and leans into curves, built from segments and scaled toward you faster than
+  the hardware had any right to manage. Hold the throttle, mind the curve's push, thread the rival cars — and respect the
+  clock, which is the only opponent that never lifts.</p>
+
+  <div class="stage">
+    <canvas id="cv" width="900" height="600" aria-label="Pole Position course view"></canvas>
+    <div class="hud">
+      <span>SCORE <b id="hScore">0</b></span>
+      <span>BEST <b id="hBest">0</b></span>
+      <span>SPEED <b id="hSpeed">0</b> km/h</span>
+      <span>LAP <b id="hLap">1/3</b></span>
+      <span>TIME <b id="hTime">75</b></span>
+      <span>PASSED <b id="hPass">0</b></span>
+      <button id="btnStart">▶ Start</button>
+      <button id="btnPause">⏸ Pause</button>
+      <button id="btnSound" class="on">🔊 Sound</button>
+    </div>
+  </div>
+
+  <table class="keys">
+    <tr><td>↑ or W</td><td>Throttle (hold it)</td></tr>
+    <tr><td>↓ or S</td><td>Brake</td></tr>
+    <tr><td>← → or A D</td><td>Steer — curves push back, harder the faster you go</td></tr>
+    <tr><td>Mouse</td><td>Steer by position; hold the button for throttle</td></tr>
+    <tr><td>P</td><td>Pause</td></tr>
+  </table>
+
+  <details>
+    <summary>How it plays — and what the 1982 original did</summary>
+    <p><b>The clock is the race.</b> You start with 75 seconds. Finish a lap and the clock takes a 30-second top-up and the
+    field gets denser; run it dry and the run ends wherever you are. Three laps is a finish. Score is distance plus 50 for
+    every rival you pass clean — and a rival you <i>touch</i> instead costs you most of your speed and a shake of the
+    wheel, which on a curve is punishment enough.</p>
+    <p><b>The road leans.</b> Every curve pushes the car outward with a force that grows with speed squared's little
+    brother — fast enough into a long sweeper and the road simply runs out. Off the tarmac the car drags to a crawl.
+    That push is the whole driving lesson: brake <i>before</i> the curve, not during the scenery.</p>
+    <p><b>The original</b> (Namco, 1982; Atari in North America) ran on sprite-scaling hardware and a real circuit —
+    Fuji Speedway — and opened with the words every player of the era can still hear: <i>"Prepare to qualify."</i> It was
+    the highest-grossing arcade game of its year and put a racing wheel, a gear lever, and a qualifying lap into the
+    arcade's permanent vocabulary. This tribute builds its road the way the era's programmers would recognise — a ribbon
+    of segments, each with a curve and a height, projected and scaled strip by strip. <a href="pole-position-lesson.html">📖
+    Read the lesson</a> — the segmented road, the oldest trick in the racing book and still the one under half the
+    racers ever made.</p>
+  </details>
+
+  <p class="note"><b>House rules:</b> an original-code tribute — no ROMs, no original graphics or sound. Your best score
+  is kept in this browser only.</p>
+
+  <footer>
+    <p><a href="index.html">← Back to Nerd Heaven</a> · <a href="../../arcade.html">The Arcade shelf</a> ·
+    <a href="pole-position-lesson.html">📖 The Pole Position lesson</a></p>
+  </footer>
+</div>
+<script>
+'use strict';
+/* ================= Pole Position =================
+   The segmented road: the course is a ribbon of short segments, each with a
+   curve and a height. Rendering walks the segments near-to-far from the
+   camera, projecting each strip's width by the same perspective divide as
+   the vector games — the road is a stack of trapezoids, and speed is how
+   fast the stack pours toward you. */
+var cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+var W = 900, H = 600;
+var SEGL = 200, RUMBLE = 3, DRAW = 90, CAMH = 1050, CAMD = 0.84;
+var MAXV = 11800, ACCEL = 3400, BRAKE = -8200, DECEL = -2600, OFFROAD = -5200, CENTRI = 3.1;
+var segments = [], trackLen = 0, cars = [];
+var pos = 0, playerX = 0, speed = 0, score = 0, passed = 0;
+var best = +(localStorage.getItem('poleposition-best') || 0);
+var lap = 1, lapStart = 0, timeLeft = 75, state = 'ready', shake = 0, skyOff = 0, hillOff = 0;
+var keys = {}, mouseX = null, mouseGas = false, sndOn = true, AC = null, paused = false;
+document.getElementById('hBest').textContent = best;
+
+function addSeg(curve, y){
+  var n = segments.length;
+  segments.push({ index: n, curve: curve,
+    p1: { world: { y: segments.length ? lastY() : 0, z: n * SEGL }, cam: {}, scr: {} },
+    p2: { world: { y: y, z: (n + 1) * SEGL }, cam: {}, scr: {} },
+    color: Math.floor(n / RUMBLE) % 2 });
+}
+function lastY(){ return segments.length ? segments[segments.length - 1].p2.world.y : 0; }
+function addRoad(enter, hold, leave, curve, dy){
+  var startY = lastY(), endY = startY + dy * SEGL, i, total = enter + hold + leave;
+  for (i = 0; i < enter; i++) addSeg(curve * i / enter, startY + (endY - startY) * i / total);
+  for (i = 0; i < hold; i++) addSeg(curve, startY + (endY - startY) * (enter + i) / total);
+  for (i = 0; i < leave; i++) addSeg(curve - curve * i / leave, startY + (endY - startY) * (enter + hold + i) / total);
+}
+function buildTrack(){
+  segments = [];
+  addRoad(25, 25, 25, 0, 0); addRoad(30, 30, 30, 2, 6); addRoad(35, 30, 35, -3, -4);
+  addRoad(30, 25, 30, 0, 10); addRoad(40, 30, 40, 4, -8); addRoad(25, 25, 25, -2, 2);
+  addRoad(45, 35, 45, -5, 0); addRoad(30, 30, 30, 0, -6); addRoad(35, 30, 35, 3, 8);
+  addRoad(25, 25, 25, 0, 0);
+  trackLen = segments.length * SEGL;
+}
+buildTrack();
+function segAt(z){ return segments[Math.floor(z / SEGL) % segments.length]; }
+function placeCars(){
+  cars = [];
+  var n = 7 + lap * 2;
+  for (var i = 0; i < n; i++) {
+    var z = (0.15 + 0.85 * Math.random()) * trackLen + i * 900;
+    cars.push({ z: z % trackLen, off: (Math.random() * 2 - 1) * 0.62, speed: MAXV * (0.42 + Math.random() * 0.2), passed: false, hue: [200, 0, 45, 120, 280][i % 5] });
+  }
+}
+function startGame(){
+  pos = 0; playerX = 0; speed = 0; score = 0; passed = 0; lap = 1; lapStart = 0; timeLeft = 75;
+  state = 'play'; placeCars(); syncHud();
+  beep(196, 0.12, 'square', 0.05); setTimeout(function(){ beep(196, 0.12, 'square', 0.05); }, 350);
+  setTimeout(function(){ beep(392, 0.3, 'square', 0.06); }, 700);
+}
+function syncHud(){
+  document.getElementById('hScore').textContent = Math.floor(score);
+  document.getElementById('hSpeed').textContent = Math.round(speed / MAXV * 312);
+  document.getElementById('hLap').textContent = Math.min(3, lap) + '/3';
+  document.getElementById('hTime').textContent = Math.max(0, Math.ceil(timeLeft));
+  document.getElementById('hPass').textContent = passed;
+  if (score > best) { best = Math.floor(score); localStorage.setItem('poleposition-best', best); document.getElementById('hBest').textContent = best; }
+}
+function audio(){ if (!AC) { try { AC = new (window.AudioContext||window.webkitAudioContext)(); } catch(e){} }
+  if (AC && AC.state === 'suspended') AC.resume(); return AC; }
+function beep(fr, dur, type, vol, slide){
+  if (!sndOn || !audio()) return;
+  var t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain();
+  o.type = type || 'square'; o.frequency.setValueAtTime(fr, t);
+  if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, fr + slide), t + dur);
+  g.gain.setValueAtTime(vol || 0.05, t); g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+  o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + dur + 0.02);
+}
+function project(p, camX, camY, camZ){
+  p.cam.x = (p.world.x || 0) - camX; p.cam.y = p.world.y - camY; p.cam.z = p.world.z - camZ;
+  p.scr.scale = CAMD / Math.max(1, p.cam.z);
+  p.scr.x = Math.round(W / 2 + p.scr.scale * p.cam.x * W / 2);
+  p.scr.y = Math.round(H / 2 - p.scr.scale * p.cam.y * H / 2);
+  p.scr.w = Math.round(p.scr.scale * 2100 * W / 2);
+}
+var lastT = performance.now();
+function step(now){
+  var dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
+  if (!paused && state === 'play') {
+    var seg = segAt(pos);
+    var gas = keys.ArrowUp || keys.w || keys.W || mouseGas;
+    var brk = keys.ArrowDown || keys.s || keys.S;
+    var steer = 0;
+    if (keys.ArrowLeft || keys.a || keys.A) steer -= 1;
+    if (keys.ArrowRight || keys.d || keys.D) steer += 1;
+    if (mouseX !== null) steer += Math.max(-1, Math.min(1, (mouseX - 0.5) * 2.2));
+    var speedRatio = speed / MAXV;
+    playerX += steer * dt * 2.1 * (0.35 + speedRatio);
+    playerX -= seg.curve * CENTRI * speedRatio * speedRatio * dt * 0.42;
+    if (gas) speed += ACCEL * dt; else if (brk) speed += BRAKE * dt; else speed += DECEL * dt;
+    if (Math.abs(playerX) > 1.15 && speed > MAXV * 0.25) speed += OFFROAD * dt;
+    speed = Math.max(0, Math.min(MAXV, speed));
+    pos = (pos + speed * dt) % trackLen;
+    score += speed * dt * 0.006;
+    skyOff -= seg.curve * speedRatio * dt * 0.6; hillOff -= seg.curve * speedRatio * dt * 1.4;
+    /* laps and the clock */
+    if (pos < lapStart) {
+      lap++;
+      if (lap > 3) { state = 'won'; score += timeLeft * 25; beep(523, 0.14, 'square', 0.06); setTimeout(function(){ beep(784, 0.3, 'square', 0.06); }, 150); }
+      else { timeLeft += 30; placeCars(); beep(660, 0.15, 'square', 0.06); }
+      syncHud();
+    }
+    lapStart = pos;
+    timeLeft -= dt;
+    if (timeLeft <= 0 && state === 'play') { state = 'over'; beep(140, 0.5, 'sawtooth', 0.07, -80); }
+    /* rival cars */
+    cars.forEach(function(c){
+      var oldZ = c.z;
+      c.z = (c.z + c.speed * dt) % trackLen;
+      var rel = (c.z - pos + trackLen) % trackLen;
+      if (rel < SEGL * 1.2 && rel > 0 && Math.abs(c.off - playerX) < 0.34 && speed > c.speed) {
+        speed = c.speed * 0.4; shake = 12; beep(90, 0.25, 'sawtooth', 0.08, -40);
+      }
+      if (rel > trackLen - SEGL * 2 && !c.passed && speed > 0) { /* we just lapped past it below */ }
+      if ((oldZ - pos + trackLen) % trackLen > trackLen / 2 && rel < trackLen / 2 && !c.counted) { c.counted = true; }
+      if (rel < trackLen * 0.5 && rel > SEGL * 2 && !c.passed) { c.passed = true; }
+      if (rel > trackLen * 0.5 && c.passed) { c.passed = false; passed++; score += 50; }
+    });
+    if (shake > 0) shake = Math.max(0, shake - dt * 26);
+    if (Math.random() < dt * 2) syncHud();
+  }
+  draw();
+  requestAnimationFrame(step);
+}
+function drawCarShape(x, y, w, hue, player){
+  var h = w * 0.52;
+  ctx.fillStyle = 'hsl(' + hue + ',72%,' + (player ? 58 : 46) + '%)';
+  ctx.strokeStyle = 'rgba(10,14,24,0.85)'; ctx.lineWidth = Math.max(1, w * 0.02);
+  /* rear wing */
+  ctx.fillRect(x - w * 0.52, y - h * 0.98, w * 1.04, h * 0.16); ctx.strokeRect(x - w * 0.52, y - h * 0.98, w * 1.04, h * 0.16);
+  ctx.fillRect(x - w * 0.06, y - h * 0.86, w * 0.12, h * 0.24);
+  /* body */
+  ctx.beginPath();
+  ctx.moveTo(x - w * 0.3, y); ctx.lineTo(x - w * 0.2, y - h * 0.62); ctx.lineTo(x - w * 0.1, y - h * 0.8);
+  ctx.lineTo(x + w * 0.1, y - h * 0.8); ctx.lineTo(x + w * 0.2, y - h * 0.62); ctx.lineTo(x + w * 0.3, y);
+  ctx.closePath(); ctx.fill(); ctx.stroke();
+  /* tyres */
+  ctx.fillStyle = '#10131c';
+  ctx.fillRect(x - w * 0.55, y - h * 0.42, w * 0.2, h * 0.42); ctx.fillRect(x + w * 0.35, y - h * 0.42, w * 0.2, h * 0.42);
+  /* helmet */
+  ctx.fillStyle = player ? '#ffd97a' : '#e8ecf4';
+  ctx.beginPath(); ctx.arc(x, y - h * 0.66, w * 0.09, 0, 6.29); ctx.fill(); ctx.stroke();
+}
+function draw(){
+  /* sky and far hills */
+  var skyGrad = ctx.createLinearGradient(0, 0, 0, H * 0.55);
+  skyGrad.addColorStop(0, '#274a7c'); skyGrad.addColorStop(1, '#9db9d9');
+  ctx.fillStyle = skyGrad; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = 'rgba(240,246,255,0.85)';
+  for (var ci = 0; ci < 5; ci++) {
+    var cxp = ((ci * 260 + skyOff * 30) % (W + 240) + W + 240) % (W + 240) - 120;
+    ctx.beginPath(); ctx.ellipse(cxp, 52 + ci * 17, 52, 11, 0, 0, 6.29); ctx.fill();
+  }
+  ctx.fillStyle = '#5d7d5a';
+  ctx.beginPath(); ctx.moveTo(0, H * 0.52);
+  for (var mx = 0; mx <= W; mx += 30) {
+    var mo = ((mx + hillOff * 60) % 300 + 300) % 300;
+    ctx.lineTo(mx, H * 0.52 - Math.abs(Math.sin((mx + hillOff * 60) * 0.011)) * 44 - 6);
+  }
+  ctx.lineTo(W, H * 0.52); ctx.closePath(); ctx.fill();
+  var base = segAt(pos), basePct = (pos % SEGL) / SEGL;
+  var playerSeg = segAt(pos), playY = playerSeg.p1.world.y + (playerSeg.p2.world.y - playerSeg.p1.world.y) * basePct;
+  var maxy = H, x = 0, dx = -(base.curve * basePct);
+  var drawn = [];
+  for (var n = 0; n < DRAW; n++) {
+    var sg = segments[(base.index + n) % segments.length];
+    var looped = sg.index < base.index;
+    var camZ = pos - (looped ? trackLen : 0);
+    project(sg.p1, playerX * 2100 - x, playY + CAMH, camZ);
+    project(sg.p2, playerX * 2100 - x - dx, playY + CAMH, camZ);
+    x += dx; dx += sg.curve;
+    sg.clip = maxy;
+    if (sg.p1.cam.z <= CAMD || sg.p2.scr.y >= sg.p1.scr.y || sg.p2.scr.y >= maxy) continue;
+    drawn.push(sg);
+    maxy = sg.p1.scr.y;
+  }
+  for (var m = drawn.length - 1; m >= 0; m--) {
+    var s2 = drawn[m];
+    var grass = s2.color ? '#3f7a3a' : '#458240';
+    ctx.fillStyle = grass; ctx.fillRect(0, s2.p2.scr.y, W, s2.p1.scr.y - s2.p2.scr.y);
+    var r1 = s2.p1.scr.w / 7, r2 = s2.p2.scr.w / 7;
+    ctx.fillStyle = s2.color ? '#d8402e' : '#e8e4da';
+    poly(s2.p1.scr.x - s2.p1.scr.w - r1, s2.p1.scr.y, s2.p1.scr.x - s2.p1.scr.w + r1, s2.p1.scr.y,
+         s2.p2.scr.x - s2.p2.scr.w + r2, s2.p2.scr.y, s2.p2.scr.x - s2.p2.scr.w - r2, s2.p2.scr.y);
+    poly(s2.p1.scr.x + s2.p1.scr.w + r1, s2.p1.scr.y, s2.p1.scr.x + s2.p1.scr.w - r1, s2.p1.scr.y,
+         s2.p2.scr.x + s2.p2.scr.w - r2, s2.p2.scr.y, s2.p2.scr.x + s2.p2.scr.w + r2, s2.p2.scr.y);
+    ctx.fillStyle = s2.color ? '#6d6d74' : '#75757c';
+    poly(s2.p1.scr.x - s2.p1.scr.w, s2.p1.scr.y, s2.p1.scr.x + s2.p1.scr.w, s2.p1.scr.y,
+         s2.p2.scr.x + s2.p2.scr.w, s2.p2.scr.y, s2.p2.scr.x - s2.p2.scr.w, s2.p2.scr.y);
+    if (!s2.color) {
+      ctx.fillStyle = 'rgba(240,240,240,0.75)';
+      var lw1 = s2.p1.scr.w * 0.012, lw2 = s2.p2.scr.w * 0.012;
+      [-0.33, 0.33].forEach(function(lane){
+        poly(s2.p1.scr.x + lane * s2.p1.scr.w - lw1, s2.p1.scr.y, s2.p1.scr.x + lane * s2.p1.scr.w + lw1, s2.p1.scr.y,
+             s2.p2.scr.x + lane * s2.p2.scr.w + lw2, s2.p2.scr.y, s2.p2.scr.x + lane * s2.p2.scr.w - lw2, s2.p2.scr.y);
+      });
+    }
+    s2.drawn = true;
+  }
+  /* rival cars, far to near */
+  var withRel = cars.map(function(c){ return { c: c, rel: (c.z - pos + trackLen) % trackLen }; })
+    .filter(function(o){ return o.rel < DRAW * SEGL; })
+    .sort(function(a, b){ return b.rel - a.rel; });
+  withRel.forEach(function(o){
+    var sg = segAt(o.c.z), pct = (o.c.z % SEGL) / SEGL;
+    var sy = sg.p1.world.y + (sg.p2.world.y - sg.p1.world.y) * pct;
+    var probe = { world: { y: sy, z: o.c.z }, cam: {}, scr: {} };
+    var camZ2 = pos > o.c.z ? pos - trackLen : pos;
+    project(probe, playerX * 2100, playY + CAMH, camZ2);
+    if (probe.scr.y >= (sg.clip || H)) return;
+    var cw = probe.scr.scale * 1500 * W / 2 * 0.62;
+    var carX = probe.scr.x + probe.scr.scale * o.c.off * 2100 * W / 2;
+    drawCarShape(carX, probe.scr.y, Math.max(6, cw), o.c.hue, false);
+  });
+  /* the player's car */
+  ctx.save();
+  if (shake > 0) ctx.translate((Math.random()*2-1) * shake, (Math.random()*2-1) * shake * 0.5);
+  drawCarShape(W / 2 + playerX * 40, H - 18, 190, 355, true);
+  ctx.restore();
+  /* banner text states */
+  ctx.textAlign = 'center';
+  if (state === 'ready') {
+    ctx.fillStyle = 'rgba(4,8,18,0.66)'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#ffffff'; ctx.font = '700 40px "Segoe UI",sans-serif';
+    ctx.fillText('POLE POSITION', W/2, H/2 - 50);
+    ctx.fillStyle = '#d7e3f2'; ctx.font = '17px "Segoe UI",sans-serif';
+    ctx.fillText('Prepare to qualify. 75 seconds on the clock; a lap buys 30 more.', W/2, H/2 - 12);
+    ctx.fillText('Hold ↑ to run. Brake before the curve, not during the scenery.', W/2, H/2 + 18);
+    ctx.fillStyle = '#ffcf7d'; ctx.font = '700 19px "Segoe UI",sans-serif';
+    ctx.fillText('Press ▶ Start, or hit Enter', W/2, H/2 + 62);
+  } else if (state === 'over' || state === 'won') {
+    ctx.fillStyle = 'rgba(4,8,18,0.7)'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = state === 'won' ? '#8dffb0' : '#ff7d7d'; ctx.font = '700 36px "Segoe UI",sans-serif';
+    ctx.fillText(state === 'won' ? '🏁 FINISH — THREE LAPS' : '⏱ OUT OF TIME', W/2, H/2 - 40);
+    ctx.fillStyle = '#e8ecf4'; ctx.font = '18px "Segoe UI",sans-serif';
+    ctx.fillText('Score ' + Math.floor(score) + ' · ' + passed + ' cars passed · reached lap ' + Math.min(3, lap), W/2, H/2 + 2);
+    ctx.fillStyle = '#ffcf7d'; ctx.font = '700 18px "Segoe UI",sans-serif';
+    ctx.fillText('Press ▶ Start to run again', W/2, H/2 + 44);
+  }
+  ctx.textAlign = 'left';
+}
+function poly(x1, y1, x2, y2, x3, y3, x4, y4){
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.lineTo(x3, y3); ctx.lineTo(x4, y4); ctx.closePath(); ctx.fill();
+}
+/* ================= input ================= */
+function canvasPos(e){
+  var r = cv.getBoundingClientRect();
+  var cx = (e.touches ? e.touches[0].clientX : e.clientX);
+  return (cx - r.left) / r.width;
+}
+cv.addEventListener('mousemove', function(e){ mouseX = canvasPos(e); });
+cv.addEventListener('mousedown', function(){ mouseGas = true; });
+window.addEventListener('mouseup', function(){ mouseGas = false; });
+cv.addEventListener('touchstart', function(e){ mouseX = canvasPos(e); mouseGas = true; e.preventDefault(); }, { passive: false });
+cv.addEventListener('touchmove', function(e){ mouseX = canvasPos(e); e.preventDefault(); }, { passive: false });
+cv.addEventListener('touchend', function(e){ mouseGas = false; e.preventDefault(); }, { passive: false });
+window.addEventListener('keydown', function(e){
+  keys[e.key] = true;
+  if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].indexOf(e.key) >= 0) e.preventDefault();
+  if (e.key === 'Enter' && state !== 'play') startGame();
+  if (e.key === 'p' || e.key === 'P') togglePause();
+});
+window.addEventListener('keyup', function(e){ keys[e.key] = false; });
+function togglePause(){
+  if (state !== 'play') return;
+  paused = !paused;
+  document.getElementById('btnPause').textContent = paused ? '▶ Resume' : '⏸ Pause';
+}
+document.getElementById('btnStart').addEventListener('click', startGame);
+document.getElementById('btnPause').addEventListener('click', togglePause);
+document.getElementById('btnSound').addEventListener('click', function(){
+  sndOn = !sndOn; this.classList.toggle('on', sndOn); this.textContent = sndOn ? '🔊 Sound' : '🔇 Muted';
+});
+requestAnimationFrame(step);
+window.__poleposition = {
+  state: function(){ return { state: state, speed: Math.round(speed), kmh: Math.round(speed / MAXV * 312),
+    playerX: +playerX.toFixed(2), lap: lap, time: Math.ceil(timeLeft), score: Math.floor(score), passed: passed,
+    pos: Math.round(pos), cars: cars.length }; },
+  start: startGame
+};
+</script>
+</body>
+</html>
