@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Battlezone — the lesson · Nerd Heaven</title>
+<meta name="description" content="The lesson behind Battlezone: one world of points, two projections — the view through the gunsight and the radar from above — and why lines were enough to invent the first-person game.">
+<style>
+  :root{--ink:#e8ecf4;--dim:#9aa7bd;--accent:#7ee2ff;--gold:#ffcf7d;--red:#ff7d7d;--panel:#12182b;--line:#263355}
+  *{box-sizing:border-box}
+  body{margin:0;background:#05070f;color:var(--ink);font:16px/1.6 "Segoe UI",system-ui,-apple-system,sans-serif}
+  .wrap{max-width:920px;margin:0 auto;padding:28px 20px 60px}
+  .crumb{color:var(--gold);letter-spacing:.18em;font-size:12px;text-transform:uppercase;margin:0 0 8px}
+  h1{font-size:31px;margin:0 0 6px;line-height:1.25}
+  h1 .thin{color:var(--accent)}
+  h2{font-size:21px;margin:28px 0 8px}
+  p,li{color:var(--dim)}
+  b,strong{color:var(--ink)}
+  code{font-family:ui-monospace,Consolas,monospace;color:var(--accent);font-size:.93em}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 20px;margin:16px 0}
+  .card p:first-child{margin-top:0}.card p:last-child{margin-bottom:0}
+  .formula{font-family:ui-monospace,Consolas,monospace;color:var(--ink);background:#0d1322;border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin:12px 0;overflow-x:auto;white-space:nowrap}
+  a{color:var(--accent)}
+  footer{margin-top:34px;color:var(--dim);font-size:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="crumb">Nerd Heaven · The Lessons · Vector Shelf</p>
+  <h1>Battlezone <span class="thin">— one world, two projections</span></h1>
+  <p>Tailgunner put a gun at the centre of the world and flew the targets at it. <b>Battlezone</b> (Atari, 1980) asked the
+  harder question: what if the <i>world</i> is real — fixed, solid, bigger than the screen — and the player is a point
+  moving inside it? The answer invented the first-person game, and it is built from exactly one idea, used twice.</p>
+
+  <h2>The world is a list of points; the screen is a divide</h2>
+  <p>Every pyramid, cube, and tank on the plain is stored as coordinates in <b>world space</b> — a place that exists
+  whether or not anyone is looking at it. Each frame, the game translates the world by the player's position, rotates
+  it by the player's heading, and projects what remains:</p>
+  <div class="formula">view = rotate(world − player, −heading)&nbsp;&nbsp;&nbsp;·&nbsp;&nbsp;&nbsp; screen = centre + view.x · f / view.z</div>
+  <p>That is the entire renderer. Objects behind the eye (<code>view.z</code> small or negative) are skipped; objects
+  far away shrink by the same divide that made Tailgunner's divers grow. The mountains and the volcano are not even in
+  the world — they are a painted silhouette at the horizon, the one honest cheat in the game, because a horizon is
+  scenery by definition: it is the part of the world that never gets closer.</p>
+
+  <h2>The radar is the same world, drawn honestly from above</h2>
+  <p>The green strip at the top of the screen is not a second game glued on. It is <b>the same list of objects</b> under
+  a different projection: instead of the eye's perspective divide, a plan view — bearing across, range up. A blip on
+  the radar and a wireframe tank in the sight are one fact wearing two geometries. That is why the radar can be
+  trusted absolutely, and why the original's players learned to fight on instruments: the tank you cannot see yet is
+  already fully real in the other projection. Two views, one truth — the same discipline as a pilot's, and the reason
+  the U.S. Army's interest in 1980 was not a publicity stunt. A simulator <i>is</i> a world with more than one honest
+  view of it.</p>
+
+  <h2>Why lines were enough</h2>
+  <p>A raster game of 1980 could not have done this: filling polygons for a whole landscape would have drowned the
+  hardware. Lines scale with the <i>number of edges</i>, not the size of the world — a pyramid costs twelve strokes
+  whether it fills the screen or sits on the horizon. The vector monitor's constraint was the enabling technology:
+  because it could only draw outlines, it could afford a world. Every first-person game since — every textured,
+  shaded, ray-traced landscape — is this same list of points and this same divide, with the outlines filled in.</p>
+
+  <div class="card">
+    <p><b>What the audit measured</b> (real input path, headless Chrome, this page's own file): a real ▶ Start; a held
+    ↑ key drove the tank measurably through world space; a foe placed 170 units dead ahead by the test seam was killed
+    by a real Space-fired shell for exactly the priced <b>1,000</b> points — shells substepped in 7-unit increments so a
+    340-unit-per-second shell cannot step over a tank between frames, the same swept-collision rule Star Castle and
+    Rip Off bought earlier today. Zero page exceptions.</p>
+    <p><b>Honest limits:</b> the original's two-stick tank controls are mapped to turn-and-drive keys here; its world
+    held more object types (and a periscope you put your face into). The saucer crosses on the same schedule of
+    insolence, at the same 5,000.</p>
+  </div>
+
+  <footer>
+    <p><a href="battlezone.html">▶ Play Battlezone</a> · <a href="index.html">← Back to Nerd Heaven</a> ·
+    <a href="../../arcade.html">The Arcade shelf</a></p>
+    <p>An original lesson for an original-code tribute. No ROMs, no original assets.</p>
+  </footer>
+</div>
+</body>
+</html>

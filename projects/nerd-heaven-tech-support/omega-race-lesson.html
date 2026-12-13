@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Omega Race — the lesson · Nerd Heaven</title>
+<meta name="description" content="The lesson behind Omega Race: restitution — the wall that hands your velocity back with one component reversed — and steering by collision.">
+<style>
+  :root{--ink:#e8ecf4;--dim:#9aa7bd;--accent:#7ee2ff;--gold:#ffcf7d;--red:#ff7d7d;--panel:#12182b;--line:#263355}
+  *{box-sizing:border-box}
+  body{margin:0;background:#05070f;color:var(--ink);font:16px/1.6 "Segoe UI",system-ui,-apple-system,sans-serif}
+  .wrap{max-width:920px;margin:0 auto;padding:28px 20px 60px}
+  .crumb{color:var(--gold);letter-spacing:.18em;font-size:12px;text-transform:uppercase;margin:0 0 8px}
+  h1{font-size:31px;margin:0 0 6px;line-height:1.25}
+  h1 .thin{color:var(--accent)}
+  h2{font-size:21px;margin:28px 0 8px}
+  p,li{color:var(--dim)}
+  b,strong{color:var(--ink)}
+  code{font-family:ui-monospace,Consolas,monospace;color:var(--accent);font-size:.93em}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 20px;margin:16px 0}
+  .card p:first-child{margin-top:0}.card p:last-child{margin-bottom:0}
+  .formula{font-family:ui-monospace,Consolas,monospace;color:var(--ink);background:#0d1322;border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin:12px 0;overflow-x:auto;white-space:nowrap}
+  a{color:var(--accent)}
+  footer{margin-top:34px;color:var(--dim);font-size:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="crumb">Nerd Heaven · The Lessons · Vector Shelf</p>
+  <h1>Omega Race <span class="thin">— restitution, or the wall as a control input</span></h1>
+  <p>Nearly every game on this shelf treats a wall as a verdict: touch it and something ends. <b>Omega Race</b> (Midway,
+  1981) treats the wall as an <i>instrument</i>. The arena is a bright rectangle, the ship bounces, the drones bounce,
+  and the whole game is one physics quantity wearing a cabinet: the coefficient of restitution.</p>
+
+  <h2>The bounce, exactly</h2>
+  <div class="formula">hit a vertical wall:&nbsp; vx → −0.85 · vx&nbsp;&nbsp;&nbsp;·&nbsp;&nbsp;&nbsp; vy unchanged</div>
+  <p>One component of the velocity reverses sign and keeps 85% of itself; the other component is untouched. Everything
+  else in the game is a consequence. Arrive shallow and the reversed component is small — you skim along the wall at
+  nearly full speed, which makes the walls the fastest lanes in the game. Arrive square and you are sent back across
+  the box at 85% — a crossing you did not have to spend thrust on. The wall is therefore a turn you can make without
+  rotating the ship, and expert play is largely <i>banking</i>: aiming at walls on purpose, the way a pool player aims
+  at cushions. The same number, 0.85, is the one the Physics table's pool argues about — a ball that kept 100% would
+  never settle, and one that kept 50% would feel like flying through soup.</p>
+
+  <h2>One rule for everything is what makes it readable</h2>
+  <p>The drones obey the identical law, and the centre scoreboard block is a second, inner wall system obeying it too.
+  That uniformity is the game's fairness: a drone's future is computable from its present, because its collisions are
+  your collisions. You are never guessing what a bounce will do — you have felt it in your own hull a hundred times.
+  Games earn trust this way, by applying one rule to the player and the enemy alike; the moment a drone bounces
+  differently than you do, the box stops being a place and becomes a script.</p>
+
+  <div class="card">
+    <p><b>What the audit measured</b> (real input path, headless Chrome, this page's own file): the test seam gave the
+    ship a 260-unit-per-second run at the left wall; the wall handed it back — velocity reversed to positive, position
+    clamped exactly at the wall face — the restitution rule firing through the real motion loop. A wave-1 drone was
+    then shot down with a real canvas click at the wave-1 price of <b>110</b>. Zero page exceptions.</p>
+    <p><b>Honest limits:</b> shots in this tribute bounce once off the box before dying, a small courtesy the original
+    did not extend; the original's photon mines and its later, faster drone classes arrive here folded into the wave
+    escalation and the weaving command ship.</p>
+  </div>
+
+  <footer>
+    <p><a href="omega-race.html">▶ Play Omega Race</a> · <a href="index.html">← Back to Nerd Heaven</a> ·
+    <a href="../../arcade.html">The Arcade shelf</a></p>
+    <p>An original lesson for an original-code tribute. No ROMs, no original assets.</p>
+  </footer>
+</div>
+</body>
+</html>

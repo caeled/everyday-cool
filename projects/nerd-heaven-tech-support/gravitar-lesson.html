@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gravitar — the lesson · Nerd Heaven</title>
+<meta name="description" content="The lesson behind Gravitar: constant acceleration as an economy — the hover tax, falling for free, and a fuel gauge that prices every answer to gravity.">
+<style>
+  :root{--ink:#e8ecf4;--dim:#9aa7bd;--accent:#7ee2ff;--gold:#ffcf7d;--red:#ff7d7d;--panel:#12182b;--line:#263355}
+  *{box-sizing:border-box}
+  body{margin:0;background:#05070f;color:var(--ink);font:16px/1.6 "Segoe UI",system-ui,-apple-system,sans-serif}
+  .wrap{max-width:920px;margin:0 auto;padding:28px 20px 60px}
+  .crumb{color:var(--gold);letter-spacing:.18em;font-size:12px;text-transform:uppercase;margin:0 0 8px}
+  h1{font-size:31px;margin:0 0 6px;line-height:1.25}
+  h1 .thin{color:var(--accent)}
+  h2{font-size:21px;margin:28px 0 8px}
+  p,li{color:var(--dim)}
+  b,strong{color:var(--ink)}
+  code{font-family:ui-monospace,Consolas,monospace;color:var(--accent);font-size:.93em}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 20px;margin:16px 0}
+  .card p:first-child{margin-top:0}.card p:last-child{margin-bottom:0}
+  .formula{font-family:ui-monospace,Consolas,monospace;color:var(--ink);background:#0d1322;border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin:12px 0;overflow-x:auto;white-space:nowrap}
+  a{color:var(--accent)}
+  footer{margin-top:34px;color:var(--dim);font-size:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="crumb">Nerd Heaven · The Lessons · Vector Shelf</p>
+  <h1>Gravitar <span class="thin">— gravity as an economy</span></h1>
+  <p>Space Wars bends its gravity by the inverse square; <b>Gravitar</b> (Atari, 1982) does something simpler and, in its
+  way, crueller: one planet, one constant pull, straight down, forever. No falloff, no safe altitude, no pause in the
+  billing. What the game adds to that single acceleration is a <i>price list</i> — and the price list is the design.</p>
+
+  <h2>The hover tax</h2>
+  <div class="formula">every frame: vy += g · dt&nbsp;&nbsp;&nbsp;·&nbsp;&nbsp;&nbsp; standing still costs thrust ∝ g, forever</div>
+  <p>To hover is to accelerate upward at exactly <code>g</code>, continuously — and thrust burns fuel. So altitude is
+  not a position, it is a subscription. Falling, by contrast, is free: the planet pays you in speed. Every decision in
+  the game reprices itself in those terms. Dive at a bunker and the approach is free but the climb out is bought;
+  snipe from high and the shooting is safe but the hovering bleeds the tank; the fuel pods sit in valleys precisely
+  where the fall makes you fastest and least precise. Skilled play is accounting: spend the fall, bank the pods, and
+  never buy altitude you are about to throw away. It is the same ledger as the Lunar Lander's on the Physics table —
+  there the budget is one landing; here it is a whole planet, refinanced pod by pod.</p>
+
+  <h2>Escalation by changing one number</h2>
+  <p>Clear a planet and the next differs, at heart, in a single constant: <code>g</code> rises (in this tribute, 65,
+  74, 83… units per second squared), and the bunkers' clocks quicken a little. Nothing else about the world changes —
+  same ship, same thrust, same terrain grammar — yet the whole economy tightens, because every price in it is
+  denominated in <code>g</code>. That is honest difficulty design: not new rules, but the old force turned up, so the
+  skill you learned remains the skill being tested. The 1982 original was infamous for exactly this honesty — a
+  difficulty curve like a cliff, climbed with the same hands you started with.</p>
+
+  <div class="card">
+    <p><b>What the audit measured</b> (real input path, headless Chrome, this page's own file): after a real ▶ Start, the
+    ship was left untouched for 1.2 seconds and the planet collected — downward velocity reached <b>103</b> units per
+    second from a standing start, the pull firing every frame with no key pressed. A bunker was then shot off its hill
+    by a real Space-fired shot from the shoulder position for the priced <b>250</b>. Zero page exceptions.</p>
+    <p><b>Honest limits:</b> the original wrapped this screen in a solar system — planet-hopping, a killer sun, a final
+    reactor run — and a tractor beam with its own button. This tribute keeps the planet screen, which is where the
+    lesson lives, and tractors pods on contact.</p>
+  </div>
+
+  <footer>
+    <p><a href="gravitar.html">▶ Play Gravitar</a> · <a href="index.html">← Back to Nerd Heaven</a> ·
+    <a href="../../arcade.html">The Arcade shelf</a></p>
+    <p>An original lesson for an original-code tribute. No ROMs, no original assets.</p>
+  </footer>
+</div>
+</body>
+</html>

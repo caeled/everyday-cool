@@ -258,3 +258,6 @@ Two more flat cabinets visiting from Nerd Heaven, built the same night at Steven
 ## The Vector Shelf completes its visit — Star Castle & Rip Off · 13 December 2026
 
 Two more flat cabinets visiting from Nerd Heaven, the last of the Bitvint five: `games/star-castle.html` (mine the three turning rings, line up the gaps, kill the cannon) and `games/rip-off.html` (guard the eight fuel canisters; pirates tow them off, a shot pirate drops its can where it fell). Link deltas only, as with the earlier Vector Shelf cabinets; cards on this arcade's `index.html` after Yars' Revenge's. Audited through the human input path in Nerd Heaven before shelving (record there, including the shot-tunnelling fix both games needed). The boys' receipts are open. Service worker `davids-arcade-v31` → `davids-arcade-v32`. Files: `games/star-castle.html`, `games/rip-off.html`, `index.html`, `sw.js`, `COLLECTION.md`.
+
+## 2026-12-13 (evening) — four more flat cabinets: Battlezone, Space Wars, Omega Race, Gravitar
+Flat cabinet copies of the evening's Vector Shelf additions in `games/` (lesson links point back to Nerd Heaven, footer to David's index, shelf link to the collection arcade), four card-star entries in `index.html` after Yars' Revenge's, and the service worker bumped to `davids-arcade-v33`.

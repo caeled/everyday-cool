@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Space Wars — duel around a star · Nerd Heaven</title>
+<meta name="description" content="A tribute to Cinematronics' 1977 Space Wars, the first vector game: two ships duel around a central star whose gravity bends ships and shots alike.">
+<style>
+  :root{--ink:#e8ecf4;--dim:#9aa7bd;--accent:#7ee2ff;--gold:#ffcf7d;--red:#ff7d7d;--panel:#12182b;--line:#263355}
+  *{box-sizing:border-box}
+  body{margin:0;background:#05070f;color:var(--ink);font:16px/1.55 "Segoe UI",system-ui,-apple-system,sans-serif}
+  .wrap{max-width:1020px;margin:0 auto;padding:28px 20px 60px}
+  .crumb{color:var(--gold);letter-spacing:.18em;font-size:12px;text-transform:uppercase;margin:0 0 8px}
+  h1{font-size:32px;margin:0 0 10px;line-height:1.2}
+  h1 .thin{color:var(--accent)}
+  p.lede{color:var(--dim);max-width:72ch}
+  .stage{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin:18px 0}
+  canvas{display:block;width:100%;height:auto;background:#030409;border-radius:8px;cursor:crosshair}
+  .hud{display:flex;gap:22px;flex-wrap:wrap;font-family:ui-monospace,Consolas,monospace;font-size:14px;color:var(--dim);padding:10px 4px 2px}
+  .hud b{color:var(--ink)}
+  .hud button{background:#0d1322;color:var(--dim);border:1px solid var(--line);border-radius:8px;padding:3px 12px;font:inherit;cursor:pointer}
+  .hud button.on{color:var(--gold);border-color:var(--gold)}
+  table.keys{border-collapse:collapse;margin:10px 0;font-size:15px}
+  table.keys td{padding:3px 14px 3px 0;color:var(--dim)}
+  table.keys td:first-child{color:var(--ink);font-family:ui-monospace,Consolas,monospace;white-space:nowrap}
+  details{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin:16px 0}
+  summary{cursor:pointer;font-weight:600}
+  details p,details li{color:var(--dim)}
+  details b,details strong{color:var(--ink)}
+  .note{border-left:3px solid var(--gold);background:#0d1322;padding:12px 16px;border-radius:0 10px 10px 0;margin:16px 0;color:var(--dim)}
+  .note b{color:var(--ink)}
+  a{color:var(--accent)}
+  footer{margin-top:34px;color:var(--dim);font-size:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="crumb">Nerd Heaven · Dad's Arcade · Vector Shelf</p>
+  <h1>Space Wars <span class="thin">— duel around a star</span></h1>
+  <p class="lede">A tribute to Cinematronics' <b>Space Wars</b> (1977) — the first vector game ever sold, Larry Rosenthal's
+  Vectorbeam hardware drawing two ships around a star. The star is not scenery: its gravity pulls on both ships
+  <i>and on every shot</i>, so a straight line is a local rumour. Slingshot around it, bend your fire across it, and
+  don't fall in. First captain to five kills takes the duel.</p>
+
+  <div class="stage">
+    <canvas id="cv" width="900" height="600" aria-label="Space Wars field"></canvas>
+    <div class="hud">
+      <span>YOU <b id="hYou">0</b></span>
+      <span>FOE <b id="hFoe">0</b></span>
+      <span>FIRST TO <b>5</b></span>
+      <button id="btnStart">▶ Start</button>
+      <button id="btnPause">⏸ Pause</button>
+      <button id="btnSound" class="on">🔊 Sound</button>
+    </div>
+  </div>
+
+  <table class="keys">
+    <tr><td>← → or A / D</td><td>Turn your ship (the needle)</td></tr>
+    <tr><td>↑ or W</td><td>Thrust</td></tr>
+    <tr><td>Space / Click</td><td>Fire (click fires toward the pointer)</td></tr>
+    <tr><td>P</td><td>Pause</td></tr>
+  </table>
+
+  <details>
+    <summary>How it plays — and what the 1977 original did</summary>
+    <p><b>Gravity is the third player.</b> The star pulls everything, always, by the inverse square — halving your
+    distance quadruples the pull. Ships spawn in orbit and decay if you let them; shots fired across the star arrive
+    somewhere other than where you aimed, bent around it. The duel is therefore fought twice: once against the other
+    captain, and once against the well you're both standing in. Falling into the star counts as a kill for your
+    opponent — the well scores too.</p>
+    <p><b>The foe flies honest.</b> The wedge-shaped foe steers for a firing solution, thrusts to hold its orbit, and
+    fires when the geometry favours it. It makes the same mistakes the gravity makes it make.</p>
+    <p><b>The original</b> (1977) began as Larry Rosenthal's MIT-thesis hardware and a version of the PDP-1's
+    <i>Spacewar!</i> (1962) — the first video game of all, still being fought around the same star fifteen years later.
+    Two players shared one cabinet and one gravity well; this tribute gives the second chair to the machine.
+    <a href="../../nerd-heaven-tech-support/space-wars-lesson.html">📖 Read the lesson</a> — the inverse square, bent shots, and the oldest game
+    there is.</p>
+  </details>
+
+  <p class="note"><b>House rules:</b> this is an original-code tribute, built for this arcade — no ROMs, no original assets,
+  nothing uploaded.</p>
+
+  <footer>
+    <p><a href="../index.html">← Back to David's Arcade</a> · <a href="../../../arcade.html">The Arcade shelf</a> ·
+    <a href="../../nerd-heaven-tech-support/space-wars-lesson.html">📖 The Space Wars lesson</a></p>
+  </footer>
+</div>
+<script>
+'use strict';
+/* ================= Space Wars =================
+   One gravity well, two ships, and shots that obey the same law as the
+   ships: a = G * m / r^2 toward the star, softened near the core so the
+   well is deep but not singular. Nothing in this game moves in a
+   straight line for long — that is the whole design. */
+var cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+var W = 900, H = 600, SX = 450, SY = 300, GM = 260000, STAR_R = 17;
+var you = { x: 250, y: 300, vx: 0, vy: -95, a: -Math.PI/2, alive: true, cd: 0 };
+var foe = { x: 650, y: 300, vx: 0, vy: 95, a: Math.PI/2, alive: true, cd: 0, think: 0 };
+var shots = [], parts = [], stars = [];
+var youScore = 0, foeScore = 0, state = 'ready', respawnT = 0, deadWho = null;
+var keys = {}, mouse = null, sndOn = true, AC = null, paused = false;
+for (var i = 0; i < 120; i++) stars.push({ x: Math.random()*W, y: Math.random()*H, s: Math.random() < 0.25 ? 2.2 : 1.3 });
+function audio(){ if (!AC) { try { AC = new (window.AudioContext||window.webkitAudioContext)(); } catch(e){} }
+  if (AC && AC.state === 'suspended') AC.resume(); return AC; }
+function beep(fr, dur, type, vol, slide){
+  if (!sndOn || !audio()) return;
+  var t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain();
+  o.type = type || 'square'; o.frequency.setValueAtTime(fr, t);
+  if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, fr + slide), t + dur);
+  g.gain.setValueAtTime(vol || 0.05, t); g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+  o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + dur + 0.02);
+}
+function grav(o, dt){
+  var dx = SX - o.x, dy = SY - o.y, r2 = dx * dx + dy * dy + 900, r = Math.sqrt(r2);
+  var a = GM / r2;
+  o.vx += dx / r * a * dt; o.vy += dy / r * a * dt;
+}
+function spawn(ship, x, y, vx, vy, a){ ship.x = x; ship.y = y; ship.vx = vx; ship.vy = vy; ship.a = a; ship.alive = true; ship.cd = 0; }
+function startGame(){
+  youScore = 0; foeScore = 0; shots = []; parts = [];
+  spawn(you, 250, 300, 0, -98, -Math.PI/2);
+  spawn(foe, 650, 300, 0, 98, Math.PI/2);
+  state = 'play'; syncHud();
+  beep(262, 0.1, 'square', 0.05); setTimeout(function(){ beep(523, 0.14, 'square', 0.05); }, 110);
+}
+function syncHud(){
+  document.getElementById('hYou').textContent = youScore;
+  document.getElementById('hFoe').textContent = foeScore;
+}
+function burst(x, y, col, n){
+  for (var i = 0; i < (n || 14); i++) parts.push({ x: x, y: y, vx: (Math.random()*2-1)*160, vy: (Math.random()*2-1)*160, t: 0, life: 0.6, col: col });
+}
+function fire(ship, foeShip){
+  if (!ship.alive || ship.cd > 0) return;
+  ship.cd = 0.28;
+  shots.push({ x: ship.x + Math.cos(ship.a) * 14, y: ship.y + Math.sin(ship.a) * 14,
+    vx: ship.vx + Math.cos(ship.a) * 330, vy: ship.vy + Math.sin(ship.a) * 330, foe: ship === foe, t: 0 });
+  beep(ship === foe ? 620 : 880, 0.08, 'sawtooth', 0.035, -300);
+}
+function kill(ship, byStar){
+  if (!ship.alive) return;
+  ship.alive = false;
+  burst(ship.x, ship.y, ship === foe ? '#ffd97a' : '#7ee2ff', 18);
+  beep(140, 0.4, 'sawtooth', 0.07, -90);
+  if (ship === foe) youScore++; else foeScore++;
+  deadWho = ship; respawnT = 1.5; syncHud();
+  if (youScore >= 5 || foeScore >= 5) state = 'over';
+}
+var lastT = performance.now();
+function step(now){
+  var dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
+  if (!paused && state === 'play') {
+    [you, foe].forEach(function(ship){
+      if (!ship.alive) return;
+      ship.cd = Math.max(0, ship.cd - dt);
+      grav(ship, dt);
+      ship.x += ship.vx * dt; ship.y += ship.vy * dt;
+      if (Math.hypot(ship.x - SX, ship.y - SY) < STAR_R + 6) kill(ship, true);
+      if (ship.x < -30) ship.x = W + 30; if (ship.x > W + 30) ship.x = -30;
+      if (ship.y < -30) ship.y = H + 30; if (ship.y > H + 30) ship.y = -30;
+    });
+    if (you.alive) {
+      if (keys.ArrowLeft || keys.a || keys.A) you.a -= 3.6 * dt;
+      if (keys.ArrowRight || keys.d || keys.D) you.a += 3.6 * dt;
+      if (keys.ArrowUp || keys.w || keys.W) { you.vx += Math.cos(you.a) * 190 * dt; you.vy += Math.sin(you.a) * 190 * dt; }
+    }
+    /* the foe: hold an orbit, steer for a solution, fire when it favours him */
+    if (foe.alive && you.alive) {
+      foe.think -= dt;
+      if (foe.think <= 0) {
+        foe.think = 0.12;
+        var dx = you.x - foe.x, dy = you.y - foe.y, dist = Math.hypot(dx, dy);
+        var lead = dist / 330;
+        var tx = you.x + you.vx * lead, ty = you.y + you.vy * lead;
+        foe.want = Math.atan2(ty - foe.y, tx - foe.x);
+        foe.wantFire = dist < 430 && Math.random() < 0.75;
+        var rs = Math.hypot(foe.x - SX, foe.y - SY);
+        foe.wantThrust = rs < 150 || Math.hypot(foe.vx, foe.vy) < 55;
+      }
+      var d = (foe.want || 0) - foe.a;
+      while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI;
+      foe.a += Math.max(-2.6 * dt, Math.min(2.6 * dt, d));
+      if (foe.wantThrust) { foe.vx += Math.cos(foe.a) * 150 * dt; foe.vy += Math.sin(foe.a) * 150 * dt; }
+      if (foe.wantFire && Math.abs(d) < 0.16) fire(foe, you);
+    }
+    if (you.alive && foe.alive && Math.hypot(you.x - foe.x, you.y - foe.y) < 17) { kill(you); kill(foe); }
+    /* shots obey gravity too — substepped */
+    for (var i = shots.length - 1; i >= 0; i--) {
+      var sh = shots[i]; sh.t += dt;
+      var dead = sh.t > 2.6;
+      var steps = 3;
+      for (var stp = 0; stp < steps && !dead; stp++) {
+        grav(sh, dt / steps);
+        sh.x += sh.vx * dt / steps; sh.y += sh.vy * dt / steps;
+        if (Math.hypot(sh.x - SX, sh.y - SY) < STAR_R) { dead = true; break; }
+        var target = sh.foe ? you : foe;
+        if (target.alive && Math.hypot(target.x - sh.x, target.y - sh.y) < 13) { kill(target); dead = true; break; }
+        if (sh.x < -20 || sh.x > W + 20 || sh.y < -20 || sh.y > H + 20) dead = true;
+      }
+      if (dead) shots.splice(i, 1);
+    }
+    if (deadWho && state === 'play') {
+      respawnT -= dt;
+      if (respawnT <= 0) {
+        if (deadWho === foe) spawn(foe, 650, 300, 0, 98, Math.PI/2); else spawn(you, 250, 300, 0, -98, -Math.PI/2);
+        deadWho = null;
+      }
+    }
+  }
+  parts.forEach(function(p){ p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; });
+  parts = parts.filter(function(p){ return p.t < p.life; });
+  draw(now / 1000);
+  requestAnimationFrame(step);
+}
+function drawShip(ship, col, needle){
+  ctx.save(); ctx.translate(ship.x, ship.y); ctx.rotate(ship.a);
+  ctx.strokeStyle = col; ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  if (needle) { ctx.moveTo(15, 0); ctx.lineTo(-11, 6); ctx.lineTo(-7, 0); ctx.lineTo(-11, -6); }
+  else { ctx.moveTo(14, 0); ctx.lineTo(-12, 10); ctx.lineTo(-5, 0); ctx.lineTo(-12, -10); }
+  ctx.closePath(); ctx.stroke();
+  ctx.restore();
+}
+function draw(t){
+  ctx.fillStyle = '#030409'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = 'rgba(170,195,235,0.7)';
+  stars.forEach(function(s){ ctx.fillRect(s.x, s.y, s.s, s.s); });
+  /* the star */
+  ctx.save(); ctx.translate(SX, SY); ctx.rotate(t * 0.7);
+  ctx.strokeStyle = '#ffd97a'; ctx.lineWidth = 2.2; ctx.shadowColor = 'rgba(255,200,100,0.85)'; ctx.shadowBlur = 14;
+  for (var r = 0; r < 4; r++) { ctx.save(); ctx.rotate(r * Math.PI / 4); ctx.strokeRect(-11, -11, 22, 22); ctx.restore(); }
+  ctx.fillStyle = '#ffe9a8'; ctx.beginPath(); ctx.arc(0, 0, 4.5, 0, 6.29); ctx.fill();
+  ctx.restore();
+  shots.forEach(function(sh){ ctx.fillStyle = sh.foe ? '#ffd97a' : '#aee6ff'; ctx.fillRect(sh.x - 2.2, sh.y - 2.2, 4.4, 4.4); });
+  if (you.alive) drawShip(you, '#7ee2ff', true);
+  if (foe.alive) drawShip(foe, '#ff9d6b', false);
+  parts.forEach(function(p){
+    ctx.strokeStyle = p.col; ctx.globalAlpha = 1 - p.t / p.life; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(p.x - 3.5, p.y); ctx.lineTo(p.x + 3.5, p.y); ctx.moveTo(p.x, p.y - 3.5); ctx.lineTo(p.x, p.y + 3.5); ctx.stroke();
+  });
+  ctx.globalAlpha = 1;
+  ctx.textAlign = 'center';
+  if (state === 'ready') {
+    ctx.fillStyle = 'rgba(3,4,9,0.74)'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#e8ecf4'; ctx.font = '700 38px "Segoe UI",sans-serif';
+    ctx.fillText('SPACE WARS', SX, 240);
+    ctx.fillStyle = '#9aa7bd'; ctx.font = '17px "Segoe UI",sans-serif';
+    ctx.fillText('The star pulls ships and shots alike. First to five.', SX, 278);
+    ctx.fillStyle = '#ffcf7d'; ctx.font = '700 19px "Segoe UI",sans-serif';
+    ctx.fillText('Press ▶ Start, or hit Enter', SX, 322);
+  } else if (state === 'over') {
+    ctx.fillStyle = 'rgba(3,4,9,0.78)'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = youScore > foeScore ? '#7ee2ff' : '#ff9d6b'; ctx.font = '700 36px "Segoe UI",sans-serif';
+    ctx.fillText(youScore > foeScore ? 'THE NEEDLE TAKES THE DUEL' : 'THE WEDGE TAKES THE DUEL', SX, 256);
+    ctx.fillStyle = '#e8ecf4'; ctx.font = '18px "Segoe UI",sans-serif';
+    ctx.fillText('You ' + youScore + ' · Foe ' + foeScore, SX, 298);
+    ctx.fillStyle = '#ffcf7d'; ctx.font = '700 18px "Segoe UI",sans-serif';
+    ctx.fillText('Press ▶ Start to duel again', SX, 340);
+  }
+  ctx.textAlign = 'left';
+}
+/* ================= input ================= */
+function canvasPos(e){
+  var r = cv.getBoundingClientRect();
+  var cx = (e.touches ? e.touches[0].clientX : e.clientX), cy = (e.touches ? e.touches[0].clientY : e.clientY);
+  return { x: (cx - r.left) * W / r.width, y: (cy - r.top) * H / r.height };
+}
+cv.addEventListener('mousemove', function(e){ mouse = canvasPos(e); });
+cv.addEventListener('mousedown', function(){
+  if (state !== 'play' || !you.alive || !mouse) return;
+  you.a = Math.atan2(mouse.y - you.y, mouse.x - you.x); fire(you, foe);
+});
+cv.addEventListener('touchend', function(e){ if (state === 'play') fire(you, foe); e.preventDefault(); }, { passive: false });
+window.addEventListener('keydown', function(e){
+  keys[e.key] = true;
+  if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].indexOf(e.key) >= 0) e.preventDefault();
+  if (e.key === ' ') fire(you, foe);
+  if (e.key === 'Enter' && state !== 'play') startGame();
+  if (e.key === 'p' || e.key === 'P') togglePause();
+});
+window.addEventListener('keyup', function(e){ keys[e.key] = false; });
+function togglePause(){
+  if (state !== 'play') return;
+  paused = !paused;
+  document.getElementById('btnPause').textContent = paused ? '▶ Resume' : '⏸ Pause';
+}
+document.getElementById('btnStart').addEventListener('click', startGame);
+document.getElementById('btnPause').addEventListener('click', togglePause);
+document.getElementById('btnSound').addEventListener('click', function(){
+  sndOn = !sndOn; this.classList.toggle('on', sndOn); this.textContent = sndOn ? '🔊 Sound' : '🔇 Muted';
+});
+requestAnimationFrame(step);
+window.__spacewars = {
+  state: function(){ return { state: state, you: youScore, foe: foeScore,
+    youShip: { x: Math.round(you.x), y: Math.round(you.y), vx: Math.round(you.vx), vy: Math.round(you.vy), alive: you.alive },
+    foeShip: { x: Math.round(foe.x), y: Math.round(foe.y), alive: foe.alive }, shots: shots.length }; },
+  start: startGame,
+  fire: function(){ fire(you, foe); },
+  place: function(x, y, vx, vy, a){ you.x = x; you.y = y; you.vx = vx || 0; you.vy = vy || 0; if (a !== undefined) you.a = a; },
+  placeFoe: function(x, y, vx, vy){ foe.x = x; foe.y = y; foe.vx = vx || 0; foe.vy = vy || 0; }
+};
+</script>
+</body>
+</html>

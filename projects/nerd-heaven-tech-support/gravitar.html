@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gravitar — the planet pulls · Nerd Heaven</title>
+<meta name="description" content="A tribute to Atari's 1982 vector classic Gravitar: fly a ship in a planet's gravity well — shoot the bunkers, steal the fuel, and never stop arguing with the pull.">
+<style>
+  :root{--ink:#e8ecf4;--dim:#9aa7bd;--accent:#7ee2ff;--gold:#ffcf7d;--red:#ff7d7d;--panel:#12182b;--line:#263355}
+  *{box-sizing:border-box}
+  body{margin:0;background:#05070f;color:var(--ink);font:16px/1.55 "Segoe UI",system-ui,-apple-system,sans-serif}
+  .wrap{max-width:1020px;margin:0 auto;padding:28px 20px 60px}
+  .crumb{color:var(--gold);letter-spacing:.18em;font-size:12px;text-transform:uppercase;margin:0 0 8px}
+  h1{font-size:32px;margin:0 0 10px;line-height:1.2}
+  h1 .thin{color:var(--accent)}
+  p.lede{color:var(--dim);max-width:72ch}
+  .stage{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin:18px 0}
+  canvas{display:block;width:100%;height:auto;background:#030409;border-radius:8px;cursor:crosshair}
+  .hud{display:flex;gap:22px;flex-wrap:wrap;font-family:ui-monospace,Consolas,monospace;font-size:14px;color:var(--dim);padding:10px 4px 2px}
+  .hud b{color:var(--ink)}
+  .hud button{background:#0d1322;color:var(--dim);border:1px solid var(--line);border-radius:8px;padding:3px 12px;font:inherit;cursor:pointer}
+  .hud button.on{color:var(--gold);border-color:var(--gold)}
+  table.keys{border-collapse:collapse;margin:10px 0;font-size:15px}
+  table.keys td{padding:3px 14px 3px 0;color:var(--dim)}
+  table.keys td:first-child{color:var(--ink);font-family:ui-monospace,Consolas,monospace;white-space:nowrap}
+  details{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin:16px 0}
+  summary{cursor:pointer;font-weight:600}
+  details p,details li{color:var(--dim)}
+  details b,details strong{color:var(--ink)}
+  .note{border-left:3px solid var(--gold);background:#0d1322;padding:12px 16px;border-radius:0 10px 10px 0;margin:16px 0;color:var(--dim)}
+  .note b{color:var(--ink)}
+  a{color:var(--accent)}
+  footer{margin-top:34px;color:var(--dim);font-size:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="crumb">Nerd Heaven · Dad's Arcade · Vector Shelf</p>
+  <h1>Gravitar <span class="thin">— the planet pulls</span></h1>
+  <p class="lede">A tribute to Atari's <b>Gravitar</b> (1982), the vector shelf's argument with gravity: your ship hangs over
+  a planet's jagged surface and the planet pulls, constantly, honestly, at a rate printed nowhere on the screen. Shoot
+  the bunkers off the hillsides, tractor the fuel pods out of their valleys — thrust burns the fuel you're here to
+  steal — and clear the planet before the well, a bunker, or an empty tank settles the argument.</p>
+
+  <div class="stage">
+    <canvas id="cv" width="900" height="600" aria-label="Gravitar planet surface"></canvas>
+    <div class="hud">
+      <span>SCORE <b id="hScore">0</b></span>
+      <span>BEST <b id="hBest">0</b></span>
+      <span>PLANET <b id="hPlanet">1</b></span>
+      <span>SHIPS <b id="hLives">3</b></span>
+      <span>FUEL <b id="hFuel">100</b></span>
+      <button id="btnStart">▶ Start</button>
+      <button id="btnPause">⏸ Pause</button>
+      <button id="btnSound" class="on">🔊 Sound</button>
+    </div>
+  </div>
+
+  <table class="keys">
+    <tr><td>← → or A / D</td><td>Turn the ship</td></tr>
+    <tr><td>↑ or W</td><td>Thrust (burns fuel)</td></tr>
+    <tr><td>Space / Click</td><td>Fire (click aims the nose at the pointer first)</td></tr>
+    <tr><td>Touch a fuel pod</td><td>Tractor it in: +40 fuel</td></tr>
+    <tr><td>P</td><td>Pause</td></tr>
+  </table>
+
+  <details>
+    <summary>How it plays — and what the 1982 original did</summary>
+    <p><b>Gravity is a budget, not a backdrop.</b> The pull never stops and never varies its rate — what varies is your
+    answer to it, and every answer costs fuel. Hovering is a continuous purchase. Diving at a bunker is free speed the
+    planet gives you and charges you to climb out of. Skilled Gravitar is therefore an economy: fall where falling
+    helps, thrust only where thrust pays, and let the pods — placed in the valleys gravity makes dangerous — refinance
+    the flight.</p>
+    <p><b>The bunkers shoot back on a clock</b>, and their shots obey no gravity — straight lines, aimed at where you
+    are. Clear every bunker and the planet falls: the next pulls harder and shoots faster. The terrain is solid and
+    entirely unforgiving; there is no landing in this tribute, only not-crashing.</p>
+    <p><b>The original</b> (Atari, 1982) wrapped this planet screen in a whole solar system — a sun that killed you, a
+    reactor run at the end of the universe — and was famous for a difficulty curve like a cliff face. This tribute
+    keeps the heart of it: one ship, one well, one fuel gauge. <a href="gravitar-lesson.html">📖 Read the lesson</a> —
+    constant acceleration, the hover tax, and gravity as an economy.</p>
+  </details>
+
+  <p class="note"><b>House rules:</b> this is an original-code tribute, built for this arcade — no ROMs, no original assets,
+  nothing uploaded. Your best score is kept in this browser only.</p>
+
+  <footer>
+    <p><a href="index.html">← Back to Nerd Heaven</a> · <a href="../../arcade.html">The Arcade shelf</a> ·
+    <a href="gravitar-lesson.html">📖 The Gravitar lesson</a></p>
+  </footer>
+</div>
+<script>
+'use strict';
+/* ================= Gravitar =================
+   A constant acceleration, applied to one ship, every frame, without
+   exception — and a fuel gauge that prices every answer to it. The
+   terrain is a polyline; the bunkers sit on it; the pods sit in its
+   valleys, where the pull makes you clumsy. */
+var cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+var W = 900, H = 600;
+var ship = { x: 450, y: 90, vx: 0, vy: 0, a: Math.PI/2, alive: true };
+var terrain = [], bunkers = [], pods = [], shots = [], bolts = [], parts = [], stars = [];
+var score = 0, best = +(localStorage.getItem('gravitar-best') || 0);
+var lives = 3, planet = 0, fuel = 100, state = 'ready', deathT = 0, fireCd = 0, grav = 62;
+var keys = {}, sndOn = true, AC = null, paused = false;
+document.getElementById('hBest').textContent = best;
+for (var i = 0; i < 120; i++) stars.push({ x: Math.random()*W, y: Math.random()*H * 0.7, s: Math.random() < 0.25 ? 2.2 : 1.3 });
+function audio(){ if (!AC) { try { AC = new (window.AudioContext||window.webkitAudioContext)(); } catch(e){} }
+  if (AC && AC.state === 'suspended') AC.resume(); return AC; }
+function beep(fr, dur, type, vol, slide){
+  if (!sndOn || !audio()) return;
+  var t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain();
+  o.type = type || 'square'; o.frequency.setValueAtTime(fr, t);
+  if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, fr + slide), t + dur);
+  g.gain.setValueAtTime(vol || 0.05, t); g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+  o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + dur + 0.02);
+}
+function groundY(x){
+  for (var i = 0; i < terrain.length - 1; i++) {
+    var a = terrain[i], b = terrain[i + 1];
+    if (x >= a.x && x <= b.x) return a.y + (b.y - a.y) * (x - a.x) / (b.x - a.x);
+  }
+  return 560;
+}
+function buildPlanet(){
+  planet++; grav = 56 + planet * 9;
+  terrain = [];
+  var y = 470 + Math.random() * 40;
+  for (var x = 0; x <= 900; x += 75) {
+    terrain.push({ x: x, y: y });
+    y += (Math.random()*2-1) * 62; y = Math.max(400, Math.min(548, y));
+  }
+  terrain[terrain.length - 1].y = terrain[terrain.length - 2].y;
+  bunkers = []; pods = [];
+  var spots = [120, 300, 480, 660, 810];
+  spots.forEach(function(x, i){
+    if (i % 2 === 0) bunkers.push({ x: x, y: groundY(x), fireT: 1.2 + Math.random() * 2.2, alive: true });
+    else pods.push({ x: x, y: groundY(x) - 10, taken: false });
+  });
+  if (planet % 2 === 0) bunkers.push({ x: 570, y: groundY(570), fireT: 2, alive: true });
+  ship.x = 450; ship.y = 90; ship.vx = 0; ship.vy = 0; ship.a = Math.PI / 2; ship.alive = true;
+  document.getElementById('hPlanet').textContent = planet; syncHud();
+}
+function startGame(){
+  score = 0; lives = 3; planet = 0; fuel = 100; shots = []; bolts = []; parts = [];
+  state = 'play'; buildPlanet();
+  beep(262, 0.1, 'square', 0.05); setTimeout(function(){ beep(523, 0.14, 'square', 0.05); }, 110);
+}
+function syncHud(){
+  document.getElementById('hScore').textContent = score;
+  document.getElementById('hLives').textContent = Math.max(0, lives);
+  document.getElementById('hFuel').textContent = Math.max(0, Math.round(fuel));
+  if (score > best) { best = score; localStorage.setItem('gravitar-best', best); document.getElementById('hBest').textContent = best; }
+}
+function burst(x, y, col, n){
+  for (var i = 0; i < (n || 12); i++) parts.push({ x: x, y: y, vx: (Math.random()*2-1)*160, vy: (Math.random()*2-1)*160, t: 0, life: 0.55, col: col });
+}
+function fire(){
+  if (state !== 'play' || !ship.alive || fireCd > 0) return;
+  fireCd = 0.19;
+  shots.push({ x: ship.x + Math.cos(ship.a) * 14, y: ship.y + Math.sin(ship.a) * 14, vx: ship.vx + Math.cos(ship.a) * 540, vy: ship.vy + Math.sin(ship.a) * 540 });
+  beep(920, 0.08, 'sawtooth', 0.04, -540);
+}
+function killShip(){
+  if (!ship.alive || state !== 'play') return;
+  ship.alive = false; lives--; burst(ship.x, ship.y, '#dfe8ff', 20);
+  beep(150, 0.45, 'sawtooth', 0.08, -110); syncHud();
+  deathT = 1.4;
+  if (lives <= 0) state = 'over';
+}
+var lastT = performance.now();
+function step(now){
+  var dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
+  if (!paused && state === 'play') {
+    fireCd = Math.max(0, fireCd - dt);
+    if (ship.alive) {
+      if (keys.ArrowLeft || keys.a || keys.A) ship.a -= 3.4 * dt;
+      if (keys.ArrowRight || keys.d || keys.D) ship.a += 3.4 * dt;
+      ship.vy += grav * dt; /* the pull — always, without exception */
+      if ((keys.ArrowUp || keys.w || keys.W) && fuel > 0) {
+        ship.vx += Math.cos(ship.a) * 205 * dt; ship.vy += Math.sin(ship.a) * 205 * dt;
+        fuel -= 9.5 * dt;
+        if (Math.random() < 0.3) parts.push({ x: ship.x - Math.cos(ship.a) * 14, y: ship.y - Math.sin(ship.a) * 14, vx: -ship.vx * 0.2, vy: -ship.vy * 0.2 + 30, t: 0, life: 0.3, col: '#ffb35c' });
+      }
+      ship.x += ship.vx * dt; ship.y += ship.vy * dt;
+      if (ship.x < 12) { ship.x = 12; ship.vx = Math.abs(ship.vx) * 0.4; }
+      if (ship.x > W - 12) { ship.x = W - 12; ship.vx = -Math.abs(ship.vx) * 0.4; }
+      if (ship.y < 12) { ship.y = 12; ship.vy = Math.abs(ship.vy) * 0.4; }
+      if (ship.y > groundY(ship.x) - 9) killShip();
+      pods.forEach(function(p){
+        if (!p.taken && Math.hypot(p.x - ship.x, p.y - ship.y) < 18) {
+          p.taken = true; fuel = Math.min(130, fuel + 40); score += 100;
+          beep(660, 0.12, 'square', 0.05, 220); syncHud();
+        }
+      });
+    } else {
+      deathT -= dt;
+      if (deathT <= 0 && lives > 0 && state === 'play') { ship.x = 450; ship.y = 90; ship.vx = 0; ship.vy = 0; ship.alive = true; bolts = []; }
+    }
+    /* bunkers fire straight shots at where you are */
+    bunkers.forEach(function(b){
+      if (!b.alive) return;
+      b.fireT -= dt;
+      if (b.fireT <= 0 && ship.alive) {
+        b.fireT = Math.max(1.1, 2.6 - planet * 0.22) * (0.75 + Math.random() * 0.6);
+        var a = Math.atan2(ship.y - (b.y - 12), ship.x - b.x);
+        bolts.push({ x: b.x, y: b.y - 14, vx: Math.cos(a) * 265, vy: Math.sin(a) * 265 });
+        beep(240, 0.14, 'sawtooth', 0.035, -90);
+      }
+    });
+    for (var i = bolts.length - 1; i >= 0; i--) {
+      var bo = bolts[i]; bo.x += bo.vx * dt; bo.y += bo.vy * dt;
+      if (bo.x < -10 || bo.x > W + 10 || bo.y < -10 || bo.y > H + 10 || bo.y > groundY(bo.x) - 2) { bolts.splice(i, 1); continue; }
+      if (ship.alive && Math.hypot(bo.x - ship.x, bo.y - ship.y) < 13) { bolts.splice(i, 1); killShip(); }
+    }
+    /* shots — substepped; bunkers die, terrain stops them */
+    for (var s = shots.length - 1; s >= 0; s--) {
+      var sh = shots[s], dead = false;
+      var steps = Math.max(1, Math.ceil(540 * dt / 6));
+      for (var stp = 0; stp < steps && !dead; stp++) {
+        sh.x += sh.vx * dt / steps; sh.y += sh.vy * dt / steps;
+        if (sh.x < -10 || sh.x > W + 10 || sh.y < -10 || sh.y > H + 10) { dead = true; break; }
+        for (var j = 0; j < bunkers.length; j++) {
+          var bk = bunkers[j];
+          if (bk.alive && Math.hypot(bk.x - sh.x, (bk.y - 8) - sh.y) < 15) {
+            bk.alive = false; score += 250; burst(bk.x, bk.y - 8, '#ff9d6b', 16);
+            beep(280, 0.16, 'square', 0.06, -150); syncHud();
+            if (!bunkers.some(function(b2){ return b2.alive; })) {
+              score += 500; state = 'planet-down';
+              setTimeout(function(){ if (state === 'planet-down') { state = 'play'; buildPlanet(); } }, 1000);
+            }
+            dead = true; break;
+          }
+        }
+        if (!dead && sh.y > groundY(sh.x) - 2) dead = true;
+      }
+      if (dead) shots.splice(s, 1);
+    }
+    if (fuel <= 0 && ship.alive && ship.y > groundY(ship.x) - 10) killShip();
+  }
+  parts.forEach(function(p){ p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; });
+  parts = parts.filter(function(p){ return p.t < p.life; });
+  draw(now / 1000);
+  requestAnimationFrame(step);
+}
+function drawShipShape(x, y, a, col){
+  ctx.save(); ctx.translate(x, y); ctx.rotate(a);
+  ctx.strokeStyle = col; ctx.lineWidth = 1.8;
+  ctx.beginPath(); ctx.moveTo(14, 0); ctx.lineTo(-10, 9); ctx.lineTo(-6, 0); ctx.lineTo(-10, -9); ctx.closePath(); ctx.stroke();
+  ctx.restore();
+}
+function draw(t){
+  ctx.fillStyle = '#030409'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = 'rgba(170,195,235,0.7)';
+  stars.forEach(function(s){ ctx.fillRect(s.x, s.y, s.s, s.s); });
+  /* terrain */
+  ctx.strokeStyle = '#7ee2ff'; ctx.lineWidth = 2; ctx.shadowColor = 'rgba(110,200,255,0.6)'; ctx.shadowBlur = 6;
+  ctx.beginPath();
+  terrain.forEach(function(p, i){ if (i === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y); });
+  ctx.stroke(); ctx.shadowBlur = 0;
+  /* bunkers */
+  bunkers.forEach(function(b){
+    if (!b.alive) return;
+    ctx.save(); ctx.translate(b.x, b.y);
+    ctx.strokeStyle = '#ff9d6b'; ctx.lineWidth = 1.8;
+    ctx.beginPath(); ctx.moveTo(-13, 0); ctx.lineTo(-6, -11); ctx.lineTo(6, -11); ctx.lineTo(13, 0); ctx.stroke();
+    ctx.fillStyle = '#ff9d6b'; ctx.fillRect(-2, -15, 4, 5);
+    ctx.restore();
+  });
+  /* pods */
+  pods.forEach(function(p){
+    if (p.taken) return;
+    ctx.save(); ctx.translate(p.x, p.y);
+    ctx.strokeStyle = '#ffd97a'; ctx.lineWidth = 1.8; ctx.shadowColor = 'rgba(255,200,100,0.7)'; ctx.shadowBlur = 6;
+    ctx.strokeRect(-7, -7, 14, 14); ctx.rotate(Math.PI / 4); ctx.strokeRect(-7, -7, 14, 14);
+    ctx.restore();
+  });
+  ctx.fillStyle = '#ff7d7d';
+  bolts.forEach(function(b){ ctx.fillRect(b.x - 2.2, b.y - 2.2, 4.4, 4.4); });
+  ctx.fillStyle = '#ffe9a8';
+  shots.forEach(function(sh){ ctx.fillRect(sh.x - 2.4, sh.y - 2.4, 4.8, 4.8); });
+  if (ship.alive) drawShipShape(ship.x, ship.y, ship.a, '#dfe8ff');
+  /* fuel gauge */
+  ctx.fillStyle = 'rgba(255,255,255,0.14)'; ctx.fillRect(24, 18, 150, 10);
+  ctx.fillStyle = fuel > 30 ? '#ffd97a' : '#ff7d7d'; ctx.fillRect(24, 18, Math.max(0, Math.min(150, fuel / 130 * 150)), 10);
+  parts.forEach(function(p){
+    ctx.strokeStyle = p.col; ctx.globalAlpha = 1 - p.t / p.life; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(p.x - 3.5, p.y); ctx.lineTo(p.x + 3.5, p.y); ctx.moveTo(p.x, p.y - 3.5); ctx.lineTo(p.x, p.y + 3.5); ctx.stroke();
+  });
+  ctx.globalAlpha = 1;
+  ctx.textAlign = 'center';
+  if (state === 'ready') {
+    ctx.fillStyle = 'rgba(3,4,9,0.74)'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#e8ecf4'; ctx.font = '700 38px "Segoe UI",sans-serif';
+    ctx.fillText('GRAVITAR', 450, 240);
+    ctx.fillStyle = '#9aa7bd'; ctx.font = '17px "Segoe UI",sans-serif';
+    ctx.fillText('The planet pulls. Thrust is money. Spend it where it pays.', 450, 278);
+    ctx.fillStyle = '#ffcf7d'; ctx.font = '700 19px "Segoe UI",sans-serif';
+    ctx.fillText('Press ▶ Start, or hit Enter', 450, 322);
+  } else if (state === 'planet-down') {
+    ctx.fillStyle = '#ffcf7d'; ctx.font = '700 26px "Segoe UI",sans-serif';
+    ctx.fillText('PLANET DOWN', 450, 200);
+  } else if (state === 'over') {
+    ctx.fillStyle = 'rgba(3,4,9,0.78)'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#ff7d7d'; ctx.font = '700 36px "Segoe UI",sans-serif';
+    ctx.fillText('THE WELL KEEPS THE LAST WORD', 450, 256);
+    ctx.fillStyle = '#e8ecf4'; ctx.font = '18px "Segoe UI",sans-serif';
+    ctx.fillText('Score ' + score + ' · reached planet ' + planet, 450, 298);
+    ctx.fillStyle = '#ffcf7d'; ctx.font = '700 18px "Segoe UI",sans-serif';
+    ctx.fillText('Press ▶ Start to fall again', 450, 340);
+  }
+  ctx.textAlign = 'left';
+}
+/* ================= input ================= */
+function canvasPos(e){
+  var r = cv.getBoundingClientRect();
+  var cx = (e.touches ? e.touches[0].clientX : e.clientX), cy = (e.touches ? e.touches[0].clientY : e.clientY);
+  return { x: (cx - r.left) * W / r.width, y: (cy - r.top) * H / r.height };
+}
+cv.addEventListener('mousedown', function(e){
+  if (state !== 'play' || !ship.alive) return;
+  var p = canvasPos(e); ship.a = Math.atan2(p.y - ship.y, p.x - ship.x); fire();
+});
+cv.addEventListener('touchend', function(e){ if (state === 'play') fire(); e.preventDefault(); }, { passive: false });
+window.addEventListener('keydown', function(e){
+  keys[e.key] = true;
+  if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].indexOf(e.key) >= 0) e.preventDefault();
+  if (e.key === ' ') fire();
+  if (e.key === 'Enter' && state !== 'play' && state !== 'planet-down') startGame();
+  if (e.key === 'p' || e.key === 'P') togglePause();
+});
+window.addEventListener('keyup', function(e){ keys[e.key] = false; });
+function togglePause(){
+  if (state !== 'play') return;
+  paused = !paused;
+  document.getElementById('btnPause').textContent = paused ? '▶ Resume' : '⏸ Pause';
+}
+document.getElementById('btnStart').addEventListener('click', startGame);
+document.getElementById('btnPause').addEventListener('click', togglePause);
+document.getElementById('btnSound').addEventListener('click', function(){
+  sndOn = !sndOn; this.classList.toggle('on', sndOn); this.textContent = sndOn ? '🔊 Sound' : '🔇 Muted';
+});
+requestAnimationFrame(step);
+window.__gravitar = {
+  state: function(){ return { state: state, score: score, lives: lives, planet: planet, fuel: Math.round(fuel),
+    bunkers: bunkers.filter(function(b){ return b.alive; }).length,
+    ship: { x: Math.round(ship.x), y: Math.round(ship.y), vx: Math.round(ship.vx), vy: Math.round(ship.vy), alive: ship.alive } }; },
+  start: startGame, fire: fire,
+  place: function(x, y, a){ ship.x = x; ship.y = y; ship.vx = 0; ship.vy = 0; if (a !== undefined) ship.a = a; },
+  bunkerPos: function(){ for (var i = 0; i < bunkers.length; i++) if (bunkers[i].alive) return { x: Math.round(bunkers[i].x), y: Math.round(bunkers[i].y) }; return null; },
+  groundAt: function(x){ return Math.round(groundY(x)); }
+};
+</script>
+</body>
+</html>

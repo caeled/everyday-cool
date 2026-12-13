@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Battlezone — the wireframe plain · Nerd Heaven</title>
+<meta name="description" content="A tribute to Atari's 1980 vector classic Battlezone: first-person tank combat on a wireframe plain — the first game to build a whole 3D world out of lines.">
+<style>
+  :root{--ink:#e8ecf4;--dim:#9aa7bd;--accent:#7ee2ff;--gold:#ffcf7d;--red:#ff7d7d;--panel:#12182b;--line:#263355}
+  *{box-sizing:border-box}
+  body{margin:0;background:#05070f;color:var(--ink);font:16px/1.55 "Segoe UI",system-ui,-apple-system,sans-serif}
+  .wrap{max-width:1020px;margin:0 auto;padding:28px 20px 60px}
+  .crumb{color:var(--gold);letter-spacing:.18em;font-size:12px;text-transform:uppercase;margin:0 0 8px}
+  h1{font-size:32px;margin:0 0 10px;line-height:1.2}
+  h1 .thin{color:var(--accent)}
+  p.lede{color:var(--dim);max-width:72ch}
+  .stage{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin:18px 0}
+  canvas{display:block;width:100%;height:auto;background:#030409;border-radius:8px;cursor:crosshair}
+  .hud{display:flex;gap:22px;flex-wrap:wrap;font-family:ui-monospace,Consolas,monospace;font-size:14px;color:var(--dim);padding:10px 4px 2px}
+  .hud b{color:var(--ink)}
+  .hud button{background:#0d1322;color:var(--dim);border:1px solid var(--line);border-radius:8px;padding:3px 12px;font:inherit;cursor:pointer}
+  .hud button.on{color:var(--gold);border-color:var(--gold)}
+  table.keys{border-collapse:collapse;margin:10px 0;font-size:15px}
+  table.keys td{padding:3px 14px 3px 0;color:var(--dim)}
+  table.keys td:first-child{color:var(--ink);font-family:ui-monospace,Consolas,monospace;white-space:nowrap}
+  details{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin:16px 0}
+  summary{cursor:pointer;font-weight:600}
+  details p,details li{color:var(--dim)}
+  details b,details strong{color:var(--ink)}
+  .note{border-left:3px solid var(--gold);background:#0d1322;padding:12px 16px;border-radius:0 10px 10px 0;margin:16px 0;color:var(--dim)}
+  .note b{color:var(--ink)}
+  a{color:var(--accent)}
+  footer{margin-top:34px;color:var(--dim);font-size:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="crumb">Nerd Heaven · Dad's Arcade · Vector Shelf</p>
+  <h1>Battlezone <span class="thin">— the wireframe plain</span></h1>
+  <p class="lede">A tribute to Atari's <b>Battlezone</b> (1980) — the first game to put the player <i>inside</i> a whole
+  three-dimensional world and draw every bit of it in lines: a tank on an endless plain of pyramids and cubes, a
+  volcano on the horizon, enemy tanks read first as blips on the radar sweep and only then as shapes in the gunsight.
+  Nothing here is a picture. Every object is a handful of points in a world, projected onto the screen by one divide.</p>
+
+  <div class="stage">
+    <canvas id="cv" width="900" height="600" aria-label="Battlezone viewport"></canvas>
+    <div class="hud">
+      <span>SCORE <b id="hScore">0</b></span>
+      <span>BEST <b id="hBest">0</b></span>
+      <span>TANKS <b id="hLives">3</b></span>
+      <span>KILLS <b id="hKills">0</b></span>
+      <button id="btnStart">▶ Start</button>
+      <button id="btnPause">⏸ Pause</button>
+      <button id="btnSound" class="on">🔊 Sound</button>
+    </div>
+  </div>
+
+  <table class="keys">
+    <tr><td>← → or A / D</td><td>Turn the tank</td></tr>
+    <tr><td>↑ or W</td><td>Drive forward</td></tr>
+    <tr><td>↓ or S</td><td>Reverse</td></tr>
+    <tr><td>Space / Click</td><td>Fire the cannon</td></tr>
+    <tr><td>P</td><td>Pause</td></tr>
+  </table>
+
+  <details>
+    <summary>How it plays — and what the 1980 original did</summary>
+    <p><b>Two instruments, one world.</b> The radar strip at the top sweeps your front arc: a blip there is a tank in
+    the world, at that bearing, whether or not it has grown big enough to see. Turn until the blip centres, drive
+    until the wireframe tank fills the sight, and fire. Enemy tanks hunt the same way — they close, strafe, and shoot;
+    one shell is enough, for either of you. Solid obstacles block shells and movement alike: the plain's geometry is
+    cover, if you use it.</p>
+    <p><b>Scoring is the original's.</b> A tank pays 1,000. Now and then something crosses the sky that is not a tank —
+    the flying saucer pays 5,000 and does not shoot back; it only taunts. Three tanks per game.</p>
+    <p><b>The original</b> (Atari, 1980) was played through a periscope viewport on a green-phosphor vector monitor, and
+    it was enough of a simulation that the U.S. Army asked Atari for a training version — the first time a game
+    cabinet was treated as military hardware. Underneath, it is Tailgunner's divide pointed the other way: instead of
+    targets growing at a fixed gun, the <i>world</i> streams past a moving eye. <a href="../../nerd-heaven-tech-support/battlezone-lesson.html">📖 Read
+    the lesson</a> — the projection, the radar as a second projection, and why lines were enough.</p>
+  </details>
+
+  <p class="note"><b>House rules:</b> this is an original-code tribute, built for this arcade — no ROMs, no original assets,
+  nothing uploaded. Your best score is kept in this browser only.</p>
+
+  <footer>
+    <p><a href="../index.html">← Back to David's Arcade</a> · <a href="../../../arcade.html">The Arcade shelf</a> ·
+    <a href="../../nerd-heaven-tech-support/battlezone-lesson.html">📖 The Battlezone lesson</a></p>
+  </footer>
+</div>
+<script>
+'use strict';
+/* ================= Battlezone =================
+   A world of points. The tank has a position and a heading in world space;
+   every object is stored in world coordinates, rotated into view space
+   each frame (dx, dz), and projected by the same divide as Tailgunner:
+   screen = centre + x * f / z. The radar is the same world drawn from
+   above — two projections, one truth. */
+var cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+var W = 900, H = 600, CX = 450, HOR = 268, F = 430;
+var me = { x: 0, z: 0, a: 0, alive: true };
+var obstacles = [], foes = [], shells = [], parts = [];
+var saucer = null, saucerT = 14;
+var score = 0, best = +(localStorage.getItem('battlezone-best') || 0);
+var lives = 3, kills = 0, state = 'ready', deathT = 0, fireCd = 0, spawnT = 1;
+var keys = {}, sndOn = true, AC = null, paused = false;
+document.getElementById('hBest').textContent = best;
+(function scatter(){
+  for (var i = 0; i < 26; i++) {
+    var x = (Math.random()*2-1) * 900, z = (Math.random()*2-1) * 900;
+    if (Math.hypot(x, z) < 120) { x += 260; }
+    obstacles.push({ x: x, z: z, kind: Math.random() < 0.5 ? 'pyr' : 'cube', s: 26 + Math.random() * 30 });
+  }
+})();
+function audio(){ if (!AC) { try { AC = new (window.AudioContext||window.webkitAudioContext)(); } catch(e){} }
+  if (AC && AC.state === 'suspended') AC.resume(); return AC; }
+function beep(fr, dur, type, vol, slide){
+  if (!sndOn || !audio()) return;
+  var t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain();
+  o.type = type || 'square'; o.frequency.setValueAtTime(fr, t);
+  if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, fr + slide), t + dur);
+  g.gain.setValueAtTime(vol || 0.05, t); g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+  o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + dur + 0.02);
+}
+function startGame(){
+  score = 0; lives = 3; kills = 0; foes = []; shells = []; parts = []; saucer = null; saucerT = 12;
+  me.x = 0; me.z = 0; me.a = 0; me.alive = true; spawnT = 0.8; state = 'play'; syncHud();
+  beep(196, 0.1, 'square', 0.05); setTimeout(function(){ beep(392, 0.14, 'square', 0.05); }, 110);
+}
+function syncHud(){
+  document.getElementById('hScore').textContent = score;
+  document.getElementById('hLives').textContent = Math.max(0, lives);
+  document.getElementById('hKills').textContent = kills;
+  if (score > best) { best = score; localStorage.setItem('battlezone-best', best); document.getElementById('hBest').textContent = best; }
+}
+function burst(x, z, col, n){
+  for (var i = 0; i < (n || 14); i++) parts.push({ x: x + (Math.random()*2-1)*16, y: 0, z: z + (Math.random()*2-1)*16,
+    vx: (Math.random()*2-1)*40, vz: (Math.random()*2-1)*40, t: 0, life: 0.6, col: col });
+}
+function spawnFoe(){
+  var a = Math.random() * Math.PI * 2, d = 620 + Math.random() * 260;
+  foes.push({ x: me.x + Math.sin(a) * d, z: me.z + Math.cos(a) * d, a: a + Math.PI, fireT: 2.4 + Math.random() * 2.4, strafe: Math.random() < 0.5 ? 1 : -1, strafeT: 2 + Math.random() * 2 });
+}
+function fire(){
+  if (state !== 'play' || !me.alive || fireCd > 0) return;
+  fireCd = 0.55;
+  shells.push({ x: me.x + Math.sin(me.a) * 20, z: me.z + Math.cos(me.a) * 20,
+    vx: Math.sin(me.a) * 340, vz: Math.cos(me.a) * 340, foe: false });
+  beep(140, 0.24, 'sawtooth', 0.07, -60);
+}
+function killMe(){
+  if (!me.alive || state !== 'play') return;
+  me.alive = false; lives--; burst(me.x, me.z, '#bfe8c8', 22);
+  beep(90, 0.5, 'sawtooth', 0.08, -50); syncHud();
+  deathT = 1.5;
+  if (lives <= 0) state = 'over';
+}
+function view(x, z){
+  var dx = x - me.x, dz = z - me.z;
+  var ca = Math.cos(-me.a), sa = Math.sin(-me.a);
+  return { x: dx * ca - dz * sa, z: dx * sa + dz * ca };
+}
+function proj(x, y, z){
+  var v = view(x, z);
+  if (v.z < 8) return null;
+  var s = F / v.z;
+  return { x: CX + v.x * s, y: HOR - y * s, s: s, vz: v.z };
+}
+var lastT = performance.now();
+function step(now){
+  var dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
+  if (!paused && state === 'play') {
+    fireCd = Math.max(0, fireCd - dt);
+    if (me.alive) {
+      if (keys.ArrowLeft || keys.a || keys.A) me.a -= 1.55 * dt;
+      if (keys.ArrowRight || keys.d || keys.D) me.a += 1.55 * dt;
+      var sp = 0;
+      if (keys.ArrowUp || keys.w || keys.W) sp = 95;
+      if (keys.ArrowDown || keys.s || keys.S) sp = -55;
+      if (sp) {
+        var nx = me.x + Math.sin(me.a) * sp * dt, nz = me.z + Math.cos(me.a) * sp * dt, blocked = false;
+        obstacles.forEach(function(o){ if (Math.hypot(o.x - nx, o.z - nz) < o.s * 0.8) blocked = true; });
+        if (!blocked) { me.x = nx; me.z = nz; }
+      }
+    } else {
+      deathT -= dt;
+      if (deathT <= 0 && lives > 0 && state === 'play') { me.alive = true; shells = shells.filter(function(s){ return !s.foe; }); }
+    }
+    if (foes.length < 2 && me.alive) { spawnT -= dt; if (spawnT <= 0) { spawnFoe(); spawnT = 3.5 + Math.random() * 2.5; } }
+    /* foes hunt */
+    for (var i = foes.length - 1; i >= 0; i--) {
+      var f = foes[i];
+      var want = Math.atan2(me.x - f.x, me.z - f.z);
+      var da = want - f.a; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI;
+      f.a += Math.max(-1.1 * dt, Math.min(1.1 * dt, da));
+      var dist = Math.hypot(me.x - f.x, me.z - f.z);
+      f.strafeT -= dt; if (f.strafeT <= 0) { f.strafe = -f.strafe; f.strafeT = 2 + Math.random() * 2.5; }
+      var fsp = dist > 210 ? 62 : 20;
+      f.x += Math.sin(f.a) * fsp * dt + Math.cos(f.a) * f.strafe * 26 * dt;
+      f.z += Math.cos(f.a) * fsp * dt - Math.sin(f.a) * f.strafe * 26 * dt;
+      if (dist < 30 && me.alive) { foes.splice(i, 1); killMe(); continue; }
+      if (me.alive) {
+        f.fireT -= dt;
+        if (f.fireT <= 0 && dist < 520) {
+          f.fireT = 2.8 + Math.random() * 2.2;
+          shells.push({ x: f.x + Math.sin(f.a) * 20, z: f.z + Math.cos(f.a) * 20, vx: Math.sin(f.a) * 300, vz: Math.cos(f.a) * 300, foe: true });
+          beep(220, 0.18, 'sawtooth', 0.04, -80);
+        }
+      }
+    }
+    /* saucer */
+    saucerT -= dt;
+    if (!saucer && saucerT <= 0) { var sa2 = Math.random() * Math.PI * 2;
+      saucer = { x: me.x + Math.sin(sa2) * 700, z: me.z + Math.cos(sa2) * 700, vx: (Math.random()*2-1) * 90, vz: (Math.random()*2-1) * 90, t: 9 }; }
+    if (saucer) { saucer.x += saucer.vx * dt; saucer.z += saucer.vz * dt; saucer.t -= dt; if (saucer.t <= 0) { saucer = null; saucerT = 13 + Math.random() * 8; } }
+    /* shells — substepped so a 340 u/s shell cannot step over a tank */
+    for (var s2 = shells.length - 1; s2 >= 0; s2--) {
+      var sh = shells[s2], dead = false;
+      var steps = Math.max(1, Math.ceil(340 * dt / 7));
+      for (var stp = 0; stp < steps && !dead; stp++) {
+        sh.x += sh.vx * dt / steps; sh.z += sh.vz * dt / steps;
+        obstacles.forEach(function(o){ if (Math.hypot(o.x - sh.x, o.z - sh.z) < o.s * 0.75) dead = true; });
+        if (dead) break;
+        if (!sh.foe) {
+          for (var j = foes.length - 1; j >= 0; j--) {
+            if (Math.hypot(foes[j].x - sh.x, foes[j].z - sh.z) < 24) {
+              burst(foes[j].x, foes[j].z, '#ffb35c', 18); foes.splice(j, 1);
+              score += 1000; kills++; beep(120, 0.35, 'square', 0.07, -60); dead = true; syncHud(); break;
+            }
+          }
+          if (!dead && saucer && Math.hypot(saucer.x - sh.x, saucer.z - sh.z) < 26) {
+            burst(saucer.x, saucer.z, '#7ee2ff', 20); saucer = null; saucerT = 14 + Math.random() * 8;
+            score += 5000; beep(660, 0.4, 'square', 0.07, 440); dead = true; syncHud();
+          }
+        } else if (me.alive && Math.hypot(me.x - sh.x, me.z - sh.z) < 20) { dead = true; killMe(); }
+        if (Math.hypot(sh.x - me.x, sh.z - me.z) > 1200) dead = true;
+      }
+      if (dead) shells.splice(s2, 1);
+    }
+  }
+  parts.forEach(function(p){ p.t += dt; p.x += p.vx * dt; p.z += p.vz * dt; });
+  parts = parts.filter(function(p){ return p.t < p.life; });
+  draw(now / 1000);
+  requestAnimationFrame(step);
+}
+function lines(pts, col, lw){
+  ctx.strokeStyle = col; ctx.lineWidth = lw || 1.8;
+  ctx.beginPath();
+  var started = false;
+  for (var i = 0; i < pts.length; i++) {
+    var p = proj(pts[i][0], pts[i][1], pts[i][2]);
+    if (!p) { started = false; continue; }
+    if (!started) { ctx.moveTo(p.x, p.y); started = true; } else ctx.lineTo(p.x, p.y);
+  }
+  ctx.stroke();
+}
+function drawBox(x, z, s, h, col){
+  var x0 = x - s/2, x1 = x + s/2, z0 = z - s/2, z1 = z + s/2;
+  lines([[x0,0,z0],[x1,0,z0],[x1,0,z1],[x0,0,z1],[x0,0,z0]], col);
+  lines([[x0,h,z0],[x1,h,z0],[x1,h,z1],[x0,h,z1],[x0,h,z0]], col);
+  [[x0,z0],[x1,z0],[x1,z1],[x0,z1]].forEach(function(c){ lines([[c[0],0,c[1]],[c[0],h,c[1]]], col); });
+}
+function drawPyr(x, z, s, h, col){
+  var x0 = x - s/2, x1 = x + s/2, z0 = z - s/2, z1 = z + s/2;
+  lines([[x0,0,z0],[x1,0,z0],[x1,0,z1],[x0,0,z1],[x0,0,z0]], col);
+  [[x0,z0],[x1,z0],[x1,z1],[x0,z1]].forEach(function(c){ lines([[c[0],0,c[1]],[x,h,z]], col); });
+}
+function drawTank(x, z, a, col){
+  /* hull + turret + barrel, in world space, rotated by the tank's heading */
+  var ca = Math.cos(a), sa = Math.sin(a);
+  function P(lx, y, lz){ return [x + lx * ca + lz * sa, y, z - lx * sa + lz * ca]; }
+  var hull = [P(-16,2,-20), P(16,2,-20), P(16,2,20), P(-16,2,20), P(-16,2,-20)];
+  var top = [P(-13,12,-14), P(13,12,-14), P(13,12,14), P(-13,12,14), P(-13,12,-14)];
+  lines(hull, col); lines(top, col);
+  for (var i = 0; i < 4; i++) lines([hull[i], top[i]], col);
+  var tur = [P(-7,12,-6), P(7,12,-6), P(7,19,-6), P(-7,19,-6), P(-7,12,-6)];
+  lines(tur, col);
+  lines([P(0,16,0), P(0,17,34)], col, 2.4);
+}
+function draw(t){
+  ctx.fillStyle = '#04140a'; ctx.fillRect(0, 0, W, H);
+  /* mountains + volcano silhouette */
+  ctx.strokeStyle = 'rgba(90,220,130,0.55)'; ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.moveTo(0, HOR);
+  var peaks = [70,130,40,110,60,150,55,120,45,100,70,135,50,95,65];
+  for (var i = 0; i <= peaks.length; i++) ctx.lineTo(i * (W / peaks.length), HOR - peaks[i % peaks.length] * 0.55);
+  ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(648, HOR); ctx.lineTo(700, HOR - 96); ctx.lineTo(724, HOR - 78); ctx.lineTo(748, HOR - 96); ctx.lineTo(800, HOR); ctx.stroke();
+  /* ground cracks */
+  ctx.strokeStyle = 'rgba(90,220,130,0.28)';
+  for (var g = 0; g < 7; g++) {
+    var gx = ((g * 173 + 60) % 500) - 250, gz = 120 + (g * 97) % 480;
+    var p1 = proj(me.x + gx, 0, me.z + gz), p2 = proj(me.x + gx + 26, 0, me.z + gz + 40);
+    if (p1 && p2) { ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke(); }
+  }
+  var sorted = obstacles.slice().sort(function(a, b){
+    return (Math.pow(b.x-me.x,2)+Math.pow(b.z-me.z,2)) - (Math.pow(a.x-me.x,2)+Math.pow(a.z-me.z,2));
+  });
+  sorted.forEach(function(o){
+    var v = view(o.x, o.z); if (v.z < 10 || v.z > 1100) return;
+    if (o.kind === 'pyr') drawPyr(o.x, o.z, o.s, o.s * 0.8, 'rgba(110,255,160,0.85)');
+    else drawBox(o.x, o.z, o.s, o.s * 0.62, 'rgba(110,255,160,0.85)');
+  });
+  foes.forEach(function(f){ var v = view(f.x, f.z); if (v.z > 10 && v.z < 1200) drawTank(f.x, f.z, f.a, '#ffb35c'); });
+  if (saucer) {
+    var sp2 = proj(saucer.x, 60, saucer.z);
+    if (sp2) { ctx.strokeStyle = '#7ee2ff'; ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.ellipse(sp2.x, sp2.y, 20 * sp2.s * 10 / 10, 6 * sp2.s, 0, 0, 6.29); ctx.stroke();
+      ctx.beginPath(); ctx.arc(sp2.x, sp2.y - 5 * sp2.s, 7 * sp2.s, Math.PI, 0); ctx.stroke(); }
+  }
+  shells.forEach(function(sh){
+    var p = proj(sh.x, 10, sh.z);
+    if (p) { ctx.fillStyle = sh.foe ? '#ff9d6b' : '#eaffea'; ctx.fillRect(p.x - 2.4, p.y - 2.4, 4.8, 4.8); }
+  });
+  parts.forEach(function(p){
+    var q = proj(p.x, 8, p.z);
+    if (q) { ctx.strokeStyle = p.col; ctx.globalAlpha = 1 - p.t / p.life; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(q.x - 4, q.y); ctx.lineTo(q.x + 4, q.y); ctx.moveTo(q.x, q.y - 4); ctx.lineTo(q.x, q.y + 4); ctx.stroke(); }
+  });
+  ctx.globalAlpha = 1;
+  /* gunsight */
+  ctx.strokeStyle = '#bfe8c8'; ctx.lineWidth = 1.8;
+  ctx.beginPath(); ctx.moveTo(CX - 34, HOR - 6); ctx.lineTo(CX - 12, HOR - 6); ctx.moveTo(CX + 12, HOR - 6); ctx.lineTo(CX + 34, HOR - 6);
+  ctx.moveTo(CX, HOR - 40); ctx.lineTo(CX, HOR - 18); ctx.moveTo(CX, HOR + 6); ctx.lineTo(CX, HOR + 26); ctx.stroke();
+  ctx.strokeRect(CX - 52, HOR - 52, 104, 92);
+  /* radar: the same world from above, front arc only */
+  ctx.fillStyle = 'rgba(4,20,10,0.85)'; ctx.fillRect(330, 12, 240, 54);
+  ctx.strokeStyle = 'rgba(110,255,160,0.6)'; ctx.strokeRect(330, 12, 240, 54);
+  ctx.fillStyle = '#bfe8c8'; ctx.fillRect(448, 58, 4, 4);
+  function blip(x, z, col){
+    var v = view(x, z); if (v.z < 0) return;
+    var d = Math.min(1, Math.hypot(v.x, v.z) / 900);
+    var bx = 450 + (v.x / 900) * 110, by = 62 - d * 46;
+    ctx.fillStyle = col; ctx.fillRect(bx - 2.4, by - 2.4, 4.8, 4.8);
+  }
+  foes.forEach(function(f){ blip(f.x, f.z, '#ffb35c'); });
+  if (saucer) blip(saucer.x, saucer.z, '#7ee2ff');
+  if (!me.alive && state === 'play') { ctx.fillStyle = 'rgba(255,60,60,0.16)'; ctx.fillRect(0, 0, W, H); }
+  ctx.textAlign = 'center';
+  if (state === 'ready') {
+    ctx.fillStyle = 'rgba(2,10,4,0.78)'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#d8f4de'; ctx.font = '700 38px "Segoe UI",sans-serif';
+    ctx.fillText('BATTLEZONE', CX, 250);
+    ctx.fillStyle = '#9fc7aa'; ctx.font = '17px "Segoe UI",sans-serif';
+    ctx.fillText('Radar first. Eyes second. One shell is enough — either way.', CX, 288);
+    ctx.fillStyle = '#ffcf7d'; ctx.font = '700 19px "Segoe UI",sans-serif';
+    ctx.fillText('Press ▶ Start, or hit Enter', CX, 332);
+  } else if (state === 'over') {
+    ctx.fillStyle = 'rgba(2,10,4,0.8)'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#ff7d7d'; ctx.font = '700 36px "Segoe UI",sans-serif';
+    ctx.fillText('THE PLAIN IS QUIET', CX, 256);
+    ctx.fillStyle = '#e8ecf4'; ctx.font = '18px "Segoe UI",sans-serif';
+    ctx.fillText('Score ' + score + ' · ' + kills + ' tanks down', CX, 298);
+    ctx.fillStyle = '#ffcf7d'; ctx.font = '700 18px "Segoe UI",sans-serif';
+    ctx.fillText('Press ▶ Start to roll again', CX, 340);
+  }
+  ctx.textAlign = 'left';
+}
+/* ================= input ================= */
+cv.addEventListener('mousedown', function(){ if (state === 'play') fire(); });
+cv.addEventListener('touchend', function(e){ if (state === 'play') fire(); e.preventDefault(); }, { passive: false });
+window.addEventListener('keydown', function(e){
+  keys[e.key] = true;
+  if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].indexOf(e.key) >= 0) e.preventDefault();
+  if (e.key === ' ') fire();
+  if (e.key === 'Enter' && state !== 'play') startGame();
+  if (e.key === 'p' || e.key === 'P') togglePause();
+});
+window.addEventListener('keyup', function(e){ keys[e.key] = false; });
+function togglePause(){
+  if (state !== 'play') return;
+  paused = !paused;
+  document.getElementById('btnPause').textContent = paused ? '▶ Resume' : '⏸ Pause';
+}
+document.getElementById('btnStart').addEventListener('click', startGame);
+document.getElementById('btnPause').addEventListener('click', togglePause);
+document.getElementById('btnSound').addEventListener('click', function(){
+  sndOn = !sndOn; this.classList.toggle('on', sndOn); this.textContent = sndOn ? '🔊 Sound' : '🔇 Muted';
+});
+requestAnimationFrame(step);
+window.__battlezone = {
+  state: function(){ return { state: state, score: score, lives: lives, kills: kills, foes: foes.length,
+    me: { x: Math.round(me.x), z: Math.round(me.z), a: +me.a.toFixed(2), alive: me.alive }, shells: shells.length }; },
+  start: startGame, fire: fire,
+  place: function(x, z, a){ me.x = x; me.z = z; if (a !== undefined) me.a = a; },
+  placeFoeAhead: function(d){ foes = [{ x: me.x + Math.sin(me.a) * d, z: me.z + Math.cos(me.a) * d, a: me.a + Math.PI, fireT: 99, strafe: 1, strafeT: 99 }]; },
+  foePos: function(){ if (!foes.length) return null; var f = foes[0]; return { x: Math.round(f.x), z: Math.round(f.z) }; }
+};
+</script>
+</body>
+</html>

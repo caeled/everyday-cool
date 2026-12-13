@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Space Wars — the lesson · Nerd Heaven</title>
+<meta name="description" content="The lesson behind Space Wars: the inverse-square law as an opponent — one gravity well bending ships and shots alike, from Spacewar! in 1962 to the first vector cabinet in 1977.">
+<style>
+  :root{--ink:#e8ecf4;--dim:#9aa7bd;--accent:#7ee2ff;--gold:#ffcf7d;--red:#ff7d7d;--panel:#12182b;--line:#263355}
+  *{box-sizing:border-box}
+  body{margin:0;background:#05070f;color:var(--ink);font:16px/1.6 "Segoe UI",system-ui,-apple-system,sans-serif}
+  .wrap{max-width:920px;margin:0 auto;padding:28px 20px 60px}
+  .crumb{color:var(--gold);letter-spacing:.18em;font-size:12px;text-transform:uppercase;margin:0 0 8px}
+  h1{font-size:31px;margin:0 0 6px;line-height:1.25}
+  h1 .thin{color:var(--accent)}
+  h2{font-size:21px;margin:28px 0 8px}
+  p,li{color:var(--dim)}
+  b,strong{color:var(--ink)}
+  code{font-family:ui-monospace,Consolas,monospace;color:var(--accent);font-size:.93em}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 20px;margin:16px 0}
+  .card p:first-child{margin-top:0}.card p:last-child{margin-bottom:0}
+  .formula{font-family:ui-monospace,Consolas,monospace;color:var(--ink);background:#0d1322;border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin:12px 0;overflow-x:auto;white-space:nowrap}
+  a{color:var(--accent)}
+  footer{margin-top:34px;color:var(--dim);font-size:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="crumb">Nerd Heaven · The Lessons · Vector Shelf</p>
+  <h1>Space Wars <span class="thin">— the inverse square is the third player</span></h1>
+  <p>Before there were vector cabinets there was <i>Spacewar!</i> (PDP-1, 1962) — two ships around a star, written by
+  students who understood that a game needs a force nobody controls. <b>Space Wars</b> (Cinematronics, 1977) carried that
+  duel onto Larry Rosenthal's Vectorbeam hardware and became the first vector game ever sold. Fifteen years apart, same
+  star, same law. The law is the lesson.</p>
+
+  <h2>One law, applied to everything, without exception</h2>
+  <div class="formula">pull = G · M / r²&nbsp;&nbsp;&nbsp;·&nbsp;&nbsp;&nbsp; halve the distance → four times the pull</div>
+  <p>The star's gravity in this game is computed by one small function, and <i>everything</i> calls it: your ship, the
+  foe's ship, and every shot either of you fires. There is no separate "bullet physics." A shot is a small ship with no
+  engine. That single decision produces the game's entire character: fire bends around the star, a shot slingshot
+  across the well arrives early and off-line, and a duel fought close to the star is fought in a crosswind that
+  strengthens as you approach. Nobody tuned those behaviours in — they fall out of applying one law honestly. It is
+  the same discipline as the Docking game's gravity on the Physics table: simulate the force, and the tactics invent
+  themselves.</p>
+
+  <h2>An orbit is a controlled fall</h2>
+  <p>Both ships spawn moving sideways to the star at a speed chosen so the fall curves into a circle. Do nothing, and
+  the orbit decays — numerical drift and the softened core see to that — because an orbit is not a resting state, it is
+  a fall that keeps missing. Thrust is how you renegotiate the miss. This is the real solar system's bookkeeping at
+  toy scale, and it is why the game teaches something true: players who "get" Space Wars have understood, in their
+  hands, that orbiting is falling. The foe in this tribute flies by the same law with a simple steering rule — hold a
+  safe radius, aim where the target <i>will</i> be — and its mistakes are the gravity's, not scripted ones.</p>
+
+  <div class="card">
+    <p><b>What the audit measured</b> (real input path, headless Chrome, this page's own file): after a real ▶ Start, the
+    player's ship was left entirely alone for 1.6 seconds — and <b>moved measurably under gravity alone</b>, carried
+    along its orbit with no key ever pressed. Then, parked point-blank off the foe with a real Space-fired shot, the
+    foe died and the score moved to 1. Zero page exceptions.</p>
+    <p><b>Honest limits:</b> the 1977 cabinet was two humans at one set of buttons, with options for gravity strength,
+    star on or off, and negative gravity for the truly unwell. This tribute seats the machine in the second chair and
+    fixes the well at one honest depth. The softening near the core (the +900 in the denominator) is a numerical
+    courtesy the real universe does not extend.</p>
+  </div>
+
+  <footer>
+    <p><a href="space-wars.html">▶ Play Space Wars</a> · <a href="index.html">← Back to Nerd Heaven</a> ·
+    <a href="../../arcade.html">The Arcade shelf</a></p>
+    <p>An original lesson for an original-code tribute. No ROMs, no original assets.</p>
+  </footer>
+</div>
+</body>
+</html>
