@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rip Off — guard the fuel · Nerd Heaven</title>
+<meta name="description" content="A tribute to Cinematronics' 1979 vector classic Rip Off: pirates dive in, hook your fuel canisters and drag them off the field. Guard the fuel — shoot the pirates before they escape with it.">
+<style>
+  :root{--ink:#e8ecf4;--dim:#9aa7bd;--accent:#7ee2ff;--gold:#ffcf7d;--red:#ff7d7d;--panel:#12182b;--line:#263355}
+  *{box-sizing:border-box}
+  body{margin:0;background:#05070f;color:var(--ink);font:16px/1.55 "Segoe UI",system-ui,-apple-system,sans-serif}
+  .wrap{max-width:1020px;margin:0 auto;padding:28px 20px 60px}
+  .crumb{color:var(--gold);letter-spacing:.18em;font-size:12px;text-transform:uppercase;margin:0 0 8px}
+  h1{font-size:32px;margin:0 0 10px;line-height:1.2}
+  h1 .thin{color:var(--accent)}
+  p.lede{color:var(--dim);max-width:72ch}
+  .stage{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin:18px 0}
+  canvas{display:block;width:100%;height:auto;background:#030409;border-radius:8px;cursor:crosshair}
+  .hud{display:flex;gap:22px;flex-wrap:wrap;font-family:ui-monospace,Consolas,monospace;font-size:14px;color:var(--dim);padding:10px 4px 2px}
+  .hud b{color:var(--ink)}
+  .hud button{background:#0d1322;color:var(--dim);border:1px solid var(--line);border-radius:8px;padding:3px 12px;font:inherit;cursor:pointer}
+  .hud button.on{color:var(--gold);border-color:var(--gold)}
+  table.keys{border-collapse:collapse;margin:10px 0;font-size:15px}
+  table.keys td{padding:3px 14px 3px 0;color:var(--dim)}
+  table.keys td:first-child{color:var(--ink);font-family:ui-monospace,Consolas,monospace;white-space:nowrap}
+  details{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin:16px 0}
+  summary{cursor:pointer;font-weight:600}
+  details p,details li{color:var(--dim)}
+  details b,details strong{color:var(--ink)}
+  .note{border-left:3px solid var(--gold);background:#0d1322;padding:12px 16px;border-radius:0 10px 10px 0;margin:16px 0;color:var(--dim)}
+  .note b{color:var(--ink)}
+  a{color:var(--accent)}
+  footer{margin-top:34px;color:var(--dim);font-size:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="crumb">Nerd Heaven · Dad's Arcade · Vector Shelf</p>
+  <h1>Rip Off <span class="thin">— guard the fuel</span></h1>
+  <p class="lede">A tribute to Cinematronics' <b>Rip Off</b> (1979), one of the first cooperative vector games — here flown
+  solo. Eight fuel canisters sit in the open in the middle of the field, and pirate ships dive in for one reason only:
+  to hook a canister and drag it off the edge. They are not here to duel you. They are here to <i>steal</i>. Shoot a
+  pirate that is towing and the canister drops where it fell — guard what's left, because the game ends when the
+  field is empty, however many ships you have left.</p>
+
+  <div class="stage">
+    <canvas id="cv" width="900" height="600" aria-label="Rip Off playfield"></canvas>
+    <div class="hud">
+      <span>SCORE <b id="hScore">0</b></span>
+      <span>BEST <b id="hBest">0</b></span>
+      <span>WAVE <b id="hWave">1</b></span>
+      <span>SHIPS <b id="hLives">3</b></span>
+      <span>FUEL <b id="hFuel">8</b></span>
+      <button id="btnStart">▶ Start</button>
+      <button id="btnPause">⏸ Pause</button>
+      <button id="btnSound" class="on">🔊 Sound</button>
+    </div>
+  </div>
+
+  <table class="keys">
+    <tr><td>Arrow keys / WASD</td><td>Drive the ship</td></tr>
+    <tr><td>Mouse</td><td>Aim</td></tr>
+    <tr><td>Space / Click</td><td>Fire toward the pointer (or the way you're driving)</td></tr>
+    <tr><td>P</td><td>Pause</td></tr>
+  </table>
+
+  <details>
+    <summary>How it plays — and what the 1979 original did</summary>
+    <p><b>The enemy has a job, and it isn't you.</b> Every pirate spawns at an edge, beelines for the nearest canister
+    still on the field, hooks it, and turns for the nearest edge — slower while towing, which is your chance. A pirate
+    that crosses the edge with a canister takes that fuel out of the game for good. A pirate shot while towing drops
+    the canister on the spot, and there it stays: the field slowly scatters, and the defence gets wider and thinner.</p>
+    <p><b>Scoring climbs with nerve.</b> A pirate pays 10 points times the wave number — wave 1 pirates are cheap,
+    wave 5 pirates are worth guarding against properly. Clear every pirate in a wave with fuel still on the field and
+    the next wave comes faster, meaner, and — from wave 3 — shooting back. Losing all eight canisters ends the game
+    outright: the fuel was the base, and the base is gone.</p>
+    <p><b>The original</b> (Cinematronics, 1979, designed by Tim Skelly) put two players on the same side of the fight —
+    one of the earliest cooperative cabinets — against thieves who mostly ignored them. That inversion is the whole
+    lesson of the game: a defence problem, not a duel. <a href="../../nerd-heaven-tech-support/rip-off-lesson.html">📖 Read the lesson</a> — the enemy
+    with a job to do, and why guarding is a different skill from hunting.</p>
+  </details>
+
+  <p class="note"><b>House rules:</b> this is an original-code tribute, built for this arcade — no ROMs, no original assets,
+  nothing uploaded. Your best score is kept in this browser only.</p>
+
+  <footer>
+    <p><a href="../index.html">← Back to David&rsquo;s Arcade</a> · <a href="../../../arcade.html">The Arcade shelf</a> ·
+    <a href="../../nerd-heaven-tech-support/rip-off-lesson.html">📖 The Rip Off lesson</a></p>
+  </footer>
+</div>
+<script>
+'use strict';
+/* ================= Rip Off =================
+   The pirates are not duelists; they are workers. Each one seeks the
+   nearest canister, hooks it, and drags it to the nearest edge, slower
+   under tow. The player's problem is perimeter defence that widens every
+   time a dropped canister scatters the field. */
+var cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+var W = 900, H = 600;
+var ship = { x: 450, y: 470, vx: 0, vy: 0, a: -Math.PI/2, alive: true };
+var cans = [], pirates = [], shots = [], bolts = [], parts = [], stars = [];
+var score = 0, best = +(localStorage.getItem('ripoff-best') || 0);
+var lives = 3, wave = 0, state = 'ready', deathT = 0, fireCd = 0, toSpawn = 0, spawnT = 0, interT = 0;
+var keys = {}, mouse = null, sndOn = true, AC = null, paused = false;
+document.getElementById('hBest').textContent = best;
+for (var i = 0; i < 110; i++) stars.push({ x: Math.random()*W, y: Math.random()*H, s: Math.random() < 0.25 ? 2.2 : 1.3 });
+function audio(){ if (!AC) { try { AC = new (window.AudioContext||window.webkitAudioContext)(); } catch(e){} }
+  if (AC && AC.state === 'suspended') AC.resume(); return AC; }
+function beep(fr, dur, type, vol, slide){
+  if (!sndOn || !audio()) return;
+  var t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain();
+  o.type = type || 'square'; o.frequency.setValueAtTime(fr, t);
+  if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, fr + slide), t + dur);
+  g.gain.setValueAtTime(vol || 0.05, t); g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+  o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + dur + 0.02);
+}
+function layCans(){
+  cans = [];
+  for (var i = 0; i < 8; i++) {
+    var a = i / 8 * Math.PI * 2;
+    cans.push({ x: 450 + Math.cos(a) * 62, y: 300 + Math.sin(a) * 46, taken: false, carrier: null });
+  }
+}
+function startWave(){
+  wave++; toSpawn = 4 + wave * 2; spawnT = 0.5; interT = 0;
+  layCans();
+  document.getElementById('hWave').textContent = wave; syncHud();
+}
+function startGame(){
+  score = 0; lives = 3; wave = 0; pirates = []; shots = []; bolts = []; parts = [];
+  ship.x = 450; ship.y = 470; ship.alive = true; state = 'play';
+  startWave();
+  beep(330, 0.1, 'square', 0.05); setTimeout(function(){ beep(495, 0.14, 'square', 0.05); }, 110);
+}
+function fuelLeft(){ return cans.filter(function(c){ return !c.taken; }).length; }
+function syncHud(){
+  document.getElementById('hScore').textContent = score;
+  document.getElementById('hLives').textContent = Math.max(0, lives);
+  document.getElementById('hFuel').textContent = fuelLeft();
+  if (score > best) { best = score; localStorage.setItem('ripoff-best', best); document.getElementById('hBest').textContent = best; }
+}
+function burst(x, y, col, n){
+  for (var i = 0; i < (n || 12); i++) parts.push({ x: x, y: y, vx: (Math.random()*2-1)*170, vy: (Math.random()*2-1)*170, t: 0, life: 0.55, col: col });
+}
+function aimAngle(){
+  if (mouse) return Math.atan2(mouse.y - ship.y, mouse.x - ship.x);
+  return ship.a;
+}
+function fire(){
+  if (state !== 'play' || !ship.alive || fireCd > 0) return;
+  fireCd = 0.17;
+  var a = aimAngle();
+  shots.push({ x: ship.x + Math.cos(a) * 15, y: ship.y + Math.sin(a) * 15, vx: Math.cos(a) * 580, vy: Math.sin(a) * 580 });
+  beep(880, 0.08, 'sawtooth', 0.04, -500);
+}
+function killShip(){
+  if (!ship.alive || state !== 'play') return;
+  ship.alive = false; lives--; burst(ship.x, ship.y, '#dfe8ff', 20);
+  beep(150, 0.4, 'sawtooth', 0.08, -100); syncHud();
+  deathT = 1.4;
+  if (lives <= 0) state = 'over';
+}
+function spawnPirate(){
+  var edge = Math.floor(Math.random() * 4), x, y;
+  if (edge === 0) { x = Math.random() * W; y = -18; }
+  else if (edge === 1) { x = Math.random() * W; y = H + 18; }
+  else if (edge === 2) { x = -18; y = Math.random() * H; }
+  else { x = W + 18; y = Math.random() * H; }
+  pirates.push({ x: x, y: y, a: 0, cargo: null, fireT: 2 + Math.random() * 3, speed: 118 + wave * 11 });
+}
+function nearestEdge(x, y){
+  var d = [y, H - y, x, W - x], m = 0;
+  for (var i = 1; i < 4; i++) if (d[i] < d[m]) m = i;
+  return m === 0 ? { x: x, y: -30 } : m === 1 ? { x: x, y: H + 30 } : m === 2 ? { x: -30, y: y } : { x: W + 30, y: y };
+}
+var lastT = performance.now();
+function step(now){
+  var dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
+  if (!paused && state === 'play') {
+    fireCd = Math.max(0, fireCd - dt);
+    if (ship.alive) {
+      var ax = 0, ay = 0;
+      if (keys.ArrowLeft || keys.a || keys.A) ax -= 1;
+      if (keys.ArrowRight || keys.d || keys.D) ax += 1;
+      if (keys.ArrowUp || keys.w || keys.W) ay -= 1;
+      if (keys.ArrowDown || keys.s || keys.S) ay += 1;
+      if (ax || ay) {
+        var m = Math.hypot(ax, ay); ship.a = Math.atan2(ay, ax);
+        ship.vx = ax / m * 265; ship.vy = ay / m * 265;
+      } else { ship.vx *= 0.82; ship.vy *= 0.82; }
+      ship.x = Math.max(14, Math.min(W - 14, ship.x + ship.vx * dt));
+      ship.y = Math.max(14, Math.min(H - 14, ship.y + ship.vy * dt));
+    } else {
+      deathT -= dt;
+      if (deathT <= 0 && lives > 0 && state === 'play') { ship.x = 450; ship.y = 470; ship.alive = true; bolts = []; }
+    }
+    if (toSpawn > 0) { spawnT -= dt; if (spawnT <= 0) { spawnPirate(); toSpawn--; spawnT = Math.max(0.6, 1.7 - wave * 0.12) * (0.7 + Math.random() * 0.6); } }
+    /* pirates work */
+    for (var i = pirates.length - 1; i >= 0; i--) {
+      var p = pirates[i], target = null;
+      if (!p.cargo) {
+        var bd = 1e18;
+        cans.forEach(function(c){ if (c.taken) return; var d = (c.x - p.x) * (c.x - p.x) + (c.y - p.y) * (c.y - p.y); if (d < bd) { bd = d; target = c; } });
+        if (!target) { pirates.splice(i, 1); continue; }
+        var pa = Math.atan2(target.y - p.y, target.x - p.x); p.a = pa;
+        p.x += Math.cos(pa) * p.speed * dt; p.y += Math.sin(pa) * p.speed * dt;
+        if (Math.hypot(target.x - p.x, target.y - p.y) < 16) { p.cargo = target; target.carrier = p; }
+      } else {
+        var exit = nearestEdge(p.x, p.y), ea = Math.atan2(exit.y - p.y, exit.x - p.x); p.a = ea;
+        p.x += Math.cos(ea) * p.speed * 0.62 * dt; p.y += Math.sin(ea) * p.speed * 0.62 * dt;
+        p.cargo.x = p.x - Math.cos(ea) * 20; p.cargo.y = p.y - Math.sin(ea) * 20;
+        if (p.x < -22 || p.x > W + 22 || p.y < -22 || p.y > H + 22) {
+          p.cargo.taken = true; p.cargo.carrier = null;
+          pirates.splice(i, 1); beep(220, 0.25, 'square', 0.05, -120); syncHud();
+          if (fuelLeft() <= 0 && state === 'play') { state = 'over'; }
+          continue;
+        }
+      }
+      if (wave >= 3 && ship.alive) {
+        p.fireT -= dt;
+        if (p.fireT <= 0 && Math.hypot(ship.x - p.x, ship.y - p.y) < 330) {
+          p.fireT = 2.4 + Math.random() * 2.4;
+          var ba = Math.atan2(ship.y - p.y, ship.x - p.x);
+          bolts.push({ x: p.x, y: p.y, vx: Math.cos(ba) * 260, vy: Math.sin(ba) * 260 });
+        }
+      }
+      if (ship.alive && Math.hypot(ship.x - p.x, ship.y - p.y) < 16) {
+        if (p.cargo) { p.cargo.carrier = null; p.cargo = null; }
+        pirates.splice(i, 1); killShip(); continue;
+      }
+    }
+    /* shots — substepped: a frame step is ~29px against a 15px target radius,
+       so an unswept shot can step clean over a pirate without touching it */
+    for (var s = shots.length - 1; s >= 0; s--) {
+      var sh = shots[s], dead = false;
+      var steps = Math.max(1, Math.ceil(Math.hypot(sh.vx, sh.vy) * dt / 6));
+      for (var stp = 0; stp < steps && !dead; stp++) {
+        sh.x += sh.vx * dt / steps; sh.y += sh.vy * dt / steps;
+        if (sh.x < -10 || sh.x > W + 10 || sh.y < -10 || sh.y > H + 10) { dead = true; break; }
+        for (var j = pirates.length - 1; j >= 0; j--) {
+          var pp = pirates[j];
+          if (Math.hypot(pp.x - sh.x, pp.y - sh.y) < 15) {
+            if (pp.cargo) { pp.cargo.carrier = null; pp.cargo = null; } /* the fuel drops where it fell */
+            score += 10 * wave; burst(pp.x, pp.y, '#ff9d6b', 14);
+            beep(280, 0.14, 'square', 0.06, -150);
+            pirates.splice(j, 1); dead = true; syncHud(); break;
+          }
+        }
+      }
+      if (dead) shots.splice(s, 1);
+    }
+    /* pirate bolts */
+    for (var b = bolts.length - 1; b >= 0; b--) {
+      var bo = bolts[b]; bo.x += bo.vx * dt; bo.y += bo.vy * dt;
+      if (bo.x < -10 || bo.x > W + 10 || bo.y < -10 || bo.y > H + 10) { bolts.splice(b, 1); continue; }
+      if (ship.alive && Math.hypot(bo.x - ship.x, bo.y - ship.y) < 13) { bolts.splice(b, 1); killShip(); }
+    }
+    if (toSpawn === 0 && pirates.length === 0 && state === 'play') {
+      interT += dt;
+      if (interT > 1.6) { score += fuelLeft() * 10; startWave(); }
+    }
+  }
+  parts.forEach(function(p){ p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; });
+  parts = parts.filter(function(p){ return p.t < p.life; });
+  draw(now / 1000);
+  requestAnimationFrame(step);
+}
+function drawShipShape(x, y, a, col){
+  ctx.save(); ctx.translate(x, y); ctx.rotate(a);
+  ctx.strokeStyle = col; ctx.lineWidth = 1.8;
+  ctx.beginPath(); ctx.moveTo(14, 0); ctx.lineTo(-10, 9); ctx.lineTo(-6, 0); ctx.lineTo(-10, -9); ctx.closePath(); ctx.stroke();
+  ctx.restore();
+}
+function draw(t){
+  ctx.fillStyle = '#030409'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = 'rgba(170,195,235,0.7)';
+  stars.forEach(function(s){ ctx.fillRect(s.x, s.y, s.s, s.s); });
+  /* fuel canisters */
+  cans.forEach(function(c){
+    if (c.taken) return;
+    ctx.save(); ctx.translate(c.x, c.y);
+    ctx.strokeStyle = '#ffd97a'; ctx.lineWidth = 1.8; ctx.shadowColor = 'rgba(255,200,100,0.7)'; ctx.shadowBlur = 6;
+    ctx.strokeRect(-7, -7, 14, 14); ctx.rotate(Math.PI / 4); ctx.strokeRect(-7, -7, 14, 14);
+    ctx.restore();
+    ctx.fillStyle = '#ffd97a'; ctx.fillRect(c.x - 1.6, c.y - 1.6, 3.2, 3.2);
+  });
+  /* tow lines */
+  ctx.strokeStyle = 'rgba(255,157,107,0.65)'; ctx.lineWidth = 1.4;
+  pirates.forEach(function(p){
+    if (p.cargo) { ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.cargo.x, p.cargo.y); ctx.stroke(); }
+  });
+  pirates.forEach(function(p){ drawShipShape(p.x, p.y, p.a, '#ff9d6b'); });
+  ctx.fillStyle = '#ff7d7d';
+  bolts.forEach(function(b){ ctx.fillRect(b.x - 2.2, b.y - 2.2, 4.4, 4.4); });
+  ctx.fillStyle = '#ffe9a8';
+  shots.forEach(function(sh){ ctx.fillRect(sh.x - 2.4, sh.y - 2.4, 4.8, 4.8); });
+  if (ship.alive) drawShipShape(ship.x, ship.y, mouse ? aimAngle() : ship.a, '#dfe8ff');
+  parts.forEach(function(p){
+    ctx.strokeStyle = p.col; ctx.globalAlpha = 1 - p.t / p.life; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(p.x - 3.5, p.y); ctx.lineTo(p.x + 3.5, p.y); ctx.moveTo(p.x, p.y - 3.5); ctx.lineTo(p.x, p.y + 3.5); ctx.stroke();
+  });
+  ctx.globalAlpha = 1;
+  ctx.textAlign = 'center';
+  if (state === 'ready') {
+    ctx.fillStyle = 'rgba(3,4,9,0.74)'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#e8ecf4'; ctx.font = '700 38px "Segoe UI",sans-serif';
+    ctx.fillText('RIP OFF', W/2, H/2 - 46);
+    ctx.fillStyle = '#9aa7bd'; ctx.font = '17px "Segoe UI",sans-serif';
+    ctx.fillText('They are not here to fight you. They are here to steal the fuel.', W/2, H/2 - 8);
+    ctx.fillText('Shoot a towing pirate and the canister drops where it fell.', W/2, H/2 + 22);
+    ctx.fillStyle = '#ffcf7d'; ctx.font = '700 19px "Segoe UI",sans-serif';
+    ctx.fillText('Press ▶ Start, or hit Enter', W/2, H/2 + 66);
+  } else if (state === 'over') {
+    ctx.fillStyle = 'rgba(3,4,9,0.78)'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#ff7d7d'; ctx.font = '700 36px "Segoe UI",sans-serif';
+    ctx.fillText(fuelLeft() <= 0 ? 'THE FUEL IS GONE' : 'THE LAST SHIP FALLS', W/2, H/2 - 40);
+    ctx.fillStyle = '#e8ecf4'; ctx.font = '18px "Segoe UI",sans-serif';
+    ctx.fillText('Score ' + score + ' · reached wave ' + wave + ' · fuel saved ' + fuelLeft(), W/2, H/2 + 2);
+    ctx.fillStyle = '#ffcf7d'; ctx.font = '700 18px "Segoe UI",sans-serif';
+    ctx.fillText('Press ▶ Start to guard again', W/2, H/2 + 44);
+  } else if (state === 'play' && toSpawn === 0 && pirates.length === 0) {
+    ctx.fillStyle = '#ffcf7d'; ctx.font = '700 22px "Segoe UI",sans-serif';
+    ctx.fillText('WAVE ' + (wave + 1) + ' INBOUND', W/2, 90);
+  }
+  ctx.textAlign = 'left';
+}
+/* ================= input ================= */
+function canvasPos(e){
+  var r = cv.getBoundingClientRect();
+  var cx = (e.touches ? e.touches[0].clientX : e.clientX), cy = (e.touches ? e.touches[0].clientY : e.clientY);
+  return { x: (cx - r.left) * W / r.width, y: (cy - r.top) * H / r.height };
+}
+cv.addEventListener('mousemove', function(e){ mouse = canvasPos(e); });
+cv.addEventListener('mousedown', function(){ if (state === 'play') fire(); });
+cv.addEventListener('touchstart', function(e){ mouse = canvasPos(e); e.preventDefault(); }, { passive: false });
+cv.addEventListener('touchmove', function(e){ mouse = canvasPos(e); e.preventDefault(); }, { passive: false });
+cv.addEventListener('touchend', function(e){ if (state === 'play') fire(); e.preventDefault(); }, { passive: false });
+window.addEventListener('keydown', function(e){
+  keys[e.key] = true;
+  if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].indexOf(e.key) >= 0) e.preventDefault();
+  if (e.key === ' ') fire();
+  if (e.key === 'Enter' && state !== 'play') startGame();
+  if (e.key === 'p' || e.key === 'P') togglePause();
+});
+window.addEventListener('keyup', function(e){ keys[e.key] = false; });
+function togglePause(){
+  if (state !== 'play') return;
+  paused = !paused;
+  document.getElementById('btnPause').textContent = paused ? '▶ Resume' : '⏸ Pause';
+}
+document.getElementById('btnStart').addEventListener('click', startGame);
+document.getElementById('btnPause').addEventListener('click', togglePause);
+document.getElementById('btnSound').addEventListener('click', function(){
+  sndOn = !sndOn; this.classList.toggle('on', sndOn); this.textContent = sndOn ? '🔊 Sound' : '🔇 Muted';
+});
+requestAnimationFrame(step);
+window.__ripoff = {
+  state: function(){ return { state: state, score: score, lives: lives, wave: wave, fuel: fuelLeft(),
+    pirates: pirates.length, toSpawn: toSpawn,
+    ship: { x: Math.round(ship.x), y: Math.round(ship.y), alive: ship.alive } }; },
+  start: startGame, fire: fire,
+  place: function(x, y){ ship.x = x; ship.y = y; ship.vx = 0; ship.vy = 0; mouse = null; },
+  piratePos: function(){ if (!pirates.length) return null; var p = pirates[0];
+    return { x: Math.round(p.x), y: Math.round(p.y), cargo: !!p.cargo }; },
+  spawnNow: function(){ spawnPirate(); }
+};
+</script>
+</body>
+</html>

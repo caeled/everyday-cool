@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rip Off — the lesson · Nerd Heaven</title>
+<meta name="description" content="The lesson behind Rip Off: an enemy that is not hunting you but working — perimeter defence, dropped cargo, and what the audit measured on the shipped file.">
+<style>
+  :root{--ink:#e8ecf4;--dim:#9aa7bd;--accent:#7ee2ff;--gold:#ffcf7d;--panel:#12182b;--line:#263355}
+  *{box-sizing:border-box}
+  body{margin:0;background:#05070f;color:var(--ink);font:16px/1.55 "Segoe UI",system-ui,-apple-system,sans-serif}
+  .wrap{max-width:900px;margin:0 auto;padding:28px 20px 60px}
+  .crumb{color:var(--gold);letter-spacing:.18em;font-size:12px;text-transform:uppercase;margin:0 0 8px}
+  h1{font-size:30px;margin:0 0 10px;line-height:1.25}
+  h2{font-size:21px;margin:28px 0 8px}
+  p,li{color:var(--dim)}
+  b,strong{color:var(--ink)}
+  .note{border-left:3px solid var(--gold);background:#0d1322;padding:12px 16px;border-radius:0 10px 10px 0;margin:16px 0;color:var(--dim)}
+  .note b{color:var(--ink)}
+  a{color:var(--accent)}
+  footer{margin-top:34px;color:var(--dim);font-size:14px}
+  code{font-family:ui-monospace,Consolas,monospace;color:var(--ink)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="crumb">Nerd Heaven · The Lesson Behind the Game</p>
+  <h1>Rip Off — the enemy has a job</h1>
+  <p><b>The original.</b> Cinematronics' <i>Rip Off</i> (1979), designed by Tim Skelly, was one of the first
+  cooperative arcade cabinets: two players, one side, defending fuel canisters in the open against pirate ships that
+  were not, for the most part, interested in the players at all. The pirates were interested in the <i>fuel</i>. That
+  single decision — an enemy with a job instead of a grudge — makes it a different kind of game from everything else
+  on the vector shelf.</p>
+
+  <h2>Defence is not hunting</h2>
+  <p>A hunting enemy comes to you; the fight happens where you are. A working enemy goes to the <i>thing</i> — so the
+  fight happens where the thing is, and your real opponent is geometry: eight canisters in a ring is a perimeter, and
+  every pirate is a test of which arc of it you're not watching. This tribute keeps the original's cruellest
+  mechanic whole: shoot a towing pirate and its canister <b>drops where it fell</b>. The ring scatters. The perimeter
+  you memorised is not the perimeter you have, and the defence widens and thins with every rescue. A pirate under tow
+  is also slower — the game's one kindness — which makes the tow the moment to spend your attention, priced exactly:
+  10 points times the wave for the pirate, against a canister that never comes back.</p>
+  <p>And the loss condition is the honest one: not your ships — the <b>fuel</b>. Run out of canisters and the game ends
+  with ships still in reserve, because there is nothing left to defend. The base was the point all along.</p>
+
+  <h2>What this tribute changes</h2>
+  <p>The cabinet's second player stays home — this is the solo watch. Waves climb in count and speed, pay rises with
+  the wave number, and from wave 3 the pirates shoot back, which the earliest waves of the original largely didn't
+  bother with. Clearing a wave pays a bonus of 10 per canister still on the field. The seams the audit used
+  (<code>window.__ripoff</code>) are a house addition, invisible in play.</p>
+
+  <h2>What the audit measured</h2>
+  <p>The shipped file was driven headless through the <b>human input path</b> — a real click on ▶ Start, real held
+  arrow keys to drive (the ship moved up the field), and real canvas clicks to shoot. A spawned pirate was watched
+  doing its whole job: it crossed the field, closed on the canister ring, and <b>hooked its cargo</b>. Then the bench
+  shot one down with a real click on its drawn position — <b>+10</b>, the wave-1 price — after learning to track it:
+  the first attempts aimed where the pirate <i>had been</i>, and a thief under way is a moving target in the plainest
+  sense. Zero exceptions.</p>
+  <p>The audit also caught the same tunnelling defect as its shelf-mate, in this game's own numbers: a shot steps
+  ~29 pixels per frame against a 15-pixel target radius, so an unswept shot can step clean over a pirate. Shots are
+  substepped in 6-pixel increments now — swept collision, checked along the path, not just at the landing point.</p>
+
+  <div class="note"><b>The honest limit:</b> headless proof covers the drive, the theft, the tow, and the kill.
+  Whether the solo watch <i>feels</i> like the two-player cabinet — the argument about whose arc it was — is a
+  receipt only players can sign. That one is Steven's, and it is still open.</div>
+
+  <footer>
+    <p><a href="rip-off.html">▶ Play Rip Off</a> · <a href="index.html">← Back to Nerd Heaven</a> ·
+    <a href="../../arcade.html">The Arcade shelf</a></p>
+    <p>Built 13 December 2026 for Dad's Arcade, completing Steven's picks from Bitvint's "Beyond the Classics" vector list.
+    Original code; no ROMs or original assets. Files: <code>rip-off.html</code>, <code>rip-off-lesson.html</code>.</p>
+  </footer>
+</div>
+</body>
+</html>

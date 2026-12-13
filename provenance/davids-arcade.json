@@ -1,7 +1,7 @@
 {
   "commit": null,
   "files": {
-    "COLLECTION.md": "a9fee9681e0b0d16c5e0eeff59ffee8cd9d75a2263c4b4d49ac81836ccd721a4",
+    "COLLECTION.md": "dc812b5ca3b70c1b6d29c09e11c5ddce1a285a77fa35086586d14843a9422467",
     "LICENSE": "4baa5805f9c4379ffc6fe512c44a99822954436dba2f03fd44032aa0c83e5c48",
     "LICENSE-CONTENT.md": "1ed4cdcbc7c3aab805ffe3fa2cf705cb3b91571eeb61bd9ef16cfee3142b3901",
     "README.md": "e3cd9458cae95581ef1b08554ec9ec2117f4eaabdd3135979658218e1a6b9838",
@@ -37,8 +37,8 @@
     "games/tempest.html": "150be50997a62b65ddca1fcdd803e5ee8fd4a4a06b1ff8e7ed3edbf84cdd06c0",
     "games/tron.html": "a5febce795e80bf584c15d82f4cb5b80d2c3ac9fd38705bf929a10371a3770ab",
     "games/wandering-hub.html": "143bf0ba8122207eb23780a88937ed209fe6c89e20babb2af0069452717f2930",
-    "index.html": "a54fa1c93565920953db5acd6049ee1da4ffbf54c064140fcc97d5756306951b",
-    "sw.js": "28d46b86a9e380b0a399e802544e9c8ea8cc1f1aa52f8477671314feda6983bf",
+    "index.html": "b5df5d58f4d9b18f4958dfd041f081422984866cb9805cae05738bcacaebfce2",
+    "sw.js": "32072aee33b70b65b810ae269cd2d4f5d307d92c614034f76faf3e7a854b0c10",
     "games/pingball.html": "8f9adbd5779f985d905324964df9b560cb392301dd92e33a98c421e4cdd3fd44",
     "games/among-the-racks.html": "7dba4e37cde4f8a4d8294fa08cd49590b863ccb3082c04dbfb0e43d0fda6f43f",
     "vr-room.html": "fc8c0c3cded329753720fa3005c44965e356cf7e7c26d0aae6ca7520a2249442",
@@ -48,7 +48,9 @@
     "games/star-trek.html": "12392e5b7e44aba0f9841b8404382a9bf3a02a0ea8942c591b0daf4652729202",
     "games/tailgunner.html": "9aee6a89e3cb7dbff6714d60069c02b8780e067df221cdcba4a4f7ffd7841b79",
     "games/pole-position.html": "27775d763594ffff2a64e8d73c262b432079f478b2965fd1c7cdc98fee93529d",
-    "games/yars-revenge.html": "54df881c54a7e1b2752d8373f8d503510d7e096b42a3681b282fa11f6ba10ac4"
+    "games/yars-revenge.html": "54df881c54a7e1b2752d8373f8d503510d7e096b42a3681b282fa11f6ba10ac4",
+    "games/rip-off.html": "36f681206e84996bfc7d4775c68ac093d5c70aece1522d9b60cdb3eb7669c7c1",
+    "games/star-castle.html": "f8b9da001aba464e5d69c6d6dc31ade9e167f00cd8d11d415ebebff046737001"
   },
   "format": "sha256",
   "imported": "2026-11-28"

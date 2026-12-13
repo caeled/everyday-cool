@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Star Castle — shoot the rings, kill the cannon · Nerd Heaven</title>
+<meta name="description" content="A tribute to Cinematronics' 1980 vector classic Star Castle: three rotating shield rings guard a central cannon. Shoot gaps through the rings and destroy the cannon before its fireballs destroy you.">
+<style>
+  :root{--ink:#e8ecf4;--dim:#9aa7bd;--accent:#7ee2ff;--gold:#ffcf7d;--red:#ff7d7d;--panel:#12182b;--line:#263355}
+  *{box-sizing:border-box}
+  body{margin:0;background:#05070f;color:var(--ink);font:16px/1.55 "Segoe UI",system-ui,-apple-system,sans-serif}
+  .wrap{max-width:1020px;margin:0 auto;padding:28px 20px 60px}
+  .crumb{color:var(--gold);letter-spacing:.18em;font-size:12px;text-transform:uppercase;margin:0 0 8px}
+  h1{font-size:32px;margin:0 0 10px;line-height:1.2}
+  h1 .thin{color:var(--accent)}
+  p.lede{color:var(--dim);max-width:72ch}
+  .stage{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin:18px 0}
+  canvas{display:block;width:100%;height:auto;background:#030409;border-radius:8px;cursor:crosshair}
+  .hud{display:flex;gap:22px;flex-wrap:wrap;font-family:ui-monospace,Consolas,monospace;font-size:14px;color:var(--dim);padding:10px 4px 2px}
+  .hud b{color:var(--ink)}
+  .hud button{background:#0d1322;color:var(--dim);border:1px solid var(--line);border-radius:8px;padding:3px 12px;font:inherit;cursor:pointer}
+  .hud button.on{color:var(--gold);border-color:var(--gold)}
+  table.keys{border-collapse:collapse;margin:10px 0;font-size:15px}
+  table.keys td{padding:3px 14px 3px 0;color:var(--dim)}
+  table.keys td:first-child{color:var(--ink);font-family:ui-monospace,Consolas,monospace;white-space:nowrap}
+  details{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin:16px 0}
+  summary{cursor:pointer;font-weight:600}
+  details p,details li{color:var(--dim)}
+  details b,details strong{color:var(--ink)}
+  .note{border-left:3px solid var(--gold);background:#0d1322;padding:12px 16px;border-radius:0 10px 10px 0;margin:16px 0;color:var(--dim)}
+  .note b{color:var(--ink)}
+  a{color:var(--accent)}
+  footer{margin-top:34px;color:var(--dim);font-size:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="crumb">Nerd Heaven · Dad's Arcade · Vector Shelf</p>
+  <h1>Star Castle <span class="thin">— break the rings, kill the cannon</span></h1>
+  <p class="lede">A tribute to Cinematronics' <b>Star Castle</b> (1980), the game Howard Scott Warshaw was first asked to
+  port to the 2600 — the job that turned into Yars' Revenge. At the centre sits an energy cannon behind <b>three
+  concentric shield rings</b>, each ring turning at its own speed. Your shots can only reach the cannon through gaps,
+  so you make the gaps: blast segments out of the rings, line up the holes as they rotate past each other, and put a
+  shot through all three — while the cannon tracks you and answers with fireballs.</p>
+
+  <div class="stage">
+    <canvas id="cv" width="900" height="600" aria-label="Star Castle playfield"></canvas>
+    <div class="hud">
+      <span>SCORE <b id="hScore">0</b></span>
+      <span>BEST <b id="hBest">0</b></span>
+      <span>CASTLE <b id="hLevel">1</b></span>
+      <span>SHIPS <b id="hLives">3</b></span>
+      <span>RINGS <b id="hRings">36</b></span>
+      <button id="btnStart">▶ Start</button>
+      <button id="btnPause">⏸ Pause</button>
+      <button id="btnSound" class="on">🔊 Sound</button>
+    </div>
+  </div>
+
+  <table class="keys">
+    <tr><td>← → or A / D</td><td>Turn the ship</td></tr>
+    <tr><td>↑ or W</td><td>Thrust</td></tr>
+    <tr><td>Space / Click</td><td>Fire (click also aims the nose toward the pointer first)</td></tr>
+    <tr><td>Mouse move</td><td>Optional: hold Shift to steer toward the pointer</td></tr>
+    <tr><td>P</td><td>Pause</td></tr>
+  </table>
+
+  <details>
+    <summary>How it plays — and what the 1980 original did</summary>
+    <p><b>The rings are the puzzle.</b> Each ring is twelve segments turning together — the outer ring one way, the
+    middle back, the inner with the first again, all at different speeds. A shot stops at the first living segment it
+    meets and destroys it. So the work is excavation: open a hole in the outer ring, wait for the middle ring's hole to
+    swing behind it, open the inner — and for one rotating moment the three gaps line up and the lane to the cannon is
+    open. Miss the moment and the rings close it again.</p>
+    <p><b>The cannon is not patient.</b> It tracks your ship continuously and fires a fireball every few seconds —
+    faster on later castles. Touching a living ring segment, or a fireball, costs a ship. Three ships, then the castle
+    wins. Destroy the cannon and the next castle turns faster and shoots sooner.</p>
+    <p><b>The original</b> (Cinematronics, 1980, designed by Tim Skelly) was a black-and-white vector cabinet with a
+    colour overlay, and its rings were the whole strategy: patient players mined the shields; greedy players died in
+    the lane they'd just opened. Atari's attempted home port became Yars' Revenge instead — the shield you nibble in
+    that game is this castle's wall, flattened. <a href="star-castle-lesson.html">📖 Read the lesson</a> — the rotating
+    rings as a clockwork lock, and the port that became a fly.</p>
+  </details>
+
+  <p class="note"><b>House rules:</b> this is an original-code tribute, built for this arcade — no ROMs, no original assets,
+  nothing uploaded. Your best score is kept in this browser only.</p>
+
+  <footer>
+    <p><a href="index.html">← Back to Nerd Heaven</a> · <a href="../../arcade.html">The Arcade shelf</a> ·
+    <a href="star-castle-lesson.html">📖 The Star Castle lesson</a></p>
+  </footer>
+</div>
+<script>
+'use strict';
+/* ================= Star Castle =================
+   Three concentric rings of twelve segments each, rotating at different
+   signed speeds around a central cannon. A shot dies on the first living
+   segment it meets; only a shot that threads three aligned gaps reaches
+   the cannon. The rings are a clockwork lock and the player mines keys. */
+var cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+var W = 900, H = 600, CX = 450, CY = 300;
+var RINGS = [
+  { r: 118, w: 13, speed:  0.34, col: '#7ee2ff', segs: [] },
+  { r:  88, w: 12, speed: -0.47, col: '#ffd97a', segs: [] },
+  { r:  59, w: 11, speed:  0.62, col: '#ff9d6b', segs: [] }
+];
+var SEG = Math.PI * 2 / 12, GAP = 0.10;
+var ship = { x: 450, y: 505, vx: 0, vy: 0, a: -Math.PI/2, alive: true };
+var shots = [], balls = [], parts = [], stars = [];
+var score = 0, best = +(localStorage.getItem('starcastle-best') || 0);
+var lives = 3, level = 0, state = 'ready', deathT = 0, fireCd = 0, cannonT = 3, cannonA = 0;
+var keys = {}, mouse = null, sndOn = true, AC = null, paused = false;
+document.getElementById('hBest').textContent = best;
+for (var i = 0; i < 110; i++) stars.push({ x: Math.random()*W, y: Math.random()*H, s: Math.random() < 0.25 ? 2.2 : 1.3 });
+function audio(){ if (!AC) { try { AC = new (window.AudioContext||window.webkitAudioContext)(); } catch(e){} }
+  if (AC && AC.state === 'suspended') AC.resume(); return AC; }
+function beep(fr, dur, type, vol, slide){
+  if (!sndOn || !audio()) return;
+  var t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain();
+  o.type = type || 'square'; o.frequency.setValueAtTime(fr, t);
+  if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, fr + slide), t + dur);
+  g.gain.setValueAtTime(vol || 0.05, t); g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+  o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + dur + 0.02);
+}
+function buildCastle(){
+  RINGS.forEach(function(ring, ri){
+    ring.offset = ri * 0.7; ring.segs = [];
+    for (var s = 0; s < 12; s++) ring.segs.push(true);
+    ring.speed = (ri === 1 ? -1 : 1) * (0.30 + ri * 0.13 + level * 0.035);
+  });
+}
+function ringAlive(){ var n = 0; RINGS.forEach(function(r){ r.segs.forEach(function(s){ if (s) n++; }); }); return n; }
+function startLevel(){
+  level++; buildCastle(); shots = []; balls = [];
+  cannonT = Math.max(1.5, 3.1 - level * 0.25);
+  ship.x = CX; ship.y = 505; ship.vx = 0; ship.vy = 0; ship.a = -Math.PI/2; ship.alive = true;
+  document.getElementById('hLevel').textContent = level; syncHud();
+}
+function startGame(){
+  score = 0; lives = 3; level = 0; state = 'play'; parts = [];
+  startLevel();
+  beep(262, 0.1, 'square', 0.05); setTimeout(function(){ beep(523, 0.14, 'square', 0.05); }, 110);
+}
+function syncHud(){
+  document.getElementById('hScore').textContent = score;
+  document.getElementById('hLives').textContent = Math.max(0, lives);
+  document.getElementById('hRings').textContent = ringAlive();
+  if (score > best) { best = score; localStorage.setItem('starcastle-best', best); document.getElementById('hBest').textContent = best; }
+}
+function burst(x, y, col, n){
+  for (var i = 0; i < (n || 12); i++) parts.push({ x: x, y: y, vx: (Math.random()*2-1)*170, vy: (Math.random()*2-1)*170, t: 0, life: 0.55, col: col });
+}
+function fire(){
+  if (state !== 'play' || !ship.alive || fireCd > 0) return;
+  fireCd = 0.19;
+  shots.push({ x: ship.x + Math.cos(ship.a) * 15, y: ship.y + Math.sin(ship.a) * 15,
+    vx: Math.cos(ship.a) * 560, vy: Math.sin(ship.a) * 560 });
+  beep(920, 0.08, 'sawtooth', 0.04, -540);
+}
+function killShip(why){
+  if (!ship.alive || state !== 'play') return;
+  ship.alive = false; lives--; burst(ship.x, ship.y, '#dfe8ff', 20);
+  beep(150, 0.4, 'sawtooth', 0.08, -100); syncHud();
+  deathT = 1.4;
+  if (lives <= 0) state = 'over';
+}
+function segAt(ring, ang){
+  var a = (ang - ring.offset) % (Math.PI * 2); if (a < 0) a += Math.PI * 2;
+  return Math.floor(a / SEG);
+}
+function hitRing(x, y, prevR){
+  /* a shot point: test each ring band; returns {ring, seg} for the segment it strikes */
+  var dx = x - CX, dy = y - CY, r = Math.hypot(dx, dy), ang = Math.atan2(dy, dx);
+  for (var ri = 0; ri < RINGS.length; ri++) {
+    var ring = RINGS[ri];
+    if (Math.abs(r - ring.r) <= ring.w / 2 + 3) {
+      var a = (ang - ring.offset) % (Math.PI * 2); if (a < 0) a += Math.PI * 2;
+      var within = a % SEG;
+      if (within < GAP || within > SEG - GAP) return null; /* the mortar gap between segments */
+      var si = Math.floor(a / SEG);
+      if (ring.segs[si]) return { ring: ring, idx: si, ri: ri };
+      return null; /* a destroyed segment is a true hole */
+    }
+  }
+  return null;
+}
+var lastT = performance.now();
+function step(now){
+  var dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
+  if (!paused && state === 'play') {
+    fireCd = Math.max(0, fireCd - dt);
+    RINGS.forEach(function(r){ r.offset = (r.offset + r.speed * dt) % (Math.PI * 2); });
+    cannonA = Math.atan2(ship.y - CY, ship.x - CX);
+    if (ship.alive) {
+      if (keys.ArrowLeft || keys.a || keys.A) ship.a -= 3.4 * dt;
+      if (keys.ArrowRight || keys.d || keys.D) ship.a += 3.4 * dt;
+      if (keys.Shift && mouse) {
+        var want = Math.atan2(mouse.y - ship.y, mouse.x - ship.x), d = want - ship.a;
+        while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI;
+        ship.a += Math.max(-3.4 * dt, Math.min(3.4 * dt, d));
+      }
+      if (keys.ArrowUp || keys.w || keys.W) { ship.vx += Math.cos(ship.a) * 300 * dt; ship.vy += Math.sin(ship.a) * 300 * dt; }
+      ship.vx *= 0.995; ship.vy *= 0.995;
+      ship.x += ship.vx * dt; ship.y += ship.vy * dt;
+      if (ship.x < 14) { ship.x = 14; ship.vx = Math.abs(ship.vx) * 0.5; }
+      if (ship.x > W - 14) { ship.x = W - 14; ship.vx = -Math.abs(ship.vx) * 0.5; }
+      if (ship.y < 14) { ship.y = 14; ship.vy = Math.abs(ship.vy) * 0.5; }
+      if (ship.y > H - 14) { ship.y = H - 14; ship.vy = -Math.abs(ship.vy) * 0.5; }
+      /* touching a living segment is death */
+      var sd = Math.hypot(ship.x - CX, ship.y - CY);
+      for (var ri = 0; ri < RINGS.length && ship.alive; ri++) {
+        var ring = RINGS[ri];
+        if (Math.abs(sd - ring.r) <= ring.w / 2 + 7) {
+          var si = segAt(ring, Math.atan2(ship.y - CY, ship.x - CX));
+          var a2 = (Math.atan2(ship.y - CY, ship.x - CX) - ring.offset) % (Math.PI * 2); if (a2 < 0) a2 += Math.PI * 2;
+          var within = a2 % SEG;
+          if (ring.segs[si] && within >= GAP && within <= SEG - GAP) killShip('ring');
+        }
+      }
+    } else if (state === 'play') {
+      deathT -= dt;
+      if (deathT <= 0 && lives > 0) { ship.x = CX; ship.y = 505; ship.vx = 0; ship.vy = 0; ship.a = -Math.PI/2; ship.alive = true; balls = []; }
+    }
+    /* cannon fire */
+    if (ship.alive) {
+      cannonT -= dt;
+      if (cannonT <= 0) {
+        cannonT = Math.max(1.3, 3.1 - level * 0.28) * (0.8 + Math.random() * 0.5);
+        balls.push({ x: CX + Math.cos(cannonA) * 26, y: CY + Math.sin(cannonA) * 26,
+          vx: Math.cos(cannonA) * 350, vy: Math.sin(cannonA) * 350 });
+        beep(190, 0.22, 'sawtooth', 0.06, 160);
+      }
+    }
+    /* shots — substepped: a frame step is ~28px and a ring band is ~19px,
+       so an unswept shot can tunnel clean through a ring without touching it */
+    for (var i = shots.length - 1; i >= 0; i--) {
+      var sh = shots[i], dead = false;
+      var steps = Math.max(1, Math.ceil(Math.hypot(sh.vx, sh.vy) * dt / 6));
+      for (var stp = 0; stp < steps && !dead; stp++) {
+        sh.x += sh.vx * dt / steps; sh.y += sh.vy * dt / steps;
+        if (sh.x < -10 || sh.x > W + 10 || sh.y < -10 || sh.y > H + 10) { dead = true; break; }
+        var hit = hitRing(sh.x, sh.y);
+        if (hit) {
+          hit.ring.segs[hit.idx] = false; score += 20;
+          var ha = Math.atan2(sh.y - CY, sh.x - CX);
+          burst(CX + Math.cos(ha) * hit.ring.r, CY + Math.sin(ha) * hit.ring.r, hit.ring.col, 8);
+          beep(300, 0.12, 'square', 0.05, -140); dead = true; syncHud();
+        } else if (Math.hypot(sh.x - CX, sh.y - CY) < 20) {
+          score += 1000 + 250 * (level - 1);
+          burst(CX, CY, '#ff7ee2', 34); beep(110, 0.6, 'square', 0.09, 620);
+          dead = true; shots = []; syncHud();
+          state = 'castle-down';
+          setTimeout(function(){ if (state === 'castle-down') { state = 'play'; startLevel(); } }, 900);
+        }
+      }
+      if (dead) shots.splice(i, 1);
+    }
+    /* fireballs — substepped the same way */
+    for (var b = balls.length - 1; b >= 0; b--) {
+      var fb = balls[b], fdead = false;
+      var fsteps = Math.max(1, Math.ceil(Math.hypot(fb.vx, fb.vy) * dt / 7));
+      for (var fst = 0; fst < fsteps && !fdead; fst++) {
+        fb.x += fb.vx * dt / fsteps; fb.y += fb.vy * dt / fsteps;
+        if (fb.x < -14 || fb.x > W + 14 || fb.y < -14 || fb.y > H + 14) { fdead = true; break; }
+        if (hitRing(fb.x, fb.y)) { fdead = true; break; } /* the castle's own walls stop its fire */
+        if (ship.alive && Math.hypot(fb.x - ship.x, fb.y - ship.y) < 15) { fdead = true; killShip('fireball'); }
+      }
+      if (fdead) balls.splice(b, 1);
+    }
+  }
+  parts.forEach(function(p){ p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; });
+  parts = parts.filter(function(p){ return p.t < p.life; });
+  draw(now / 1000);
+  requestAnimationFrame(step);
+}
+function drawShip(x, y, a){
+  ctx.save(); ctx.translate(x, y); ctx.rotate(a);
+  ctx.strokeStyle = '#dfe8ff'; ctx.lineWidth = 1.8;
+  ctx.beginPath(); ctx.moveTo(14, 0); ctx.lineTo(-10, 9); ctx.lineTo(-6, 0); ctx.lineTo(-10, -9); ctx.closePath(); ctx.stroke();
+  ctx.restore();
+}
+function draw(t){
+  ctx.fillStyle = '#030409'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = 'rgba(170,195,235,0.7)';
+  stars.forEach(function(s){ ctx.fillRect(s.x, s.y, s.s, s.s); });
+  /* rings */
+  RINGS.forEach(function(ring){
+    ctx.strokeStyle = ring.col; ctx.lineWidth = ring.w; ctx.shadowColor = ring.col; ctx.shadowBlur = 6;
+    for (var s = 0; s < 12; s++) {
+      if (!ring.segs[s]) continue;
+      var a0 = ring.offset + s * SEG + GAP, a1 = ring.offset + (s + 1) * SEG - GAP;
+      ctx.beginPath(); ctx.arc(CX, CY, ring.r, a0, a1); ctx.stroke();
+    }
+    ctx.shadowBlur = 0;
+  });
+  /* the cannon */
+  ctx.save(); ctx.translate(CX, CY);
+  ctx.rotate(cannonA);
+  ctx.strokeStyle = '#ff7d9d'; ctx.lineWidth = 2.4;
+  ctx.beginPath(); ctx.moveTo(6, 0); ctx.lineTo(26, 0); ctx.stroke();
+  ctx.restore();
+  ctx.save(); ctx.translate(CX, CY); ctx.rotate(t * 1.4);
+  ctx.strokeStyle = '#ff7d9d'; ctx.lineWidth = 2.2;
+  ctx.strokeRect(-11, -11, 22, 22); ctx.rotate(-t * 2.3); ctx.strokeRect(-6, -6, 12, 12);
+  ctx.fillStyle = '#ff7d9d'; ctx.beginPath(); ctx.arc(0, 0, 3.2, 0, 6.29); ctx.fill();
+  ctx.restore();
+  /* shots and fireballs */
+  ctx.fillStyle = '#ffe9a8';
+  shots.forEach(function(sh){ ctx.fillRect(sh.x - 2.4, sh.y - 2.4, 4.8, 4.8); });
+  balls.forEach(function(fb){
+    ctx.save(); ctx.translate(fb.x, fb.y); ctx.rotate(t * 9);
+    ctx.strokeStyle = '#ffb35c'; ctx.lineWidth = 2.4; ctx.shadowColor = 'rgba(255,150,60,0.9)'; ctx.shadowBlur = 10;
+    for (var a = 0; a < 3; a++) { ctx.beginPath(); ctx.arc(0, 0, 9, a * 2.09, a * 2.09 + 1.4); ctx.stroke(); }
+    ctx.restore();
+  });
+  if (ship.alive) drawShip(ship.x, ship.y, ship.a);
+  parts.forEach(function(p){
+    ctx.strokeStyle = p.col; ctx.globalAlpha = 1 - p.t / p.life; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(p.x - 3.5, p.y); ctx.lineTo(p.x + 3.5, p.y); ctx.moveTo(p.x, p.y - 3.5); ctx.lineTo(p.x, p.y + 3.5); ctx.stroke();
+  });
+  ctx.globalAlpha = 1;
+  ctx.textAlign = 'center';
+  if (state === 'ready') {
+    ctx.fillStyle = 'rgba(3,4,9,0.74)'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#e8ecf4'; ctx.font = '700 38px "Segoe UI",sans-serif';
+    ctx.fillText('STAR CASTLE', CX, CY - 170);
+    ctx.fillStyle = '#9aa7bd'; ctx.font = '17px "Segoe UI",sans-serif';
+    ctx.fillText('Mine the rings. Line up the gaps. Kill the cannon.', CX, CY - 134);
+    ctx.fillText('Its own walls stop its fire — yours too.', CX, CY - 108);
+    ctx.fillStyle = '#ffcf7d'; ctx.font = '700 19px "Segoe UI",sans-serif';
+    ctx.fillText('Press ▶ Start, or hit Enter', CX, CY - 70);
+  } else if (state === 'castle-down') {
+    ctx.fillStyle = '#ffcf7d'; ctx.font = '700 26px "Segoe UI",sans-serif';
+    ctx.fillText('CASTLE DOWN', CX, CY - 160);
+  } else if (state === 'over') {
+    ctx.fillStyle = 'rgba(3,4,9,0.78)'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#ff7d7d'; ctx.font = '700 36px "Segoe UI",sans-serif';
+    ctx.fillText('THE CASTLE KEEPS ITS SKY', CX, CY - 40);
+    ctx.fillStyle = '#e8ecf4'; ctx.font = '18px "Segoe UI",sans-serif';
+    ctx.fillText('Score ' + score + ' · reached castle ' + level, CX, CY + 2);
+    ctx.fillStyle = '#ffcf7d'; ctx.font = '700 18px "Segoe UI",sans-serif';
+    ctx.fillText('Press ▶ Start to besiege again', CX, CY + 44);
+  }
+  ctx.textAlign = 'left';
+}
+/* ================= input ================= */
+function canvasPos(e){
+  var r = cv.getBoundingClientRect();
+  var cx = (e.touches ? e.touches[0].clientX : e.clientX), cy = (e.touches ? e.touches[0].clientY : e.clientY);
+  return { x: (cx - r.left) * W / r.width, y: (cy - r.top) * H / r.height };
+}
+cv.addEventListener('mousemove', function(e){ mouse = canvasPos(e); });
+cv.addEventListener('mousedown', function(e){
+  if (state !== 'play' || !ship.alive) return;
+  var p = canvasPos(e); ship.a = Math.atan2(p.y - ship.y, p.x - ship.x); fire();
+});
+cv.addEventListener('touchstart', function(e){ mouse = canvasPos(e); e.preventDefault(); }, { passive: false });
+cv.addEventListener('touchmove', function(e){ mouse = canvasPos(e); e.preventDefault(); }, { passive: false });
+cv.addEventListener('touchend', function(e){ if (state === 'play') fire(); e.preventDefault(); }, { passive: false });
+window.addEventListener('keydown', function(e){
+  keys[e.key] = true;
+  if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].indexOf(e.key) >= 0) e.preventDefault();
+  if (e.key === ' ') fire();
+  if (e.key === 'Enter' && state !== 'play' && state !== 'castle-down') startGame();
+  if (e.key === 'p' || e.key === 'P') togglePause();
+});
+window.addEventListener('keyup', function(e){ keys[e.key] = false; });
+function togglePause(){
+  if (state !== 'play') return;
+  paused = !paused;
+  document.getElementById('btnPause').textContent = paused ? '▶ Resume' : '⏸ Pause';
+}
+document.getElementById('btnStart').addEventListener('click', startGame);
+document.getElementById('btnPause').addEventListener('click', togglePause);
+document.getElementById('btnSound').addEventListener('click', function(){
+  sndOn = !sndOn; this.classList.toggle('on', sndOn); this.textContent = sndOn ? '🔊 Sound' : '🔇 Muted';
+});
+requestAnimationFrame(step);
+window.__starcastle = {
+  state: function(){ return { state: state, score: score, lives: lives, level: level, rings: ringAlive(),
+    ship: { x: Math.round(ship.x), y: Math.round(ship.y), a: +ship.a.toFixed(2), alive: ship.alive },
+    balls: balls.length, shots: shots.length }; },
+  start: startGame, fire: fire,
+  place: function(x, y, a){ ship.x = x; ship.y = y; ship.vx = 0; ship.vy = 0; if (a !== undefined) ship.a = a; },
+  targetSegment: function(){
+    for (var ri = 0; ri < RINGS.length; ri++) {
+      var ring = RINGS[ri];
+      for (var s = 0; s < 12; s++) if (ring.segs[s]) {
+        var mid = ring.offset + (s + 0.5) * SEG;
+        return { x: Math.round(CX + Math.cos(mid) * ring.r), y: Math.round(CY + Math.sin(mid) * ring.r), ring: ri, angle: +mid.toFixed(3) };
+      }
+    }
+    return null;
+  },
+  clearRings: function(){ RINGS.forEach(function(r){ r.segs = r.segs.map(function(){ return false; }); }); syncHud(); }
+};
+</script>
+</body>
+</html>

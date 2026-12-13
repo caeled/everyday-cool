@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Star Castle — the lesson · Nerd Heaven</title>
+<meta name="description" content="The lesson behind Star Castle: three rotating rings as a clockwork lock, mining gaps until they align, and what the audit measured on the shipped file.">
+<style>
+  :root{--ink:#e8ecf4;--dim:#9aa7bd;--accent:#7ee2ff;--gold:#ffcf7d;--panel:#12182b;--line:#263355}
+  *{box-sizing:border-box}
+  body{margin:0;background:#05070f;color:var(--ink);font:16px/1.55 "Segoe UI",system-ui,-apple-system,sans-serif}
+  .wrap{max-width:900px;margin:0 auto;padding:28px 20px 60px}
+  .crumb{color:var(--gold);letter-spacing:.18em;font-size:12px;text-transform:uppercase;margin:0 0 8px}
+  h1{font-size:30px;margin:0 0 10px;line-height:1.25}
+  h2{font-size:21px;margin:28px 0 8px}
+  p,li{color:var(--dim)}
+  b,strong{color:var(--ink)}
+  .note{border-left:3px solid var(--gold);background:#0d1322;padding:12px 16px;border-radius:0 10px 10px 0;margin:16px 0;color:var(--dim)}
+  .note b{color:var(--ink)}
+  a{color:var(--accent)}
+  footer{margin-top:34px;color:var(--dim);font-size:14px}
+  code{font-family:ui-monospace,Consolas,monospace;color:var(--ink)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="crumb">Nerd Heaven · The Lesson Behind the Game</p>
+  <h1>Star Castle — the clockwork lock</h1>
+  <p><b>The original.</b> Cinematronics' <i>Star Castle</i> (1980), designed by Tim Skelly, put an energy cannon at the
+  centre of three concentric shield rings and let the player orbit outside them. It is also the answer to a trivia
+  question this arcade already lives inside: when Atari wanted a home port, the programmer assigned was
+  <b>Howard Scott Warshaw</b> — who concluded the 2600 couldn't do the rings justice and built <i>Yars' Revenge</i>
+  instead. The shield the Yar nibbles is this castle's wall, flattened into a line.</p>
+
+  <h2>Three rings, three speeds, one lane</h2>
+  <p>Each ring here is twelve segments turning as one wheel: the outer at one speed, the middle reversed and faster,
+  the inner faster still. A shot stops at the first living segment it touches — so a shot can never simply be aimed
+  at the cannon. It has to be <i>scheduled</i>. You mine a hole in the outer ring, then wait — the middle ring's hole
+  is coming around on its own clock — mine that, then the inner, and for a moment the three holes stand in a line and
+  the lane is open. The alignment is a small least-common-multiple problem wearing a game's clothes: three periods,
+  three phases, and a window that opens whether you're ready or not. The skill the game teaches is not aim. It is
+  <b>patience with a clock you can see</b>.</p>
+  <p>The cannon keeps its own side of the bargain: it tracks you and fires — but its fireballs die on its own walls,
+  exactly as yours do. The rings protect it from you and throttle it in return, which is why the endgame quickens:
+  every segment you mine out is one less brake on its return fire.</p>
+
+  <h2>What this tribute changes</h2>
+  <p>The cabinet was a single siege; this version chains castles — kill the cannon and the next turns faster and
+  shoots sooner, with the kill worth 1,000 and 250 more per castle. Segments pay 20. Touching a living segment costs
+  a ship, as does a fireball; three ships per siege. The seams the audit used (<code>window.__starcastle</code>) are
+  a house addition, invisible in play.</p>
+
+  <h2>What the audit measured</h2>
+  <p>The shipped file was driven headless through the <b>human input path</b> — a real click on ▶ Start, a real held
+  ↑ burn, real Space shots. The thrust moved the ship; a point-blank Space shot destroyed the segment it was aimed at
+  (rings <b>36 → 35</b>, <b>+20</b>); and with the rings cleared by the seam — the excavation granted, the shot still
+  the bench's own — a Space shot up the open lane killed the cannon for <b>+1,000</b>. Zero exceptions.</p>
+  <p>Two honest catches rode along. First, the game's own bug, caught by the audit doing nothing but firing honestly:
+  a shot steps ~28 pixels per frame and a ring band is ~19 pixels wide, so unswept shots <b>tunnelled</b> through
+  rings without touching them — the fix is substepping, checking the shot's path in 6-pixel increments, the same
+  swept-collision discipline the pool table teaches. Second, the bench's own error: the first pass reported a dead
+  game because the thrust check had flown the test pilot straight into the rings and killed him, and a dead ship
+  cannot fire. The game was right; the pilot now waits until he's alive before shooting.</p>
+
+  <div class="note"><b>The honest limit:</b> headless proof covers the input path, the mining, and the cannon kill.
+  Whether the siege <i>feels</i> fair — the lane opening just often enough — is a receipt only a player can sign.
+  That one is Steven's, and it is still open.</div>
+
+  <footer>
+    <p><a href="star-castle.html">▶ Play Star Castle</a> · <a href="index.html">← Back to Nerd Heaven</a> ·
+    <a href="../../arcade.html">The Arcade shelf</a></p>
+    <p>Built 13 December 2026 for Dad's Arcade, completing Steven's picks from Bitvint's "Beyond the Classics" vector list.
+    Original code; no ROMs or original assets. Files: <code>star-castle.html</code>, <code>star-castle-lesson.html</code>.</p>
+  </footer>
+</div>
+</body>
+</html>
