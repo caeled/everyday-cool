@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Star Trek — the lesson · Nerd Heaven</title>
+<meta name="description" content="The lesson behind the Star Trek tribute: vector monitors, two economies of weapons, and why a 1982 arcade game was already a resource-management lecture.">
+<style>
+  :root{--ink:#e8ecf4;--dim:#9aa7bd;--accent:#7ee2ff;--gold:#ffcf7d;--panel:#12182b;--line:#263355}
+  *{box-sizing:border-box}
+  body{margin:0;background:#05070f;color:var(--ink);font:16px/1.55 "Segoe UI",system-ui,-apple-system,sans-serif}
+  .wrap{max-width:900px;margin:0 auto;padding:28px 20px 60px}
+  .crumb{color:var(--gold);letter-spacing:.18em;font-size:12px;text-transform:uppercase;margin:0 0 8px}
+  h1{font-size:30px;margin:0 0 10px;line-height:1.25}
+  h2{font-size:21px;margin:28px 0 8px}
+  p,li{color:var(--dim)}
+  b,strong{color:var(--ink)}
+  .note{border-left:3px solid var(--gold);background:#0d1322;padding:12px 16px;border-radius:0 10px 10px 0;margin:16px 0;color:var(--dim)}
+  .note b{color:var(--ink)}
+  a{color:var(--accent)}
+  footer{margin-top:34px;color:var(--dim);font-size:14px}
+  code{font-family:ui-monospace,Consolas,monospace;color:var(--ink)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="crumb">Nerd Heaven · The Lesson Behind the Game</p>
+  <h1>Star Trek — two economies and a garage</h1>
+  <p><b>The original.</b> Sega's <i>Star Trek: Strategic Operations Simulator</i> (1982) was a colour vector game — a
+  Sega G08 monitor steering its beam from line to line instead of painting a raster — sold in an upright cabinet and a
+  sit-down "captain's chair" deluxe. It had a scanner view, a synthesized voice, and a structure most shooters of its
+  year didn't attempt: <b>sectors</b>, each a small problem of position and supplies, escalating until the supplies ran
+  out. Star Trek and the Enterprise are trademarks of their respective owners; this page and its game are an
+  original-code homage with no original assets.</p>
+
+  <h2>The lesson the cabinet taught</h2>
+  <p>Most arcade games of 1982 rationed one thing: your lives. This one rations <b>two currencies that don't
+  convert</b>. Phasers are drawn from an energy bank that also has to last the sector — every shot is 6 out of 100, and
+  the bank refills slowly, so phaser fire is a <i>rate</i> decision. Photon torpedoes are a <i>count</i>: ten per sector,
+  one-hit kills, but they fly straight and can be dodged, so each one is a shot you will never get back this sector. A
+  captain who spends both freely arrives at sector 4 with empty tubes and a dry bank, in a room full of Klingons who
+  orbit at phaser range and shoot back. That is not a shooting lesson. It is a budgeting lesson wearing a uniform —
+  arguably the first one the arcade ever taught.</p>
+  <p>The starbase completes the design: it refills everything, but only for a captain who arrives <b>slowly</b>. Docking
+  is a velocity test, not a position test — under a crawl inside the ring, repairs run; arrive hot and nothing happens
+  except the embarrassment. The game is checking whether you can be gentle with the one thing that can save you, which
+  is a management skill in any century.</p>
+
+  <h2>What this tribute keeps</h2>
+  <p>The sector scanner as the whole stage, the two economies with the original's prices (phaser damage in thirds — three
+  hits a kill; a torpedo in one), the orbit-and-shoot Klingon behaviour, and the gentle dock. The Enterprise and her
+  opponents are drawn as vector outlines from point lists rotated by heading — the same trick the G08's beam performed,
+  at 60 frames a second instead of one electron beam's worth. The audit seam (<code>window.__startrek</code>) is a
+  house addition, invisible in play.</p>
+
+  <h2>What the audit measured</h2>
+  <p>Driven headless through the human path: a real ▶ Start click opened sector 1 with <b>3 hostiles</b>; a held ↑ key
+  (real key events) moved the ship; real Space presses fired the phasers — a hostile died on the third hit and the bank
+  read <b>86</b> after the exchange, the shots and the slow refill accounted for; a real F key launched a torpedo that
+  killed the second hostile. Score after the pass: <b>500</b> — two Klingons at 250 each, as priced. Zero exceptions.</p>
+
+  <div class="note"><b>The honest limit:</b> the audit proves the economies and the input path. It does not prove the
+  thing the original was loved for — the feeling of a sector tightening around you. Steven's hands sign that receipt;
+  it is still open.</div>
+
+  <footer>
+    <p><a href="star-trek.html">▶ Play Star Trek</a> · <a href="index.html">← Back to Nerd Heaven</a> ·
+    <a href="../../arcade.html">The Arcade shelf</a></p>
+    <p>Built 13 December 2026 for Dad's Arcade, from Steven's pick of Bitvint's "Beyond the Classics" vector list.
+    Original code; no ROMs or original assets. Files: <code>star-trek.html</code>, <code>star-trek-lesson.html</code>.</p>
+  </footer>
+</div>
+</body>
+</html>

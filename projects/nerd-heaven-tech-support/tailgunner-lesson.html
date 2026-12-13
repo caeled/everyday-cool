@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tailgunner — the lesson · Nerd Heaven</title>
+<meta name="description" content="The lesson behind Tailgunner: the perspective divide, why a growing wireframe is an honest range gauge, and what the audit measured on the shipped file.">
+<style>
+  :root{--ink:#e8ecf4;--dim:#9aa7bd;--accent:#7ee2ff;--gold:#ffcf7d;--panel:#12182b;--line:#263355}
+  *{box-sizing:border-box}
+  body{margin:0;background:#05070f;color:var(--ink);font:16px/1.55 "Segoe UI",system-ui,-apple-system,sans-serif}
+  .wrap{max-width:900px;margin:0 auto;padding:28px 20px 60px}
+  .crumb{color:var(--gold);letter-spacing:.18em;font-size:12px;text-transform:uppercase;margin:0 0 8px}
+  h1{font-size:30px;margin:0 0 10px;line-height:1.25}
+  h2{font-size:21px;margin:28px 0 8px}
+  p,li{color:var(--dim)}
+  b,strong{color:var(--ink)}
+  .note{border-left:3px solid var(--gold);background:#0d1322;padding:12px 16px;border-radius:0 10px 10px 0;margin:16px 0;color:var(--dim)}
+  .note b{color:var(--ink)}
+  a{color:var(--accent)}
+  footer{margin-top:34px;color:var(--dim);font-size:14px}
+  code{font-family:ui-monospace,Consolas,monospace;color:var(--ink)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="crumb">Nerd Heaven · The Lesson Behind the Game</p>
+  <h1>Tailgunner — the perspective divide</h1>
+  <p><b>The original.</b> Cinematronics' <i>Tailgunner</i> (1979) put the player in the tail of a spaceship with a yoke
+  controller and a black-and-white vector monitor, and filled the sky with ships that did one thing: flew at you. It was
+  among the first games to build its whole world out of <b>scaling</b> — objects that grow as they approach — and a
+  generation of players learned to read distance from growth without ever being told that was the skill.</p>
+
+  <h2>The one equation</h2>
+  <p>Every ship in this tribute lives at a point (x, y, z) — sideways, vertical, and <i>deep</i>. The screen only has two
+  axes, so the third is folded in by division: <code>screen = centre + (x · f) ÷ z</code>, with f ≈ 520. That single
+  divide is the whole of perspective. It is why a ship at z = 500 is drawn twice the size of the same ship at z = 1000,
+  why the starfield streams outward from the centre as you "move", and why the dive feels like speed: as z shrinks, the
+  growth <i>accelerates</i>, because dividing by a shrinking number is not a linear business. Your eye knows this curve
+  from catching balls and driving cars; the game just rents it.</p>
+  <p>Because the divide is honest, the scoring can be honest too: a kill pays by the z at the moment of the hit —
+  up to 100 points far away, 10 point-blank. The game is literally paying you for reading the perspective curve early.</p>
+
+  <h2>What this tribute changes</h2>
+  <p>The 1979 cabinet was a survival clock: score what you can before the inevitable. This version gives the run an arc —
+  waves that thicken and quicken, a hull gauge (a ship past the guns costs 8, a hit from wave 2's return fire costs 4),
+  and a small repair between waves, so a good run is a managed decline rather than a sudden one. The gunsight, the dive,
+  the scaling, and the twin converging tracers are the original's. The seams the audit used
+  (<code>window.__tailgunner</code>) are a house addition, invisible in play.</p>
+
+  <h2>What the audit measured</h2>
+  <p>The shipped file was driven headless through the <b>human input path only</b> — a real click on ▶ Start, a real mouse
+  move onto a diving ship's drawn position, a real click to fire. Result: the kill registered, the score paid <b>98</b>
+  (a far kill, near the 100 maximum — the range pricing working as designed), the wave counter ran, and the page threw
+  <b>zero exceptions</b>. One audit lesson rode along from earlier builds: the Start button sat below the test window's
+  fold and the first pass "failed" three healthy games at once — the bench now scrolls every button into view before
+  clicking it, because a test that can't reach the button proves nothing about the game.</p>
+
+  <div class="note"><b>The honest limit:</b> headless proof covers the input path, the scoring, and the state machine.
+  Whether the dive <i>feels</i> right — the growth curve against your own eyes — is a receipt only a player can sign.
+  That one is Steven's, and it is still open.</div>
+
+  <footer>
+    <p><a href="tailgunner.html">▶ Play Tailgunner</a> · <a href="index.html">← Back to Nerd Heaven</a> ·
+    <a href="../../arcade.html">The Arcade shelf</a></p>
+    <p>Built 13 December 2026 for Dad's Arcade, from Steven's pick of Bitvint's "Beyond the Classics" vector list.
+    Original code; no ROMs or original assets. Files: <code>tailgunner.html</code>, <code>tailgunner-lesson.html</code>.</p>
+  </footer>
+</div>
+</body>
+</html>

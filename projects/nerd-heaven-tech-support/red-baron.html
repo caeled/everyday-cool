@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Red Baron — the vector patrol · Nerd Heaven</title>
+<meta name="description" content="A tribute to Atari's 1981 vector Red Baron: first-person biplane combat over wireframe mountains. Fixed gunsight, a stick for a mouse, enemy patrols, and the occasional zeppelin.">
+<style>
+  :root{--ink:#e8ecf4;--dim:#9aa7bd;--accent:#7ee2ff;--gold:#ffcf7d;--red:#ff7d7d;--panel:#12182b;--line:#263355}
+  *{box-sizing:border-box}
+  body{margin:0;background:#05070f;color:var(--ink);font:16px/1.55 "Segoe UI",system-ui,-apple-system,sans-serif}
+  .wrap{max-width:1020px;margin:0 auto;padding:28px 20px 60px}
+  .crumb{color:var(--gold);letter-spacing:.18em;font-size:12px;text-transform:uppercase;margin:0 0 8px}
+  h1{font-size:32px;margin:0 0 10px;line-height:1.2}
+  h1 .thin{color:var(--accent)}
+  p.lede{color:var(--dim);max-width:72ch}
+  .stage{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin:18px 0}
+  canvas{display:block;width:100%;height:auto;background:#030409;border-radius:8px;cursor:none}
+  .hud{display:flex;gap:22px;flex-wrap:wrap;font-family:ui-monospace,Consolas,monospace;font-size:14px;color:var(--dim);padding:10px 4px 2px}
+  .hud b{color:var(--ink)}
+  .hud button{background:#0d1322;color:var(--dim);border:1px solid var(--line);border-radius:8px;padding:3px 12px;font:inherit;cursor:pointer}
+  .hud button.on{color:var(--gold);border-color:var(--gold)}
+  table.keys{border-collapse:collapse;margin:10px 0;font-size:15px}
+  table.keys td{padding:3px 14px 3px 0;color:var(--dim)}
+  table.keys td:first-child{color:var(--ink);font-family:ui-monospace,Consolas,monospace;white-space:nowrap}
+  details{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin:16px 0}
+  summary{cursor:pointer;font-weight:600}
+  details p,details li{color:var(--dim)}
+  details b,details strong{color:var(--ink)}
+  .note{border-left:3px solid var(--gold);background:#0d1322;padding:12px 16px;border-radius:0 10px 10px 0;margin:16px 0;color:var(--dim)}
+  .note b{color:var(--ink)}
+  a{color:var(--accent)}
+  footer{margin-top:34px;color:var(--dim);font-size:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="crumb">Nerd Heaven · Dad's Arcade · Vector Shelf</p>
+  <h1>Red Baron <span class="thin">— the vector patrol</span></h1>
+  <p class="lede">A tribute to Atari's <b>Red Baron</b> (1981), the vector dogfighter: a first-person cockpit over wireframe
+  mountains, a gunsight that <i>does not move</i>, and a stick that moves the world instead. You steer your biplane until an
+  enemy crosses the sight, and then the twin guns do the talking. Enemy patrols run ahead of you and weave; some turn and
+  make firing passes head-on; and now and then a zeppelin sails across the sky, worth a fortune and armoured like a bank.</p>
+
+  <div class="stage">
+    <canvas id="cv" width="900" height="600" aria-label="Red Baron cockpit view"></canvas>
+    <div class="hud">
+      <span>SCORE <b id="hScore">0</b></span>
+      <span>BEST <b id="hBest">0</b></span>
+      <span>PATROL <b id="hWave">1</b></span>
+      <span>PLANE <b id="hHull">100%</b></span>
+      <span>ALT <b id="hAlt">—</b></span>
+      <span>DOWN <b id="hKills">0</b></span>
+      <button id="btnStart">▶ Start</button>
+      <button id="btnPause">⏸ Pause</button>
+      <button id="btnSound" class="on">🔊 Sound</button>
+    </div>
+  </div>
+
+  <table class="keys">
+    <tr><td>Mouse</td><td>The stick: left/right banks and turns, up/down climbs and dives</td></tr>
+    <tr><td>Arrow keys</td><td>The same stick, from the keyboard</td></tr>
+    <tr><td>Click / Space</td><td>Fire the twin guns (they converge on the fixed sight)</td></tr>
+    <tr><td>Watch</td><td>Your altitude — the ground is patient and undefeated</td></tr>
+    <tr><td>P</td><td>Pause</td></tr>
+  </table>
+
+  <details>
+    <summary>How it plays — and what the 1981 original did</summary>
+    <p><b>The sight is fixed; the world moves.</b> That was the original's whole control idea, borrowed from real gunnery:
+    you don't aim the gun, you fly the aeroplane until the target is in front of it. Push the mouse right and the horizon
+    rolls, the patrol slides left across your nose, and for a moment somebody is in the ring. Fire then.</p>
+    <p><b>The patrols.</b> Most enemies fly away from you, slower than you, weaving — you close on them from behind and the
+    shot gets easier and worth less as they grow. Head-on attackers are the opposite bargain: they grow fast, pay 200, and
+    shoot back. A zeppelin takes three solid hits and pays 500. Every pass that ends a patrol raises the next: faster,
+    thicker, ruder. Your plane's condition is the only clock — and the ground is the only undefeated opponent: dive too
+    long at low altitude and the patrol ends the way so many did.</p>
+    <p><b>The original</b> (Atari, 1981) flew on the same vector hardware family as Battlezone, with a proper flight yoke,
+    wireframe mountains, ground targets to strafe, and a zeppelin that every player remembers. This tribute keeps the
+    fixed sight, the rolling horizon, and the patrol rhythm. <a href="red-baron-lesson.html">📖 Read the lesson</a> — the
+    perspective divide again, this time with a horizon that rolls, and why fixed-sight gunnery is a lesson in leading the
+    whole aeroplane.</p>
+  </details>
+
+  <p class="note"><b>House rules:</b> an original-code tribute — no ROMs, no original assets. Your best score is kept in
+  this browser only.</p>
+
+  <footer>
+    <p><a href="index.html">← Back to Nerd Heaven</a> · <a href="../../arcade.html">The Arcade shelf</a> ·
+    <a href="red-baron-lesson.html">📖 The Red Baron lesson</a></p>
+  </footer>
+</div>
+<script>
+'use strict';
+/* ================= Red Baron =================
+   Fixed-sight gunnery: the sight never moves; the stick rolls and pitches
+   the world until a target crosses it. Enemies live in bearing/height/depth
+   (bx, by, z) relative to the nose; steering shifts the whole sky. Depth
+   closes at the speed difference — yours is the faster aeroplane. */
+var cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+var W = 900, H = 600, CX = W/2, CY = H/2, F = 500;
+var stick = { x: 0, y: 0 }, keys = {};
+var roll = 0, pitch = 0, alt = 0.55, dist = 0;
+var foes = [], parts = [], tracers = [], clouds = [];
+var score = 0, best = +(localStorage.getItem('redbaron-best') || 0);
+var kills = 0, wave = 0, hull = 100, state = 'ready';
+var spawnT = 0, toSpawn = 0, interT = 0, shake = 0, flash = 0, zepT = 14;
+var sndOn = true, AC = null, paused = false;
+document.getElementById('hBest').textContent = best;
+for (var i = 0; i < 9; i++) clouds.push({ x: (Math.random()*2-1)*700, y: (Math.random()*2-1)*220 - 60, z: 500 + Math.random()*700, w: 60 + Math.random()*90 });
+var ridge1 = [], ridge2 = [], ri;
+for (ri = 0; ri < 64; ri++) { ridge1.push(0.35 + Math.random() * 0.4); ridge2.push(0.2 + Math.random() * 0.35); }
+
+function audio(){ if (!AC) { try { AC = new (window.AudioContext||window.webkitAudioContext)(); } catch(e){} }
+  if (AC && AC.state === 'suspended') AC.resume(); return AC; }
+function beep(fr, dur, type, vol, slide){
+  if (!sndOn || !audio()) return;
+  var t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain();
+  o.type = type || 'square'; o.frequency.setValueAtTime(fr, t);
+  if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, fr + slide), t + dur);
+  g.gain.setValueAtTime(vol || 0.05, t); g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+  o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + dur + 0.02);
+}
+function proj(bx, by, z){ var s = F / Math.max(40, z); return { x: CX + bx * s, y: CY + by * s - pitch * 130, s: s }; }
+function spawnFoe(kind){
+  var attacker = kind === 'attacker';
+  foes.push({ kind: kind, bx: (Math.random()*2-1) * 260, by: (Math.random()*2-1) * 90 - 20,
+    z: attacker ? 1000 : 1150, ph: Math.random() * 6.28,
+    weave: 30 + Math.random() * 45, hp: kind === 'zeppelin' ? 3 : 1,
+    fireT: 2 + Math.random() * 2.5, vx: kind === 'zeppelin' ? (Math.random() < 0.5 ? -14 : 14) : 0 });
+}
+function startWave(){
+  wave++; toSpawn = 5 + wave * 2; spawnT = 0.5;
+  document.getElementById('hWave').textContent = wave;
+}
+function startGame(){
+  score = 0; kills = 0; hull = 100; wave = 0; alt = 0.55; roll = 0; pitch = 0;
+  foes = []; parts = []; tracers = []; state = 'play'; zepT = 12;
+  startWave(); syncHud(); beep(180, 0.12, 'sawtooth', 0.05, 120); setTimeout(function(){ beep(240, 0.18, 'sawtooth', 0.05, 160); }, 120);
+}
+function syncHud(){
+  document.getElementById('hScore').textContent = score;
+  document.getElementById('hHull').textContent = Math.max(0, Math.round(hull)) + '%';
+  document.getElementById('hKills').textContent = kills;
+  document.getElementById('hAlt').textContent = Math.round(alt * 1200) + ' ft';
+  if (score > best) { best = score; localStorage.setItem('redbaron-best', best); document.getElementById('hBest').textContent = best; }
+}
+function fire(){
+  if (state !== 'play') return;
+  audio();
+  tracers.push({ t: 0 });
+  beep(150, 0.07, 'square', 0.05, -60); setTimeout(function(){ beep(150, 0.07, 'square', 0.045, -60); }, 55);
+  var hit = null, hz = 1e9;
+  foes.forEach(function(f){
+    var p = proj(f.bx, f.by, f.z), rad = (f.kind === 'zeppelin' ? 95 : 30) * p.s;
+    if (Math.hypot(p.x - CX, p.y - CY) < rad && f.z < hz) { hit = f; hz = f.z; }
+  });
+  if (!hit) return;
+  hit.hp--;
+  if (hit.hp > 0) { beep(500, 0.06, 'square', 0.05, -200); return; }
+  var pts = hit.kind === 'zeppelin' ? 500 : hit.kind === 'attacker' ? 200 : Math.round(50 + hit.z / 9);
+  score += pts; kills++;
+  for (var i = 0; i < 14; i++) parts.push({ bx: hit.bx, by: hit.by, z: hit.z, vx: (Math.random()*2-1)*70, vy: (Math.random()*2-1)*70 + 30, t: 0, life: 0.7 });
+  foes.splice(foes.indexOf(hit), 1);
+  beep(120, 0.25, 'square', 0.07, -70); syncHud();
+}
+function hurt(amount){
+  hull -= amount; shake = Math.min(12, shake + amount); flash = 0.22;
+  beep(85, 0.2, 'sawtooth', 0.07, -40); syncHud();
+  if (hull <= 0 && state === 'play') { state = 'over'; beep(60, 0.7, 'sawtooth', 0.08, -35); }
+}
+var lastT = performance.now();
+function step(now){
+  var dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
+  if (!paused && state === 'play') {
+    var sx = stick.x, sy = stick.y;
+    if (keys.ArrowLeft) sx -= 1; if (keys.ArrowRight) sx += 1;
+    if (keys.ArrowUp) sy -= 1; if (keys.ArrowDown) sy += 1;
+    roll += ((sx * 0.55) - roll) * Math.min(1, dt * 5);
+    pitch += ((-sy * 0.6) - pitch) * Math.min(1, dt * 4);
+    alt = Math.max(0, Math.min(1, alt + pitch * dt * 0.22));
+    dist += dt * 60;
+    var turn = roll * dt * 1.5, climb = pitch * dt * 120;
+    if (alt <= 0.005) { state = 'over'; beep(55, 0.9, 'sawtooth', 0.09, -30); }
+    if (toSpawn > 0) { spawnT -= dt; if (spawnT <= 0) {
+      spawnFoe(Math.random() < 0.3 ? 'attacker' : 'runner'); toSpawn--;
+      spawnT = Math.max(0.8, 2.1 - wave * 0.12) * (0.7 + Math.random() * 0.6); } }
+    zepT -= dt; if (zepT <= 0) { spawnFoe('zeppelin'); zepT = 26 + Math.random() * 14; }
+    for (var i = foes.length - 1; i >= 0; i--) {
+      var f = foes[i]; f.ph += dt * 1.7;
+      if (f.kind === 'runner') { f.z -= (95 + wave * 8) * dt; f.bx += Math.sin(f.ph) * f.weave * dt - turn * f.z * 0.55; f.by += Math.cos(f.ph * 0.8) * 16 * dt - climb * 0.5; }
+      else if (f.kind === 'attacker') { f.z -= (300 + wave * 20) * dt; f.bx += Math.sin(f.ph * 0.7) * 22 * dt - turn * f.z * 0.55; f.by += -climb * 0.5;
+        f.fireT -= dt;
+        if (f.fireT <= 0 && f.z < 620 && f.z > 120) { f.fireT = 1.8 + Math.random() * 1.6; hurt(5); } }
+      else { f.bx += f.vx * dt - turn * f.z * 0.3; f.z -= 12 * dt; }
+      if (f.z < 55 || f.z > 1500) foes.splice(i, 1);
+    }
+    if (toSpawn === 0 && foes.length === 0) { interT += dt; if (interT > 1.6) { interT = 0; hull = Math.min(100, hull + 5); startWave(); syncHud(); } }
+    if (Math.random() < dt) syncHud();
+  }
+  clouds.forEach(function(c){ c.z -= 55 * dt; if (c.z < 80) { c.z = 1100; c.x = (Math.random()*2-1)*700; c.y = (Math.random()*2-1)*220 - 60; } });
+  tracers.forEach(function(t){ t.t += dt * 4.5; });
+  tracers = tracers.filter(function(t){ return t.t < 1; });
+  parts.forEach(function(p){ p.t += dt; p.bx += p.vx * dt; p.by += p.vy * dt; });
+  parts = parts.filter(function(p){ return p.t < p.life; });
+  if (shake > 0) shake = Math.max(0, shake - dt * 24);
+  if (flash > 0) flash -= dt;
+  draw();
+  requestAnimationFrame(step);
+}
+function drawBiplane(p, s, bank, col){
+  ctx.strokeStyle = col; ctx.lineWidth = 1.6;
+  var c = Math.cos(bank) * s, sn = Math.sin(bank) * s;
+  function L(x1, y1, x2, y2){ ctx.beginPath(); ctx.moveTo(p.x + x1 * c - y1 * sn, p.y + x1 * sn + y1 * c); ctx.lineTo(p.x + x2 * c - y2 * sn, p.y + x2 * sn + y2 * c); ctx.stroke(); }
+  L(-34, -10, 34, -10); L(-34, 4, 34, 4);            /* the two wings */
+  L(-30, -10, -30, 4); L(30, -10, 30, 4);            /* outer struts */
+  L(0, -10, 0, 16);                                  /* fuselage */
+  L(-11, 13, 11, 13); L(0, 8, 0, 19);                /* tail */
+  ctx.beginPath(); ctx.arc(p.x, p.y - 2 * s, 5.5 * s, 0, 6.29); ctx.stroke(); /* cockpit hump */
+}
+function drawZep(p, s){
+  ctx.strokeStyle = '#ffd97a'; ctx.lineWidth = 1.8;
+  ctx.beginPath(); ctx.ellipse(p.x, p.y, 95 * s, 20 * s, 0, 0, 6.29); ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(p.x, p.y, 60 * s, 13 * s, 0, 0, 6.29); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(p.x + 78 * s, p.y - 14 * s); ctx.lineTo(p.x + 98 * s, p.y); ctx.lineTo(p.x + 78 * s, p.y + 14 * s); ctx.stroke();
+  ctx.strokeRect(p.x - 12 * s, p.y + 16 * s, 24 * s, 7 * s);
+}
+function draw(){
+  ctx.fillStyle = '#030409'; ctx.fillRect(0, 0, W, H);
+  ctx.save();
+  if (shake > 0) ctx.translate((Math.random()*2-1) * shake, (Math.random()*2-1) * shake);
+  ctx.translate(CX, CY); ctx.rotate(roll * 0.5); ctx.translate(-CX, -CY);
+  var horizonY = CY + pitch * 170 + (alt - 0.55) * 60;
+  /* sky gradient lines above horizon */
+  ctx.strokeStyle = 'rgba(70,100,150,0.35)'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(-80, horizonY); ctx.lineTo(W + 80, horizonY); ctx.stroke();
+  /* ground: rushing cross lines below the horizon */
+  ctx.strokeStyle = 'rgba(90,160,110,0.4)';
+  for (var g = 0; g < 7; g++) {
+    var gz = ((g / 7) + (dist % 40) / 280) % 1, gy = horizonY + gz * gz * (H - horizonY + 40);
+    ctx.beginPath(); ctx.moveTo(-80, gy); ctx.lineTo(W + 80, gy); ctx.stroke();
+  }
+  for (var v = -4; v <= 4; v++) {
+    ctx.beginPath(); ctx.moveTo(CX + v * 60, horizonY); ctx.lineTo(CX + v * 260, H + 40); ctx.stroke();
+  }
+  /* wireframe ridges: two ranges, drawn as polylines riding the horizon */
+  function ridge(arr, base, amp, col, off){
+    ctx.strokeStyle = col; ctx.lineWidth = 1.5; ctx.beginPath();
+    for (var i = 0; i <= 32; i++) {
+      var idx = Math.floor(i + off) % 64, hgt = arr[idx < 0 ? idx + 64 : idx];
+      var x = -80 + i * (W + 160) / 32, y = base - hgt * amp * (0.4 + alt * 0.8);
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  }
+  ridge(ridge2, horizonY + 6, 60, 'rgba(120,150,190,0.5)', dist * 0.008);
+  ridge(ridge1, horizonY + 16, 95, 'rgba(140,220,160,0.65)', dist * 0.02);
+  clouds.forEach(function(c){
+    var p = proj(c.x, c.y, c.z);
+    ctx.strokeStyle = 'rgba(170,200,235,0.4)'; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(p.x - c.w * p.s, p.y); ctx.lineTo(p.x + c.w * p.s, p.y);
+    ctx.moveTo(p.x - c.w * p.s * 0.6, p.y - 7 * p.s); ctx.lineTo(p.x + c.w * p.s * 0.5, p.y - 7 * p.s); ctx.stroke();
+  });
+  var sorted = foes.slice().sort(function(a, b){ return b.z - a.z; });
+  sorted.forEach(function(f){
+    var p = proj(f.bx, f.by, f.z);
+    if (f.kind === 'zeppelin') { ctx.shadowColor = 'rgba(255,210,110,0.7)'; ctx.shadowBlur = 8; drawZep(p, p.s); ctx.shadowBlur = 0; }
+    else {
+      var col = f.kind === 'attacker' ? '#ff9d7e' : '#8fd0ff';
+      ctx.shadowColor = 'rgba(120,190,255,0.7)'; ctx.shadowBlur = 7;
+      drawBiplane(p, p.s, Math.sin(f.ph) * 0.5, col); ctx.shadowBlur = 0;
+    }
+  });
+  parts.forEach(function(p0){
+    var q = proj(p0.bx, p0.by, Math.max(45, p0.z));
+    ctx.strokeStyle = 'rgba(255,140,110,' + (1 - p0.t / p0.life).toFixed(2) + ')'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(q.x - 5, q.y); ctx.lineTo(q.x + 5, q.y); ctx.moveTo(q.x, q.y - 5); ctx.lineTo(q.x, q.y + 5); ctx.stroke();
+  });
+  ctx.restore();
+  /* tracers converge on the fixed sight */
+  tracers.forEach(function(t){
+    ctx.strokeStyle = 'rgba(255,220,130,' + (1 - t.t).toFixed(2) + ')'; ctx.lineWidth = 2.4;
+    var k = t.t * 0.45;
+    ctx.beginPath();
+    ctx.moveTo(CX - 150, H - 4); ctx.lineTo(CX - 150 + 150 * k, CY + (H - 4 - CY) * k);
+    ctx.moveTo(CX + 150, H - 4); ctx.lineTo(CX + 150 - 150 * k, CY + (H - 4 - CY) * k);
+    ctx.stroke();
+  });
+  /* cockpit: the fixed sight and the lower panel arc */
+  ctx.strokeStyle = '#ffcf7d'; ctx.lineWidth = 1.8;
+  ctx.beginPath(); ctx.arc(CX, CY, 20, 0, 6.29); ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(CX - 30, CY); ctx.lineTo(CX - 9, CY); ctx.moveTo(CX + 9, CY); ctx.lineTo(CX + 30, CY);
+  ctx.moveTo(CX, CY - 30); ctx.lineTo(CX, CY - 9); ctx.moveTo(CX, CY + 9); ctx.lineTo(CX, CY + 30);
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(150,170,200,0.55)'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(CX, H + 130, 300, Math.PI * 1.25, Math.PI * 1.75); ctx.stroke();
+  /* altimeter tick */
+  ctx.fillStyle = alt < 0.16 ? '#ff7d7d' : '#9aa7bd'; ctx.font = '12px ui-monospace,monospace'; ctx.textAlign = 'center';
+  ctx.fillText('ALT ' + Math.round(alt * 1200) + ' FT', CX, H - 14);
+  if (flash > 0) { ctx.fillStyle = 'rgba(255,60,60,' + (flash * 0.5).toFixed(2) + ')'; ctx.fillRect(0, 0, W, H); }
+  if (state === 'ready') {
+    ctx.fillStyle = 'rgba(3,4,9,0.72)'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#e8ecf4'; ctx.font = '700 40px "Segoe UI",sans-serif';
+    ctx.fillText('RED BARON', CX, CY - 46);
+    ctx.fillStyle = '#9aa7bd'; ctx.font = '17px "Segoe UI",sans-serif';
+    ctx.fillText('The sight does not move. Fly the aeroplane until the sky puts a target in it.', CX, CY - 8);
+    ctx.fillText('Mind your altitude. The ground is patient.', CX, CY + 22);
+    ctx.fillStyle = '#ffcf7d'; ctx.font = '700 19px "Segoe UI",sans-serif';
+    ctx.fillText('Press ▶ Start, or hit Enter', CX, CY + 66);
+  } else if (state === 'over') {
+    ctx.fillStyle = 'rgba(3,4,9,0.78)'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#ff7d7d'; ctx.font = '700 36px "Segoe UI",sans-serif';
+    ctx.fillText(hull <= 0 ? 'SHOT DOWN' : 'YOU MET THE GROUND', CX, CY - 40);
+    ctx.fillStyle = '#e8ecf4'; ctx.font = '18px "Segoe UI",sans-serif';
+    ctx.fillText('Score ' + score + ' · ' + kills + ' down · reached patrol ' + wave, CX, CY + 2);
+    ctx.fillStyle = '#ffcf7d'; ctx.font = '700 18px "Segoe UI",sans-serif';
+    ctx.fillText('Press ▶ Start to patrol again', CX, CY + 44);
+  } else if (state === 'play' && foes.length === 0 && toSpawn === 0) {
+    ctx.fillStyle = '#ffcf7d'; ctx.font = '700 22px "Segoe UI",sans-serif';
+    ctx.fillText('PATROL ' + (wave + 1) + ' FORMING UP', CX, CY - 130);
+  }
+  ctx.textAlign = 'left';
+}
+/* ================= input ================= */
+function canvasPos(e){
+  var r = cv.getBoundingClientRect();
+  var cx = (e.touches ? e.touches[0].clientX : e.clientX), cy = (e.touches ? e.touches[0].clientY : e.clientY);
+  return { x: (cx - r.left) * W / r.width, y: (cy - r.top) * H / r.height };
+}
+cv.addEventListener('mousemove', function(e){
+  var p = canvasPos(e);
+  stick.x = Math.max(-1, Math.min(1, (p.x - CX) / 260));
+  stick.y = Math.max(-1, Math.min(1, (p.y - CY) / 200));
+});
+cv.addEventListener('mousedown', function(){ if (state === 'play') fire(); });
+cv.addEventListener('touchstart', function(e){ var p = canvasPos(e);
+  stick.x = Math.max(-1, Math.min(1, (p.x - CX) / 260)); stick.y = Math.max(-1, Math.min(1, (p.y - CY) / 200));
+  e.preventDefault(); }, { passive: false });
+cv.addEventListener('touchmove', function(e){ var p = canvasPos(e);
+  stick.x = Math.max(-1, Math.min(1, (p.x - CX) / 260)); stick.y = Math.max(-1, Math.min(1, (p.y - CY) / 200));
+  e.preventDefault(); }, { passive: false });
+cv.addEventListener('touchend', function(e){ if (state === 'play') fire(); e.preventDefault(); }, { passive: false });
+window.addEventListener('keydown', function(e){
+  keys[e.key] = true;
+  if (e.key === ' ') { e.preventDefault(); if (state === 'play') fire(); }
+  if (e.key === 'Enter' && state !== 'play') startGame();
+  if (e.key === 'p' || e.key === 'P') togglePause();
+});
+window.addEventListener('keyup', function(e){ keys[e.key] = false; });
+function togglePause(){
+  if (state !== 'play') return;
+  paused = !paused;
+  document.getElementById('btnPause').textContent = paused ? '▶ Resume' : '⏸ Pause';
+}
+document.getElementById('btnStart').addEventListener('click', startGame);
+document.getElementById('btnPause').addEventListener('click', togglePause);
+document.getElementById('btnSound').addEventListener('click', function(){
+  sndOn = !sndOn; this.classList.toggle('on', sndOn); this.textContent = sndOn ? '🔊 Sound' : '🔇 Muted';
+});
+requestAnimationFrame(step);
+window.__redbaron = {
+  state: function(){ return { state: state, score: score, hull: Math.round(hull), wave: wave, kills: kills,
+    foes: foes.length, alt: +alt.toFixed(2) }; },
+  start: startGame, fire: fire,
+  centerFoe: function(){ var bestF = null, bd = 1e9;
+    foes.forEach(function(f){ var p = proj(f.bx, f.by, f.z); var d = Math.hypot(p.x - CX, p.y - CY); if (d < bd) { bd = d; bestF = f; } });
+    return bestF ? { d: Math.round(bd), z: Math.round(bestF.z), kind: bestF.kind } : null; },
+  placeFoe: function(kind, bx, by, z){ foes.push({ kind: kind || 'runner', bx: bx || 0, by: by || 0, z: z || 500, ph: 0, weave: 0, hp: kind === 'zeppelin' ? 3 : 1, fireT: 99, vx: 0 }); }
+};
+</script>
+</body>
+</html>

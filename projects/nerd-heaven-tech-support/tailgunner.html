@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tailgunner — hold the rear sky · Nerd Heaven</title>
+<meta name="description" content="A tribute to Cinematronics' 1979 vector classic Tailgunner: you are the tail gunner. Ships dive out of deep space straight at your guns — stop them before they pass you.">
+<style>
+  :root{--ink:#e8ecf4;--dim:#9aa7bd;--accent:#7ee2ff;--gold:#ffcf7d;--red:#ff7d7d;--panel:#12182b;--line:#263355}
+  *{box-sizing:border-box}
+  body{margin:0;background:#05070f;color:var(--ink);font:16px/1.55 "Segoe UI",system-ui,-apple-system,sans-serif}
+  .wrap{max-width:1020px;margin:0 auto;padding:28px 20px 60px}
+  .crumb{color:var(--gold);letter-spacing:.18em;font-size:12px;text-transform:uppercase;margin:0 0 8px}
+  h1{font-size:32px;margin:0 0 10px;line-height:1.2}
+  h1 .thin{color:var(--accent)}
+  p.lede{color:var(--dim);max-width:72ch}
+  .stage{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin:18px 0}
+  canvas{display:block;width:100%;height:auto;background:#030409;border-radius:8px;cursor:none}
+  .hud{display:flex;gap:22px;flex-wrap:wrap;font-family:ui-monospace,Consolas,monospace;font-size:14px;color:var(--dim);padding:10px 4px 2px}
+  .hud b{color:var(--ink)}
+  .hud button{background:#0d1322;color:var(--dim);border:1px solid var(--line);border-radius:8px;padding:3px 12px;font:inherit;cursor:pointer}
+  .hud button.on{color:var(--gold);border-color:var(--gold)}
+  table.keys{border-collapse:collapse;margin:10px 0;font-size:15px}
+  table.keys td{padding:3px 14px 3px 0;color:var(--dim)}
+  table.keys td:first-child{color:var(--ink);font-family:ui-monospace,Consolas,monospace;white-space:nowrap}
+  details{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin:16px 0}
+  summary{cursor:pointer;font-weight:600}
+  details p,details li{color:var(--dim)}
+  details b,details strong{color:var(--ink)}
+  .note{border-left:3px solid var(--gold);background:#0d1322;padding:12px 16px;border-radius:0 10px 10px 0;margin:16px 0;color:var(--dim)}
+  .note b{color:var(--ink)}
+  a{color:var(--accent)}
+  footer{margin-top:34px;color:var(--dim);font-size:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="crumb">Nerd Heaven · Dad's Arcade · Vector Shelf</p>
+  <h1>Tailgunner <span class="thin">— hold the rear sky</span></h1>
+  <p class="lede">A tribute to Cinematronics' <b>Tailgunner</b> (1979), one of the first games to put you
+  <i>inside</i> the view: you are the gunner in the tail, and everything in deep space is flying straight at your guns.
+  Ships dive out of the dark and grow — the nearer they get, the bigger they are and the less they're worth.
+  Stop them before they pass you; everything that gets past costs the ship's hull.</p>
+
+  <div class="stage">
+    <canvas id="cv" width="900" height="600" aria-label="Tailgunner playfield"></canvas>
+    <div class="hud">
+      <span>SCORE <b id="hScore">0</b></span>
+      <span>BEST <b id="hBest">0</b></span>
+      <span>WAVE <b id="hWave">1</b></span>
+      <span>HULL <b id="hHull">100%</b></span>
+      <span>DOWN <b id="hKills">0</b></span>
+      <button id="btnStart">▶ Start</button>
+      <button id="btnPause">⏸ Pause</button>
+      <button id="btnSound" class="on">🔊 Sound</button>
+    </div>
+  </div>
+
+  <table class="keys">
+    <tr><td>Mouse</td><td>Move the gunsight</td></tr>
+    <tr><td>Click / Space</td><td>Fire both guns</td></tr>
+    <tr><td>Arrow keys</td><td>Nudge the gunsight (keyboard gunnery)</td></tr>
+    <tr><td>P</td><td>Pause</td></tr>
+  </table>
+
+  <details>
+    <summary>How it plays — and what the 1979 original did</summary>
+    <p><b>The dive is the whole game.</b> Every ship spawns far away and flies at you. On the screen it is drawn the way a
+    vector monitor drew it — bright wireframe lines — and the way your eye reads it: a ship twice as close is twice as tall.
+    That growth <i>is</i> the distance gauge. There is no radar and no range readout; you learn to read size the way the
+    original's players did.</p>
+    <p><b>Scoring rewards nerve.</b> A kill far away pays up to 100 points; the same ship point-blank pays 10. But a ship that
+    slips past the guns tears the hull for 8 points of integrity, and from wave 2 the divers shoot back — a hit costs 4.
+    Clear a wave (every ship down or past) and the next comes faster and thicker. Hull at zero ends the run.</p>
+    <p><b>The original</b> (Cinematronics, 1979) ran on a black-and-white vector monitor with a yoke controller, and its
+    trick was perspective: enemy ships scaled toward the player in smooth wireframe, years before filled-polygon games made
+    that ordinary. This tribute keeps the dive, the scaling, and the gunsight, and adds waves and a hull gauge so a run has
+    an arc. <a href="tailgunner-lesson.html">📖 Read the lesson</a> — the perspective math, and why growing sprites fooled a
+    generation of eyes honestly.</p>
+  </details>
+
+  <p class="note"><b>House rules:</b> this is an original-code tribute, built for this arcade — no ROMs, no original assets,
+  nothing uploaded. Your best score is kept in this browser only.</p>
+
+  <footer>
+    <p><a href="index.html">← Back to Nerd Heaven</a> · <a href="../../arcade.html">The Arcade shelf</a> ·
+    <a href="tailgunner-lesson.html">📖 The Tailgunner lesson</a></p>
+  </footer>
+</div>
+<script>
+'use strict';
+/* ================= Tailgunner =================
+   First-person vector gunner. Ships live in (x, y, z) space and dive at the
+   viewer; the screen point is the perspective divide sx = cx + x*f/z. A ship
+   twice as close is twice as big — that growth is the range gauge. */
+var cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+var W = 900, H = 600, CX = W/2, CY = H/2, F = 520;
+var aim = { x: CX, y: CY }, keys = {};
+var ships = [], bolts = [], stars = [], parts = [];
+var score = 0, best = +(localStorage.getItem('tailgunner-best') || 0);
+var kills = 0, wave = 0, hull = 100, state = 'ready'; /* ready | play | over */
+var spawnT = 0, toSpawn = 0, interT = 0, shake = 0, flash = 0;
+var sndOn = true, AC = null;
+document.getElementById('hBest').textContent = best;
+for (var i = 0; i < 130; i++) stars.push({ x: (Math.random()*2-1)*900, y: (Math.random()*2-1)*650, z: 120 + Math.random()*900 });
+
+function audio(){ if (!AC) { try { AC = new (window.AudioContext||window.webkitAudioContext)(); } catch(e){} }
+  if (AC && AC.state === 'suspended') AC.resume(); return AC; }
+function beep(fr, dur, type, vol, slide){
+  if (!sndOn || !audio()) return;
+  var t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain();
+  o.type = type || 'square'; o.frequency.setValueAtTime(fr, t);
+  if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, fr + slide), t + dur);
+  g.gain.setValueAtTime(vol || 0.05, t); g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+  o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + dur + 0.02);
+}
+function proj(x, y, z){ var s = F / Math.max(30, z); return { x: CX + x * s, y: CY + y * s, s: s }; }
+function spawnShip(){
+  var a = Math.random() * Math.PI * 2, r = 120 + Math.random() * 300;
+  ships.push({ x: Math.cos(a) * r, y: Math.sin(a) * r * 0.72, z: 1050,
+    vx: (Math.random()*2-1) * 14, vy: (Math.random()*2-1) * 10,
+    vz: 150 + wave * 22 + Math.random() * 60, rot: Math.random() * 6.28, vr: (Math.random()*2-1) * 1.6,
+    fireT: 2.2 + Math.random() * 3.2, hp: 1 });
+}
+function startWave(){
+  wave++; toSpawn = 6 + wave * 3; spawnT = 0.4;
+  document.getElementById('hWave').textContent = wave;
+}
+function startGame(){
+  score = 0; kills = 0; hull = 100; wave = 0; ships = []; bolts = []; parts = [];
+  state = 'play'; startWave(); syncHud(); beep(196, 0.12, 'square', 0.06); setTimeout(function(){ beep(392, 0.16, 'square', 0.06); }, 110);
+}
+function syncHud(){
+  document.getElementById('hScore').textContent = score;
+  document.getElementById('hHull').textContent = Math.max(0, Math.round(hull)) + '%';
+  document.getElementById('hKills').textContent = kills;
+  if (score > best) { best = score; localStorage.setItem('tailgunner-best', best); document.getElementById('hBest').textContent = best; }
+}
+function fire(){
+  if (state !== 'play') return;
+  audio();
+  bolts.push({ x: aim.x, y: aim.y, t: 0 });
+  beep(880, 0.09, 'sawtooth', 0.045, -620);
+  /* the shot resolves at the gunsight: nearest ship whose drawn body covers it */
+  var hit = null, hitZ = 1e9;
+  ships.forEach(function(sh){
+    var p = proj(sh.x, sh.y, sh.z), rad = 34 * p.s;
+    var d = Math.hypot(p.x - aim.x, p.y - aim.y);
+    if (d < rad && sh.z < hitZ) { hit = sh; hitZ = sh.z; }
+  });
+  if (hit) {
+    hit.hp--;
+    if (hit.hp <= 0) {
+      var pts = Math.max(10, Math.round(100 * Math.min(1, hit.z / 1000)));
+      score += pts; kills++;
+      for (var i = 0; i < 12; i++) parts.push({ x: hit.x, y: hit.y, z: hit.z,
+        vx: (Math.random()*2-1)*90, vy: (Math.random()*2-1)*90, vz: (Math.random()*2-1)*40, t: 0, life: 0.55 });
+      ships.splice(ships.indexOf(hit), 1);
+      beep(140, 0.22, 'square', 0.07, -90); syncHud();
+    }
+  }
+}
+function hurt(amount){
+  hull -= amount; shake = Math.min(14, shake + amount * 0.7); flash = 0.25;
+  beep(90, 0.2, 'sawtooth', 0.07, -40); syncHud();
+  if (hull <= 0 && state === 'play') { state = 'over'; beep(70, 0.6, 'sawtooth', 0.08, -50); }
+}
+var lastT = performance.now();
+function step(now){
+  var dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
+  if (state === 'play') {
+    if (keys.ArrowLeft) aim.x -= 420 * dt;
+    if (keys.ArrowRight) aim.x += 420 * dt;
+    if (keys.ArrowUp) aim.y -= 420 * dt;
+    if (keys.ArrowDown) aim.y += 420 * dt;
+    aim.x = Math.max(8, Math.min(W - 8, aim.x)); aim.y = Math.max(8, Math.min(H - 8, aim.y));
+    if (toSpawn > 0) { spawnT -= dt; if (spawnT <= 0) { spawnShip(); toSpawn--; spawnT = Math.max(0.35, 1.15 - wave * 0.07) * (0.6 + Math.random() * 0.7); } }
+    for (var i = ships.length - 1; i >= 0; i--) {
+      var sh = ships[i];
+      sh.z -= sh.vz * dt; sh.x += sh.vx * dt; sh.y += sh.vy * dt; sh.rot += sh.vr * dt;
+      if (wave >= 2) { sh.fireT -= dt; if (sh.fireT <= 0 && sh.z < 700) { sh.fireT = 2.6 + Math.random() * 3; hurt(4); } }
+      if (sh.z < 42) { ships.splice(i, 1); hurt(8); }
+    }
+    if (toSpawn === 0 && ships.length === 0) { interT += dt; if (interT > 1.4) { interT = 0; hull = Math.min(100, hull + 4); startWave(); syncHud(); } }
+  }
+  stars.forEach(function(st){ st.z -= (state === 'play' ? 150 : 40) * dt; if (st.z < 60) { st.z = 1000; st.x = (Math.random()*2-1)*900; st.y = (Math.random()*2-1)*650; } });
+  bolts.forEach(function(b){ b.t += dt * 5; });
+  bolts = bolts.filter(function(b){ return b.t < 1; });
+  parts.forEach(function(p){ p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; });
+  parts = parts.filter(function(p){ return p.t < p.life; });
+  if (shake > 0) shake = Math.max(0, shake - dt * 26);
+  if (flash > 0) flash -= dt;
+  draw();
+  requestAnimationFrame(step);
+}
+function wireShip(p, rot, s){
+  /* a wireframe diver: fuselage diamond, two wing lines, tail cross — drawn in its own plane, scaled by perspective */
+  var pts = [[0,-1],[0.55,-0.2],[1,0.35],[0.35,0.25],[0.28,0.9],[0,0.55],[-0.28,0.9],[-0.35,0.25],[-1,0.35],[-0.55,-0.2]];
+  ctx.beginPath();
+  pts.forEach(function(pt, i){
+    var xr = (pt[0] * Math.cos(rot) - pt[1] * Math.sin(rot)) * 34 * s;
+    var yr = (pt[0] * Math.sin(rot) + pt[1] * Math.cos(rot)) * 34 * s;
+    if (i === 0) ctx.moveTo(p.x + xr, p.y + yr); else ctx.lineTo(p.x + xr, p.y + yr);
+  });
+  ctx.closePath(); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(p.x, p.y - 20 * s); ctx.lineTo(p.x, p.y + 20 * s); ctx.stroke();
+}
+function draw(){
+  ctx.fillStyle = '#030409'; ctx.fillRect(0, 0, W, H);
+  ctx.save();
+  if (shake > 0) ctx.translate((Math.random()*2-1) * shake, (Math.random()*2-1) * shake);
+  stars.forEach(function(st){
+    var p = proj(st.x, st.y, st.z), a = Math.max(0.08, 1 - st.z / 1100);
+    ctx.fillStyle = 'rgba(160,190,230,' + a.toFixed(2) + ')';
+    ctx.fillRect(p.x, p.y, st.z < 300 ? 2.4 : 1.4, st.z < 300 ? 2.4 : 1.4);
+  });
+  /* the gun tub: two rails from the bottom corners, the guns live there */
+  ctx.strokeStyle = 'rgba(110,140,180,0.5)'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(60, H); ctx.lineTo(CX - 90, CY + 130); ctx.moveTo(W - 60, H); ctx.lineTo(CX + 90, CY + 130); ctx.stroke();
+  var sorted = ships.slice().sort(function(a, b){ return b.z - a.z; });
+  sorted.forEach(function(sh){
+    var p = proj(sh.x, sh.y, sh.z);
+    var near = Math.max(0, 1 - sh.z / 1050);
+    ctx.strokeStyle = 'rgba(' + Math.round(120 + near * 135) + ',' + Math.round(220 - near * 60) + ',255,0.95)';
+    ctx.lineWidth = 1 + near * 1.6;
+    ctx.shadowColor = 'rgba(90,190,255,0.8)'; ctx.shadowBlur = 8;
+    wireShip(p, sh.rot, p.s);
+    ctx.shadowBlur = 0;
+  });
+  ctx.strokeStyle = 'rgba(255,120,120,0.85)'; ctx.lineWidth = 2;
+  parts.forEach(function(p){
+    var q = proj(p.x, p.y, Math.max(40, p.z)), a = 1 - p.t / p.life;
+    ctx.globalAlpha = a;
+    ctx.beginPath(); ctx.moveTo(q.x - 5, q.y); ctx.lineTo(q.x + 5, q.y); ctx.moveTo(q.x, q.y - 5); ctx.lineTo(q.x, q.y + 5); ctx.stroke();
+  });
+  ctx.globalAlpha = 1;
+  bolts.forEach(function(b){
+    var t = b.t, gx = b.x, gy = b.y;
+    ctx.strokeStyle = 'rgba(255,220,130,' + (1 - t).toFixed(2) + ')'; ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(70, H - 6); ctx.lineTo(gx + (70 - gx) * t * 0.4, gy + (H - 6 - gy) * t * 0.4);
+    ctx.moveTo(W - 70, H - 6); ctx.lineTo(gx + (W - 70 - gx) * t * 0.4, gy + (H - 6 - gy) * t * 0.4);
+    ctx.stroke();
+  });
+  /* gunsight */
+  ctx.strokeStyle = '#ffcf7d'; ctx.lineWidth = 1.8;
+  ctx.beginPath(); ctx.arc(aim.x, aim.y, 17, 0, 6.29); ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(aim.x - 26, aim.y); ctx.lineTo(aim.x - 8, aim.y); ctx.moveTo(aim.x + 8, aim.y); ctx.lineTo(aim.x + 26, aim.y);
+  ctx.moveTo(aim.x, aim.y - 26); ctx.lineTo(aim.x, aim.y - 8); ctx.moveTo(aim.x, aim.y + 8); ctx.lineTo(aim.x, aim.y + 26);
+  ctx.stroke();
+  ctx.fillStyle = '#ffcf7d'; ctx.fillRect(aim.x - 1.5, aim.y - 1.5, 3, 3);
+  ctx.restore();
+  if (flash > 0) { ctx.fillStyle = 'rgba(255,60,60,' + (flash * 0.55).toFixed(2) + ')'; ctx.fillRect(0, 0, W, H); }
+  ctx.textAlign = 'center';
+  if (state === 'ready') {
+    ctx.fillStyle = 'rgba(3,4,9,0.72)'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#e8ecf4'; ctx.font = '700 40px "Segoe UI",sans-serif';
+    ctx.fillText('TAILGUNNER', CX, CY - 46);
+    ctx.fillStyle = '#9aa7bd'; ctx.font = '17px "Segoe UI",sans-serif';
+    ctx.fillText('Everything in deep space is flying at your guns. Keep it that way — out there.', CX, CY - 8);
+    ctx.fillText('Far kills pay most. Nothing gets past for free.', CX, CY + 22);
+    ctx.fillStyle = '#ffcf7d'; ctx.font = '700 19px "Segoe UI",sans-serif';
+    ctx.fillText('Press ▶ Start, or hit Enter', CX, CY + 66);
+  } else if (state === 'over') {
+    ctx.fillStyle = 'rgba(3,4,9,0.78)'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#ff7d7d'; ctx.font = '700 38px "Segoe UI",sans-serif';
+    ctx.fillText('THE HULL GAVE', CX, CY - 40);
+    ctx.fillStyle = '#e8ecf4'; ctx.font = '18px "Segoe UI",sans-serif';
+    ctx.fillText('Score ' + score + ' · ' + kills + ' down · reached wave ' + wave, CX, CY + 2);
+    ctx.fillStyle = '#ffcf7d'; ctx.font = '700 18px "Segoe UI",sans-serif';
+    ctx.fillText('Press ▶ Start to fly again', CX, CY + 44);
+  } else if (state === 'play' && ships.length === 0 && toSpawn === 0) {
+    ctx.fillStyle = '#ffcf7d'; ctx.font = '700 22px "Segoe UI",sans-serif';
+    ctx.fillText('WAVE ' + (wave + 1) + ' INBOUND', CX, CY - 120);
+  }
+  ctx.textAlign = 'left';
+}
+/* ================= input ================= */
+function canvasPos(e){
+  var r = cv.getBoundingClientRect();
+  var cx = (e.touches ? e.touches[0].clientX : e.clientX), cy = (e.touches ? e.touches[0].clientY : e.clientY);
+  return { x: (cx - r.left) * W / r.width, y: (cy - r.top) * H / r.height };
+}
+cv.addEventListener('mousemove', function(e){ var p = canvasPos(e); aim.x = p.x; aim.y = p.y; });
+cv.addEventListener('mousedown', function(e){ var p = canvasPos(e); aim.x = p.x; aim.y = p.y; if (state === 'play') fire(); });
+cv.addEventListener('touchstart', function(e){ var p = canvasPos(e); aim.x = p.x; aim.y = p.y; e.preventDefault(); }, { passive: false });
+cv.addEventListener('touchmove', function(e){ var p = canvasPos(e); aim.x = p.x; aim.y = p.y; e.preventDefault(); }, { passive: false });
+cv.addEventListener('touchend', function(e){ if (state === 'play') fire(); e.preventDefault(); }, { passive: false });
+window.addEventListener('keydown', function(e){
+  keys[e.key] = true;
+  if (e.key === ' ') { e.preventDefault(); if (state === 'play') fire(); }
+  if (e.key === 'Enter' && state !== 'play') startGame();
+  if ((e.key === 'p' || e.key === 'P')) togglePause();
+});
+window.addEventListener('keyup', function(e){ keys[e.key] = false; });
+var paused = false;
+function togglePause(){
+  if (state !== 'play') return;
+  paused = !paused;
+  document.getElementById('btnPause').textContent = paused ? '▶ Resume' : '⏸ Pause';
+}
+document.getElementById('btnStart').addEventListener('click', startGame);
+document.getElementById('btnPause').addEventListener('click', togglePause);
+document.getElementById('btnSound').addEventListener('click', function(){
+  sndOn = !sndOn; this.classList.toggle('on', sndOn); this.textContent = sndOn ? '🔊 Sound' : '🔇 Muted';
+});
+/* pause is honoured by freezing the clock: wrap step */
+var _step = step;
+step = function(now){ if (!paused) _step(now); else { lastT = now; requestAnimationFrame(step); } };
+requestAnimationFrame(step);
+window.__tailgunner = {
+  state: function(){ return { state: state, score: score, hull: hull, wave: wave, kills: kills, ships: ships.length, aim: { x: Math.round(aim.x), y: Math.round(aim.y) } }; },
+  start: startGame, fire: fire,
+  aimAt: function(x, y){ aim.x = x; aim.y = y; },
+  shipScreen: function(){ if (!ships.length) return null; var sh = ships[0], p = proj(sh.x, sh.y, sh.z); return { x: Math.round(p.x), y: Math.round(p.y), z: Math.round(sh.z) }; }
+};
+</script>
+</body>
+</html>

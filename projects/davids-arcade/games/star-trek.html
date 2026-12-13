@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Star Trek — Strategic Operations · Nerd Heaven</title>
+<meta name="description" content="A tribute to Sega's 1982 vector arcade Star Trek: Strategic Operations Simulator. Command the Enterprise sector by sector — phasers, photon torpedoes, Klingons, and one starbase to come home to.">
+<style>
+  :root{--ink:#e8ecf4;--dim:#9aa7bd;--accent:#7ee2ff;--gold:#ffcf7d;--red:#ff7d7d;--green:#8dffb0;--panel:#12182b;--line:#263355}
+  *{box-sizing:border-box}
+  body{margin:0;background:#05070f;color:var(--ink);font:16px/1.55 "Segoe UI",system-ui,-apple-system,sans-serif}
+  .wrap{max-width:1020px;margin:0 auto;padding:28px 20px 60px}
+  .crumb{color:var(--gold);letter-spacing:.18em;font-size:12px;text-transform:uppercase;margin:0 0 8px}
+  h1{font-size:32px;margin:0 0 10px;line-height:1.2}
+  h1 .thin{color:var(--accent)}
+  p.lede{color:var(--dim);max-width:72ch}
+  .stage{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin:18px 0}
+  canvas{display:block;width:100%;height:auto;background:#030409;border-radius:8px;cursor:crosshair}
+  .hud{display:flex;gap:22px;flex-wrap:wrap;font-family:ui-monospace,Consolas,monospace;font-size:14px;color:var(--dim);padding:10px 4px 2px}
+  .hud b{color:var(--ink)}
+  .hud button{background:#0d1322;color:var(--dim);border:1px solid var(--line);border-radius:8px;padding:3px 12px;font:inherit;cursor:pointer}
+  .hud button.on{color:var(--gold);border-color:var(--gold)}
+  table.keys{border-collapse:collapse;margin:10px 0;font-size:15px}
+  table.keys td{padding:3px 14px 3px 0;color:var(--dim)}
+  table.keys td:first-child{color:var(--ink);font-family:ui-monospace,Consolas,monospace;white-space:nowrap}
+  details{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin:16px 0}
+  summary{cursor:pointer;font-weight:600}
+  details p,details li{color:var(--dim)}
+  details b,details strong{color:var(--ink)}
+  .note{border-left:3px solid var(--gold);background:#0d1322;padding:12px 16px;border-radius:0 10px 10px 0;margin:16px 0;color:var(--dim)}
+  .note b{color:var(--ink)}
+  a{color:var(--accent)}
+  footer{margin-top:34px;color:var(--dim);font-size:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="crumb">Nerd Heaven · Dad's Arcade · Vector Shelf</p>
+  <h1>Star Trek <span class="thin">— Strategic Operations</span></h1>
+  <p class="lede">A tribute to Sega's <b>Star Trek: Strategic Operations Simulator</b> (1982), the vector arcade cabinet that
+  put a starship under your hands — complete with a captain's chair in the deluxe version. You hold one sector at a time:
+  Klingons are coming in, your phasers drink energy, your photon torpedoes are counted, and the starbase is the only
+  garage in the quadrant. Clear the sector, dock when you're hurt, and don't get caught admiring the view.</p>
+
+  <div class="stage">
+    <canvas id="cv" width="900" height="600" aria-label="Star Trek sector view"></canvas>
+    <div class="hud">
+      <span>SCORE <b id="hScore">0</b></span>
+      <span>BEST <b id="hBest">0</b></span>
+      <span>SECTOR <b id="hSector">1</b></span>
+      <span>HULL <b id="hHull">100%</b></span>
+      <span>ENERGY <b id="hEnergy">100</b></span>
+      <span>TORPEDOES <b id="hTorp">10</b></span>
+      <span>HOSTILES <b id="hFoes">0</b></span>
+      <button id="btnStart">▶ Start</button>
+      <button id="btnPause">⏸ Pause</button>
+      <button id="btnSound" class="on">🔊 Sound</button>
+    </div>
+  </div>
+
+  <table class="keys">
+    <tr><td>← → or A D</td><td>Turn the ship</td></tr>
+    <tr><td>↑ or W</td><td>Impulse thrust (hold)</td></tr>
+    <tr><td>Space</td><td>Phasers — short range, costs energy, fires at the nearest hostile in your forward arc</td></tr>
+    <tr><td>F or Click</td><td>Photon torpedo — straight, one hit kills, and they're counted</td></tr>
+    <tr><td>Dock</td><td>Touch the starbase <i>slowly</i> to repair, refuel, and reload</td></tr>
+    <tr><td>P</td><td>Pause</td></tr>
+  </table>
+
+  <details>
+    <summary>How it plays — and what the 1982 original did</summary>
+    <p><b>Two weapons, two economies.</b> Phasers are free to aim — the ship's computer fires them at the nearest hostile in
+    your forward arc, out to a fixed range — but every shot drinks the energy bank, and the bank is also your margin for
+    error. Photon torpedoes kill in one hit at any range but fly straight, can be dodged, and there are only ten tubes'
+    worth per sector. The original cabinet taught the same arithmetic: captains who phaser everything arrive at the hard
+    sectors with an empty bank.</p>
+    <p><b>The starbase is a promise you have to keep.</b> Dock gently — arrive slow, under a crawl — and the base repairs
+    hull, refills energy, and reloads torpedoes. Arrive hot and you bounce off a working space station, which Starfleet
+    frowns upon. Klingons know what the base is worth and will camp it; clearing a lane in is part of the job.</p>
+    <p><b>The original</b> (Sega, 1982) drew its universe in colour vector lines on a G08 monitor, with a scanner view not
+    unlike this one, a synthesized voice, and sectors that escalated from target practice to a genuine knife fight. This
+    tribute keeps the sector, the two economies, and the dock — and trades the cabinet's chair for your couch.
+    <a href="../../nerd-heaven-tech-support/star-trek-lesson.html">📖 Read the lesson</a> — vector displays, and why a 1982 arcade game was already a
+    resource-management lecture. Star Trek and the Enterprise are trademarks of their respective owners; this is an
+    original-code homage, made for this arcade, with no original assets.</p>
+  </details>
+
+  <p class="note"><b>House rules:</b> original code only — no ROMs, no original art or sound. Your best score is kept in
+  this browser only.</p>
+
+  <footer>
+    <p><a href="../index.html">← Back to David&rsquo;s Arcade</a> · <a href="../../../arcade.html">The Arcade shelf</a> ·
+    <a href="../../nerd-heaven-tech-support/star-trek-lesson.html">📖 The Star Trek lesson</a></p>
+  </footer>
+</div>
+<script>
+'use strict';
+/* ================= Star Trek: Strategic Operations =================
+   Top-down sector command. The whole game is two economies: energy (phasers)
+   and count (torpedoes), with one starbase that refills both if you dock
+   gently. Everything is drawn as vector outlines, like the G08 original. */
+var cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+var W = 900, H = 600;
+var keys = {}, parts = [], beams = [], bolts = [], torps = [], foes = [], stars = [];
+var ship = { x: W/2, y: H/2 + 120, a: -Math.PI/2, vx: 0, vy: 0 };
+var base = { x: W/2, y: 110, r: 30 };
+var score = 0, best = +(localStorage.getItem('startrek-best') || 0);
+var sector = 0, hull = 100, energy = 100, torpN = 10, state = 'ready';
+var phaserCd = 0, dockT = 0, flash = 0, sndOn = true, AC = null, paused = false;
+document.getElementById('hBest').textContent = best;
+for (var i = 0; i < 110; i++) stars.push({ x: Math.random()*W, y: Math.random()*H, s: Math.random() < 0.2 ? 2 : 1 });
+
+function audio(){ if (!AC) { try { AC = new (window.AudioContext||window.webkitAudioContext)(); } catch(e){} }
+  if (AC && AC.state === 'suspended') AC.resume(); return AC; }
+function beep(fr, dur, type, vol, slide){
+  if (!sndOn || !audio()) return;
+  var t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain();
+  o.type = type || 'square'; o.frequency.setValueAtTime(fr, t);
+  if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, fr + slide), t + dur);
+  g.gain.setValueAtTime(vol || 0.05, t); g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+  o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + dur + 0.02);
+}
+function angDiff(a, b){ var d = a - b; while (d > Math.PI) d -= 2*Math.PI; while (d < -Math.PI) d += 2*Math.PI; return d; }
+function startSector(){
+  sector++;
+  foes = []; bolts = []; torps = []; beams = [];
+  var n = Math.min(7, 2 + sector);
+  for (var i = 0; i < n; i++) {
+    var a = (i / n) * Math.PI * 2 + Math.random() * 0.7;
+    foes.push({ x: W/2 + Math.cos(a) * (240 + Math.random()*140), y: H/2 + Math.sin(a) * (170 + Math.random()*90),
+      a: Math.random() * 6.28, hp: 100, fireT: 1.5 + Math.random() * 3, orbit: Math.random() < 0.5 ? 1 : -1 });
+  }
+  torpN = 10;
+  document.getElementById('hSector').textContent = sector;
+  syncHud();
+}
+function startGame(){
+  score = 0; hull = 100; energy = 100; sector = 0;
+  ship.x = W/2; ship.y = H/2 + 120; ship.a = -Math.PI/2; ship.vx = 0; ship.vy = 0;
+  state = 'play'; startSector();
+  beep(262, 0.1, 'square', 0.05); setTimeout(function(){ beep(392, 0.1, 'square', 0.05); }, 100);
+  setTimeout(function(){ beep(523, 0.16, 'square', 0.05); }, 200);
+}
+function syncHud(){
+  document.getElementById('hScore').textContent = score;
+  document.getElementById('hHull').textContent = Math.max(0, Math.round(hull)) + '%';
+  document.getElementById('hEnergy').textContent = Math.max(0, Math.round(energy));
+  document.getElementById('hTorp').textContent = torpN;
+  document.getElementById('hFoes').textContent = foes.length;
+  if (score > best) { best = score; localStorage.setItem('startrek-best', best); document.getElementById('hBest').textContent = best; }
+}
+function boom(x, y, col){
+  for (var i = 0; i < 14; i++) parts.push({ x: x, y: y, vx: (Math.random()*2-1)*130, vy: (Math.random()*2-1)*130, t: 0, life: 0.6, col: col });
+}
+function firePhaser(){
+  if (state !== 'play' || phaserCd > 0 || energy < 6) return;
+  var tgt = null, bd = 200;
+  foes.forEach(function(f){
+    var d = Math.hypot(f.x - ship.x, f.y - ship.y);
+    var da = Math.abs(angDiff(Math.atan2(f.y - ship.y, f.x - ship.x), ship.a));
+    if (d < bd && da < 0.9) { tgt = f; bd = d; }
+  });
+  if (!tgt) return;
+  energy -= 6; phaserCd = 0.22;
+  beams.push({ x1: ship.x, y1: ship.y, x2: tgt.x, y2: tgt.y, t: 0, col: '#7ee2ff' });
+  beep(1200, 0.12, 'sawtooth', 0.04, -700);
+  damageFoe(tgt, 34);
+  syncHud();
+}
+function fireTorpedo(tx, ty){
+  if (state !== 'play' || torpN <= 0) return;
+  var a = (tx !== undefined) ? Math.atan2(ty - ship.y, tx - ship.x) : ship.a;
+  torpN--;
+  torps.push({ x: ship.x + Math.cos(a) * 20, y: ship.y + Math.sin(a) * 20, vx: Math.cos(a) * 430, vy: Math.sin(a) * 430, t: 0 });
+  beep(300, 0.25, 'sine', 0.07, 500); syncHud();
+}
+function damageFoe(f, dmg){
+  f.hp -= dmg;
+  if (f.hp <= 0) {
+    boom(f.x, f.y, '#ffb37e'); score += 250; beep(130, 0.25, 'square', 0.07, -80);
+    foes.splice(foes.indexOf(f), 1); syncHud();
+    if (foes.length === 0 && state === 'play') { score += 100 * sector; setTimeout(function(){ if (state === 'play') startSector(); }, 900); }
+  }
+}
+function hurtShip(dmg){
+  hull -= dmg; flash = 0.22; beep(95, 0.18, 'sawtooth', 0.07, -45); syncHud();
+  if (hull <= 0 && state === 'play') { state = 'over'; boom(ship.x, ship.y, '#7ee2ff'); beep(65, 0.7, 'sawtooth', 0.08, -40); }
+}
+var lastT = performance.now();
+function step(now){
+  var dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
+  if (!paused && state === 'play') {
+    if (keys.ArrowLeft || keys.a || keys.A) ship.a -= 2.6 * dt;
+    if (keys.ArrowRight || keys.d || keys.D) ship.a += 2.6 * dt;
+    if (keys.ArrowUp || keys.w || keys.W) { ship.vx += Math.cos(ship.a) * 190 * dt; ship.vy += Math.sin(ship.a) * 190 * dt; }
+    ship.vx *= Math.pow(0.35, dt); ship.vy *= Math.pow(0.35, dt);
+    ship.x += ship.vx * dt; ship.y += ship.vy * dt;
+    ship.x = Math.max(16, Math.min(W - 16, ship.x)); ship.y = Math.max(16, Math.min(H - 16, ship.y));
+    phaserCd = Math.max(0, phaserCd - dt);
+    energy = Math.min(100, energy + 2.5 * dt);
+    /* docking: close to the base and slow */
+    var db = Math.hypot(ship.x - base.x, ship.y - base.y), spd = Math.hypot(ship.vx, ship.vy);
+    if (db < base.r + 16 && spd < 65) {
+      dockT += dt;
+      if (hull < 100 || energy < 100 || torpN < 10) { hull = Math.min(100, hull + 22 * dt); energy = Math.min(100, energy + 30 * dt); torpN = 10; if (Math.random() < dt * 2) beep(660, 0.06, 'sine', 0.03); }
+    } else dockT = 0;
+    /* foes */
+    for (var i = foes.length - 1; i >= 0; i--) {
+      var f = foes[i];
+      var d = Math.hypot(ship.x - f.x, ship.y - f.y), want = Math.atan2(ship.y - f.y, ship.x - f.x);
+      var orbitA = want + f.orbit * 1.15;
+      var spdF = 52 + sector * 5;
+      if (d > 185) { f.x += Math.cos(want) * spdF * dt; f.y += Math.sin(want) * spdF * dt; }
+      else { f.x += Math.cos(orbitA) * spdF * 0.8 * dt; f.y += Math.sin(orbitA) * spdF * 0.8 * dt; }
+      f.a = want;
+      f.x = Math.max(14, Math.min(W - 14, f.x)); f.y = Math.max(14, Math.min(H - 14, f.y));
+      f.fireT -= dt;
+      if (f.fireT <= 0 && d < 330) {
+        f.fireT = (2.4 + Math.random() * 2.4) * Math.max(0.55, 1 - sector * 0.05);
+        bolts.push({ x: f.x, y: f.y, vx: Math.cos(want) * 265, vy: Math.sin(want) * 265, t: 0 });
+        beep(740, 0.1, 'square', 0.025, -300);
+      }
+    }
+    bolts.forEach(function(b){ b.x += b.vx * dt; b.y += b.vy * dt; b.t += dt;
+      if (Math.hypot(b.x - ship.x, b.y - ship.y) < 15 && b.t > 0.05) { b.t = 99; hurtShip(6); } });
+    bolts = bolts.filter(function(b){ return b.t < 2.2 && b.x > -20 && b.x < W + 20 && b.y > -20 && b.y < H + 20; });
+    torps.forEach(function(t){ t.x += t.vx * dt; t.y += t.vy * dt; t.t += dt;
+      foes.slice().forEach(function(f){ if (Math.hypot(t.x - f.x, t.y - f.y) < 17) { t.t = 99; damageFoe(f, 100); } }); });
+    torps = torps.filter(function(t){ return t.t < 1.7 && t.x > -20 && t.x < W + 20 && t.y > -20 && t.y < H + 20; });
+    beams.forEach(function(b){ b.t += dt * 6; });
+    beams = beams.filter(function(b){ return b.t < 1; });
+    if (Math.random() < dt * 0.5) syncHud();
+  }
+  parts.forEach(function(p){ p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; });
+  parts = parts.filter(function(p){ return p.t < p.life; });
+  if (flash > 0) flash -= dt;
+  draw();
+  requestAnimationFrame(step);
+}
+function poly(pts, x, y, a, s, col, lw){
+  ctx.strokeStyle = col; ctx.lineWidth = lw || 1.6; ctx.beginPath();
+  pts.forEach(function(pt, i){
+    var xr = (pt[0] * Math.cos(a) - pt[1] * Math.sin(a)) * s + x;
+    var yr = (pt[0] * Math.sin(a) + pt[1] * Math.cos(a)) * s + y;
+    if (i === 0) ctx.moveTo(xr, yr); else ctx.lineTo(xr, yr);
+  });
+  ctx.closePath(); ctx.stroke();
+}
+var SHIP_PTS = [[16,0],[6,-3],[2,-9],[-4,-9],[-6,-3],[-13,-3],[-13,-11],[-9,-11],[-9,-4],[-9,4],[-9,11],[-13,11],[-13,3],[-6,3],[-4,9],[2,9],[6,3]];
+var FOE_PTS = [[14,0],[4,-4],[0,-13],[-3,-4],[-10,-3],[-13,-8],[-13,0],[-13,8],[-10,3],[-3,4],[0,13],[4,4]];
+function draw(){
+  ctx.fillStyle = '#030409'; ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = 'rgba(60,80,120,0.25)'; ctx.lineWidth = 1;
+  for (var gx = 0; gx <= W; gx += 75) { ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, H); ctx.stroke(); }
+  for (var gy = 0; gy <= H; gy += 75) { ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke(); }
+  stars.forEach(function(st){ ctx.fillStyle = 'rgba(170,200,240,0.75)'; ctx.fillRect(st.x, st.y, st.s, st.s); });
+  /* starbase */
+  ctx.strokeStyle = '#8dffb0'; ctx.lineWidth = 1.8; ctx.shadowColor = 'rgba(110,255,160,0.7)'; ctx.shadowBlur = 7;
+  ctx.beginPath(); ctx.arc(base.x, base.y, base.r, 0, 6.29); ctx.stroke();
+  ctx.beginPath(); ctx.arc(base.x, base.y, base.r * 0.55, 0, 6.29); ctx.stroke();
+  for (var k = 0; k < 4; k++) { var a = k * Math.PI / 2 + 0.4;
+    ctx.beginPath(); ctx.moveTo(base.x + Math.cos(a) * base.r * 0.55, base.y + Math.sin(a) * base.r * 0.55);
+    ctx.lineTo(base.x + Math.cos(a) * base.r, base.y + Math.sin(a) * base.r); ctx.stroke(); }
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = 'rgba(141,255,176,0.8)'; ctx.font = '11px ui-monospace,monospace'; ctx.textAlign = 'center';
+  ctx.fillText('STARBASE', base.x, base.y + base.r + 15);
+  if (dockT > 0.15) { ctx.fillStyle = '#8dffb0'; ctx.font = '700 14px ui-monospace,monospace'; ctx.fillText('DOCKED — REPAIRING', ship.x, ship.y - 30); }
+  /* foes */
+  foes.forEach(function(f){
+    ctx.shadowColor = 'rgba(255,110,110,0.8)'; ctx.shadowBlur = 7;
+    poly(FOE_PTS, f.x, f.y, f.a, 1.05, '#ff9d7e', 1.7);
+    ctx.shadowBlur = 0;
+    if (f.hp < 100) { ctx.fillStyle = 'rgba(255,120,120,0.85)'; ctx.fillRect(f.x - 13, f.y - 22, 26 * Math.max(0, f.hp) / 100, 3); }
+  });
+  /* the Enterprise */
+  if (state !== 'over') {
+    ctx.shadowColor = 'rgba(110,200,255,0.8)'; ctx.shadowBlur = 8;
+    poly(SHIP_PTS, ship.x, ship.y, ship.a, 1.15, '#aee6ff', 1.8);
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = 'rgba(174,230,255,0.9)'; ctx.beginPath(); ctx.arc(ship.x + Math.cos(ship.a) * 2, ship.y + Math.sin(ship.a) * 2, 6.5, 0, 6.29); ctx.stroke();
+  }
+  beams.forEach(function(b){
+    ctx.strokeStyle = b.col; ctx.globalAlpha = 1 - b.t; ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.moveTo(b.x1, b.y1); ctx.lineTo(b.x2, b.y2); ctx.stroke(); ctx.globalAlpha = 1;
+  });
+  bolts.forEach(function(b){
+    ctx.fillStyle = '#ffb37e'; ctx.beginPath(); ctx.arc(b.x, b.y, 3, 0, 6.29); ctx.fill();
+  });
+  torps.forEach(function(t){
+    ctx.fillStyle = '#ffd97a'; ctx.shadowColor = 'rgba(255,200,90,0.9)'; ctx.shadowBlur = 9;
+    ctx.beginPath(); ctx.arc(t.x, t.y, 3.4, 0, 6.29); ctx.fill(); ctx.shadowBlur = 0;
+  });
+  parts.forEach(function(p){
+    ctx.strokeStyle = p.col; ctx.globalAlpha = 1 - p.t / p.life; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(p.x - 4, p.y); ctx.lineTo(p.x + 4, p.y); ctx.moveTo(p.x, p.y - 4); ctx.lineTo(p.x, p.y + 4); ctx.stroke();
+  });
+  ctx.globalAlpha = 1;
+  if (flash > 0) { ctx.fillStyle = 'rgba(255,60,60,' + (flash * 0.5).toFixed(2) + ')'; ctx.fillRect(0, 0, W, H); }
+  ctx.textAlign = 'center';
+  if (state === 'ready') {
+    ctx.fillStyle = 'rgba(3,4,9,0.74)'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#e8ecf4'; ctx.font = '700 38px "Segoe UI",sans-serif';
+    ctx.fillText('STAR TREK', CX2(), CY2() - 46);
+    ctx.fillStyle = '#9aa7bd'; ctx.font = '17px "Segoe UI",sans-serif';
+    ctx.fillText('Phasers drink energy. Torpedoes are counted. The starbase is home.', CX2(), CY2() - 8);
+    ctx.fillText('Clear the sector. Dock gently. Captain, the conn is yours.', CX2(), CY2() + 22);
+    ctx.fillStyle = '#ffcf7d'; ctx.font = '700 19px "Segoe UI",sans-serif';
+    ctx.fillText('Press ▶ Start, or hit Enter', CX2(), CY2() + 66);
+  } else if (state === 'over') {
+    ctx.fillStyle = 'rgba(3,4,9,0.78)'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#ff7d7d'; ctx.font = '700 36px "Segoe UI",sans-serif';
+    ctx.fillText('THE ENTERPRISE IS LOST', CX2(), CY2() - 40);
+    ctx.fillStyle = '#e8ecf4'; ctx.font = '18px "Segoe UI",sans-serif';
+    ctx.fillText('Score ' + score + ' · reached sector ' + sector, CX2(), CY2() + 2);
+    ctx.fillStyle = '#ffcf7d'; ctx.font = '700 18px "Segoe UI",sans-serif';
+    ctx.fillText('Press ▶ Start to take her out again', CX2(), CY2() + 44);
+  }
+  ctx.textAlign = 'left';
+}
+function CX2(){ return W/2; } function CY2(){ return H/2; }
+/* ================= input ================= */
+function canvasPos(e){
+  var r = cv.getBoundingClientRect();
+  var cx = (e.touches ? e.touches[0].clientX : e.clientX), cy = (e.touches ? e.touches[0].clientY : e.clientY);
+  return { x: (cx - r.left) * W / r.width, y: (cy - r.top) * H / r.height };
+}
+cv.addEventListener('mousedown', function(e){ var p = canvasPos(e); fireTorpedo(p.x, p.y); });
+cv.addEventListener('touchstart', function(e){ var p = canvasPos(e); fireTorpedo(p.x, p.y); e.preventDefault(); }, { passive: false });
+window.addEventListener('keydown', function(e){
+  keys[e.key] = true;
+  if (e.key === ' ') { e.preventDefault(); firePhaser(); }
+  if (e.key === 'f' || e.key === 'F') fireTorpedo();
+  if (e.key === 'Enter' && state !== 'play') startGame();
+  if (e.key === 'p' || e.key === 'P') togglePause();
+});
+window.addEventListener('keyup', function(e){ keys[e.key] = false; });
+function togglePause(){
+  if (state !== 'play') return;
+  paused = !paused;
+  document.getElementById('btnPause').textContent = paused ? '▶ Resume' : '⏸ Pause';
+}
+document.getElementById('btnStart').addEventListener('click', startGame);
+document.getElementById('btnPause').addEventListener('click', togglePause);
+document.getElementById('btnSound').addEventListener('click', function(){
+  sndOn = !sndOn; this.classList.toggle('on', sndOn); this.textContent = sndOn ? '🔊 Sound' : '🔇 Muted';
+});
+requestAnimationFrame(step);
+window.__startrek = {
+  state: function(){ return { state: state, score: score, hull: Math.round(hull), energy: Math.round(energy), torps: torpN, sector: sector, foes: foes.length,
+    ship: { x: Math.round(ship.x), y: Math.round(ship.y), a: +ship.a.toFixed(2) } }; },
+  start: startGame, phaser: firePhaser, torpedo: function(){ fireTorpedo(); },
+  foePos: function(){ return foes.length ? { x: Math.round(foes[0].x), y: Math.round(foes[0].y) } : null; },
+  setShip: function(x, y, a){ ship.x = x; ship.y = y; ship.a = a; ship.vx = 0; ship.vy = 0; }
+};
+</script>
+</body>
+</html>

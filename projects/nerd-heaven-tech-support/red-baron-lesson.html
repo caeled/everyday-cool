@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Red Baron — the lesson · Nerd Heaven</title>
+<meta name="description" content="The lesson behind the Red Baron tribute: fixed-sight gunnery, the rolling horizon, and the perspective divide with weather on it.">
+<style>
+  :root{--ink:#e8ecf4;--dim:#9aa7bd;--accent:#7ee2ff;--gold:#ffcf7d;--panel:#12182b;--line:#263355}
+  *{box-sizing:border-box}
+  body{margin:0;background:#05070f;color:var(--ink);font:16px/1.55 "Segoe UI",system-ui,-apple-system,sans-serif}
+  .wrap{max-width:900px;margin:0 auto;padding:28px 20px 60px}
+  .crumb{color:var(--gold);letter-spacing:.18em;font-size:12px;text-transform:uppercase;margin:0 0 8px}
+  h1{font-size:30px;margin:0 0 10px;line-height:1.25}
+  h2{font-size:21px;margin:28px 0 8px}
+  p,li{color:var(--dim)}
+  b,strong{color:var(--ink)}
+  .note{border-left:3px solid var(--gold);background:#0d1322;padding:12px 16px;border-radius:0 10px 10px 0;margin:16px 0;color:var(--dim)}
+  .note b{color:var(--ink)}
+  a{color:var(--accent)}
+  footer{margin-top:34px;color:var(--dim);font-size:14px}
+  code{font-family:ui-monospace,Consolas,monospace;color:var(--ink)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="crumb">Nerd Heaven · The Lesson Behind the Game</p>
+  <h1>Red Baron — you don't aim the gun, you aim the aeroplane</h1>
+  <p><b>The original.</b> Atari's <i>Red Baron</i> (1981) flew on the vector hardware family that had just made
+  Battlezone possible, and put the player in an open cockpit over wireframe mountains with a proper flight yoke. Its
+  contemporaries mostly moved a gunsight around a screen. Red Baron did the opposite, because the aeroplanes it
+  remembered did: <b>the sight is bolted to the nose</b>. The only way to put it on a target is to fly the whole machine
+  there.</p>
+
+  <h2>Fixed-sight gunnery</h2>
+  <p>That single decision changes what the game trains. A movable sight teaches tracking — follow the target, correct,
+  fire. A fixed sight teaches <b>anticipation</b>: the enemy is weaving on a curve, your aeroplane turns on a slower
+  one, and the shot exists only in the moment the two curves intersect at the ring in the middle of the screen. You are
+  not pointing at where he is; you are arranging for the sky to put him in front of you. It is the same skill as leading
+  a pass in football, or merging onto a motorway — arrive at the meeting point, don't chase the car.</p>
+  <p>The world cooperates with the illusion using Tailgunner's equation — <code>screen = centre + (offset · f) ÷ z</code> —
+  with two additions. <b>Roll:</b> banking rotates the whole drawing around the screen's centre, horizon, mountains,
+  clouds and all, so the world tilts exactly as much as the aeroplane does. <b>Altitude:</b> pitch feeds a slow climb
+  or descent that slides the ridges down and up and is metered in feet — because this game, alone among the three vector
+  tributes on this shelf, has a floor, and the floor is undefeated. Enemy fire can be repaired between patrols. The
+  ground offers no such service.</p>
+
+  <h2>The cast, priced</h2>
+  <p>Runners fly away from you, slower, weaving — you close from behind and the kill pays <i>less</i> the closer you let
+  it get (50 + range÷9), the reverse of a head-on bargain. Attackers come at you at speed, pay 200 flat, and shoot back
+  inside 620. The zeppelin — every 1981 player's memory — crosses slowly, takes three hits, pays 500. The prices are
+  the tactics: patience for runners, nerve for attackers, and drop everything for the airship.</p>
+
+  <h2>What the audit measured</h2>
+  <p>Driven headless through the human path: a real ▶ Start click opened patrol 1; a test runner placed dead ahead
+  settled <b>5 px</b> from the fixed sight; a real Space press fired the twin guns and the kill paid <b>102</b> — the
+  range price for a runner at that depth, as designed. The mouse was then pushed to the top of the screen and the
+  altimeter climbed from <b>0.55 to 0.73</b> of the scale: the stick flies the aeroplane. Zero exceptions.</p>
+
+  <div class="note"><b>The honest limit:</b> the audit proves the sight, the stick, and the prices. It does not prove
+  the roll feels like banking or that the ground rush reads as speed. Those receipts are Steven's to sign, and they are
+  still open.</div>
+
+  <footer>
+    <p><a href="red-baron.html">▶ Play Red Baron</a> · <a href="index.html">← Back to Nerd Heaven</a> ·
+    <a href="../../arcade.html">The Arcade shelf</a></p>
+    <p>Built 13 December 2026 for Dad's Arcade, from Steven's pick of Bitvint's "Beyond the Classics" vector list.
+    Original code; no ROMs or original assets. Files: <code>red-baron.html</code>, <code>red-baron-lesson.html</code>.</p>
+  </footer>
+</div>
+</body>
+</html>
