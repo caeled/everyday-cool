@@ -125,13 +125,18 @@ document.addEventListener('DOMContentLoaded', () => {
   you listen and hands you the recording when you press STOP. Facebook's own
   player cannot be recorded from inside the room — the entry page carries a
   save script for those.<br>
-  The console is also a touch pad with three rooms in it: <b>A — the Church</b> (as you find it),
+  The console is also a touch pad with four rooms in it: <b>A — the Church</b> (as you find it),
   <b>B — the Forest</b>: the walls dissolve away and you are sitting in a redwood forest, the glass
   standing between the trees and the service floating above the clearing, its sound coming down
   from the canopy — which is where the speakers are in the real church, too. <b>C — the Night Sky</b>:
-  the dome lets go of its glass and becomes the night. On a Quest, the lower face button is the
-  Forest, the upper is the Night, and the thumbstick click comes home to the Church.
-  Both are cathedrals in themselves; the Church is the default, and it is one press away.
+  the dome lets go of its glass and becomes the night. And <b>R — the Circuit Rose</b>: the glass
+  gathers itself to the north end and forms a rose around a window no earthly glazier cut — a rose
+  window whose tracery is gold circuitry, red and blue glass around a golden spiral, its light
+  pooled on the floor and gold traces running out of the pool across the stone. A stone room forms
+  around you to hold it: arcades, candles, a platform under the glass. It is what this cathedral
+  is anyway — a fusion of the technology and the images. On a Quest, the lower face button is the
+  Forest, the upper is the Night, the grip squeeze opens the Rose, and the thumbstick click comes
+  home to the Church. All are cathedrals in themselves; the Church is the default, and it is one press away.
   And the pad has four more letters that are doors, not dissolves: <b>V — the Sistine Chapel</b>,
   to the Vatican's own virtual tour of the Sistine; <b>N — Notre Dame</b>, to Columbia
   University's 360° panorama tour of Notre-Dame de Paris — the cathedral as she stood before
@@ -163,6 +168,7 @@ document.addEventListener('DOMContentLoaded', () => {
   <a-entity id="panels"></a-entity>
   <a-entity id="pews"></a-entity>
   <a-entity id="forest"></a-entity>
+  <a-entity id="rose"></a-entity>
   <a-sphere id="dome" position="0 1.57 0" radius="12.36" phi-start="0" phi-length="360"
             theta-start="0" theta-length="65" material="side: back"></a-sphere>
   <a-circle id="oculus" position="0 13.15 0" rotation="90 0 0" radius="1.6"></a-circle>
@@ -836,14 +842,16 @@ function buildFittings() {
    from the canopy. And a second that turns the dome into the night sky.
    A / B / C on a keyboard; the face buttons on a Quest controller; buttons on the console.
    The Church is the default, and one press home from anywhere. */
-const MODE = { mode: 'church', cur: { church: 1, forest: 0, amb: 0.85, pt: 0.7 },
-               tgt: { church: 1, forest: 0, amb: 0.85, pt: 0.7 }, domeNight: false };
+const MODE = { mode: 'church', cur: { church: 1, forest: 0, rose: 0, amb: 0.85, pt: 0.7 },
+               tgt: { church: 1, forest: 0, rose: 0, amb: 0.85, pt: 0.7 }, domeNight: false };
 const TARGETS = {
-  church: { church: 1, forest: 0, amb: 0.85, pt: 0.7 },
-  forest: { church: 0, forest: 1, amb: 0.55, pt: 0.5 },
-  night:  { church: 1, forest: 0, amb: 0.45, pt: 0.22 },
+  church: { church: 1, forest: 0, rose: 0, amb: 0.85, pt: 0.7 },
+  forest: { church: 0, forest: 1, rose: 0, amb: 0.55, pt: 0.5 },
+  night:  { church: 1, forest: 0, rose: 0, amb: 0.45, pt: 0.22 },
+  rose:   { church: 0, forest: 0, rose: 1, amb: 0.5, pt: 0.3 },
 };
-let panelPoses = null;   /* per panel: home pose + forest pose */
+let panelPoses = null;   /* per panel: home pose + forest pose + rose pose */
+let roseMats = [];       /* the rose room's materials, faded by the rose weight */
 let nightTex = null, glassTex = null;
 function barkTexture() {
   return canvasTex(256, 512, (x, w, h) => {
@@ -966,17 +974,212 @@ function buildForest() {
     forestMatList = null; /* recollect, with the grove in the list */
   });
   holder.setAttribute('visible', false);
-  /* where each window stands when the walls are gone: scattered between the trees */
-  const panels = document.querySelectorAll('#panels > a-plane');
-  panelPoses = [];
-  panels.forEach((p, i) => {
-    const home = { pos: { ...p.getAttribute('position') }, rot: { ...p.getAttribute('rotation') } };
-    const a = (i / panels.length) * Math.PI * 2 + 0.35 + (R() - 0.5) * 0.3;
-    const rad = 14.5 + (i % 4) * 4.2 + R() * 2.5;
-    panelPoses.push({ home,
-      forest: { pos: { x: Math.sin(a) * rad, y: home.pos.y, z: -Math.cos(a) * rad },
-                rot: { x: -3, y: -(a * 180 / Math.PI), z: 0 } } });
+  /* where each window stands when the walls are gone: scattered between the trees.
+     The capture polls until the panels' positions are live: at engine boot the
+     elements exist but their position attributes may still read as the origin —
+     a home captured then would send every window to the floor's centre on the
+     way back. (Found by the Circuit Rose audit, 2026-12-14: the homes read
+     {0,0,0} at first capture. The poll is the house's own boot idiom.) */
+  const capturePoses = () => {
+    const panels = document.querySelectorAll('#panels > a-plane');
+    if (!panels.length) return false;
+    const p0 = panels[0].getAttribute('position');
+    if (!p0 || (p0.x === 0 && p0.y === 0 && p0.z === 0)) return false;
+    panelPoses = [];
+    panels.forEach((p, i) => {
+      const home = { pos: { ...p.getAttribute('position') }, rot: { ...p.getAttribute('rotation') } };
+      const a = (i / panels.length) * Math.PI * 2 + 0.35 + (R() - 0.5) * 0.3;
+      const rad = 14.5 + (i % 4) * 4.2 + R() * 2.5;
+      panelPoses.push({ home,
+        forest: { pos: { x: Math.sin(a) * rad, y: home.pos.y, z: -Math.cos(a) * rad },
+                  rot: { x: -3, y: -(a * 180 / Math.PI), z: 0 } } });
+    });
+    return true;
+  };
+  if (!capturePoses()) {
+    let tries = 0;
+    const iv = setInterval(() => { if (capturePoses() || ++tries > 40) clearInterval(iv); }, 150);
+  }
+}
+/* ============ the fourth room: the Circuit Rose (Steven, 2026-12-14) ============
+   His image — a rose window whose tracery is gold circuitry, red and blue glass
+   around a golden spiral — arrived as two AIs talking to each other, and his
+   reading of it is the room's whole doctrine: "Its what that cathedral is
+   anyway — a fusion of the technology and images." So the pad's fourth room
+   does what the Forest does, in the opposite direction: instead of the glass
+   scattering, it GATHERS — every window of St. Paul's flies to the north end
+   and forms a rose around the circuit window, while a stone room forms around
+   the standing place: arcades, candles, a platform, and the window's own light
+   pooled on the floor, with gold traces running out of the pool like a board. */
+const ROSE_C = { x: 0, y: 5.4, z: -8.6, R: 3.8, scale: 0.52 };
+function buildRose() {
+  if (buildRose.done) return;
+  if (!panelPoses) { setTimeout(buildRose, 200); return; }  /* the poses land first */
+  buildRose.done = true;
+  const holder = document.querySelector('#rose');
+  const R = rng(1225);
+  /* where each window stands in the rose: a ring around the circuit window,
+     rolled radially like petals, the great Resurrection panel at the crown */
+  if (panelPoses) {
+    panelPoses.forEach((pose, i, all) => {
+      const th = i / all.length * Math.PI * 2;
+      pose.rose = {
+        pos: { x: ROSE_C.x + Math.sin(th) * ROSE_C.R, y: ROSE_C.y + Math.cos(th) * ROSE_C.R,
+               z: ROSE_C.z + (i % 3) * 0.07 },
+        rot: { x: 0, y: 0, z: -th * 180 / Math.PI } };
+    });
+  }
+  const mat = (opts) => {
+    const m = new THREE.MeshBasicMaterial(opts);
+    m.transparent = true; m.opacity = 0;
+    m.userData.baseOp = (opts && typeof opts.opacity === 'number') ? opts.opacity : 1;
+    roseMats.push(m);
+    return m;
+  };
+  const put = (tag, attrs, material) => {
+    const el = document.createElement(tag);
+    Object.keys(attrs).forEach(k => el.setAttribute(k, attrs[k]));
+    holder.appendChild(el);
+    if (material) whenMesh(el, (m) => { m.material = material; });
+    return el;
+  };
+  const stoneTex = (seed, base, joint) => canvasTex(512, 512, (x, w, h) => {
+    x.fillStyle = base; x.fillRect(0, 0, w, h);
+    const RR = rng(seed);
+    for (let i = 0; i < 2600; i++) {
+      x.fillStyle = RR() > 0.5 ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.16)';
+      x.fillRect(RR() * w, RR() * h, 2 + RR() * 5, 2 + RR() * 5);
+    }
+    x.strokeStyle = joint; x.lineWidth = 3;
+    for (let yy = 0; yy <= h; yy += 86) { x.beginPath(); x.moveTo(0, yy); x.lineTo(w, yy); x.stroke(); }
+    for (let row = 0; row < 6; row++) for (let xx = (row % 2) * 86; xx <= w; xx += 172) {
+      x.beginPath(); x.moveTo(xx, row * 86); x.lineTo(xx, row * 86 + 86); x.stroke();
+    }
   });
+  /* the floor: dark slabs, with gold traces etched in — the board under the church */
+  const floorMat = mat({ map: canvasTex(1024, 1024, (x, w, h) => {
+    x.fillStyle = '#14121c'; x.fillRect(0, 0, w, h);
+    const RR = rng(77);
+    for (let i = 0; i < 5200; i++) {
+      x.fillStyle = RR() > 0.5 ? 'rgba(255,255,255,0.025)' : 'rgba(0,0,0,0.2)';
+      x.fillRect(RR() * w, RR() * h, 3 + RR() * 6, 3 + RR() * 6);
+    }
+    x.strokeStyle = 'rgba(0,0,0,0.55)'; x.lineWidth = 4;
+    for (let yy = 0; yy <= h; yy += 128) { x.beginPath(); x.moveTo(0, yy); x.lineTo(w, yy); x.stroke(); }
+    for (let xx = 0; xx <= w; xx += 128) { x.beginPath(); x.moveTo(xx, 0); x.lineTo(xx, h); x.stroke(); }
+    x.strokeStyle = 'rgba(212,175,55,0.20)'; x.lineWidth = 3;
+    for (let i = 0; i < 9; i++) {
+      let px = RR() * w, py = RR() * h;
+      x.beginPath(); x.moveTo(px, py);
+      for (let s = 0; s < 3; s++) { if (RR() > 0.5) px += (RR() - 0.5) * 300; else py += (RR() - 0.5) * 300; x.lineTo(px, py); }
+      x.stroke();
+      x.fillStyle = 'rgba(212,175,55,0.25)';
+      x.beginPath(); x.arc(px, py, 6, 0, Math.PI * 2); x.fill();
+    }
+  }) });
+  put('a-circle', { radius: 30, rotation: '-90 0 0', position: '0 -0.01 0' }, floorMat);
+  /* the north wall the window is set in */
+  const wallMat = mat({ map: stoneTex(31, '#1b1826', 'rgba(0,0,0,0.5)') });
+  wallMat.map.wrapS = wallMat.map.wrapT = THREE.RepeatWrapping; wallMat.map.repeat.set(3, 2);
+  put('a-plane', { width: 23, height: 12.5, position: '0 5.2 -10.35' }, wallMat);
+  /* side walls behind the arcades, for depth */
+  const sideMat = mat({ map: stoneTex(47, '#100e18', 'rgba(0,0,0,0.5)') });
+  put('a-plane', { width: 21, height: 8, position: '-8.8 4 -0.5', rotation: '0 90 0' }, sideMat);
+  put('a-plane', { width: 21, height: 8, position: '8.8 4 -0.5', rotation: '0 -90 0' }, sideMat);
+  /* THE WINDOW — Steven's image, carried in whole */
+  const roseTex = new THREE.TextureLoader().load('circuit-rose.png');
+  roseTex.colorSpace = THREE.SRGBColorSpace;
+  put('a-circle', { radius: 2.05, position: ROSE_C.x + ' ' + ROSE_C.y + ' -8.98' }, mat({ map: roseTex }));
+  /* its glow, and the gold rings that bind the rose */
+  put('a-circle', { radius: 2.95, position: ROSE_C.x + ' ' + ROSE_C.y + ' -9.12' },
+    mat({ color: '#8a6420', blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.30 }));
+  put('a-torus', { radius: 2.2, 'radius-tubular': 0.07, 'segments-tubular': 64, 'segments-radial': 10,
+                   position: ROSE_C.x + ' ' + ROSE_C.y + ' -8.92' }, mat({ color: '#c8a24a' }));
+  put('a-torus', { radius: 5.58, 'radius-tubular': 0.06, 'segments-tubular': 96, 'segments-radial': 8,
+                   position: ROSE_C.x + ' ' + ROSE_C.y + ' -8.55' }, mat({ color: '#a8832f' }));
+  /* lancet windows flanking it: glass drawn as circuitry */
+  const lancetTex = canvasTex(256, 1024, (x, w, h) => {
+    x.fillStyle = '#0d1440'; x.fillRect(0, 0, w, h);
+    const RR = rng(99);
+    for (let i = 0; i < 46; i++) {
+      x.fillStyle = ['#7a1622', '#1d3f8f', '#a33b3b', '#2a5fb0', '#7a4a9e'][Math.floor(RR() * 5)];
+      x.globalAlpha = 0.55 + RR() * 0.4;
+      x.fillRect(14 + RR() * (w - 28), 14 + RR() * (h - 28), 16 + RR() * 42, 16 + RR() * 42);
+    }
+    x.globalAlpha = 1;
+    x.strokeStyle = '#d4af37'; x.lineWidth = 3;
+    for (let i = 0; i < 12; i++) {
+      let px = 20 + RR() * (w - 40), py = 20 + RR() * (h - 40);
+      x.beginPath(); x.moveTo(px, py);
+      for (let s = 0; s < 3; s++) { if (RR() > 0.5) px += (RR() - 0.5) * 120; else py += (RR() - 0.5) * 200; x.lineTo(px, py); }
+      x.stroke();
+      x.fillStyle = '#e8b93e'; x.beginPath(); x.arc(px, py, 5, 0, Math.PI * 2); x.fill();
+    }
+    x.strokeStyle = '#c8a24a'; x.lineWidth = 10; x.strokeRect(5, 5, w - 10, h - 10);
+  });
+  put('a-plane', { width: 1.15, height: 4.6, position: '-5.7 4.4 -10.15' }, mat({ map: lancetTex }));
+  put('a-plane', { width: 1.15, height: 4.6, position: '5.7 4.4 -10.15' }, mat({ map: lancetTex }));
+  /* the platform the window stands over, in two steps */
+  const platMat = mat({ color: '#221e2e' });
+  put('a-box', { width: 9.8, height: 0.18, depth: 3.4, position: '0 0.09 -8.3' }, platMat);
+  put('a-box', { width: 8.4, height: 0.36, depth: 2.4, position: '0 0.18 -8.5' }, platMat);
+  /* the arcades: columns and pointed arches down both sides */
+  const colMat = mat({ color: '#262033' });
+  const recessMat = mat({ color: '#0a0910' });
+  [-1, 1].forEach(side => {
+    for (let k = 0; k < 3; k++) {
+      const z = -5.5 + k * 5;
+      put('a-plane', { width: 3.6, height: 6.6, position: (side * 8.55) + ' 3.3 ' + z, rotation: '0 ' + (side > 0 ? -90 : 90) + ' 0' }, recessMat);
+      [-1.9, 1.9].forEach(dz => {
+        put('a-cylinder', { 'radius-bottom': 0.30, 'radius-top': 0.26, height: 4.6, 'radial-segments': 10,
+                            position: (side * 6.8) + ' 2.3 ' + (z + dz) }, colMat);
+        put('a-box', { width: 0.72, height: 0.3, depth: 0.72, position: (side * 6.8) + ' 4.72 ' + (z + dz) }, colMat);
+      });
+      [-1, 1].forEach(s2 => {
+        put('a-box', { width: 0.26, height: 2.3, depth: 0.26,
+                       position: (side * 6.8) + ' 5.53 ' + (z + s2 * 0.94), rotation: (s2 * 55) + ' 0 0' }, colMat);
+      });
+      put('a-sphere', { radius: 0.17, position: (side * 6.8) + ' 6.19 ' + z }, mat({ color: '#c8a24a' }));
+    }
+  });
+  /* candle stands flanking the platform, flames lit */
+  const ironMat = mat({ color: '#17130c' });
+  const waxMat = mat({ color: '#ddd2b8' });
+  const flameMat = mat({ color: '#ffca7a' });
+  [-1, 1].forEach(side => {
+    const bx = side * 3.9, bz = -6.9;
+    put('a-cylinder', { 'radius-bottom': 0.05, 'radius-top': 0.05, height: 1.5, position: bx + ' 0.75 ' + bz }, ironMat);
+    put('a-cylinder', { 'radius-bottom': 0.22, 'radius-top': 0.22, height: 0.05, position: bx + ' 0.03 ' + bz }, ironMat);
+    [[-0.16, 0.30], [0, 0.44], [0.16, 0.34]].forEach(c => {
+      put('a-cylinder', { 'radius-bottom': 0.045, 'radius-top': 0.045, height: c[1], position: (bx + c[0]) + ' ' + (1.5 + c[1] / 2) + ' ' + bz }, waxMat);
+      put('a-sphere', { radius: 0.065, position: (bx + c[0]) + ' ' + (1.5 + c[1] + 0.11) + ' ' + bz }, flameMat);
+    });
+  });
+  const candleLight = document.createElement('a-light');
+  candleLight.setAttribute('type', 'point');
+  candleLight.setAttribute('id', 'roselight');
+  candleLight.setAttribute('position', '0 2.1 -6.6');
+  candleLight.setAttribute('color', '#ffb36b');
+  candleLight.setAttribute('distance', 20);
+  candleLight.setAttribute('intensity', 0);
+  holder.appendChild(candleLight);
+  /* the light the window throws: two shafts and the pool on the floor */
+  put('a-plane', { width: 4.8, height: 9.2, position: '0 2.9 -6.1', rotation: '-48 0 0' },
+    mat({ color: '#ffdf9e', blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, opacity: 0.05 }));
+  put('a-plane', { width: 2.3, height: 9.2, position: '0.8 2.9 -6.1', rotation: '-48 14 0' },
+    mat({ color: '#bcd2ff', blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, opacity: 0.04 }));
+  const poolTex = new THREE.TextureLoader().load('circuit-rose.png');
+  poolTex.colorSpace = THREE.SRGBColorSpace;
+  put('a-plane', { width: 8.6, height: 10.6, position: '0 0.02 -3.1', rotation: '-90 0 180' },
+    mat({ map: poolTex, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.62 }));
+  /* gold traces running out of the pool toward the standing place */
+  const traceMat = mat({ color: '#d4af37', opacity: 0.9 });
+  [[-1.4, 5.6], [0, 6.4], [1.4, 5.6]].forEach(t => {
+    put('a-box', { width: 0.07, height: 0.012, depth: t[1] - 1.8, position: t[0] + ' 0.012 ' + ((t[1] + 1.8) / 2) }, traceMat);
+    put('a-circle', { radius: 0.15, rotation: '-90 0 0', position: t[0] + ' 0.013 ' + t[1] }, traceMat);
+  });
+  put('a-box', { width: 2.87, height: 0.012, depth: 0.07, position: '0 0.012 1.8' }, traceMat);
+  holder.setAttribute('visible', false);
 }
 function buildNight() {
   nightTex = canvasTex(2048, 1024, (x, w, h) => {
@@ -1199,9 +1402,10 @@ const BUTTONS = [
   { id: 'volup',  u: 0.72, v: 0.46, w: 0.30, h: 0.10, label: () => 'VOLUME +' },
   { id: 'screen', u: 0.28, v: 0.585, w: 0.30, h: 0.10, label: () => 'SCREEN' },
   { id: 'zone',   u: 0.72, v: 0.585, w: 0.30, h: 0.10, label: () => 'THE ZONE' },
-  { id: 'm-church', u: 0.205, v: 0.71, w: 0.27, h: 0.105, font: 23, label: () => 'A · CHURCH' },
-  { id: 'm-forest', u: 0.50, v: 0.71, w: 0.27, h: 0.105, font: 23, label: () => 'B · FOREST' },
-  { id: 'm-night',  u: 0.795, v: 0.71, w: 0.27, h: 0.105, font: 23, label: () => 'C · NIGHT' },
+  { id: 'm-church', u: 0.145, v: 0.71, w: 0.23, h: 0.105, font: 19, label: () => 'A · CHURCH' },
+  { id: 'm-forest', u: 0.382, v: 0.71, w: 0.23, h: 0.105, font: 19, label: () => 'B · FOREST' },
+  { id: 'm-night',  u: 0.618, v: 0.71, w: 0.23, h: 0.105, font: 19, label: () => 'C · NIGHT' },
+  { id: 'm-rose',   u: 0.855, v: 0.71, w: 0.23, h: 0.105, font: 19, label: () => 'R · ROSE' },
   { id: 'm-vatican', u: 0.125, v: 0.855, w: 0.23, h: 0.105, font: 14, label: () => 'V · SISTINE →' },
   { id: 'm-notredame', u: 0.375, v: 0.855, w: 0.23, h: 0.105, font: 14, label: () => 'N · NOTRE DAME →' },
   { id: 'm-patricks', u: 0.625, v: 0.855, w: 0.23, h: 0.105, font: 14, label: () => "P · ST. PATRICK'S →" },
@@ -1311,6 +1515,7 @@ function drawConsole() {
   x.font = 'italic 23px Georgia'; x.fillStyle = '#b9c2d8';
   const modeNow = window.__modeState ? window.__modeState().mode : 'church';
   const status = modeNow === 'forest' ? 'The Forest — the glass among the trees, the sound in the canopy.'
+    : modeNow === 'rose' ? 'The Circuit Rose — the glass gathered into the rose, its light on the floor.'
     : modeNow === 'night' ? 'The Night Sky — the dome is open to the stars.'
     : recState ? 'Recording — press ■ STOP to save the service to this device.'
     : KIND === 'none' ? 'Sit anywhere. The glass is the service.'
@@ -1380,7 +1585,7 @@ function buildButtons() {
   return true;
 }
 function press(id) {
-  if (id === 'm-church' || id === 'm-forest' || id === 'm-night') {
+  if (id === 'm-church' || id === 'm-forest' || id === 'm-night' || id === 'm-rose') {
     if (window.__setMode) window.__setMode(id.slice(2));
     return;
   }
@@ -1482,7 +1687,7 @@ function getForestMats() {
 }
 function ease(t) { return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; }
 function applyModes() {
-  const c = MODE.cur, e = ease(c.forest);
+  const c = MODE.cur, e = ease(c.forest), r = ease(c.rose);
   const cm = getChurchMats();
   cm.forEach(m => { m.opacity = c.church; });
   ['#navewall', '#dome', '#navefloor', '#cornice', '#pews'].forEach(sel => {
@@ -1496,21 +1701,33 @@ function applyModes() {
     const m = p.getObject3D && p.getObject3D('mesh');
     if (m && m.material) m.material.opacity = 0.10 * c.forest;
   });
+  const roseEl = document.querySelector('#rose');
+  if (roseEl) {
+    roseEl.setAttribute('visible', c.rose > 0.01);
+    roseMats.forEach(m => { m.opacity = m.userData.baseOp * c.rose; });
+    const rl = document.querySelector('#roselight');
+    if (rl) rl.setAttribute('intensity', 0.6 * c.rose);
+  }
   if (panelPoses) {
     const panels = document.querySelectorAll('#panels > a-plane');
     panels.forEach((p, i) => {
       const pose = panelPoses[i]; if (!pose) return;
-      const hp = pose.home.pos, fp = pose.forest.pos;
+      const hp = pose.home.pos, fp = pose.forest.pos, rp = pose.rose ? pose.rose.pos : hp;
       p.setAttribute('position', {
-        x: hp.x + (fp.x - hp.x) * e, y: hp.y + (fp.y - hp.y) * e, z: hp.z + (fp.z - hp.z) * e });
-      const hr = pose.home.rot, fr = pose.forest.rot;
+        x: hp.x + (fp.x - hp.x) * e + (rp.x - hp.x) * r,
+        y: hp.y + (fp.y - hp.y) * e + (rp.y - hp.y) * r,
+        z: hp.z + (fp.z - hp.z) * e + (rp.z - hp.z) * r });
+      const hr = pose.home.rot, fr = pose.forest.rot, rr = pose.rose ? pose.rose.rot : hr;
       p.setAttribute('rotation', {
-        x: (hr.x || 0) + ((fr.x || 0) - (hr.x || 0)) * e,
-        y: hr.y + (fr.y - hr.y) * e, z: 0 });
+        x: (hr.x || 0) + ((fr.x || 0) - (hr.x || 0)) * e + ((rr.x || 0) - (hr.x || 0)) * r,
+        y: hr.y + (fr.y - hr.y) * e + ((rr.y || 0) - hr.y) * r,
+        z: (hr.z || 0) + ((rr.z || 0) - (hr.z || 0)) * r });
+      const s = 1 + (ROSE_C.scale - 1) * r;
+      p.setAttribute('scale', { x: s, y: s, z: 1 });
     });
   }
   const sg = document.querySelector('#screenG');
-  if (sg) sg.setAttribute('position', { x: 0, y: 4.6 * e, z: -7.6 + (-13.5 + 7.6) * e });
+  if (sg) sg.setAttribute('position', { x: 0, y: 4.6 * e - 2.4 * r, z: -7.6 + (-13.5 + 7.6) * e });
   const scr = document.querySelector('#screen');
   if (scr) { const s = 1 + 1.7 * e; scr.setAttribute('scale', { x: s, y: s, z: 1 }); }
   const scene = document.querySelector('a-scene');
@@ -1541,7 +1758,7 @@ function setMode(m) {
   MODE.tgt = { ...TARGETS[m] };
   MODE.domeNight = (m === 'night');
   if (S.panner && S.ac) {
-    const P = m === 'forest' ? [0, 17, -3] : (m === 'night' ? [0, 11, 0] : [0, 2.6, -7.6]);
+    const P = m === 'forest' ? [0, 17, -3] : (m === 'night' ? [0, 11, 0] : (m === 'rose' ? [0, 4.2, -8.6] : [0, 2.6, -7.6]));
     const t = S.ac.currentTime;
     try {
       S.panner.positionX.setTargetAtTime(P[0], t, 0.8);
@@ -1553,13 +1770,14 @@ function setMode(m) {
 }
 window.__setMode = setMode;
 window.__modeState = () => ({ mode: MODE.mode, forestT: +MODE.cur.forest.toFixed(2),
-  churchT: +MODE.cur.church.toFixed(2), domeNight: MODE.domeNight });
+  churchT: +MODE.cur.church.toFixed(2), roseT: +MODE.cur.rose.toFixed(2), domeNight: MODE.domeNight });
 /* keyboard: A the Church, B the Forest, C the Night, V the Sistine door, N Notre Dame */
 window.addEventListener('keydown', (e) => {
   const k = (e.key || '').toLowerCase();
   if (k === 'a') setMode('church');
   else if (k === 'b') setMode('forest');
   else if (k === 'c') setMode('night');
+  else if (k === 'r') setMode('rose');
   else if (k === 'v' && window.__cath) window.__cath.press('m-vatican');
   else if (k === 'n' && window.__cath) window.__cath.press('m-notredame');
   else if (k === 'p' && window.__cath) window.__cath.press('m-patricks');
@@ -1568,6 +1786,7 @@ window.addEventListener('keydown', (e) => {
 /* the engine: layers move at their own pace — the forest takes its time */
 buildForest();
 buildNight();
+buildRose();
 let lastTick = Date.now();
 const prevBtns = {};
 setInterval(() => {
@@ -1576,7 +1795,7 @@ setInterval(() => {
   lastTick = now;
   const c = MODE.cur, t = MODE.tgt;
   let moving = false;
-  [['forest', dt / 4.5], ['church', dt / 3.0], ['amb', dt / 2.0], ['pt', dt / 2.0]].forEach(([k, step]) => {
+  [['forest', dt / 4.5], ['church', dt / 3.0], ['rose', dt / 4.0], ['amb', dt / 2.0], ['pt', dt / 2.0]].forEach(([k, step]) => {
     const d = t[k] - c[k];
     if (Math.abs(d) > 0.002) { c[k] += Math.sign(d) * Math.min(step, Math.abs(d)); moving = true; }
     else c[k] = t[k];
@@ -1590,13 +1809,14 @@ setInterval(() => {
     if (sess) sess.inputSources.forEach(s2 => { if (s2.gamepad) pads.push(s2.gamepad); });
     if (navigator.getGamepads) navigator.getGamepads().forEach(g => { if (g && g.connected) pads.push(g); });
     pads.forEach((g, gi) => {
-      [0, 3, 4, 5].forEach(bi => {
+      [0, 1, 3, 4, 5].forEach(bi => {
         const key = gi + ':' + bi;
         const down = !!(g.buttons[bi] && g.buttons[bi].pressed);
         if (down && !prevBtns[key]) {
           if (bi === 0) { if (window.__bareTrigger) window.__bareTrigger(); }
           else if (bi === 4) setMode(MODE.mode === 'forest' ? 'church' : 'forest');
           else if (bi === 5) setMode(MODE.mode === 'night' ? 'church' : 'night');
+          else if (bi === 1) setMode(MODE.mode === 'rose' ? 'church' : 'rose');
           else if (bi === 3) setMode('church');
         }
         prevBtns[key] = down;

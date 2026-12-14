@@ -2,15 +2,17 @@
   "commit": null,
   "files": {
     "LICENSE": "b905e4d256fe4344267c33fee7695435013df8755dcb3055f9485ffbe7d4e97e",
-    "COLLECTION.md": "5f32e982b3af0567dfa410bf28811e598bce23c45261021d501a45cd74b74475",
+    "COLLECTION.md": "665c7ae190f20db437859327f5be212812f3536635b1d72867dee7970f863f7a",
     "LICENSE-CONTENT.md": "200ae3bc34587bdb4c43b7d5d968168b759015980968356501097769ba0cb092",
     "README.md": "3b1017aee41400cbbb777f6f24b6ee4d59772e0e675cbdcd85c2986b70a6fb20",
-    "cathedral.html": "081f4d49b0cb9070d369828c8daf2b43a8d480772a9dc9ef6c563b7fdb75ceaf",
-    "index.html": "c6d92f082922a1c8058cb9d8cc242f60d73e50a802b5baa196fd45483e133c8c",
+    "cathedral.html": "9749b230116e24ed2c29ad97545f9456718c8f120637a0ec5da34ee549df2e06",
+    "index.html": "e49770fb880148ae8c75d38730c933cdc5879261a0f56ce14d459d59b4d836cf",
     "services.txt": "0ded9d38ad1877dccaa9c2da718849ef9e4c01542561573db5d14b8f40c4baac",
     "THIRD-PARTY.md": "33a3d0d5b66a5d5aa2b27f176dff1d34d8dad366b642b2f179d462bf0c83739d",
     "forest-pano.jpg": "3e31d20488ba5c29f31ee76cef52fca43f3d51fac2c261e2dc8e7e8fa0181af5",
-    "Start-LiveRelay.ps1": "0b5f12293acb6b2ac1c9539a4ba206a68b3d0a61e97ade4cc312494aca58e9a7"
+    "Start-LiveRelay.ps1": "0b5f12293acb6b2ac1c9539a4ba206a68b3d0a61e97ade4cc312494aca58e9a7",
+    "Save-Service.ps1": "8f53b826649cc8278974f1de3dc5fda0745d68eb10dffc4360723898daacc18f",
+    "circuit-rose.png": "0bf9badb28f33e5896c7d18bd5547ac4b0b94f553af064440b0d9ed6298adc80"
   },
   "format": "sha256",
   "imported": "2026-12-05"
