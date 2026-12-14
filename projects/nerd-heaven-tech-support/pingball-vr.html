@@ -24,7 +24,7 @@
   <b>🥽 PINGBALL VR</b> — you stand above the gap, the whole table below you, and <b>your hands are the flippers</b>:
   raise your left or right hand and that flipper swings. Your real hands hover over the table,
   beamed to their bats.<br>
-  <b>Start:</b> just enter VR — the table starts itself. There are no buttons to press anywhere in this room: look at a panel for a moment to press it. (On a flat screen, the page's START button and the keys work.)
+  <b>Start:</b> just enter VR — the table starts itself — or pull a trigger anywhere. Panels answer a laser click, or look at one for a moment to press it. (On a flat screen, the page's START button and the keys work.)
   <b>Plunger:</b> raise your right hand high and drop it — or hold Space. <b>Desktop:</b> A / D or ← / → flip, Space plunges,
   Enter starts, X expert, U auto. The backglass keeps score; the apron panels work by laser or click.<br>
   The table underneath is the real Pingball — same physics, same cast, same faults.
@@ -1074,6 +1074,15 @@ function pollTick() {
     }
     if (srcs.length) DIAG.src = srcs.map(s => (s.hand || '?') + ':' +
       (s.gp.buttons || []).slice(0, 4).map(x => x && x.pressed ? '1' : '0').join('')).join(' ');
+    /* a trigger pull anywhere is a start (2026-12-14): the Cathedral's
+       bare-trigger rule, carried by this poll. Steven's headset gave this
+       page neither the panel click nor the trigger event, but the poll
+       reads the controllers directly — so a pull it can see starts the
+       table, no aim required. */
+    let anyBtn = false;
+    for (const s of srcs) for (const b of (s.gp.buttons || [])) if (b && b.pressed) { anyBtn = true; break; }
+    if (anyBtn && !pollTick._btnPrev && (S.mode === 'attract' || S.mode === 'over')) press('start');
+    pollTick._btnPrev = anyBtn;
   } catch (e) { /* a bad tick must never kill the poll */ }
 }
 setInterval(pollTick, 120);
@@ -1228,6 +1237,7 @@ function init() {
     ent.setAttribute('rotation', '-12 0 0');
     ent.classList.add('clickable');
     panelHit.set(ent, id);
+    ent.addEventListener('click', () => press(id));   // the laser click is a press too (2026-12-14) — gaze is no longer the only way in
     ent.addEventListener('loaded', () => {
       panel.mesh.material.side = T3.DoubleSide;
       if (big) panel.mesh.scale.set(1.7, 1.7, 1);
@@ -1253,6 +1263,7 @@ function init() {
     zp.setAttribute('rotation', '0 180 0');
     zp.classList.add('clickable');
     panelHit.set(zp, 'zone');
+    zp.addEventListener('click', () => { window.location.href = '../vr-zone/index.html'; });
     zp.addEventListener('loaded', () => { zp.setObject3D('mesh', zonePanel.mesh); });
     document.querySelector('a-scene').appendChild(zp);
   }

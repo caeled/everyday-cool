@@ -347,6 +347,32 @@ for (const side of ['L', 'R']) {
   ent.addEventListener('gripdown', () => { sqLatch[side] = true; press('start'); });
   ent.addEventListener('gripup', () => { sqLatch[side] = false; });
 }
+/* ---------- the interval poll: the Cathedral pattern (2026-12-14) ----------
+   A start/fire path that owes nothing to A-Frame events and nothing to the
+   render loop: every 60 ms, read the controllers directly. A trigger edge
+   starts the run or fires; a held trigger keeps firing (fire() carries its
+   own cooldown); a grip edge starts. Steven's headset delivered neither the
+   panel click nor the trigger event to this page on 2026-12-14, while the
+   Cathedral's interval poll worked in the same headset — so this page polls
+   on its own clock too. */
+const pollPrev = {};
+setInterval(() => {
+  try {
+    const srcs = [];
+    const sess = scene.renderer && scene.renderer.xr ? scene.renderer.xr.getSession() : null;
+    if (sess) for (const s of sess.inputSources) if (s.gamepad) srcs.push(s.gamepad);
+    if (navigator.getGamepads) for (const gp of navigator.getGamepads()) if (gp && gp.connected) srcs.push(gp);
+    srcs.forEach((gp, i) => {
+      const b0 = !!(gp.buttons[0] && gp.buttons[0].pressed);
+      const b1 = !!(gp.buttons[1] && gp.buttons[1].pressed);
+      const kt = 'g' + i + 't', ks = 'g' + i + 's';
+      if (b0 && !pollPrev[kt]) { if (W2.phase !== 'run') press('start'); else fire(); }
+      else if (b0 && W2.phase === 'run') fire();
+      if (b1 && !pollPrev[ks] && W2.phase !== 'run') press('start');
+      pollPrev[kt] = b0; pollPrev[ks] = b1;
+    });
+  } catch (e) { /* a bad tick must never kill the poll */ }
+}, 60);
 function pollInput(dt) {
   let ix = 0, iy = 0, firing = false;
   const sess = scene.renderer && scene.renderer.xr ? scene.renderer.xr.getSession() : null;
