@@ -23,9 +23,10 @@
 <div id="help"><b>The Vector Room.</b> One console, one big screen, fourteen games — the twelve vector tributes plus
 <b>Shardstorm</b> and <b>Mine Storm</b>. Point at a panel on the console and pull the trigger (or click) to load a game;
 <b>START</b> begins it, the pad and <b>FIRE</b> play it, and pointing at the screen itself aims the mouse in
-mouse-driven games. Left thumbstick also drives the pad. <b>VOLUME</b> is lit for Tailgunner: the screen goes glass
-and the dive comes through it, into the room. Desktop: your real keyboard and mouse work too — the mouse steers the
-screen pointer, keys go straight to the game. <a href="index.html">Nerd Heaven</a> ·
+mouse-driven games. Left thumbstick also drives the pad. <b>VOLUME</b> is lit for Tailgunner (the dive comes through
+the glass) and for Quantum (your hand draws the loop in the air; the film spans it, and what sits in the cone between
+the loop and your eye is captured — never net a nucleus, and never touch one). Desktop: your real keyboard and mouse
+work too — the mouse steers the screen pointer, keys go straight to the game. <a href="index.html">Nerd Heaven</a> ·
 <a href="vector-room-lesson.html">The lesson</a></div>
 <div id="feedLabel">FEED SOURCE</div>
 <iframe id="feed" title="Game feed source" sandbox="allow-scripts allow-same-origin"></iframe>
@@ -90,7 +91,7 @@ screen pointer, keys go straight to the game. <a href="index.html">Nerd Heaven</
     { id: 'gravitar', name: 'GRAVITAR', file: 'gravitar.html', canvas: '#cv', start: 'button' },
     { id: 'blackwidow', name: 'BLACK WIDOW', file: 'black-widow.html', canvas: '#cv', start: 'button' },
     { id: 'spaceduel', name: 'SPACE DUEL', file: 'space-duel.html', canvas: '#cv', start: 'button' },
-    { id: 'quantum', name: 'QUANTUM', file: 'quantum.html', canvas: '#cv', start: 'button' },
+    { id: 'quantum', name: 'QUANTUM', file: 'quantum.html', canvas: '#cv', start: 'button', volume: true },
     { id: 'shardstorm', name: 'SHARDSTORM', file: 'shardstorm.html', canvas: '#game', start: 'enter' },
     { id: 'minestorm', name: 'MINE STORM', file: 'the-vectrex-console.html', canvas: '#screen', start: 'key:a', fire: 'f' }
   ];
@@ -252,7 +253,7 @@ screen pointer, keys go straight to the game. <a href="index.html">Nerd Heaven</
     feed.src = g.file;
   }
   function pressStart() {
-    if (mode === 'volume') { volumeStart(); return; }
+    if (mode === 'volume') { if (volKind === 'quantum') qStart(); else volumeStart(); return; }
     if (!current || !feedOk) return;
     try {
       var doc = feed.contentDocument, win = feed.contentWindow;
@@ -321,10 +322,10 @@ screen pointer, keys go straight to the game. <a href="index.html">Nerd Heaven</
     return { el: els[0], uv: inter ? inter.uv : null };
   }
   function press(hit) {
-    if (!hit) { if (mode === 'volume') volumeFire(); return; }
+    if (!hit) { if (mode === 'volume' && volKind === 'tailgunner') volumeFire(); return; }
     var a = hit.el.dataset.action;
     if (hit.el.id === 'screen') {
-      if (mode === 'volume') { volumeFire(); return; }
+      if (mode === 'volume') { if (volKind === 'tailgunner') volumeFire(); return; }
       if (hit.uv) mouseToFrame('mousedown', hit.uv.x, 1 - hit.uv.y);
       return;
     }
@@ -419,22 +420,29 @@ screen pointer, keys go straight to the game. <a href="index.html">Nerd Heaven</
     var mesh = $('screen').getObject3D('mesh');
     if (mesh) { mesh.material.transparent = true; mesh.material.opacity = on ? 0.13 : 1; mesh.material.needsUpdate = true; }
   }
+  var volKind = null;
   function toggleVolume() {
     if (vol.on) { exitVolume(); return; }
     if (!current || !current.volume) return;
-    vol.on = true; mode = 'volume';
+    vol.on = true; mode = 'volume'; volKind = current.id;
     setScreenGlass(true);
-    $('screenTitle').setAttribute('value', 'TAILGUNNER — IN VOLUME');
-    $('screenSub').setAttribute('value', 'the dive comes through the glass — START flies it');
     $('volumeHud').setAttribute('visible', 'true');
-    vol.playing = false; vol.score = 0; vol.hull = 100; vol.wave = 0; vol.over = false;
-    clearShips(); spawnShip(false); spawnShip(false);
-    volHud();
+    if (volKind === 'quantum') {
+      $('screenTitle').setAttribute('value', 'QUANTUM — IN VOLUME');
+      $('screenSub').setAttribute('value', 'your hand draws the loop — START fills the room');
+      qReset(false); qHud();
+    } else {
+      $('screenTitle').setAttribute('value', 'TAILGUNNER — IN VOLUME');
+      $('screenSub').setAttribute('value', 'the dive comes through the glass — START flies it');
+      vol.playing = false; vol.score = 0; vol.hull = 100; vol.wave = 0; vol.over = false;
+      clearShips(); spawnShip(false); spawnShip(false);
+      volHud();
+    }
   }
   function exitVolume() {
     if (!vol.on) return;
-    vol.on = false; vol.playing = false; mode = 'screen';
-    clearShips(); setScreenGlass(false);
+    vol.on = false; vol.playing = false; mode = 'screen'; volKind = null;
+    clearShips(); qClear(); setScreenGlass(false);
     $('volumeHud').setAttribute('visible', 'false');
     if (current) { $('screenTitle').setAttribute('value', current.name); $('screenSub').setAttribute('value', 'back on the big screen'); }
   }
@@ -471,6 +479,7 @@ screen pointer, keys go straight to the game. <a href="index.html">Nerd Heaven</
     requestAnimationFrame(volTick);
     var dt = Math.min(0.05, clock.getDelta());
     if (!vol.on) return;
+    if (volKind === 'quantum') { qTick(dt); return; }
     if (vol.playing && !vol.over) {
       vol.timer -= dt;
       if (vol.toSpawn > 0 && vol.timer <= 0) { spawnShip(false); vol.toSpawn--; vol.timer = 0.85; }
@@ -492,6 +501,273 @@ screen pointer, keys go straight to the game. <a href="index.html">Nerd Heaven</
       } else if (s.mesh.position.z > 4) removeShip(s);
     }
   })();
+
+  /* ================================================================
+     QUANTUM, IN VOLUME — Steven's question (Dec 13, 2026): "how
+     could you do it?" A loop in space encloses nothing by itself,
+     so the capture solid is the CONE from the loop back to the
+     player's own eye: loop + soap-film fan across it + cone walls
+     to the apex (the camera). A particle is captured when a ray
+     from it crosses that closed surface an odd number of times —
+     point-in-polygon's ray-parity test, one dimension up. The hand
+     (right controller, or the desktop mouse riding a ray 3.2 m out)
+     is the probe; the trail fades in 6 s (the flat game's 2.3 s
+     budget, re-sized for the body: the largest loop a player would
+     draw is some six metres of path at a metre a second, and a
+     budget shorter than the gesture would forbid it outright);
+     closure is the flat
+     game's rule (return within a hand's breadth of a point at
+     least 0.55 s old, 14+ points, and the loop must clear a size
+     floor — 1.1 m of trail and 0.28 m of radius — so a wiggle nets
+     nothing). Prices are
+     the flat game's: electron 100, positron 150, photon 200; a
+     netted nucleus ends the run, and so does touching one.
+     ================================================================ */
+  var Q_TYPES = {
+    electron: { score: 100, color: 0x7ee2ff, r: 0.075 },
+    positron: { score: 150, color: 0xffb35c, r: 0.095 },
+    photon:   { score: 200, color: 0xffffff, r: 0.06 },
+    nucleus:  { score: 300, color: 0xff5c7a, r: 0.13 }
+  };
+  var Q_BOX = { x: 2.6, yMin: 0.5, yMax: 3.1, zMin: -4.6, zMax: 0.4 };
+  var q = { playing: false, over: false, score: 0, captured: 0, quota: 5, level: 1,
+            particles: [], trail: [], film: null, filmT: 0, msg: '' };
+  var qProbe = new THREE.Vector3(0, 1.7, -1.8);
+  var mouseNdc = null;
+  window.addEventListener('mousemove', function (e) {
+    mouseNdc = { x: (e.clientX / window.innerWidth) * 2 - 1, y: -(e.clientY / window.innerHeight) * 2 + 1, cx: e.clientX, cy: e.clientY };
+    /* on a desktop the trail is laid by the mouse EVENTS themselves —
+       including the coalesced sub-events, which are the only place the
+       full path survives on a busy page (the drawing-app technique);
+       sampling per frame would lose a fast gesture between frames */
+    if (volKind === 'quantum' && vol.on && q.playing && !q.over) {
+      var evs = (e.getCoalescedEvents && e.getCoalescedEvents().length) ? e.getCoalescedEvents() : [e];
+      var nowE = performance.now() / 1000;
+      for (var ei = 0; ei < evs.length; ei++) {
+        var p = qMouseProbe(evs[ei].clientX, evs[ei].clientY, new THREE.Vector3());
+        if (p) qRecordPoint(p, nowE);
+      }
+    }
+  });
+  function qMouseProbe(cx, cy, out) {
+    var cam = threeCam(); if (!cam) return null;
+    var nx = (cx / window.innerWidth) * 2 - 1, ny = -(cy / window.innerHeight) * 2 + 1;
+    var dir = new THREE.Vector3();
+    cam.getWorldDirection(dir);
+    var right = new THREE.Vector3().crossVectors(dir, cam.up).normalize();
+    var up2 = new THREE.Vector3().crossVectors(right, dir).normalize();
+    var t = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2));
+    dir.addScaledVector(right, nx * t * cam.aspect).addScaledVector(up2, ny * t).normalize();
+    cam.getWorldPosition(out);
+    return out.addScaledVector(dir, 3.2);
+  }
+  function qRecordPoint(p, now) {
+    var last = q.trail[q.trail.length - 1];
+    if (!last) { q.trail.push({ p: p.clone(), t: now }); return; }
+    var jump = last.p.distanceTo(p);
+    if (jump > 0.35) {
+      /* a teleport, not a gesture — the mouse jumped or tracking was
+         lost; a bridge line here would forge loops nobody drew */
+      q.trail = [{ p: p.clone(), t: now }];
+    } else if (jump > 0.05) {
+      /* lay the path, not just the samples: a fast hand (or a slow
+         frame) would otherwise leave a dotted line for a solid gesture */
+      var steps = Math.min(24, Math.floor(jump / 0.06));
+      for (var s = 1; s <= steps; s++) q.trail.push({ p: last.p.clone().lerp(p, s / (steps + 1)), t: now });
+      q.trail.push({ p: p.clone(), t: now });
+      while (q.trail.length > 420) q.trail.shift();
+      qTryClose();
+    }
+  }
+  function qField() { return $('volumeField').object3D; }
+  function qSpawn(type, pos, parked) {
+    var t = Q_TYPES[type];
+    var geo = new THREE.EdgesGeometry(new THREE.IcosahedronGeometry(t.r, 0));
+    var mesh = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: t.color }));
+    if (!pos) pos = new THREE.Vector3((Math.random() * 2 - 1) * Q_BOX.x * 0.9,
+      Q_BOX.yMin + Math.random() * (Q_BOX.yMax - Q_BOX.yMin),
+      Q_BOX.zMin + Math.random() * (Q_BOX.zMax - Q_BOX.zMin) * 0.85);
+    mesh.position.copy(pos);
+    qField().add(mesh);
+    var vel = parked ? new THREE.Vector3() : new THREE.Vector3(
+      (Math.random() - 0.5) * 0.16, (Math.random() - 0.5) * 0.1, (Math.random() - 0.5) * 0.16);
+    q.particles.push({ type: type, mesh: mesh, vel: vel, spin: Math.random() * 6.28 });
+    return mesh;
+  }
+  function qFill() {
+    while (q.particles.length < 10) {
+      var nuclei = q.particles.filter(function (p) { return p.type === 'nucleus'; }).length;
+      var r = Math.random();
+      var type = r < 0.45 ? 'electron' : r < 0.70 ? 'positron' : r < 0.90 ? 'photon' : (nuclei < 2 ? 'nucleus' : 'electron');
+      qSpawn(type);
+    }
+  }
+  function qClear() {
+    q.particles.forEach(function (p) { qField().remove(p.mesh); });
+    q.particles = []; q.trail = [];
+    if (q.film) { qField().remove(q.film); q.film = null; }
+    if (qTrailLine) { qField().remove(qTrailLine); qTrailLine = null; }
+  }
+  function qReset(startNow) {
+    qClear();
+    q.score = 0; q.captured = 0; q.level = 1; q.quota = 5; q.over = false; q.msg = '';
+    q.playing = !!startNow;
+    qFill();
+  }
+  function qStart() { if (volKind === 'quantum') { qReset(true); qHud(); } }
+  function qHud() {
+    $('volumeHud').setAttribute('value',
+      'QUANTUM · SCORE ' + q.score + ' · CAPTURED ' + q.captured + '/' + q.quota + ' · LEVEL ' + q.level +
+      (q.over ? ' · THE NUCLEUS — START TRIES AGAIN' : '') + (q.msg ? ' · ' + q.msg : ''));
+  }
+  function qProbePos(out) {
+    /* in a headset the right controller is the probe; on a desktop the
+       mouse is. (A parked hand entity also has a world position, so
+       presence — not position — is the test.) */
+    var xr = sceneEl.renderer && sceneEl.renderer.xr;
+    if (xr && xr.isPresenting) {
+      var hand = $('rightHand');
+      if (hand && hand.object3D) { hand.object3D.getWorldPosition(out); return out; }
+    }
+    var cam = threeCam(); if (!cam) return out.copy(qProbe);
+    if (mouseNdc) {
+      /* the mouse ray is built from the camera's own axes — Vector3.unproject
+         read a stale projection inverse in this stack and threw the probe
+         up behind the player's head; fov/aspect arithmetic cannot. */
+      var p = qMouseProbe(mouseNdc.cx, mouseNdc.cy, out);
+      if (p) return p;
+    }
+    var dir = new THREE.Vector3();
+    cam.getWorldDirection(dir);
+    cam.getWorldPosition(out);
+    return out.addScaledVector(dir, 3.2);
+  }
+  var qTrailLine = null;
+  function qDrawTrail() {
+    if (!qTrailLine) {
+      var g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(3 * 420), 3));
+      qTrailLine = new THREE.Line(g, new THREE.LineBasicMaterial({ color: 0x7ee2ff, transparent: true, opacity: 0.9 }));
+      qTrailLine.frustumCulled = false;
+      qField().add(qTrailLine);
+    }
+    var attr = qTrailLine.geometry.getAttribute('position');
+    var n = Math.min(q.trail.length, 420);
+    for (var i = 0; i < n; i++) attr.setXYZ(i, q.trail[i].p.x, q.trail[i].p.y, q.trail[i].p.z);
+    qTrailLine.geometry.setDrawRange(0, n);
+    attr.needsUpdate = true;
+  }
+  function qTryClose() {
+    var now = performance.now() / 1000;
+    var n = q.trail.length;
+    if (n < 4) return;
+    var newest = q.trail[n - 1];
+    /* the segment rule is a LENGTH, not a point count — a loop is a
+       length of path however densely it was sampled; the flat game's
+       14-point rule was the same idea at 60 fps, and counting points
+       here made closure depend on the frame rate */
+    var suf = new Float32Array(n + 1);
+    for (var i = n - 2; i >= 0; i--) suf[i] = suf[i + 1] + q.trail[i].p.distanceTo(q.trail[i + 1].p);
+    for (var j = 0; j < n - 1; j++) {
+      if (now - q.trail[j].t < 0.55) break;
+      if (suf[j] >= 1.1 && newest.p.distanceTo(q.trail[j].p) <= 0.12) { qClose(j); return; }
+    }
+  }
+  function qClose(fromIdx) {
+    var loop = q.trail.slice(fromIdx).map(function (e) { return e.p.clone(); });
+    q.trail = [];
+    var cam = threeCam(); if (!cam) return;
+    var apex = new THREE.Vector3(); cam.getWorldPosition(apex);
+    /* loop length + a size floor: the loop must be a real gesture, not a wiggle */
+    var len = 0, centroid = new THREE.Vector3();
+    loop.forEach(function (p, i) { centroid.add(p); if (i) len += p.distanceTo(loop[i - 1]); });
+    len += loop[0].distanceTo(loop[loop.length - 1]);
+    centroid.divideScalar(loop.length);
+    var radius = 0; loop.forEach(function (p) { radius = Math.max(radius, p.distanceTo(centroid)); });
+    if (len < 1.1 || radius < 0.28) { q.msg = 'LOOP TOO SMALL — IT NETTED NOTHING'; qHud(); return; }
+    /* the closed solid: cone walls (apex, p[i], p[i+1]) + the film fan (centroid, p[i+1], p[i]) */
+    var tris = [];
+    for (var i = 0; i < loop.length; i++) {
+      var a = loop[i], b = loop[(i + 1) % loop.length];
+      tris.push(apex.x, apex.y, apex.z, a.x, a.y, a.z, b.x, b.y, b.z);
+      tris.push(centroid.x, centroid.y, centroid.z, b.x, b.y, b.z, a.x, a.y, a.z);
+    }
+    var geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(tris), 3));
+    var mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
+    var ray = new THREE.Raycaster();
+    var caught = [];
+    q.particles.forEach(function (p) {
+      ray.set(p.mesh.position, new THREE.Vector3(1, 0, 0));
+      var hits = ray.intersectObject(mesh);
+      if (hits.length % 2 === 1) caught.push(p);
+    });
+    /* the film, shown for a breath */
+    var filmGeo = new THREE.BufferGeometry();
+    var ftris = [];
+    for (var k = 0; k < loop.length; k++) {
+      var fa = loop[k], fb = loop[(k + 1) % loop.length];
+      ftris.push(centroid.x, centroid.y, centroid.z, fa.x, fa.y, fa.z, fb.x, fb.y, fb.z);
+    }
+    filmGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(ftris), 3));
+    var died = caught.some(function (p) { return p.type === 'nucleus'; });
+    if (q.film) { qField().remove(q.film); }
+    q.film = new THREE.Mesh(filmGeo, new THREE.MeshBasicMaterial({ color: died ? 0xff5c7a : 0x7ee2ff,
+      transparent: true, opacity: 0.4, side: THREE.DoubleSide, depthWrite: false }));
+    qField().add(q.film); q.filmT = 0.7;
+    if (died) { q.over = true; q.playing = false; q.msg = ''; qHud(); return; }
+    var gained = 0;
+    caught.forEach(function (p) {
+      gained += Q_TYPES[p.type].score;
+      qField().remove(p.mesh);
+      q.particles = q.particles.filter(function (x) { return x !== p; });
+    });
+    q.score += gained; q.captured += caught.length;
+    q.msg = caught.length ? ('NETTED ' + caught.length + ' · +' + gained) : 'THE LOOP CLOSED ON EMPTY SPACE';
+    if (q.captured >= q.quota) {
+      q.score += 250; q.level++; q.captured = 0; q.quota = 5 + q.level;
+      q.msg = 'QUOTA — LEVEL ' + q.level + ' · +250';
+    }
+    qFill(); qHud();
+  }
+  var qTmp = new THREE.Vector3();
+  function qTick(dt) {
+    var now = performance.now() / 1000;
+    /* the probe, and the trail it lays while playing */
+    qProbePos(qTmp);
+    qProbe.copy(qTmp);
+    if (q.playing && !q.over) {
+      /* the headset hand records here, per frame; the desktop mouse
+         records in the mousemove handler, per event */
+      var xr = sceneEl.renderer && sceneEl.renderer.xr;
+      if (xr && xr.isPresenting) qRecordPoint(qProbe, now);
+      /* touch: the nucleus kills by contact, as it does on the flat screen */
+      for (var i = 0; i < q.particles.length; i++) {
+        var p = q.particles[i];
+        if (p.type === 'nucleus' && p.mesh.position.distanceTo(qProbe) < 0.17) {
+          q.over = true; q.playing = false; q.msg = ''; qHud(); break;
+        }
+      }
+    }
+    while (q.trail.length && now - q.trail[0].t > 6.0) q.trail.shift();
+    qDrawTrail();
+    /* drift */
+    var speedScale = 1 + (q.level - 1) * 0.25;
+    q.particles.forEach(function (p) {
+      p.mesh.position.addScaledVector(p.vel, dt * speedScale);
+      p.spin += dt;
+      p.mesh.rotation.y = p.spin; p.mesh.rotation.x = p.spin * 0.6;
+      var m = p.mesh.position;
+      if (m.x < -Q_BOX.x || m.x > Q_BOX.x) p.vel.x *= -1;
+      if (m.y < Q_BOX.yMin || m.y > Q_BOX.yMax) p.vel.y *= -1;
+      if (m.z < Q_BOX.zMin || m.z > Q_BOX.zMax) p.vel.z *= -1;
+      m.x = Math.max(-Q_BOX.x, Math.min(Q_BOX.x, m.x));
+      m.y = Math.max(Q_BOX.yMin, Math.min(Q_BOX.yMax, m.y));
+      m.z = Math.max(Q_BOX.zMin, Math.min(Q_BOX.zMax, m.z));
+      if (p.type === 'nucleus') { var s = 1 + Math.sin(now * 3) * 0.12; p.mesh.scale.set(s, s, s); }
+    });
+    if (q.film) { q.filmT -= dt; if (q.filmT <= 0) { qField().remove(q.film); q.film = null; } }
+  }
 
   /* ---------- the audit seam ---------- */
   window.__vectorroom = {
@@ -538,6 +814,30 @@ screen pointer, keys go straight to the game. <a href="index.html">Nerd Heaven</
         var cam = threeCam(); if (!cam) return -1;
         cam.getWorldPosition(_camPos);
         return vol.ships[0].mesh.position.distanceTo(_camPos);
+      }
+    },
+    quantum: {
+      state: function () {
+        return { on: volKind === 'quantum' && vol.on, playing: q.playing, over: q.over, score: q.score,
+                 captured: q.captured, quota: q.quota, level: q.level, particles: q.particles.length,
+                 trail: q.trail.length, msg: q.msg };
+      },
+      place: function (type, x, y, z) { qSpawn(type, new THREE.Vector3(x, y, z), true); return q.particles.length; },
+      clearParticles: function () {
+        q.particles.forEach(function (p) { qField().remove(p.mesh); });
+        q.particles = [];
+      },
+      probe: function () { return { x: qProbe.x, y: qProbe.y, z: qProbe.z }; },
+      debugTrail: function () {
+        var now = performance.now() / 1000;
+        return q.trail.map(function (e) {
+          return { x: +e.p.x.toFixed(2), y: +e.p.y.toFixed(2), z: +e.p.z.toFixed(2), age: +(now - e.t).toFixed(2) };
+        });
+      },
+      project: function (x, y, z) {
+        var cam = threeCam(); if (!cam) return null;
+        var v = new THREE.Vector3(x, y, z).project(cam);
+        return { x: (v.x * 0.5 + 0.5) * window.innerWidth, y: (-v.y * 0.5 + 0.5) * window.innerHeight };
       }
     }
   };
