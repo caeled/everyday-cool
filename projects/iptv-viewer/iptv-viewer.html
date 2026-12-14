@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="description" content="An IPTV viewer with the lesson attached: public channel lists from the iptv-org database, an honest status line, and a shelf of weird-TV projects like Spelunkr." />
+<title>IPTV Viewer · Everyday Cool</title>
+<style>
+  :root{ --bg:#040711; --panel:rgba(9,13,24,.9); --panel2:#0a1020; --border:rgba(148,179,255,.16);
+    --text:#eef3ff; --dim:#9aa9cc; --amber:#ffbe5c; --cyan:#58dcff; --mint:#4af2b2; --rose:#ff7d9c; }
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(1000px 520px at 70% -10%,#101a3a 0%,var(--bg) 55%);color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,sans-serif;line-height:1.55}
+  .wrap{max-width:1180px;margin:0 auto;padding:20px 16px 40px}
+  header.bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;justify-content:space-between}
+  .brand{color:var(--text);text-decoration:none;font-weight:700}.brand span{color:var(--amber)}
+  nav.top{display:flex;gap:14px;flex-wrap:wrap} nav.top a{color:var(--cyan);text-decoration:none;font-size:14px}
+  .eyebrow{color:var(--amber);font-size:11.5px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;margin:14px 0 4px}
+  h1{font-size:29px;margin:0 0 6px} h1 span{color:var(--cyan)}
+  p.lead{color:#c9d4f2;font-size:14.5px;max-width:78ch;margin:4px 0 12px}
+  .srcbar{display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin:10px 0}
+  .srcbar .lbl{color:var(--dim);font-size:12.5px;margin-right:2px}
+  button.src{background:var(--panel2);border:1px solid var(--border);color:var(--text);border-radius:999px;
+    padding:6px 13px;font-size:13px;cursor:pointer}
+  button.src:hover{border-color:var(--cyan)}
+  button.src.on{border-color:var(--amber);color:var(--amber)}
+  .srcbar input[type=url]{flex:1;min-width:210px;background:#070b16;border:1px solid var(--border);color:var(--text);
+    border-radius:9px;padding:7px 10px;font-size:13px}
+  .layout{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(300px,1fr);gap:14px;margin-top:8px}
+  @media (max-width:880px){ .layout{grid-template-columns:1fr} }
+  .stage{background:#000;border:1px solid var(--border);border-radius:13px;overflow:hidden}
+  video{width:100%;aspect-ratio:16/9;background:#000;display:block}
+  .nowbar{padding:10px 13px;background:var(--panel)}
+  .nowbar .t{font-weight:700;font-size:15.5px}
+  .nowbar .s{color:var(--dim);font-size:12.8px;margin-top:2px;word-break:break-word}
+  .nowbar .s.err{color:var(--rose)}
+  .transport{display:flex;gap:7px;flex-wrap:wrap;margin-top:9px}
+  .transport button{background:#0a2e3d;border:1px solid rgba(88,220,255,.45);color:var(--cyan);border-radius:9px;
+    padding:6px 12px;font-size:13px;font-weight:600;cursor:pointer}
+  .transport button.ghost{background:var(--panel2);border-color:var(--border);color:var(--text)}
+  .log{background:#05080f;border:1px solid var(--border);border-radius:11px;margin-top:12px;padding:9px 12px;
+    font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;color:#a9c6e8;max-height:132px;overflow:auto;white-space:pre-wrap}
+  .guide{background:var(--panel);border:1px solid var(--border);border-radius:13px;display:flex;flex-direction:column;overflow:hidden}
+  .guide .tools{padding:10px 12px;border-bottom:1px solid var(--border);display:flex;flex-direction:column;gap:8px}
+  .guide input[type=search], .guide select{background:#070b16;border:1px solid var(--border);color:var(--text);
+    border-radius:9px;padding:7px 10px;font-size:13.5px;width:100%}
+  .guide .row2{display:flex;gap:8px;align-items:center}
+  .guide .row2 label{font-size:13px;color:var(--dim);display:flex;gap:6px;align-items:center;cursor:pointer}
+  .count{color:var(--dim);font-size:12.5px}
+  .list{overflow:auto;max-height:560px}
+  .chan{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:transparent;border:0;
+    border-bottom:1px solid rgba(148,179,255,.07);padding:8px 12px;cursor:pointer;color:var(--text)}
+  .chan:hover{background:rgba(88,220,255,.06)}
+  .chan.on{background:rgba(255,190,92,.1);box-shadow:inset 3px 0 0 var(--amber)}
+  .chan img{width:52px;height:30px;object-fit:contain;background:#0a0f1e;border-radius:5px;flex:none}
+  .chan .nm{font-size:13.8px;font-weight:600;line-height:1.3}
+  .chan .gr{font-size:11.8px;color:var(--dim)}
+  .chan .fav{margin-left:auto;color:var(--dim);font-size:16px;flex:none;padding:2px 4px}
+  .chan .fav.yes{color:var(--amber)}
+  h2{font-size:20px;margin:30px 0 6px;border-top:1px solid var(--border);padding-top:20px}
+  .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:13px;margin:12px 0}
+  .card{background:var(--panel);border:1px solid var(--border);border-radius:13px;padding:15px 17px}
+  .card .thumb{font-size:24px}
+  .card h3{margin:5px 0 5px;font-size:17px}
+  .card p{font-size:13.8px;color:#c9d4f2;margin:4px 0 8px}
+  .card a.door{display:inline-block;background:#0a2e3d;border:1px solid rgba(88,220,255,.5);color:var(--cyan);
+    text-decoration:none;border-radius:9px;padding:7px 14px;font-size:13.5px;font-weight:600}
+  .fine{color:var(--dim);font-size:12.8px;max-width:80ch}
+  a{color:var(--cyan)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="bar">
+    <a class="brand" href="../../index.html">Everyday <span>Cool</span></a>
+    <nav class="top">
+      <a href="index.html">About this viewer</a>
+      <a href="iptv-lesson.html">The lesson</a>
+      <a href="../radio-room/index.html">Radio Room</a>
+    </nav>
+  </header>
+
+  <p class="eyebrow">The screening shelf · Television</p>
+  <h1>IPTV <span>Viewer</span></h1>
+  <p class="lead">Channel-surf the public internet. The lists come from the <a href="https://iptv-org.github.io/">iptv-org</a>
+  database — a community catalogue of streams broadcasters publish openly — and play right here, in your browser.
+  The status log under the screen tells you plainly what happened at every step, including when a channel refuses:
+  that honesty is the difference between this viewer and the thousand others. The lessons behind all of it are
+  <a href="iptv-lesson.html">in the lesson</a>.</p>
+
+  <div class="srcbar" id="srcbar">
+    <span class="lbl">Channel list:</span>
+    <button class="src" data-src="us">United States</button>
+    <button class="src" data-src="news">World News</button>
+    <button class="src" data-src="movies">Movies</button>
+    <button class="src" data-src="music">Music</button>
+    <button class="src" data-src="sports">Sports</button>
+    <button class="src" data-src="kids">Kids</button>
+    <button class="src" data-src="world">Everything</button>
+    <input type="url" id="customUrl" placeholder="…or paste any M3U playlist URL — yours included" />
+    <button class="src" id="customGo">Load it</button>
+  </div>
+
+  <div class="layout">
+    <div>
+      <div class="stage">
+        <video id="tv" controls playsinline crossorigin="anonymous"></video>
+        <div class="nowbar">
+          <div class="t" id="nowTitle">Nothing tuned yet</div>
+          <div class="s" id="nowStatus">Pick a channel from the guide. ↑ and ↓ surf, F favourites the channel you're watching.</div>
+          <div class="transport">
+            <button id="prevBtn">⏮ Prev</button>
+            <button id="nextBtn">Next ⏭</button>
+            <button id="favBtn" class="ghost">★ Favourite this</button>
+            <button id="openBtn" class="ghost">Open the stream itself ↗</button>
+          </div>
+        </div>
+      </div>
+      <div class="log" id="log" aria-live="polite"></div>
+      <p class="fine">A channel that won't play here is usually not broken — its server hasn't given browsers permission
+      (the lesson calls this CORS), the link has rotted, or the broadcast is in a format a web page can't decode.
+      "Open the stream itself" hands the raw address to your browser or player, where different rules apply.
+      Lists and logos load from the public internet; favourites live only in this browser.</p>
+    </div>
+
+    <div class="guide">
+      <div class="tools">
+        <input type="search" id="q" placeholder="Search channels…" />
+        <div class="row2">
+          <select id="groupSel"><option value="">All groups</option></select>
+          <label><input type="checkbox" id="favOnly" /> ★ only</label>
+        </div>
+        <div class="count" id="count">No list loaded yet.</div>
+      </div>
+      <div class="list" id="list"></div>
+    </div>
+  </div>
+
+  <h2>The Weird Cable — projects, not channels</h2>
+  <p class="lead">Everything above is a <i>list</i> — anyone can publish one, and half the stations on it are off the air.
+  The projects below are a different species: somebody <i>programmes</i> them, the way a cable channel was once programmed.
+  They keep their own houses, so these are doors, not embeds.</p>
+  <div class="cards">
+    <div class="card">
+      <div class="thumb">📼</div>
+      <h3>Spelunkr — cable TV, but weirder</h3>
+      <p>Forty-one channels of archival television: Saturday-morning cartoon blocks from 1995, primetime nights from
+      1987, Computer Chronicles, holiday specials, late-night local TV — scheduled like cable and streamed around the
+      clock. The inspiration for this whole section. It refuses to be embedded (its own headers say so, politely),
+      so the door is the way in.</p>
+      <a class="door" href="https://spelunkr.tv/" target="_blank" rel="noopener">Open Spelunkr ↗</a>
+    </div>
+    <div class="card">
+      <div class="thumb">🌍</div>
+      <h3>EarthCam — the world's windows</h3>
+      <p>Thousands of live webcams, from Times Square to eagle nests to a watering hole in Africa. Not television
+      exactly — more like the planet leaving its curtains open.</p>
+      <a class="door" href="https://www.earthcam.com/" target="_blank" rel="noopener">Open EarthCam ↗</a>
+    </div>
+    <div class="card">
+      <div class="thumb">🚗</div>
+      <h3>Drive &amp; Listen — radio from the passenger seat</h3>
+      <p>Drive through a city on video while its real local radio plays. The radio half of this collection's heart,
+      with a windshield. Pairs naturally with the <a href="../radio-room/index.html">Radio Room</a>.</p>
+      <a class="door" href="https://driveandlisten.herokuapp.com/" target="_blank" rel="noopener">Open Drive &amp; Listen ↗</a>
+    </div>
+    <div class="card">
+      <div class="thumb">🪟</div>
+      <h3>WindowSwap — somebody else's view</h3>
+      <p>Ten minutes of the view from a stranger's window, somewhere on Earth, traded for yours. The quietest
+      channel on this shelf.</p>
+      <a class="door" href="https://www.window-swap.com/" target="_blank" rel="noopener">Open WindowSwap ↗</a>
+    </div>
+    <div class="card">
+      <div class="thumb">📻</div>
+      <h3>Radio Garden — the dial is a globe</h3>
+      <p>Spin the Earth and hear what each place is broadcasting right now. Radio rather than television — included
+      because it is the same idea at its best: a list made into a place.</p>
+      <a class="door" href="https://radio.garden/" target="_blank" rel="noopener">Open Radio Garden ↗</a>
+    </div>
+    <div class="card">
+      <div class="thumb">🎞️</div>
+      <h3>Internet Archive — Television News &amp; the vaults</h3>
+      <p>Decades of recorded television news, searchable by what was said on air, plus the Prelinger archives and
+      more public-domain film than a lifetime holds. Where the Weird Cable's raw material mostly lives.</p>
+      <a class="door" href="https://archive.org/details/tv" target="_blank" rel="noopener">Open the Archive ↗</a>
+    </div>
+  </div>
+
+  <p class="fine">Built for Steven Powell's Everyday Cool collection, December 2026. Playback by
+  <a href="https://github.com/video-dev/hls.js/">hls.js</a> (Apache-2.0) where the browser needs it; channel data from
+  the <a href="https://github.com/iptv-org/iptv">iptv-org</a> community database of publicly available streams.
+  No channel is hosted, restreamed, or altered here — the viewer tunes; the broadcasters broadcast.</p>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.13/dist/hls.min.js"></script>
+<script>
+(function () {
+  'use strict';
+  /* ================================================================
+     The IPTV Viewer — Steven's commission (Dec 14, 2026): there are
+     a thousand of these, but none with the lessons behind them. So
+     this one keeps a plain-words log of everything it does: the
+     list is a text file, the stream is a playlist of playlists,
+     and a channel that refuses says why in words a person can use.
+     Data: the iptv-org community database (publicly available
+     streams, fetched live, never hosted here). Playback: hls.js
+     where the browser needs it, native HLS where it doesn't.
+     ================================================================ */
+  var SOURCES = {
+    us:     'https://iptv-org.github.io/iptv/countries/us.m3u',
+    news:   'https://iptv-org.github.io/iptv/categories/news.m3u',
+    movies: 'https://iptv-org.github.io/iptv/categories/movies.m3u',
+    music:  'https://iptv-org.github.io/iptv/categories/music.m3u',
+    sports: 'https://iptv-org.github.io/iptv/categories/sports.m3u',
+    kids:   'https://iptv-org.github.io/iptv/categories/kids.m3u',
+    world:  'https://iptv-org.github.io/iptv/index.m3u'
+  };
+  var $ = function (id) { return document.getElementById(id); };
+  var video = $('tv'), logEl = $('log');
+  var channels = [], filtered = [], current = null, hls = null;
+  var favs = {};
+  try { favs = JSON.parse(localStorage.getItem('iptvFavs') || '{}'); } catch (e) { favs = {}; }
+
+  function log(msg) {
+    var t = new Date();
+    var hh = String(t.getHours()).padStart(2, '0'), mm = String(t.getMinutes()).padStart(2, '0'), ss = String(t.getSeconds()).padStart(2, '0');
+    logEl.textContent += '[' + hh + ':' + mm + ':' + ss + '] ' + msg + '\n';
+    logEl.scrollTop = logEl.scrollHeight;
+  }
+  function status(msg, isErr) {
+    var s = $('nowStatus');
+    s.textContent = msg;
+    s.className = 's' + (isErr ? ' err' : '');
+  }
+
+  /* ---------- the list: an M3U is a text file, and we say so ---------- */
+  function parseM3U(text) {
+    var out = [], lines = text.split(/\r?\n/), pending = null;
+    function attr(line, name) {
+      var m = line.match(new RegExp(name + '="([^"]*)"'));
+      return m ? m[1] : '';
+    }
+    lines.forEach(function (line) {
+      line = line.trim();
+      if (line.indexOf('#EXTINF:') === 0) {
+        var comma = line.lastIndexOf(',');
+        pending = {
+          name: comma >= 0 ? line.slice(comma + 1).trim() : 'Unnamed channel',
+          logo: attr(line, 'tvg-logo'),
+          group: attr(line, 'group-title') || 'Ungrouped',
+          id: attr(line, 'tvg-id')
+        };
+      } else if (line && line.charAt(0) !== '#' && pending) {
+        pending.url = line;
+        out.push(pending);
+        pending = null;
+      }
+    });
+    return out;
+  }
+  function loadList(url, label) {
+    log('Fetching the ' + label + ' list: ' + url);
+    status('Loading the ' + label + ' list…');
+    document.querySelectorAll('button.src').forEach(function (b) { b.classList.remove('on'); });
+    return fetch(url).then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.text();
+    }).then(function (text) {
+      channels = parseM3U(text);
+      log('The list is a text file of ' + text.split(/\r?\n/).length + ' lines. It names ' + channels.length + ' channels.');
+      buildGroups();
+      applyFilter();
+      status(channels.length + ' channels loaded from the ' + label + ' list. Pick one.');
+      if (channels.length) play(filtered[0] || channels[0], false);
+      return channels.length;
+    }).catch(function (e) {
+      log('The list itself would not load (' + e.message + '). If you opened this page from a saved file, try the served copy — some browsers refuse list fetches from disk.');
+      status('The channel list would not load: ' + e.message, true);
+      return 0;
+    });
+  }
+  function buildGroups() {
+    var seen = {}, sel = $('groupSel');
+    sel.innerHTML = '<option value="">All groups</option>';
+    channels.forEach(function (c) { seen[c.group] = true; });
+    Object.keys(seen).sort().forEach(function (g) {
+      var o = document.createElement('option');
+      o.value = g; o.textContent = g;
+      sel.appendChild(o);
+    });
+  }
+  function applyFilter() {
+    var q = $('q').value.trim().toLowerCase();
+    var g = $('groupSel').value;
+    var favOnly = $('favOnly').checked;
+    filtered = channels.filter(function (c) {
+      if (g && c.group !== g) return false;
+      if (favOnly && !favs[c.url]) return false;
+      if (q && c.name.toLowerCase().indexOf(q) < 0) return false;
+      return true;
+    });
+    renderList();
+    $('count').textContent = filtered.length + ' of ' + channels.length + ' channels shown.';
+  }
+  function renderList() {
+    var list = $('list');
+    list.innerHTML = '';
+    var frag = document.createDocumentFragment();
+    filtered.slice(0, 800).forEach(function (c) {
+      var b = document.createElement('button');
+      b.className = 'chan' + (current && current.url === c.url ? ' on' : '');
+      var img = document.createElement('img');
+      img.alt = ''; img.loading = 'lazy'; img.src = c.logo || '';
+      img.onerror = function () { img.style.visibility = 'hidden'; };
+      if (!c.logo) img.style.visibility = 'hidden';
+      var mid = document.createElement('span');
+      var nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = c.name;
+      var gr = document.createElement('div'); gr.className = 'gr'; gr.textContent = c.group;
+      mid.appendChild(nm); mid.appendChild(gr);
+      var fav = document.createElement('span');
+      fav.className = 'fav' + (favs[c.url] ? ' yes' : '');
+      fav.textContent = favs[c.url] ? '★' : '☆';
+      fav.title = 'Favourite';
+      fav.addEventListener('click', function (ev) { ev.stopPropagation(); toggleFav(c); });
+      b.appendChild(img); b.appendChild(mid); b.appendChild(fav);
+      b.addEventListener('click', function () { play(c, true); });
+      frag.appendChild(b);
+    });
+    list.appendChild(frag);
+    if (filtered.length > 800) {
+      var more = document.createElement('div');
+      more.className = 'count';
+      more.style.padding = '8px 12px';
+      more.textContent = '…and ' + (filtered.length - 800) + ' more — the search narrows faster than scrolling does.';
+      list.appendChild(more);
+    }
+  }
+  function saveFavs() {
+    try { localStorage.setItem('iptvFavs', JSON.stringify(favs)); } catch (e) {}
+  }
+  function toggleFav(c) {
+    if (favs[c.url]) delete favs[c.url]; else favs[c.url] = c.name;
+    saveFavs();
+    renderList();
+    $('favBtn').textContent = favs[c.url] ? '★ Favourited' : '★ Favourite this';
+  }
+
+  /* ---------- tuning in: the honest machinery ---------- */
+  function destroyHls() {
+    if (hls) { try { hls.destroy(); } catch (e) {} hls = null; }
+  }
+  function failWords(data) {
+    if (!data) return 'The stream stopped without saying why.';
+    if (data.details && String(data.details).indexOf('manifestLoadError') >= 0)
+      return 'The channel\'s playlist would not load — the link has likely rotted, or its server refuses browsers (CORS). Try "Open the stream itself".';
+    if (data.type === 'networkError' || (data.details && String(data.details).indexOf('LoadError') >= 0))
+      return 'The broadcast stopped answering mid-stream — a dead link, a server that refuses browsers (CORS), or a network hiccup. The lesson explains how to tell which.';
+    if (data.type === 'mediaError')
+      return 'The broadcast arrived in a format this browser cannot decode. A standalone player may still take it.';
+    return 'Playback failed (' + (data.details || data.type || 'unknown') + ').';
+  }
+  function play(c, autoplay) {
+    if (!c) return;
+    current = c;
+    destroyHls();
+    video.removeAttribute('src');
+    video.load();
+    $('nowTitle').textContent = c.name;
+    $('favBtn').textContent = favs[c.url] ? '★ Favourited' : '★ Favourite this';
+    status('Tuning to ' + c.name + '…');
+    log('Tuning: ' + c.name + ' — ' + c.url);
+    renderList();
+    var isHls = /\.m3u8($|\?)/i.test(c.url);
+    function tryPlay() {
+      if (autoplay === false) return;
+      var p = video.play();
+      if (p && p.catch) p.catch(function () { status('Ready — press play on the screen. (Autoplay with sound is a browser rule, not ours.)'); });
+    }
+    if (isHls && window.Hls && Hls.isSupported()) {
+      hls = new Hls({ maxBufferLength: 30 });
+      hls.loadSource(c.url);
+      hls.attachMedia(video);
+      hls.on(Hls.Events.MANIFEST_PARSED, function (ev, data) {
+        log('The stream\'s master playlist answered: ' + data.levels.length + ' rung' + (data.levels.length === 1 ? '' : 's') + ' on the quality ladder. Playing starts on the rung your connection can hold.');
+        status(c.name + ' — playing from the broadcaster\'s own server.');
+        tryPlay();
+      });
+      hls.on(Hls.Events.LEVEL_SWITCHED, function (ev, data) {
+        var l = hls.levels && hls.levels[data.level];
+        if (l) log('Quality ladder: now on the ' + l.height + 'p rung (' + Math.round(l.bitrate / 1000) + ' kb/s) — the ladder moves so the picture doesn\'t stop.');
+      });
+      hls.on(Hls.Events.ERROR, function (ev, data) {
+        if (data && data.fatal) { log('The channel refused: ' + failWords(data)); status(failWords(data), true); }
+      });
+    } else if (isHls && video.canPlayType('application/vnd.apple.mpegurl')) {
+      video.src = c.url;
+      log('This browser speaks HLS natively, so no ladder-climbing library was needed.');
+      video.addEventListener('loadedmetadata', function once() {
+        video.removeEventListener('loadedmetadata', once);
+        status(c.name + ' — playing from the broadcaster\'s own server.');
+        tryPlay();
+      });
+      video.addEventListener('error', function once() {
+        video.removeEventListener('error', once);
+        status('The channel\'s playlist would not load — likely a rotted link or a server that refuses browsers (CORS).', true);
+      });
+    } else {
+      video.src = c.url;
+      log('Not an HLS address — handing it to the browser directly and letting it decide.');
+      video.addEventListener('loadedmetadata', function once() {
+        video.removeEventListener('loadedmetadata', once);
+        status(c.name + ' — playing.');
+        tryPlay();
+      });
+      video.addEventListener('error', function once() {
+        video.removeEventListener('error', once);
+        status('The browser could not play that address at all. A standalone player may still take it.', true);
+      });
+    }
+  }
+  function step(dir) {
+    if (!filtered.length) return;
+    var i = current ? filtered.indexOf(current) : -1;
+    i = (i + dir + filtered.length) % filtered.length;
+    play(filtered[i], true);
+  }
+
+  /* ---------- wiring ---------- */
+  document.querySelectorAll('button.src[data-src]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      b.classList.add('on');
+      loadList(SOURCES[b.dataset.src], b.textContent);
+    });
+  });
+  $('customGo').addEventListener('click', function () {
+    var u = $('customUrl').value.trim();
+    if (u) loadList(u, 'custom');
+  });
+  $('q').addEventListener('input', applyFilter);
+  $('groupSel').addEventListener('change', applyFilter);
+  $('favOnly').addEventListener('change', applyFilter);
+  $('prevBtn').addEventListener('click', function () { step(-1); });
+  $('nextBtn').addEventListener('click', function () { step(1); });
+  $('favBtn').addEventListener('click', function () { if (current) toggleFav(current); });
+  $('openBtn').addEventListener('click', function () { if (current) window.open(current.url, '_blank', 'noopener'); });
+  document.addEventListener('keydown', function (e) {
+    if (/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return;
+    if (e.key === 'ArrowDown') { e.preventDefault(); step(1); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); step(-1); }
+    else if (e.key === 'f' || e.key === 'F') { if (current) toggleFav(current); }
+  });
+
+  var startSrc = new URLSearchParams(location.search).get('src');
+  var startBtn = document.querySelector('button.src[data-src="us"]');
+  if (startSrc) { loadList(startSrc, 'linked'); }
+  else if (startBtn) { startBtn.classList.add('on'); loadList(SOURCES.us, 'United States'); }
+
+  /* ---------- the audit seam ---------- */
+  window.__iptv = {
+    count: function () { return channels.length; },
+    filteredCount: function () { return filtered.length; },
+    names: function (n) { return filtered.slice(0, n || 5).map(function (c) { return c.name; }); },
+    groups: function () { return Array.from(new Set(channels.map(function (c) { return c.group; }))).sort(); },
+    loadList: loadList,
+    playIndex: function (i) { play(filtered[i], true); },
+    state: function () {
+      return { title: current ? current.name : '', readyState: video.readyState,
+               time: video.currentTime, paused: video.paused,
+               status: $('nowStatus').textContent, hls: !!hls,
+               levels: hls && hls.levels ? hls.levels.length : 0 };
+    }
+  };
+})();
+</script>
+</body>
+</html>

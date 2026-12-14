@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="description" content="An IPTV viewer with the lesson attached: public channel lists, an honest status log, and a shelf of programmed weird-TV projects like Spelunkr." />
+<title>IPTV Viewer · Everyday Cool</title>
+<style>
+  :root{ --bg:#040711; --panel:rgba(9,13,24,.88); --panel2:#0a1020; --border:rgba(148,179,255,.16);
+    --text:#eef3ff; --dim:#9aa9cc; --amber:#ffbe5c; --cyan:#58dcff; }
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(1000px 520px at 70% -10%,#101a3a 0%,var(--bg) 55%);color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,sans-serif;line-height:1.6}
+  .wrap{max-width:1060px;margin:0 auto;padding:22px 18px 44px}
+  header.bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;justify-content:space-between;margin-bottom:10px}
+  .brand{color:var(--text);text-decoration:none;font-weight:700}.brand span{color:var(--amber)}
+  nav.top{display:flex;gap:14px;flex-wrap:wrap} nav.top a{color:var(--cyan);text-decoration:none;font-size:14px}
+  .eyebrow{color:var(--amber);font-size:11.5px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;margin:0 0 6px}
+  h1{font-size:32px;margin:0 0 8px;font-weight:700} h1 span{color:var(--cyan)}
+  p{color:#c9d4f2;font-size:14.5px;margin:8px 0}
+  .lead{font-size:16px;color:var(--text);max-width:74ch}
+  a{color:var(--cyan)}
+  .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:13px;margin:16px 0}
+  .card{background:var(--panel);border:1px solid var(--border);border-radius:13px;padding:15px 17px}
+  .card .thumb{font-size:24px;line-height:1.2}
+  .card h3{margin:5px 0 5px;font-size:17px}
+  .card p{font-size:13.8px;margin:4px 0 8px}
+  .play{display:inline-block;background:#0a2e3d;border:1px solid rgba(88,220,255,.5);color:var(--cyan);text-decoration:none;border-radius:9px;padding:7px 14px;font-size:13.5px;font-weight:600}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="bar">
+    <a class="brand" href="../../index.html">Everyday <span>Cool</span></a>
+    <nav class="top">
+      <a href="iptv-viewer.html">The viewer</a>
+      <a href="iptv-lesson.html">The lesson</a>
+      <a href="../radio-room/index.html">Radio Room</a>
+    </nav>
+  </header>
+
+  <p class="eyebrow">The screening shelf · Television</p>
+  <h1>IPTV <span>Viewer</span></h1>
+  <p class="lead">There are a thousand IPTV viewers, and they all treat the machinery as a trade secret. This one
+  was commissioned the other way: channel-surf the public lists, and keep a plain-words log of everything the
+  machine does — so a channel that plays teaches you why it played, and a channel that refuses tells you which of
+  the four honest reasons refused it.</p>
+  <p>The lists are the iptv-org community database — streams broadcasters publish openly, fetched live and never
+  hosted here. Bring your own M3U address if you have one; the viewer reads it the same way. And because a list is
+  not the same thing as a channel, the viewer keeps a second shelf — the Weird Cable — for <i>programmed</i>
+  projects like Spelunkr, where the curation is the work.</p>
+
+  <div class="cards">
+    <div class="card">
+      <div class="thumb">📺</div>
+      <h3>The viewer</h3>
+      <p>United States, news, movies, music, sports, kids, or everything — search, group filters, favourites that
+      live in your browser, ↑/↓ surfing, and the narrating log under the screen.</p>
+      <a class="play" href="iptv-viewer.html">▶ Start surfing</a>
+    </div>
+    <div class="card">
+      <div class="thumb">📖</div>
+      <h3>The lesson</h3>
+      <p>Television is text files all the way down: a playlist dissected, a stream explained as a playlist of
+      playlists, the quality ladder, the 30-second delay, and the four honest reasons a channel refuses.</p>
+      <a class="play" href="iptv-lesson.html">📖 Read the lesson</a>
+    </div>
+    <div class="card">
+      <div class="thumb">📼</div>
+      <h3>The Weird Cable</h3>
+      <p>Spelunkr's forty-one channels of archival TV, EarthCam's open windows, WindowSwap, Drive &amp; Listen,
+      Radio Garden, and the Internet Archive's vaults — doors, not embeds, because some things are places.</p>
+      <a class="play" href="iptv-viewer.html">The shelf is inside the viewer ↓</a>
+    </div>
+  </div>
+
+  <p>Commissioned by Steven Powell, December 2026, after a long season of radio work — the same curiosity pointed
+  at the other broadcast medium. Nothing is hosted, restreamed, or recorded here; the viewer tunes, and the
+  broadcasters broadcast.</p>
+</div>
+</body>
+</html>

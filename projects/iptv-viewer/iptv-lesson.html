@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="description" content="The lesson behind the IPTV viewer: a playlist is a text file, a stream is a playlist of playlists, and the four honest reasons a channel refuses to play." />
+<title>The Lesson · IPTV Viewer · Everyday Cool</title>
+<style>
+  :root{ --bg:#040711; --panel:rgba(9,13,24,.88); --border:rgba(148,179,255,.16);
+    --text:#eef3ff; --dim:#9aa9cc; --amber:#ffbe5c; --cyan:#58dcff; }
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(1000px 520px at 70% -10%,#101a3a 0%,var(--bg) 55%);color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,sans-serif;line-height:1.65}
+  .wrap{max-width:820px;margin:0 auto;padding:22px 18px 48px}
+  header.bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;justify-content:space-between}
+  .brand{color:var(--text);text-decoration:none;font-weight:700}.brand span{color:var(--amber)}
+  nav.top{display:flex;gap:14px;flex-wrap:wrap} nav.top a{color:var(--cyan);text-decoration:none;font-size:14px}
+  .eyebrow{color:var(--amber);font-size:11.5px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;margin:16px 0 4px}
+  h1{font-size:30px;margin:0 0 10px} h1 span{color:var(--cyan)}
+  h2{font-size:20px;margin:30px 0 8px;border-top:1px solid var(--border);padding-top:20px}
+  p{color:#c9d4f2;font-size:15px;margin:8px 0}
+  a{color:var(--cyan)}
+  code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;background:#0a1020;border:1px solid var(--border);
+    border-radius:5px;padding:1px 5px;color:#a9e6ff}
+  pre{background:#05080f;border:1px solid var(--border);border-radius:11px;padding:12px 14px;overflow:auto;
+    font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;color:#a9c6e8;line-height:1.5}
+  .callout{background:var(--panel);border:1px solid var(--border);border-left:3px solid var(--amber);
+    border-radius:11px;padding:12px 16px;margin:14px 0}
+  .callout p{margin:4px 0}
+  ul{color:#c9d4f2;font-size:15px}
+  li{margin:5px 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="bar">
+    <a class="brand" href="../../index.html">Everyday <span>Cool</span></a>
+    <nav class="top">
+      <a href="iptv-viewer.html">The viewer</a>
+      <a href="index.html">About</a>
+    </nav>
+  </header>
+
+  <p class="eyebrow">The lesson · IPTV Viewer</p>
+  <h1>Television Is <span>Text Files</span> All the Way Down</h1>
+  <p>Steven asked for an IPTV viewer with the lessons behind it, because the thousand viewers already out there
+  treat the machinery as a trade secret. It isn't one. Everything this viewer does, you could do with a text editor
+  and a browser's address bar — and once you see how the trick is done, a dead channel stops being a mystery and
+  becomes a diagnosis. That is the whole point of the log under the screen: it narrates the machinery while the
+  machinery runs.</p>
+
+  <h2>1. A channel list is a text file</h2>
+  <p>The famous "gits of channel resources" are, at bottom, repositories of one humble format: the M3U playlist,
+  a plain-text file from the MP3 era. Two lines per channel — one that describes it, one that finds it:</p>
+  <pre>#EXTINF:-1 tvg-logo="https://…/logo.png" group-title="News",Example News (720p)
+https://broadcaster.example.com/live/news.m3u8</pre>
+  <p>The <code>#EXTINF</code> line carries the name, a logo address, and a group. The next line is the whole secret:
+  <b>the channel's address</b>. There is no subscription, no handshake, no account — a list is a page of addresses
+  other people collected, exactly like a handwritten list of radio frequencies taped inside a shortwave set. Anyone
+  can publish one; anyone can be wrong; stations go off the air and the list doesn't know. When this viewer says
+  "the list names 1,400 channels," it means it read 1,400 pairs of lines.</p>
+  <p>The lists here come from <a href="https://github.com/iptv-org/iptv">iptv-org</a>, a community project that
+  catalogues streams broadcasters <i>themselves</i> publish openly — free-to-air television that happens to travel
+  by internet instead of by antenna. "Publicly available" is the load-bearing phrase: the viewer adds no keys and
+  picks no locks. It tunes; the broadcasters broadcast.</p>
+
+  <h2>2. A stream is a playlist of playlists</h2>
+  <p>Follow one of those addresses and you don't get video. You get <i>another text file</i> — an HLS playlist.
+  The master playlist lists the same broadcast at several quality rungs; each rung's playlist lists a rolling
+  window of short video segments, a few seconds each:</p>
+  <pre>#EXTM3U
+#EXT-X-STREAM-INF:BANDWIDTH=1400000,RESOLUTION=1280x720
+720p.m3u8
+#EXT-X-STREAM-INF:BANDWIDTH=400000,RESOLUTION=640x360
+360p.m3u8</pre>
+  <p>Your player downloads segments like a bucket brigade and stitches them into what looks like a continuous
+  broadcast. Three consequences explain almost everything you've ever noticed about internet TV:</p>
+  <ul>
+    <li><b>The delay.</b> Segments must be written before they can be listed, and the player keeps a few in hand
+    against network hiccups — so "live" internet TV runs twenty to forty seconds behind the antenna. The goal you
+    hear the neighbours cheer happened half a minute ago.</li>
+    <li><b>The softening picture.</b> When your connection dips, the player steps <i>down</i> the ladder to a lower
+    rung rather than stopping — then climbs back when it can. The viewer's log calls out every rung change, so you
+    can watch the ladder work.</li>
+    <li><b>The seams.</b> A stream is not a river; it's a train of small files. Anything that interrupts the
+    deliveries — a busy server, a dropped route — shows up as a stall at a segment boundary.</li>
+  </ul>
+
+  <h2>3. The four honest reasons a channel refuses</h2>
+  <p>Most viewers answer a dead channel with a spinner. This one answers with a diagnosis, because there are really
+  only four failures, and they mean different things:</p>
+  <ul>
+    <li><b>The link rotted.</b> Lists are collected by hand and stations move. The address returns "not found," or
+    nothing at all. Nobody's fault and nobody's fix but the list-keeper's.</li>
+    <li><b>The server refuses browsers (CORS).</b> A web page may only fetch from a server that explicitly permits
+    it — a rule that stops malicious pages, and also stops honest viewers. The broadcaster's stream may play
+    perfectly in a standalone player (VLC and friends play by desktop rules) while every browser viewer on Earth
+    gets refused. This is the single most common failure, and it is a <i>permission</i>, not a breakage.</li>
+    <li><b>Mixed company.</b> An <code>http://</code> stream inside an <code>https://</code> page is blocked as a
+    security risk, however innocent the stream.</li>
+    <li><b>The format.</b> Some broadcasts travel in containers or codecs a browser simply doesn't carry. The
+    address is fine; the web page is the wrong-shaped radio.</li>
+  </ul>
+  <div class="callout">
+    <p><b>The field test:</b> when a channel refuses here, press "Open the stream itself" and paste the address
+    into a standalone player. If it plays there, you have learned something real — the broadcast is alive and the
+    refusal was a browser rule. If it fails there too, the station is off the air. Either way you know, and knowing
+    was the assignment.</p>
+  </div>
+
+  <h2>4. Spelunkr is a different species</h2>
+  <p>The viewer's second section exists because of a distinction the other viewers miss. A list is not a channel.
+  <a href="https://spelunkr.tv/">Spelunkr</a> — forty-one channels of archival television: a 1995 Saturday-morning
+  cartoon block, a 1987 primetime night, holiday specials, Computer Chronicles — is not a pile of addresses. It is
+  <i>programming</i>: someone chose what follows what, the way a cable channel was once programmed by a person with
+  a schedule and opinions. Its channels even refuse to be embedded in other pages — its own response headers say
+  <code>frame-ancestors 'self'</code>, which is why this viewer offers a door instead of a window. Some things are
+  places, not content. The Weird Cable shelf collects that species: projects where the curation <i>is</i> the work.</p>
+
+  <h2>5. What this viewer does not do</h2>
+  <p>It hosts nothing, restreams nothing, and records nothing; favourites live in your own browser and nowhere else.
+  It cannot fix a rotted link, argue a server into permitting it, or make a broadcast legal that wasn't — it only
+  ever tunes to addresses broadcasters published for the tuning. And it cannot promise a channel will still be
+  there tomorrow. A list of frequencies never could. What it can do — what the log is for — is make sure you always
+  know which part of the machine you're looking at when it works, and which part failed when it doesn't.</p>
+
+  <p><a href="iptv-viewer.html">← Back to the viewer</a></p>
+</div>
+</body>
+</html>
