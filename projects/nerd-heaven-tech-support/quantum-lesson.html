@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quantum — the lesson · Nerd Heaven</title>
+<meta name="description" content="The lesson behind Quantum: the Jordan curve theorem as a weapon — point-in-polygon capture, a fading trail as a budget, and drawing as a verb.">
+<style>
+  :root{--ink:#e8ecf4;--dim:#9aa7bd;--accent:#7ee2ff;--gold:#ffcf7d;--red:#ff7d7d;--panel:#12182b;--line:#263355}
+  *{box-sizing:border-box}
+  body{margin:0;background:#05070f;color:var(--ink);font:16px/1.6 "Segoe UI",system-ui,-apple-system,sans-serif}
+  .wrap{max-width:920px;margin:0 auto;padding:28px 20px 60px}
+  .crumb{color:var(--gold);letter-spacing:.18em;font-size:12px;text-transform:uppercase;margin:0 0 8px}
+  h1{font-size:31px;margin:0 0 6px;line-height:1.25}
+  h1 .thin{color:var(--accent)}
+  h2{font-size:21px;margin:28px 0 8px}
+  p,li{color:var(--dim)}
+  b,strong{color:var(--ink)}
+  code{font-family:ui-monospace,Consolas,monospace;color:var(--accent);font-size:.93em}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 20px;margin:16px 0}
+  .card p:first-child{margin-top:0}.card p:last-child{margin-bottom:0}
+  .formula{font-family:ui-monospace,Consolas,monospace;color:var(--ink);background:#0d1322;border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin:12px 0;overflow-x:auto;white-space:nowrap}
+  a{color:var(--accent)}
+  footer{margin-top:34px;color:var(--dim);font-size:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="crumb">Nerd Heaven · The Lessons · Vector Shelf</p>
+  <h1>Quantum <span class="thin">— inside, outside, and the curve between</span></h1>
+  <p>There is a theorem in topology, obvious to state and famously fiddly to prove: a closed curve drawn on a plane
+  divides the plane into an <b>inside</b> and an <b>outside</b>, and you cannot get from one to the other without
+  crossing the curve. <b>Quantum</b> (Atari, 1982) is that theorem — the Jordan curve theorem — with a score counter
+  attached. It may be the only arcade game whose weapon is a mathematical proof.</p>
+
+  <h2>The capture test is a ray and a count</h2>
+  <p>When your trail crosses itself, the game takes the segment between the crossings as a polygon and must decide,
+  for every particle on the field, one question: inside or outside? The method is the one graphics still uses — cast
+  a ray from the particle to infinity and count the edges it crosses:</p>
+  <div class="formula">crossings odd → inside&nbsp;&nbsp;&nbsp;·&nbsp;&nbsp;&nbsp; crossings even → outside</div>
+  <p>Odd, captured; even, free. That parity test runs for every particle on every closed loop, and it is the whole
+  combat system. Notice what it makes valuable: not aim, not timing a trigger, but <i>route planning</i> — sweeping a
+  curve around a drifting cluster so the loop closes with the most value inside and the nucleus, the one particle
+  that kills by touch, outside both your path and your polygon's heart.</p>
+
+  <h2>The fading trail is a budget, and budgets make games</h2>
+  <p>The trail lives about two seconds. That single number is the difficulty dial, the strategy, and the feel: a loop's
+  circumference cannot exceed roughly two seconds of travel, so the field sorts itself into what is affordable and
+  what is not, and the sorting changes as particles drift. Draw small and safe, or spend the whole trail on one grand
+  enclosure that evaporates a step from home? Betty Ryan's design — she was one of the first women to design a game at
+  Atari, and she signed this one into a cabinet so rare it became a collector's grail — is a lesson in how a limit,
+  plainly stated, generates play all by itself.</p>
+
+  <div class="card">
+    <p><b>What the audit measured</b> (real input path, headless Chrome, this page's own file): the test seam placed a
+    single stationary electron at field centre; the bench then steered the probe with <b>real mouse movements</b> in a
+    full circle around it. The loop closed on the trail's own crossing rule, the point-in-polygon test found the
+    electron inside, and the capture registered — <b>+100</b>, captured count 1. Zero page exceptions. No seam fired
+    anything; in this game there is nothing to fire.</p>
+    <p><b>Honest limits:</b> the original's trackball is a mouse here (keys work too), its full particle zoo is four
+    types, and its drawn-signature high-score table — players signed their initials with the trackball — is not
+    reproduced. The theorem, however, is exact.</p>
+  </div>
+
+  <footer>
+    <p><a href="quantum.html">▶ Play Quantum</a> · <a href="index.html">← Back to Nerd Heaven</a> ·
+    <a href="../../arcade.html">The Arcade shelf</a></p>
+    <p>An original lesson for an original-code tribute. No ROMs, no original assets.</p>
+  </footer>
+</div>
+</body>
+</html>

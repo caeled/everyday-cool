@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Space Duel — two ships, one tether · Nerd Heaven</title>
+<meta name="description" content="A tribute to Atari's 1982 vector classic Space Duel: two ships joined by a tether, sharing momentum — coupled physics as a cooperative game.">
+<style>
+  :root{--ink:#e8ecf4;--dim:#9aa7bd;--accent:#7ee2ff;--gold:#ffcf7d;--red:#ff7d7d;--panel:#12182b;--line:#263355}
+  *{box-sizing:border-box}
+  body{margin:0;background:#05070f;color:var(--ink);font:16px/1.55 "Segoe UI",system-ui,-apple-system,sans-serif}
+  .wrap{max-width:1020px;margin:0 auto;padding:28px 20px 60px}
+  .crumb{color:var(--gold);letter-spacing:.18em;font-size:12px;text-transform:uppercase;margin:0 0 8px}
+  h1{font-size:32px;margin:0 0 10px;line-height:1.2}
+  h1 .thin{color:var(--accent)}
+  p.lede{color:var(--dim);max-width:72ch}
+  .stage{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin:18px 0}
+  canvas{display:block;width:100%;height:auto;background:#030409;border-radius:8px;cursor:crosshair}
+  .hud{display:flex;gap:22px;flex-wrap:wrap;font-family:ui-monospace,Consolas,monospace;font-size:14px;color:var(--dim);padding:10px 4px 2px}
+  .hud b{color:var(--ink)}
+  .hud button{background:#0d1322;color:var(--dim);border:1px solid var(--line);border-radius:8px;padding:3px 12px;font:inherit;cursor:pointer}
+  .hud button.on{color:var(--gold);border-color:var(--gold)}
+  table.keys{border-collapse:collapse;margin:10px 0;font-size:15px}
+  table.keys td{padding:3px 14px 3px 0;color:var(--dim)}
+  table.keys td:first-child{color:var(--ink);font-family:ui-monospace,Consolas,monospace;white-space:nowrap}
+  details{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin:16px 0}
+  summary{cursor:pointer;font-weight:600}
+  details p,details li{color:var(--dim)}
+  details b,details strong{color:var(--ink)}
+  .note{border-left:3px solid var(--gold);background:#0d1322;padding:12px 16px;border-radius:0 10px 10px 0;margin:16px 0;color:var(--dim)}
+  .note b{color:var(--ink)}
+  a{color:var(--accent)}
+  footer{margin-top:34px;color:var(--dim);font-size:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="crumb">Nerd Heaven · Dad's Arcade · Vector Shelf</p>
+  <h1>Space Duel <span class="thin">— two ships, one tether</span></h1>
+  <p class="lede">A tribute to Atari's <b>Space Duel</b> (1982), Owen Rubin's colour-vector sequel to Asteroids — and the
+  shelf's first <i>coupled</i> game. Two ships fly joined by a tether of fixed length: thrust on one hull moves both,
+  every pull is answered by an equal and opposite pull, and the pair rotates around a centre of mass neither pilot
+  owns. Your wingman flies the far ship. The shapes are armed. The physics is shared.</p>
+
+  <div class="stage">
+    <canvas id="cv" width="900" height="600" aria-label="Space Duel field"></canvas>
+    <div class="hud">
+      <span>SCORE <b id="hScore">0</b></span>
+      <span>BEST <b id="hBest">0</b></span>
+      <span>WAVE <b id="hWave">1</b></span>
+      <span>SHIPS <b id="hLives">3</b></span>
+      <span>SHAPES <b id="hShapes">0</b></span>
+      <button id="btnStart">▶ Start</button>
+      <button id="btnPause">⏸ Pause</button>
+      <button id="btnSound" class="on">🔊 Sound</button>
+    </div>
+  </div>
+
+  <table class="keys">
+    <tr><td>← → or A / D</td><td>Turn your ship</td></tr>
+    <tr><td>↑ or W</td><td>Thrust — remember, the tether answers</td></tr>
+    <tr><td>Space / Click</td><td>Fire (click aims your nose at the pointer first)</td></tr>
+    <tr><td>P</td><td>Pause</td></tr>
+  </table>
+
+  <details>
+    <summary>How it plays — and what the 1982 original did</summary>
+    <p><b>The tether is a constraint, not a rope graphic.</b> Whenever the ships drift farther than its length, the
+    excess is taken out of both hulls equally — position corrected half and half, closing velocity shared — so the
+    pair behaves as one dumbbell of a machine: thrust sideways and you swing your partner; brake and he swings you.
+    Your wingman is a simple, honest pilot: he holds station, aims at the nearest shape, and fires in bursts. He is
+    also a hull that can be hit, and shapes that reach either ship cost a life from the shared pool.</p>
+    <p><b>The shapes split armed.</b> A solid — cube, diamond, octahedron — shot once breaks into two shards that fly
+    off spinning; shards shot again are destroyed. Mines drift and pay best. Clear the field and the next wave
+    thickens. Three ships in the pool, shared between both hulls.</p>
+    <p><b>The original</b> (Atari, 1982) offered its two players a menu of relationships — tethered team, untethered
+    team, or outright duel — in Atari's first colour vector cabinet. This tribute keeps the tethered team, the mode
+    nobody else in the medium has ever really repeated. <a href="../../nerd-heaven-tech-support/space-duel-lesson.html">📖 Read the lesson</a> —
+    constraint physics, equal and opposite, and why a shared momentum pool is a design idea.</p>
+  </details>
+
+  <p class="note"><b>House rules:</b> this is an original-code tribute, built for this arcade — no ROMs, no original assets,
+  nothing uploaded. Your best score is kept in this browser only.</p>
+
+  <footer>
+    <p><a href="../index.html">← Back to David's Arcade</a> · <a href="../../../arcade.html">The Arcade shelf</a> ·
+    <a href="../../nerd-heaven-tech-support/space-duel-lesson.html">📖 The Space Duel lesson</a></p>
+  </footer>
+</div>
+<script>
+'use strict';
+/* ================= Space Duel =================
+   Two free ships and one inequality: distance <= TETHER. Whenever the
+   inequality breaks, both hulls pay half the correction — positions
+   split, closing velocity shared — which is Newton's third law wearing
+   a game mechanic. The wingman is a plain steering pilot, not a script. */
+var cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+var W = 900, H = 600, TETHER = 92;
+var you = { x: 405, y: 300, vx: 0, vy: 0, a: -Math.PI/2, alive: true, cd: 0 };
+var pal = { x: 497, y: 300, vx: 0, vy: 0, a: -Math.PI/2, alive: true, cd: 0, think: 0 };
+var shapes = [], shots = [], parts = [], stars = [];
+var score = 0, best = +(localStorage.getItem('spaceduel-best') || 0);
+var lives = 3, wave = 0, state = 'ready', respawnT = 0, respawnShip = null, interT = 0;
+var keys = {}, sndOn = true, AC = null, paused = false;
+document.getElementById('hBest').textContent = best;
+for (var i = 0; i < 110; i++) stars.push({ x: Math.random()*W, y: Math.random()*H, s: Math.random() < 0.25 ? 2.2 : 1.3 });
+function audio(){ if (!AC) { try { AC = new (window.AudioContext||window.webkitAudioContext)(); } catch(e){} }
+  if (AC && AC.state === 'suspended') AC.resume(); return AC; }
+function beep(fr, dur, type, vol, slide){
+  if (!sndOn || !audio()) return;
+  var t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain();
+  o.type = type || 'square'; o.frequency.setValueAtTime(fr, t);
+  if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, fr + slide), t + dur);
+  g.gain.setValueAtTime(vol || 0.05, t); g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+  o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + dur + 0.02);
+}
+function spawnShape(x, y, size, kind){
+  var a = Math.random() * Math.PI * 2, sp = size === 2 ? 26 + Math.random() * 30 : 60 + Math.random() * 45;
+  shapes.push({ x: x, y: y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, size: size,
+    kind: kind || ['cube', 'diamond', 'octa'][Math.floor(Math.random() * 3)], rot: Math.random() * 6.28, vr: (Math.random()*2-1) * 1.4 });
+}
+function startWave(){
+  wave++;
+  var n = 3 + wave;
+  for (var i = 0; i < n; i++) {
+    var edge = Math.floor(Math.random() * 4), x, y;
+    if (edge === 0) { x = 60 + Math.random() * 780; y = 60; } else if (edge === 1) { x = 60 + Math.random() * 780; y = 540; }
+    else if (edge === 2) { x = 60; y = 60 + Math.random() * 480; } else { x = 840; y = 60 + Math.random() * 480; }
+    if (Math.hypot(x - 450, y - 300) < 200) { x = 900 - x; }
+    spawnShape(x, y, 2);
+  }
+  if (wave >= 2) spawnShape(100 + Math.random() * 700, 100, 1, 'mine');
+  document.getElementById('hWave').textContent = wave; syncHud();
+}
+function startGame(){
+  score = 0; lives = 3; wave = 0; shapes = []; shots = []; parts = []; interT = 0;
+  you.x = 405; you.y = 300; you.vx = 0; you.vy = 0; you.a = -Math.PI/2; you.alive = true;
+  pal.x = 497; pal.y = 300; pal.vx = 0; pal.vy = 0; pal.a = -Math.PI/2; pal.alive = true;
+  state = 'play'; startWave();
+  beep(262, 0.1, 'square', 0.05); setTimeout(function(){ beep(523, 0.14, 'square', 0.05); }, 110);
+}
+function syncHud(){
+  document.getElementById('hScore').textContent = score;
+  document.getElementById('hLives').textContent = Math.max(0, lives);
+  document.getElementById('hShapes').textContent = shapes.length;
+  if (score > best) { best = score; localStorage.setItem('spaceduel-best', best); document.getElementById('hBest').textContent = best; }
+}
+function burst(x, y, col, n){
+  for (var i = 0; i < (n || 12); i++) parts.push({ x: x, y: y, vx: (Math.random()*2-1)*160, vy: (Math.random()*2-1)*160, t: 0, life: 0.55, col: col });
+}
+function fire(ship){
+  if (!ship.alive || ship.cd > 0 || state !== 'play') return;
+  ship.cd = ship === pal ? 0.34 : 0.19;
+  shots.push({ x: ship.x + Math.cos(ship.a) * 14, y: ship.y + Math.sin(ship.a) * 14,
+    vx: ship.vx + Math.cos(ship.a) * 560, vy: ship.vy + Math.sin(ship.a) * 560, pal: ship === pal });
+  beep(ship === pal ? 700 : 920, 0.07, 'sawtooth', 0.032, -420);
+}
+function killShip(ship){
+  if (!ship.alive || state !== 'play') return;
+  ship.alive = false; lives--; burst(ship.x, ship.y, ship === pal ? '#ffb35c' : '#7ee2ff', 18);
+  beep(150, 0.4, 'sawtooth', 0.08, -100); syncHud();
+  if (lives <= 0) { state = 'over'; return; }
+  respawnShip = ship; respawnT = 1.6;
+}
+function wrap(o){
+  if (o.x < -24) o.x = W + 24; if (o.x > W + 24) o.x = -24;
+  if (o.y < -24) o.y = H + 24; if (o.y > H + 24) o.y = -24;
+}
+var lastT = performance.now();
+function step(now){
+  var dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
+  if (!paused && state === 'play') {
+    you.cd = Math.max(0, you.cd - dt); pal.cd = Math.max(0, pal.cd - dt);
+    if (you.alive) {
+      if (keys.ArrowLeft || keys.a || keys.A) you.a -= 3.8 * dt;
+      if (keys.ArrowRight || keys.d || keys.D) you.a += 3.8 * dt;
+      if (keys.ArrowUp || keys.w || keys.W) { you.vx += Math.cos(you.a) * 240 * dt; you.vy += Math.sin(you.a) * 240 * dt; }
+    }
+    /* the wingman: aim at the nearest shape, hold a loose station, burst-fire */
+    if (pal.alive) {
+      pal.think -= dt;
+      if (pal.think <= 0) {
+        pal.think = 0.14;
+        var tgt = null, nd = 1e9;
+        shapes.forEach(function(s){ var d = Math.hypot(s.x - pal.x, s.y - pal.y); if (d < nd) { nd = d; tgt = s; } });
+        pal.tgt = tgt; pal.nd = nd;
+      }
+      if (pal.tgt && shapes.indexOf(pal.tgt) >= 0) {
+        var want = Math.atan2(pal.tgt.y - pal.y, pal.tgt.x - pal.x);
+        var dd = want - pal.a; while (dd > Math.PI) dd -= 2 * Math.PI; while (dd < -Math.PI) dd += 2 * Math.PI;
+        pal.a += Math.max(-3 * dt, Math.min(3 * dt, dd));
+        if (Math.abs(dd) < 0.2 && pal.nd < 330) fire(pal);
+        if (pal.nd > 300) { pal.vx += Math.cos(pal.a) * 120 * dt; pal.vy += Math.sin(pal.a) * 120 * dt; }
+      }
+    }
+    [you, pal].forEach(function(s){ if (s.alive) { s.x += s.vx * dt; s.y += s.vy * dt; wrap(s); } });
+    /* THE TETHER: distance <= TETHER, enforced on both hulls equally */
+    if (you.alive && pal.alive) {
+      var dx = pal.x - you.x, dy = pal.y - you.y, d = Math.hypot(dx, dy);
+      if (d > TETHER && d > 0.01) {
+        var ux = dx / d, uy = dy / d, excess = (d - TETHER) / 2;
+        you.x += ux * excess; you.y += uy * excess;
+        pal.x -= ux * excess; pal.y -= uy * excess;
+        var rvx = (pal.vx - you.vx) * ux + (pal.vy - you.vy) * uy;
+        if (rvx > 0) { /* separating: share it away */
+          you.vx += ux * rvx / 2; you.vy += uy * rvx / 2;
+          pal.vx -= ux * rvx / 2; pal.vy -= uy * rvx / 2;
+        }
+      }
+    }
+    shapes.forEach(function(s){
+      s.x += s.vx * dt; s.y += s.vy * dt; s.rot += s.vr * dt; wrap(s);
+      [you, pal].forEach(function(ship){
+        if (ship.alive && Math.hypot(s.x - ship.x, s.y - ship.y) < (s.size === 2 ? 24 : 16) + 9) killShip(ship);
+      });
+    });
+    /* shots — substepped */
+    for (var i = shots.length - 1; i >= 0; i--) {
+      var sh = shots[i], dead = false;
+      var steps = Math.max(1, Math.ceil(560 * dt / 6));
+      for (var stp = 0; stp < steps && !dead; stp++) {
+        sh.x += sh.vx * dt / steps; sh.y += sh.vy * dt / steps;
+        if (sh.x < -20 || sh.x > W + 20 || sh.y < -20 || sh.y > H + 20) { dead = true; break; }
+        for (var j = shapes.length - 1; j >= 0; j--) {
+          var sg = shapes[j], rr = sg.kind === 'mine' ? 13 : (sg.size === 2 ? 24 : 15);
+          if (Math.hypot(sg.x - sh.x, sg.y - sh.y) < rr) {
+            shapes.splice(j, 1);
+            if (sg.kind === 'mine') { score += 150; burst(sg.x, sg.y, '#ff7d7d', 16); }
+            else if (sg.size === 2) {
+              score += 50; burst(sg.x, sg.y, '#ffd97a', 10);
+              spawnShape(sg.x, sg.y, 1, sg.kind); spawnShape(sg.x, sg.y, 1, sg.kind);
+              shapes[shapes.length - 1].vx = -shapes[shapes.length - 2].vx; shapes[shapes.length - 1].vy = -shapes[shapes.length - 2].vy;
+            } else { score += 100; burst(sg.x, sg.y, '#ffd97a', 14); }
+            beep(300, 0.12, 'square', 0.05, -140);
+            dead = true; syncHud(); break;
+          }
+        }
+      }
+      if (dead) shots.splice(i, 1);
+    }
+    if (respawnShip) {
+      respawnT -= dt;
+      if (respawnT <= 0) {
+        var other = respawnShip === pal ? you : pal;
+        respawnShip.x = other.x + (respawnShip === pal ? TETHER : -TETHER) * 0.9;
+        respawnShip.y = other.y; respawnShip.vx = other.vx; respawnShip.vy = other.vy; respawnShip.alive = true;
+        respawnShip = null;
+      }
+    }
+    if (!shapes.length && state === 'play') { interT += dt; if (interT > 1.5) { interT = 0; startWave(); } }
+  }
+  parts.forEach(function(p){ p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; });
+  parts = parts.filter(function(p){ return p.t < p.life; });
+  draw(now / 1000);
+  requestAnimationFrame(step);
+}
+function drawShip(ship, col){
+  ctx.save(); ctx.translate(ship.x, ship.y); ctx.rotate(ship.a);
+  ctx.strokeStyle = col; ctx.lineWidth = 1.8;
+  ctx.beginPath(); ctx.moveTo(14, 0); ctx.lineTo(-10, 9); ctx.lineTo(-6, 0); ctx.lineTo(-10, -9); ctx.closePath(); ctx.stroke();
+  ctx.restore();
+}
+function drawShape(s){
+  ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(s.rot);
+  ctx.strokeStyle = s.kind === 'mine' ? '#ff7d7d' : '#ffd97a'; ctx.lineWidth = 1.8;
+  var r = s.kind === 'mine' ? 11 : (s.size === 2 ? 21 : 13);
+  ctx.beginPath();
+  if (s.kind === 'mine') { ctx.arc(0, 0, r, 0, 6.29); ctx.moveTo(-r - 5, 0); ctx.lineTo(r + 5, 0); ctx.moveTo(0, -r - 5); ctx.lineTo(0, r + 5); }
+  else if (s.kind === 'cube') { ctx.rect(-r * 0.8, -r * 0.8, r * 1.6, r * 1.6); }
+  else if (s.kind === 'diamond') { ctx.moveTo(0, -r); ctx.lineTo(r * 0.75, 0); ctx.lineTo(0, r); ctx.lineTo(-r * 0.75, 0); ctx.closePath(); }
+  else { for (var k = 0; k < 8; k++) { var a = k / 8 * Math.PI * 2; if (k === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r); else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); } ctx.closePath(); }
+  ctx.stroke(); ctx.restore();
+}
+function draw(t){
+  ctx.fillStyle = '#030409'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = 'rgba(170,195,235,0.7)';
+  stars.forEach(function(s){ ctx.fillRect(s.x, s.y, s.s, s.s); });
+  shapes.forEach(drawShape);
+  /* the tether, drawn taut or slack by its own length */
+  if (you.alive && pal.alive) {
+    var d = Math.hypot(pal.x - you.x, pal.y - you.y);
+    ctx.strokeStyle = d > TETHER - 4 ? '#ffcf7d' : 'rgba(160,180,220,0.65)';
+    ctx.lineWidth = d > TETHER - 4 ? 2.2 : 1.4;
+    ctx.beginPath(); ctx.moveTo(you.x, you.y); ctx.lineTo(pal.x, pal.y); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,207,125,0.8)';
+    ctx.fillRect((you.x + pal.x) / 2 - 2, (you.y + pal.y) / 2 - 2, 4, 4);
+  }
+  ctx.fillStyle = '#ffe9a8';
+  shots.forEach(function(sh){ ctx.fillStyle = sh.pal ? '#ffc98a' : '#aee6ff'; ctx.fillRect(sh.x - 2.4, sh.y - 2.4, 4.8, 4.8); });
+  if (you.alive) drawShip(you, '#7ee2ff');
+  if (pal.alive) drawShip(pal, '#ffb35c');
+  parts.forEach(function(p){
+    ctx.strokeStyle = p.col; ctx.globalAlpha = 1 - p.t / p.life; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(p.x - 3.5, p.y); ctx.lineTo(p.x + 3.5, p.y); ctx.moveTo(p.x, p.y - 3.5); ctx.lineTo(p.x, p.y + 3.5); ctx.stroke();
+  });
+  ctx.globalAlpha = 1;
+  ctx.textAlign = 'center';
+  if (state === 'ready') {
+    ctx.fillStyle = 'rgba(3,4,9,0.74)'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#e8ecf4'; ctx.font = '700 38px "Segoe UI",sans-serif';
+    ctx.fillText('SPACE DUEL', 450, 250);
+    ctx.fillStyle = '#9aa7bd'; ctx.font = '17px "Segoe UI",sans-serif';
+    ctx.fillText('Two hulls, one momentum. Mind the tether.', 450, 288);
+    ctx.fillStyle = '#ffcf7d'; ctx.font = '700 19px "Segoe UI",sans-serif';
+    ctx.fillText('Press ▶ Start, or hit Enter', 450, 332);
+  } else if (state === 'over') {
+    ctx.fillStyle = 'rgba(3,4,9,0.78)'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#ff7d7d'; ctx.font = '700 36px "Segoe UI",sans-serif';
+    ctx.fillText('THE TETHER GOES SLACK', 450, 256);
+    ctx.fillStyle = '#e8ecf4'; ctx.font = '18px "Segoe UI",sans-serif';
+    ctx.fillText('Score ' + score + ' · reached wave ' + wave, 450, 298);
+    ctx.fillStyle = '#ffcf7d'; ctx.font = '700 18px "Segoe UI",sans-serif';
+    ctx.fillText('Press ▶ Start to fly together again', 450, 340);
+  }
+  ctx.textAlign = 'left';
+}
+/* ================= input ================= */
+function canvasPos(e){
+  var r = cv.getBoundingClientRect();
+  var cx = (e.touches ? e.touches[0].clientX : e.clientX), cy = (e.touches ? e.touches[0].clientY : e.clientY);
+  return { x: (cx - r.left) * W / r.width, y: (cy - r.top) * H / r.height };
+}
+cv.addEventListener('mousedown', function(e){
+  if (state !== 'play' || !you.alive) return;
+  var p = canvasPos(e); you.a = Math.atan2(p.y - you.y, p.x - you.x); fire(you);
+});
+cv.addEventListener('touchend', function(e){ if (state === 'play') fire(you); e.preventDefault(); }, { passive: false });
+window.addEventListener('keydown', function(e){
+  keys[e.key] = true;
+  if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].indexOf(e.key) >= 0) e.preventDefault();
+  if (e.key === ' ') fire(you);
+  if (e.key === 'Enter' && state !== 'play') startGame();
+  if (e.key === 'p' || e.key === 'P') togglePause();
+});
+window.addEventListener('keyup', function(e){ keys[e.key] = false; });
+function togglePause(){
+  if (state !== 'play') return;
+  paused = !paused;
+  document.getElementById('btnPause').textContent = paused ? '▶ Resume' : '⏸ Pause';
+}
+document.getElementById('btnStart').addEventListener('click', startGame);
+document.getElementById('btnPause').addEventListener('click', togglePause);
+document.getElementById('btnSound').addEventListener('click', function(){
+  sndOn = !sndOn; this.classList.toggle('on', sndOn); this.textContent = sndOn ? '🔊 Sound' : '🔇 Muted';
+});
+requestAnimationFrame(step);
+window.__spaceduel = {
+  state: function(){ return { state: state, score: score, lives: lives, wave: wave, shapes: shapes.length,
+    tether: (you.alive && pal.alive) ? Math.round(Math.hypot(pal.x - you.x, pal.y - you.y)) : null,
+    you: { x: Math.round(you.x), y: Math.round(you.y), alive: you.alive },
+    pal: { x: Math.round(pal.x), y: Math.round(pal.y), alive: pal.alive } }; },
+  start: startGame,
+  fire: function(){ fire(you); },
+  place: function(x, y, px, py){ you.x = x; you.y = y; you.vx = 0; you.vy = 0; pal.x = px; pal.y = py; pal.vx = 0; pal.vy = 0; },
+  aimAt: function(x, y){ you.a = Math.atan2(y - you.y, x - you.x); },
+  shapePos: function(){ if (!shapes.length) return null; var s = shapes[0]; return { x: Math.round(s.x), y: Math.round(s.y), size: s.size }; }
+};
+</script>
+</body>
+</html>

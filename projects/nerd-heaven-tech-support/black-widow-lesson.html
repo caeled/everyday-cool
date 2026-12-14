@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Black Widow — the lesson · Nerd Heaven</title>
+<meta name="description" content="The lesson behind Black Widow: the twin stick — aim decoupled from movement — and an enemy cast written as an ecology, where pressure emerges from rules about each other.">
+<style>
+  :root{--ink:#e8ecf4;--dim:#9aa7bd;--accent:#7ee2ff;--gold:#ffcf7d;--red:#ff7d7d;--panel:#12182b;--line:#263355}
+  *{box-sizing:border-box}
+  body{margin:0;background:#05070f;color:var(--ink);font:16px/1.6 "Segoe UI",system-ui,-apple-system,sans-serif}
+  .wrap{max-width:920px;margin:0 auto;padding:28px 20px 60px}
+  .crumb{color:var(--gold);letter-spacing:.18em;font-size:12px;text-transform:uppercase;margin:0 0 8px}
+  h1{font-size:31px;margin:0 0 6px;line-height:1.25}
+  h1 .thin{color:var(--accent)}
+  h2{font-size:21px;margin:28px 0 8px}
+  p,li{color:var(--dim)}
+  b,strong{color:var(--ink)}
+  code{font-family:ui-monospace,Consolas,monospace;color:var(--accent);font-size:.93em}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 20px;margin:16px 0}
+  .card p:first-child{margin-top:0}.card p:last-child{margin-bottom:0}
+  a{color:var(--accent)}
+  footer{margin-top:34px;color:var(--dim);font-size:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="crumb">Nerd Heaven · The Lessons · Vector Shelf</p>
+  <h1>Black Widow <span class="thin">— decouple the hands, then write an ecology</span></h1>
+  <p>Every shooter on this shelf before tonight couples aim to travel: the ship shoots where it points, so firing is a
+  steering decision. <b>Black Widow</b> (Atari, 1982) cut that coupling with a second joystick — and then filled the
+  freedom it created with something subtler than waves: a small ecology.</p>
+
+  <h2>Two sticks: the input is a product, not a sum</h2>
+  <p>With one stick, your possible actions are a line: move-and-aim are the same vector. With two, they are a
+  <b>plane</b> — every movement direction times every firing direction, simultaneously. Retreat while firing is not a
+  trick the game permits; it is most of the space the game is played in. That is why the twin-stick layout, born in
+  this era (Robotron on raster, Black Widow on vector), became the permanent grammar of arena shooters: it multiplies
+  the player's agency without adding a single button. This tribute maps the sticks to WASD and the pointer — one hand
+  per stick, exactly as the cabinet divided them.</p>
+
+  <h2>An ecology, not a queue</h2>
+  <p>Look at what the bugs know about each other. Beetles ignore you and hunt <b>eggs</b>. Hornets hover near eggs and
+  shoot at you. Eggs, ignored, <b>become</b> hornets. Grenade bugs, shot, take their neighbourhood with them. No rule
+  mentions "difficulty" — yet the pressure compounds, because the rules interact: every egg a beetle eats is a hornet
+  that never hatches; every egg you push off the web is a debt cancelled; every grenade in a crowd is the crowd's own
+  energy returned. Designers call this emergent pressure, and it is cheaper and more honest than scripting waves to
+  be meaner: the system gets harder because it is <i>alive longer</i>, not because a timer said so.</p>
+
+  <div class="card">
+    <p><b>What the audit measured</b> (real input path, headless Chrome, this page's own file): a real held D key moved
+    the spider under its own thrust-and-drag; a mosquito parked on the aim line was killed by a real held mouse button
+    for exactly <b>100</b>; and an egg placed beside the spider was <b>pushed bodily across the web</b> by walking into
+    it — the push rule firing through real movement, not a seam. Zero page exceptions.</p>
+    <p><b>Honest limits:</b> the original's full bestiary (the Bug Slayer, the rocket bug, the stag beetle) is folded
+    here into four types plus eggs; its web filled the whole monitor bezel-to-bezel, and its sticks were, of course,
+    sticks. The conversion-kit story is the original's own: most Black Widow cabinets began life as Gravitar — the
+    game two doors down this shelf.</p>
+  </div>
+
+  <footer>
+    <p><a href="black-widow.html">▶ Play Black Widow</a> · <a href="index.html">← Back to Nerd Heaven</a> ·
+    <a href="../../arcade.html">The Arcade shelf</a></p>
+    <p>An original lesson for an original-code tribute. No ROMs, no original assets.</p>
+  </footer>
+</div>
+</body>
+</html>

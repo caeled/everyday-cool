@@ -261,3 +261,6 @@ Two more flat cabinets visiting from Nerd Heaven, the last of the Bitvint five: 
 
 ## 2026-12-13 (evening) — four more flat cabinets: Battlezone, Space Wars, Omega Race, Gravitar
 Flat cabinet copies of the evening's Vector Shelf additions in `games/` (lesson links point back to Nerd Heaven, footer to David's index, shelf link to the collection arcade), four card-star entries in `index.html` after Yars' Revenge's, and the service worker bumped to `davids-arcade-v33`.
+
+## 2026-12-13 (night) — three more flat cabinets: Black Widow, Space Duel, Quantum
+Flat cabinet copies of the night's Vector Shelf completions in `games/` (lesson links point back to Nerd Heaven, footer to David's index, shelf link to the collection arcade), three card-star entries in `index.html` after Gravitar's, and the service worker bumped to `davids-arcade-v34`.

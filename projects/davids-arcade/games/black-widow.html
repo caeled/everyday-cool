@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Black Widow — two sticks, one web · Nerd Heaven</title>
+<meta name="description" content="A tribute to Atari's 1982 vector classic Black Widow: a spider on her web, twin-stick shooting — move one way, fire another — against an ecosystem of invading bugs and their eggs.">
+<style>
+  :root{--ink:#e8ecf4;--dim:#9aa7bd;--accent:#7ee2ff;--gold:#ffcf7d;--red:#ff7d7d;--panel:#12182b;--line:#263355}
+  *{box-sizing:border-box}
+  body{margin:0;background:#05070f;color:var(--ink);font:16px/1.55 "Segoe UI",system-ui,-apple-system,sans-serif}
+  .wrap{max-width:1020px;margin:0 auto;padding:28px 20px 60px}
+  .crumb{color:var(--gold);letter-spacing:.18em;font-size:12px;text-transform:uppercase;margin:0 0 8px}
+  h1{font-size:32px;margin:0 0 10px;line-height:1.2}
+  h1 .thin{color:var(--accent)}
+  p.lede{color:var(--dim);max-width:72ch}
+  .stage{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin:18px 0}
+  canvas{display:block;width:100%;height:auto;background:#030409;border-radius:8px;cursor:crosshair}
+  .hud{display:flex;gap:22px;flex-wrap:wrap;font-family:ui-monospace,Consolas,monospace;font-size:14px;color:var(--dim);padding:10px 4px 2px}
+  .hud b{color:var(--ink)}
+  .hud button{background:#0d1322;color:var(--dim);border:1px solid var(--line);border-radius:8px;padding:3px 12px;font:inherit;cursor:pointer}
+  .hud button.on{color:var(--gold);border-color:var(--gold)}
+  table.keys{border-collapse:collapse;margin:10px 0;font-size:15px}
+  table.keys td{padding:3px 14px 3px 0;color:var(--dim)}
+  table.keys td:first-child{color:var(--ink);font-family:ui-monospace,Consolas,monospace;white-space:nowrap}
+  details{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin:16px 0}
+  summary{cursor:pointer;font-weight:600}
+  details p,details li{color:var(--dim)}
+  details b,details strong{color:var(--ink)}
+  .note{border-left:3px solid var(--gold);background:#0d1322;padding:12px 16px;border-radius:0 10px 10px 0;margin:16px 0;color:var(--dim)}
+  .note b{color:var(--ink)}
+  a{color:var(--accent)}
+  footer{margin-top:34px;color:var(--dim);font-size:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="crumb">Nerd Heaven · Dad's Arcade · Vector Shelf</p>
+  <h1>Black Widow <span class="thin">— two sticks, one web</span></h1>
+  <p class="lede">A tribute to Atari's <b>Black Widow</b> (1982): a spider alone on her web — concentric vector rings —
+  while the insects invade. Its gift to the shelf is the <b>twin stick</b>: one hand moves, the other aims, and the two
+  never have to agree. Retreat left while firing right. Circle a hornet while shooting the egg behind you. The web is
+  small, the bugs are an ecology, and the eggs are a clock.</p>
+
+  <div class="stage">
+    <canvas id="cv" width="900" height="600" aria-label="Black Widow web"></canvas>
+    <div class="hud">
+      <span>SCORE <b id="hScore">0</b></span>
+      <span>BEST <b id="hBest">0</b></span>
+      <span>WAVE <b id="hWave">1</b></span>
+      <span>SPIDERS <b id="hLives">3</b></span>
+      <span>BUGS <b id="hBugs">0</b></span>
+      <button id="btnStart">▶ Start</button>
+      <button id="btnPause">⏸ Pause</button>
+      <button id="btnSound" class="on">🔊 Sound</button>
+    </div>
+  </div>
+
+  <table class="keys">
+    <tr><td>W A S D / Arrows</td><td>Move the spider (the left stick)</td></tr>
+    <tr><td>Mouse</td><td>Aim (the right stick) — hold the button or Space to fire</td></tr>
+    <tr><td>Walk into an egg</td><td>Push it — off the web's edge pays a bonus</td></tr>
+    <tr><td>P</td><td>Pause</td></tr>
+  </table>
+
+  <details>
+    <summary>How it plays — and what the 1982 original did</summary>
+    <p><b>Know the ecology.</b> <b>Mosquitoes</b> (100) drift in and wander. <b>Beetles</b> (200) hunt the eggs and eat
+    them. <b>Hornets</b> (300) guard the eggs and spit stingers at you. <b>Grenade bugs</b> flash as they arm — shoot one
+    and it bursts a breath later, taking every bug near it, grenades first, in a chain. And the <b>eggs</b>: bugs drop
+    them as they cross, and an egg left alone hatches into a hornet. Shoot an egg for 10, or do what the original
+    rewarded — push it off the edge of the web for 50 and the satisfaction.</p>
+    <p><b>Everything that touches you is fatal</b> — bug, stinger, or a hatching you stood too close to. Three spiders.
+    The waves thicken and quicken.</p>
+    <p><b>The original</b> (Atari, 1982) reached most arcades as a conversion kit for Gravitar cabinets — the admired,
+    slow-selling Gravitar given a second life — and its two joysticks made it the vector shelf's Robotron: proof that
+    splitting aim from movement is not a complication but a liberation. <a href="../../nerd-heaven-tech-support/black-widow-lesson.html">📖 Read the
+    lesson</a> — the decoupled stick, and an enemy cast written as an ecology instead of a queue.</p>
+  </details>
+
+  <p class="note"><b>House rules:</b> this is an original-code tribute, built for this arcade — no ROMs, no original assets,
+  nothing uploaded. Your best score is kept in this browser only.</p>
+
+  <footer>
+    <p><a href="../index.html">← Back to David's Arcade</a> · <a href="../../../arcade.html">The Arcade shelf</a> ·
+    <a href="../../nerd-heaven-tech-support/black-widow-lesson.html">📖 The Black Widow lesson</a></p>
+  </footer>
+</div>
+<script>
+'use strict';
+/* ================= Black Widow =================
+   Twin-stick, translated honestly: WASD/arrows are the left stick
+   (velocity), the pointer is the right stick (aim), and neither ever
+   waits for the other. The bugs are an ecology — each type runs one
+   small rule about the others (beetles eat eggs, hornets guard them,
+   eggs become hornets) and the pressure emerges from the rules. */
+var cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+var W = 900, H = 600, CX = 450, CY = 300, WEB_R = 268;
+var spider = { x: CX, y: CY, vx: 0, vy: 0, alive: true };
+var bugs = [], eggs = [], shots = [], stingers = [], parts = [], booms = [];
+var score = 0, best = +(localStorage.getItem('blackwidow-best') || 0);
+var lives = 3, wave = 0, state = 'ready', deathT = 0, fireCd = 0, interT = 0, spawnT = 0, toSpawn = 0;
+var keys = {}, mouse = { x: CX + 100, y: CY }, mouseDown = false;
+var sndOn = true, AC = null, paused = false;
+document.getElementById('hBest').textContent = best;
+function audio(){ if (!AC) { try { AC = new (window.AudioContext||window.webkitAudioContext)(); } catch(e){} }
+  if (AC && AC.state === 'suspended') AC.resume(); return AC; }
+function beep(fr, dur, type, vol, slide){
+  if (!sndOn || !audio()) return;
+  var t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain();
+  o.type = type || 'square'; o.frequency.setValueAtTime(fr, t);
+  if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, fr + slide), t + dur);
+  g.gain.setValueAtTime(vol || 0.05, t); g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+  o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + dur + 0.02);
+}
+function spawnBug(forceType){
+  var a = Math.random() * Math.PI * 2;
+  var x = CX + Math.cos(a) * (WEB_R + 30), y = CY + Math.sin(a) * (WEB_R + 30);
+  var roll = Math.random();
+  var type = forceType || (roll < 0.42 ? 'mosquito' : roll < 0.64 ? 'beetle' : roll < 0.84 ? 'hornet' : 'grenade');
+  bugs.push({ x: x, y: y, type: type, t: Math.random() * 6.28, hp: 1, fireT: 1.5 + Math.random() * 2, dropT: 3 + Math.random() * 5 });
+}
+function startWave(){
+  wave++; toSpawn = 5 + wave * 3; spawnT = 0.2;
+  document.getElementById('hWave').textContent = wave; syncHud();
+}
+function startGame(){
+  score = 0; lives = 3; wave = 0; bugs = []; eggs = []; shots = []; stingers = []; parts = []; booms = [];
+  spider.x = CX; spider.y = CY; spider.vx = 0; spider.vy = 0; spider.alive = true; interT = 0;
+  state = 'play'; startWave();
+  beep(262, 0.1, 'square', 0.05); setTimeout(function(){ beep(523, 0.14, 'square', 0.05); }, 110);
+}
+function syncHud(){
+  document.getElementById('hScore').textContent = score;
+  document.getElementById('hLives').textContent = Math.max(0, lives);
+  document.getElementById('hBugs').textContent = bugs.length + toSpawn;
+  if (score > best) { best = score; localStorage.setItem('blackwidow-best', best); document.getElementById('hBest').textContent = best; }
+}
+function burst(x, y, col, n){
+  for (var i = 0; i < (n || 12); i++) parts.push({ x: x, y: y, vx: (Math.random()*2-1)*170, vy: (Math.random()*2-1)*170, t: 0, life: 0.55, col: col });
+}
+function killSpider(){
+  if (!spider.alive || state !== 'play') return;
+  spider.alive = false; lives--; burst(spider.x, spider.y, '#e8b7ff', 20);
+  beep(150, 0.4, 'sawtooth', 0.08, -100); syncHud();
+  deathT = 1.4;
+  if (lives <= 0) state = 'over';
+}
+function fire(){
+  if (state !== 'play' || !spider.alive || fireCd > 0) return;
+  fireCd = 0.13;
+  var a = Math.atan2(mouse.y - spider.y, mouse.x - spider.x);
+  shots.push({ x: spider.x + Math.cos(a) * 15, y: spider.y + Math.sin(a) * 15, vx: Math.cos(a) * 620, vy: Math.sin(a) * 620 });
+  beep(980, 0.06, 'sawtooth', 0.03, -500);
+}
+function explode(x, y){
+  booms.push({ x: x, y: y, r: 8, t: 0 });
+  beep(90, 0.35, 'sawtooth', 0.08, -40);
+}
+var BUG_VAL = { mosquito: 100, beetle: 200, hornet: 300, grenade: 100 };
+var BUG_COL = { mosquito: '#ffd97a', beetle: '#8dff9a', hornet: '#ff9d6b', grenade: '#ff7ee2' };
+function killBug(b, silent){
+  score += BUG_VAL[b.type] || 100;
+  burst(b.x, b.y, BUG_COL[b.type], 12);
+  if (!silent) beep(320, 0.11, 'square', 0.045, -160);
+  if (b.type === 'grenade') explode(b.x, b.y);
+  syncHud();
+}
+var lastT = performance.now();
+function step(now){
+  var dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
+  if (!paused && state === 'play') {
+    fireCd = Math.max(0, fireCd - dt);
+    if (toSpawn > 0) { spawnT -= dt; if (spawnT <= 0) { spawnBug(); toSpawn--; spawnT = Math.max(0.5, 1.3 - wave * 0.08); syncHud(); } }
+    /* the spider: left stick only */
+    if (spider.alive) {
+      var ax = 0, ay = 0;
+      if (keys.ArrowLeft || keys.a || keys.A) ax = -1;
+      if (keys.ArrowRight || keys.d || keys.D) ax = 1;
+      if (keys.ArrowUp || keys.w || keys.W) ay = -1;
+      if (keys.ArrowDown || keys.s || keys.S) ay = 1;
+      spider.vx += ax * 1500 * dt; spider.vy += ay * 1500 * dt;
+      spider.vx *= Math.pow(0.0015, dt); spider.vy *= Math.pow(0.0015, dt);
+      var spd = Math.hypot(spider.vx, spider.vy);
+      if (spd > 265) { spider.vx *= 265 / spd; spider.vy *= 265 / spd; }
+      spider.x += spider.vx * dt; spider.y += spider.vy * dt;
+      var dc = Math.hypot(spider.x - CX, spider.y - CY);
+      if (dc > WEB_R - 8) { spider.x = CX + (spider.x - CX) / dc * (WEB_R - 8); spider.y = CY + (spider.y - CY) / dc * (WEB_R - 8); }
+      if (mouseDown || keys[' ']) fire();
+      /* eggs push — walking into one moves it; the edge pays */
+      eggs.forEach(function(e){
+        var d = Math.hypot(e.x - spider.x, e.y - spider.y);
+        if (d < 21 && d > 0.01) { e.x += (e.x - spider.x) / d * 130 * dt; e.y += (e.y - spider.y) / d * 130 * dt; }
+      });
+    } else {
+      deathT -= dt;
+      if (deathT <= 0 && lives > 0 && state === 'play') { spider.x = CX; spider.y = CY; spider.vx = 0; spider.vy = 0; spider.alive = true; stingers = []; }
+    }
+    /* eggs hatch; pushed off the web they pay */
+    for (var ei = eggs.length - 1; ei >= 0; ei--) {
+      var eg = eggs[ei];
+      if (Math.hypot(eg.x - CX, eg.y - CY) > WEB_R + 6) { eggs.splice(ei, 1); score += 50; beep(700, 0.1, 'square', 0.05, 200); syncHud(); continue; }
+      eg.hatch -= dt;
+      if (eg.hatch <= 0) { eggs.splice(ei, 1); bugs.push({ x: eg.x, y: eg.y, type: 'hornet', t: 0, fireT: 1.4, dropT: 99 }); burst(eg.x, eg.y, '#ff9d6b', 8); }
+    }
+    /* bugs: one small rule each */
+    for (var bi = bugs.length - 1; bi >= 0; bi--) {
+      var b = bugs[bi]; b.t += dt * 3;
+      var dx = CX - b.x, dy = CY - b.y, dc2 = Math.hypot(dx, dy) || 1;
+      var sp = b.type === 'mosquito' ? 34 : b.type === 'beetle' ? 52 : b.type === 'hornet' ? 40 : 30;
+      var tx = dx / dc2, ty = dy / dc2;
+      if (b.type === 'mosquito') { tx += Math.cos(b.t) * 0.7; ty += Math.sin(b.t * 1.3) * 0.7; }
+      if (b.type === 'beetle' && eggs.length) {
+        var ne = eggs[0], nd = 1e9;
+        eggs.forEach(function(e){ var d = Math.hypot(e.x - b.x, e.y - b.y); if (d < nd) { nd = d; ne = e; } });
+        tx = (ne.x - b.x) / (nd || 1); ty = (ne.y - b.y) / (nd || 1);
+        if (nd < 16) { eggs.splice(eggs.indexOf(ne), 1); burst(ne.x, ne.y, '#8dff9a', 6); }
+      }
+      if (b.type === 'hornet' && dc2 < 150) { tx = -tx * 0.4 + Math.cos(b.t) * 0.6; ty = -ty * 0.4 + Math.sin(b.t) * 0.6; }
+      b.x += tx * sp * dt * (1 + wave * 0.05); b.y += ty * sp * dt * (1 + wave * 0.05);
+      b.dropT -= dt;
+      if (b.dropT <= 0 && b.type !== 'grenade' && Math.hypot(b.x - CX, b.y - CY) < WEB_R - 30) {
+        b.dropT = 5 + Math.random() * 6;
+        eggs.push({ x: b.x, y: b.y, hatch: 9 });
+      }
+      if (b.type === 'hornet' && spider.alive) {
+        b.fireT -= dt;
+        if (b.fireT <= 0 && dc2 < 300) {
+          b.fireT = 2.2 + Math.random() * 1.6;
+          var sa = Math.atan2(spider.y - b.y, spider.x - b.x);
+          stingers.push({ x: b.x, y: b.y, vx: Math.cos(sa) * 240, vy: Math.sin(sa) * 240 });
+          beep(500, 0.09, 'sawtooth', 0.03, -200);
+        }
+      }
+      if (spider.alive && Math.hypot(b.x - spider.x, b.y - spider.y) < 19) killSpider();
+    }
+    /* stingers */
+    for (var si = stingers.length - 1; si >= 0; si--) {
+      var st = stingers[si]; st.x += st.vx * dt; st.y += st.vy * dt;
+      if (Math.hypot(st.x - CX, st.y - CY) > WEB_R + 40) { stingers.splice(si, 1); continue; }
+      if (spider.alive && Math.hypot(st.x - spider.x, st.y - spider.y) < 12) { stingers.splice(si, 1); killSpider(); }
+    }
+    /* grenade booms grow and take their neighbourhood, grenades first */
+    for (var oi = booms.length - 1; oi >= 0; oi--) {
+      var om = booms[oi]; om.t += dt; om.r = 8 + om.t * 300;
+      for (var bj = bugs.length - 1; bj >= 0; bj--) {
+        if (Math.hypot(bugs[bj].x - om.x, bugs[bj].y - om.y) < om.r) { var gb = bugs[bj]; bugs.splice(bj, 1); killBug(gb); }
+      }
+      if (om.t > 0.42) booms.splice(oi, 1);
+    }
+    /* shots — substepped */
+    for (var i = shots.length - 1; i >= 0; i--) {
+      var sh = shots[i], dead = false;
+      var steps = Math.max(1, Math.ceil(620 * dt / 6));
+      for (var stp = 0; stp < steps && !dead; stp++) {
+        sh.x += sh.vx * dt / steps; sh.y += sh.vy * dt / steps;
+        if (Math.hypot(sh.x - CX, sh.y - CY) > WEB_R + 46) { dead = true; break; }
+        for (var j = bugs.length - 1; j >= 0; j--) {
+          if (Math.hypot(bugs[j].x - sh.x, bugs[j].y - sh.y) < 14) { var kb = bugs[j]; bugs.splice(j, 1); killBug(kb); dead = true; break; }
+        }
+        if (!dead) for (var k = eggs.length - 1; k >= 0; k--) {
+          if (Math.hypot(eggs[k].x - sh.x, eggs[k].y - sh.y) < 11) { burst(eggs[k].x, eggs[k].y, '#b7ffce', 6); eggs.splice(k, 1); score += 10; dead = true; syncHud(); break; }
+        }
+      }
+      if (dead) shots.splice(i, 1);
+    }
+    if (!bugs.length && toSpawn <= 0 && state === 'play') { interT += dt; if (interT > 1.5) { interT = 0; startWave(); } }
+  }
+  parts.forEach(function(p){ p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; });
+  parts = parts.filter(function(p){ return p.t < p.life; });
+  draw(now / 1000);
+  requestAnimationFrame(step);
+}
+function drawBug(b, t){
+  ctx.save(); ctx.translate(b.x, b.y);
+  ctx.strokeStyle = BUG_COL[b.type]; ctx.lineWidth = 1.8;
+  var w = Math.sin(b.t * 4) * 3;
+  if (b.type === 'mosquito') {
+    ctx.beginPath(); ctx.ellipse(0, 0, 6, 9, 0, 0, 6.29); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-4, -4); ctx.lineTo(-13, -10 - w); ctx.moveTo(4, -4); ctx.lineTo(13, -10 + w); ctx.stroke();
+  } else if (b.type === 'beetle') {
+    ctx.beginPath(); ctx.ellipse(0, 0, 9, 7, 0, 0, 6.29); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, -7); ctx.lineTo(0, 7); ctx.stroke();
+  } else if (b.type === 'hornet') {
+    ctx.beginPath(); ctx.moveTo(0, -11); ctx.lineTo(7, 6); ctx.lineTo(0, 3); ctx.lineTo(-7, 6); ctx.closePath(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-6, -2); ctx.lineTo(6, -2); ctx.stroke();
+  } else {
+    if (Math.floor(t * 3) % 2 === 0) { ctx.strokeStyle = '#ffffff'; }
+    ctx.beginPath(); ctx.arc(0, 0, 8, 0, 6.29); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, -8); ctx.lineTo(0, -13); ctx.stroke();
+    ctx.fillStyle = ctx.strokeStyle; ctx.fillRect(-1.6, -1.6, 3.2, 3.2);
+  }
+  ctx.restore();
+}
+function draw(t){
+  ctx.fillStyle = '#030409'; ctx.fillRect(0, 0, W, H);
+  /* the web: rings and spokes */
+  ctx.strokeStyle = 'rgba(150,170,220,0.5)'; ctx.lineWidth = 1.4;
+  for (var ring = 1; ring <= 5; ring++) {
+    ctx.beginPath();
+    for (var sgm = 0; sgm <= 10; sgm++) {
+      var a = sgm / 10 * Math.PI * 2, rr = WEB_R * ring / 5;
+      var px = CX + Math.cos(a) * rr, py = CY + Math.sin(a) * rr;
+      if (sgm === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+  }
+  for (var sp2 = 0; sp2 < 10; sp2++) {
+    var a2 = sp2 / 10 * Math.PI * 2;
+    ctx.beginPath(); ctx.moveTo(CX, CY); ctx.lineTo(CX + Math.cos(a2) * WEB_R, CY + Math.sin(a2) * WEB_R); ctx.stroke();
+  }
+  eggs.forEach(function(e){
+    ctx.save(); ctx.translate(e.x, e.y);
+    ctx.strokeStyle = e.hatch < 2.5 ? (Math.floor(t * 5) % 2 ? '#ff7d7d' : '#b7ffce') : '#b7ffce';
+    ctx.lineWidth = 1.7; ctx.beginPath(); ctx.ellipse(0, 0, 7, 9, 0, 0, 6.29); ctx.stroke(); ctx.restore();
+  });
+  bugs.forEach(function(b){ drawBug(b, t); });
+  ctx.fillStyle = '#ffd97a';
+  stingers.forEach(function(s){ ctx.fillRect(s.x - 2, s.y - 2, 4, 4); });
+  ctx.fillStyle = '#ffe9a8';
+  shots.forEach(function(sh){ ctx.fillRect(sh.x - 2.4, sh.y - 2.4, 4.8, 4.8); });
+  booms.forEach(function(o){
+    ctx.strokeStyle = 'rgba(255,150,90,' + (1 - o.t / 0.42) + ')'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(o.x, o.y, o.r, 0, 6.29); ctx.stroke();
+  });
+  if (spider.alive) {
+    ctx.save(); ctx.translate(spider.x, spider.y);
+    ctx.strokeStyle = '#e8b7ff'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(0, 0, 7.5, 0, 6.29); ctx.stroke();
+    for (var leg = 0; leg < 8; leg++) {
+      var la = leg / 8 * Math.PI * 2 + 0.4, bend = Math.sin(t * 6 + leg) * 2;
+      ctx.beginPath(); ctx.moveTo(Math.cos(la) * 6, Math.sin(la) * 6);
+      ctx.lineTo(Math.cos(la) * 13, Math.sin(la) * 13 + bend);
+      ctx.lineTo(Math.cos(la) * 18, Math.sin(la) * 18 + bend * 1.6); ctx.stroke();
+    }
+    ctx.fillStyle = '#ff7d7d'; ctx.fillRect(-3.4, -2, 2.4, 2.4); ctx.fillRect(1, -2, 2.4, 2.4);
+    ctx.restore();
+    /* aim tick */
+    ctx.strokeStyle = 'rgba(232,183,255,0.5)'; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(spider.x, spider.y);
+    ctx.lineTo(spider.x + (mouse.x - spider.x) * 0.12, spider.y + (mouse.y - spider.y) * 0.12); ctx.stroke();
+  }
+  parts.forEach(function(p){
+    ctx.strokeStyle = p.col; ctx.globalAlpha = 1 - p.t / p.life; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(p.x - 3.5, p.y); ctx.lineTo(p.x + 3.5, p.y); ctx.moveTo(p.x, p.y - 3.5); ctx.lineTo(p.x, p.y + 3.5); ctx.stroke();
+  });
+  ctx.globalAlpha = 1;
+  ctx.textAlign = 'center';
+  if (state === 'ready') {
+    ctx.fillStyle = 'rgba(3,4,9,0.74)'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#e8ecf4'; ctx.font = '700 38px "Segoe UI",sans-serif';
+    ctx.fillText('BLACK WIDOW', CX, 250);
+    ctx.fillStyle = '#9aa7bd'; ctx.font = '17px "Segoe UI",sans-serif';
+    ctx.fillText('One hand moves. The other aims. The eggs are a clock.', CX, 288);
+    ctx.fillStyle = '#ffcf7d'; ctx.font = '700 19px "Segoe UI",sans-serif';
+    ctx.fillText('Press ▶ Start, or hit Enter', CX, 332);
+  } else if (state === 'over') {
+    ctx.fillStyle = 'rgba(3,4,9,0.78)'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#ff7d7d'; ctx.font = '700 36px "Segoe UI",sans-serif';
+    ctx.fillText('THE WEB IS THEIRS', CX, 256);
+    ctx.fillStyle = '#e8ecf4'; ctx.font = '18px "Segoe UI",sans-serif';
+    ctx.fillText('Score ' + score + ' · reached wave ' + wave, CX, 298);
+    ctx.fillStyle = '#ffcf7d'; ctx.font = '700 18px "Segoe UI",sans-serif';
+    ctx.fillText('Press ▶ Start to spin again', CX, 340);
+  }
+  ctx.textAlign = 'left';
+}
+/* ================= input ================= */
+function canvasPos(e){
+  var r = cv.getBoundingClientRect();
+  var cx = (e.touches ? e.touches[0].clientX : e.clientX), cy = (e.touches ? e.touches[0].clientY : e.clientY);
+  return { x: (cx - r.left) * W / r.width, y: (cy - r.top) * H / r.height };
+}
+cv.addEventListener('mousemove', function(e){ mouse = canvasPos(e); });
+cv.addEventListener('mousedown', function(e){ mouse = canvasPos(e); mouseDown = true; });
+window.addEventListener('mouseup', function(){ mouseDown = false; });
+cv.addEventListener('touchstart', function(e){ mouse = canvasPos(e); mouseDown = true; e.preventDefault(); }, { passive: false });
+cv.addEventListener('touchend', function(){ mouseDown = false; });
+window.addEventListener('keydown', function(e){
+  keys[e.key] = true;
+  if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].indexOf(e.key) >= 0) e.preventDefault();
+  if (e.key === 'Enter' && state !== 'play') startGame();
+  if (e.key === 'p' || e.key === 'P') togglePause();
+});
+window.addEventListener('keyup', function(e){ keys[e.key] = false; });
+function togglePause(){
+  if (state !== 'play') return;
+  paused = !paused;
+  document.getElementById('btnPause').textContent = paused ? '▶ Resume' : '⏸ Pause';
+}
+document.getElementById('btnStart').addEventListener('click', startGame);
+document.getElementById('btnPause').addEventListener('click', togglePause);
+document.getElementById('btnSound').addEventListener('click', function(){
+  sndOn = !sndOn; this.classList.toggle('on', sndOn); this.textContent = sndOn ? '🔊 Sound' : '🔇 Muted';
+});
+requestAnimationFrame(step);
+window.__blackwidow = {
+  state: function(){ return { state: state, score: score, lives: lives, wave: wave, bugs: bugs.length, eggs: eggs.length,
+    spider: { x: Math.round(spider.x), y: Math.round(spider.y), alive: spider.alive } }; },
+  start: startGame,
+  aim: function(x, y){ mouse.x = x; mouse.y = y; },
+  fire: fire,
+  place: function(x, y){ spider.x = x; spider.y = y; spider.vx = 0; spider.vy = 0; },
+  spawnAt: function(type, x, y){ bugs.push({ x: x, y: y, type: type, t: 0, fireT: 99, dropT: 99 }); },
+  bugPos: function(){ if (!bugs.length) return null; var b = bugs[0]; return { x: Math.round(b.x), y: Math.round(b.y), type: b.type }; },
+  eggPos: function(){ if (!eggs.length) return null; var e = eggs[0]; return { x: Math.round(e.x), y: Math.round(e.y) }; },
+  addEgg: function(x, y){ eggs.push({ x: x, y: y, hatch: 30 }); }
+};
+</script>
+</body>
+</html>

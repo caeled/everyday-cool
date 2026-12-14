@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quantum — the weapon is a closed curve · Nerd Heaven</title>
+<meta name="description" content="A tribute to Atari's 1982 vector rarity Quantum: no gun, no fire button — steer a probe and capture subatomic particles by drawing closed loops around them.">
+<style>
+  :root{--ink:#e8ecf4;--dim:#9aa7bd;--accent:#7ee2ff;--gold:#ffcf7d;--red:#ff7d7d;--panel:#12182b;--line:#263355}
+  *{box-sizing:border-box}
+  body{margin:0;background:#05070f;color:var(--ink);font:16px/1.55 "Segoe UI",system-ui,-apple-system,sans-serif}
+  .wrap{max-width:1020px;margin:0 auto;padding:28px 20px 60px}
+  .crumb{color:var(--gold);letter-spacing:.18em;font-size:12px;text-transform:uppercase;margin:0 0 8px}
+  h1{font-size:32px;margin:0 0 10px;line-height:1.2}
+  h1 .thin{color:var(--accent)}
+  p.lede{color:var(--dim);max-width:72ch}
+  .stage{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin:18px 0}
+  canvas{display:block;width:100%;height:auto;background:#030409;border-radius:8px;cursor:none}
+  .hud{display:flex;gap:22px;flex-wrap:wrap;font-family:ui-monospace,Consolas,monospace;font-size:14px;color:var(--dim);padding:10px 4px 2px}
+  .hud b{color:var(--ink)}
+  .hud button{background:#0d1322;color:var(--dim);border:1px solid var(--line);border-radius:8px;padding:3px 12px;font:inherit;cursor:pointer}
+  .hud button.on{color:var(--gold);border-color:var(--gold)}
+  table.keys{border-collapse:collapse;margin:10px 0;font-size:15px}
+  table.keys td{padding:3px 14px 3px 0;color:var(--dim)}
+  table.keys td:first-child{color:var(--ink);font-family:ui-monospace,Consolas,monospace;white-space:nowrap}
+  details{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin:16px 0}
+  summary{cursor:pointer;font-weight:600}
+  details p,details li{color:var(--dim)}
+  details b,details strong{color:var(--ink)}
+  .note{border-left:3px solid var(--gold);background:#0d1322;padding:12px 16px;border-radius:0 10px 10px 0;margin:16px 0;color:var(--dim)}
+  .note b{color:var(--ink)}
+  a{color:var(--accent)}
+  footer{margin-top:34px;color:var(--dim);font-size:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="crumb">Nerd Heaven · Dad's Arcade · Vector Shelf</p>
+  <h1>Quantum <span class="thin">— the weapon is a closed curve</span></h1>
+  <p class="lede">A tribute to Atari's <b>Quantum</b> (1982), the rarest game on this shelf — a few hundred cabinets,
+  designed by Betty Ryan. There is no gun and no fire button. You are a probe in subatomic space, and your trail fades
+  behind you. <b>Draw a loop that closes</b>, and everything inside the curve is captured. The weapon is not a
+  projectile; it is the difference between inside and outside.</p>
+
+  <div class="stage">
+    <canvas id="cv" width="900" height="600" aria-label="Quantum field"></canvas>
+    <div class="hud">
+      <span>SCORE <b id="hScore">0</b></span>
+      <span>BEST <b id="hBest">0</b></span>
+      <span>LEVEL <b id="hLevel">1</b></span>
+      <span>PROBES <b id="hLives">3</b></span>
+      <span>CAPTURED <b id="hCap">0</b> / <b id="hQuota">6</b></span>
+      <button id="btnStart">▶ Start</button>
+      <button id="btnPause">⏸ Pause</button>
+      <button id="btnSound" class="on">🔊 Sound</button>
+    </div>
+  </div>
+
+  <table class="keys">
+    <tr><td>Mouse</td><td>Steer the probe (the trackball) — it follows, fast</td></tr>
+    <tr><td>Arrows / WASD</td><td>Steer by keys when no mouse is handy</td></tr>
+    <tr><td>Close a loop</td><td>Cross your own trail — what is inside is captured</td></tr>
+    <tr><td>P</td><td>Pause</td></tr>
+  </table>
+
+  <details>
+    <summary>How it plays — and what the 1982 original did</summary>
+    <p><b>Know your particles.</b> <b>Electrons</b> (100) drift slow and safe. <b>Positrons</b> (150) weave.
+    <b>Photons</b> (200) are small and quick. <b>Nuclei</b> (300) are the fortune and the trap: worth most inside a
+    loop, fatal to touch with the probe itself. Capture the level's quota and the field restocks faster and meaner.
+    Three probes.</p>
+    <p><b>The trail is a budget.</b> It lives about two seconds, so a loop must be drawn at a size your trail can
+    afford: too grand and the far side evaporates before you arrive; too timid and you capture nothing but vacuum.
+    The game is that sizing judgement, made at speed, forever.</p>
+    <p><b>The original</b> (Atari, 1982) was steered by a trackball the size of a grapefruit, signed its high scores
+    with a drawn signature, and sold so few cabinets that it became one of the most collectible vector games ever
+    made — a geometry lesson the market declined and history kept. <a href="../../nerd-heaven-tech-support/quantum-lesson.html">📖 Read the lesson</a>
+    — point-in-polygon, the Jordan curve, and drawing as a verb.</p>
+  </details>
+
+  <p class="note"><b>House rules:</b> this is an original-code tribute, built for this arcade — no ROMs, no original assets,
+  nothing uploaded. Your best score is kept in this browser only.</p>
+
+  <footer>
+    <p><a href="../index.html">← Back to David's Arcade</a> · <a href="../../../arcade.html">The Arcade shelf</a> ·
+    <a href="../../nerd-heaven-tech-support/quantum-lesson.html">📖 The Quantum lesson</a></p>
+  </footer>
+</div>
+<script>
+'use strict';
+/* ================= Quantum =================
+   No projectiles. The probe lays a fading trail; when the trail crosses
+   itself, the segment between the crossings is a closed polygon, and
+   every particle inside it (point-in-polygon, ray casting) is captured.
+   The Jordan curve theorem, played at trackball speed. */
+var cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+var W = 900, H = 600, TRAIL_LIFE = 2.3;
+var probe = { x: 450, y: 300, alive: true };
+var pointer = { x: 450, y: 300, seen: false };
+var trail = [], particles = [], parts = [], flashes = [];
+var score = 0, best = +(localStorage.getItem('quantum-best') || 0);
+var lives = 3, level = 0, captured = 0, quota = 6, state = 'ready', deathT = 0, interT = 0;
+var keys = {}, sndOn = true, AC = null, paused = false;
+document.getElementById('hBest').textContent = best;
+function audio(){ if (!AC) { try { AC = new (window.AudioContext||window.webkitAudioContext)(); } catch(e){} }
+  if (AC && AC.state === 'suspended') AC.resume(); return AC; }
+function beep(fr, dur, type, vol, slide){
+  if (!sndOn || !audio()) return;
+  var t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain();
+  o.type = type || 'square'; o.frequency.setValueAtTime(fr, t);
+  if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, fr + slide), t + dur);
+  g.gain.setValueAtTime(vol || 0.05, t); g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+  o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + dur + 0.02);
+}
+var PTYPE = {
+  electron: { val: 100, col: '#7ee2ff', r: 9 },
+  positron: { val: 150, col: '#b7ffce', r: 9 },
+  photon:   { val: 200, col: '#ffe9a8', r: 6 },
+  nucleus:  { val: 300, col: '#ff7d7d', r: 11 }
+};
+function spawnParticle(force){
+  var roll = Math.random();
+  var type = force || (roll < 0.45 ? 'electron' : roll < 0.68 ? 'positron' : roll < 0.86 ? 'photon' : 'nucleus');
+  var a = Math.random() * Math.PI * 2;
+  var sp = (type === 'photon' ? 120 : type === 'nucleus' ? 42 : 62) * (1 + level * 0.06);
+  particles.push({ x: 90 + Math.random() * 720, y: 80 + Math.random() * 440,
+    vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, type: type, t: Math.random() * 6.28, sp: sp });
+}
+function startLevel(){
+  level++; quota = 5 + level; captured = 0; particles = []; trail = [];
+  var n = 6 + level * 2;
+  for (var i = 0; i < n; i++) spawnParticle();
+  if (level >= 2) spawnParticle('nucleus');
+  document.getElementById('hLevel').textContent = level;
+  document.getElementById('hQuota').textContent = quota; syncHud();
+}
+function startGame(){
+  score = 0; lives = 3; level = 0; parts = []; flashes = [];
+  probe.x = 450; probe.y = 300; probe.alive = true; pointer.x = 450; pointer.y = 300; interT = 0;
+  state = 'play'; startLevel();
+  beep(262, 0.1, 'square', 0.05); setTimeout(function(){ beep(523, 0.14, 'square', 0.05); }, 110);
+}
+function syncHud(){
+  document.getElementById('hScore').textContent = score;
+  document.getElementById('hLives').textContent = Math.max(0, lives);
+  document.getElementById('hCap').textContent = captured;
+  if (score > best) { best = score; localStorage.setItem('quantum-best', best); document.getElementById('hBest').textContent = best; }
+}
+function burst(x, y, col, n){
+  for (var i = 0; i < (n || 10); i++) parts.push({ x: x, y: y, vx: (Math.random()*2-1)*150, vy: (Math.random()*2-1)*150, t: 0, life: 0.5, col: col });
+}
+function killProbe(){
+  if (!probe.alive || state !== 'play') return;
+  probe.alive = false; lives--; burst(probe.x, probe.y, '#aee6ff', 18); trail = [];
+  beep(150, 0.4, 'sawtooth', 0.08, -100); syncHud();
+  deathT = 1.3;
+  if (lives <= 0) state = 'over';
+}
+function inPoly(px, py, poly){
+  var inside = false;
+  for (var i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    var xi = poly[i].x, yi = poly[i].y, xj = poly[j].x, yj = poly[j].y;
+    if (((yi > py) !== (yj > py)) && (px < (xj - xi) * (py - yi) / (yj - yi) + xi)) inside = !inside;
+  }
+  return inside;
+}
+function tryCloseLoop(now){
+  /* the probe has come back near an older trail point: the segment
+     between them is a closed polygon. Capture what is inside it. */
+  if (trail.length < 14) return;
+  for (var i = 0; i < trail.length - 12; i++) {
+    var p = trail[i];
+    if (now - p.t > 0.55 && Math.hypot(p.x - probe.x, p.y - probe.y) < 15) {
+      var poly = trail.slice(i);
+      if (poly.length < 12) return;
+      var got = 0;
+      for (var k = particles.length - 1; k >= 0; k--) {
+        var pt = particles[k];
+        if (inPoly(pt.x, pt.y, poly)) {
+          score += PTYPE[pt.type].val; captured += 1; got++;
+          burst(pt.x, pt.y, PTYPE[pt.type].col, 10);
+          flashes.push({ x: pt.x, y: pt.y, val: PTYPE[pt.type].val, t: 0 });
+          particles.splice(k, 1);
+        }
+      }
+      flashes.push({ poly: poly, t: 0 });
+      trail = trail.slice(0, Math.max(0, i - 2));
+      if (got > 0) { beep(520 + got * 90, 0.16, 'square', 0.06, 160); syncHud(); }
+      else beep(220, 0.08, 'square', 0.03);
+      return;
+    }
+  }
+}
+var lastT = performance.now();
+function step(nowMs){
+  var now = nowMs / 1000;
+  var dt = Math.min(0.05, (nowMs - lastT) / 1000); lastT = nowMs;
+  if (!paused && state === 'play') {
+    if (probe.alive) {
+      var tx = pointer.x, ty = pointer.y;
+      var kx = 0, ky = 0;
+      if (keys.ArrowLeft || keys.a || keys.A) kx = -1;
+      if (keys.ArrowRight || keys.d || keys.D) kx = 1;
+      if (keys.ArrowUp || keys.w || keys.W) ky = -1;
+      if (keys.ArrowDown || keys.s || keys.S) ky = 1;
+      if (kx || ky) { tx = probe.x + kx * 120; ty = probe.y + ky * 120; }
+      var dx = tx - probe.x, dy = ty - probe.y, d = Math.hypot(dx, dy);
+      var maxStep = 880 * dt;
+      if (d > 0.5) {
+        var mv = Math.min(d, maxStep);
+        probe.x += dx / d * mv; probe.y += dy / d * mv;
+        var last = trail[trail.length - 1];
+        if (!last || Math.hypot(probe.x - last.x, probe.y - last.y) > 7) {
+          trail.push({ x: probe.x, y: probe.y, t: now });
+        }
+      }
+      probe.x = Math.max(14, Math.min(W - 14, probe.x));
+      probe.y = Math.max(14, Math.min(H - 14, probe.y));
+      while (trail.length && now - trail[0].t > TRAIL_LIFE) trail.shift();
+      tryCloseLoop(now);
+      /* only the nucleus kills by touch */
+      for (var i = 0; i < particles.length; i++) {
+        var p = particles[i];
+        if (p.type === 'nucleus' && Math.hypot(p.x - probe.x, p.y - probe.y) < PTYPE.nucleus.r + 6) { killProbe(); break; }
+      }
+    } else {
+      deathT -= dt;
+      if (deathT <= 0 && lives > 0 && state === 'play') { probe.x = 450; probe.y = 300; probe.alive = true; trail = []; }
+    }
+    particles.forEach(function(p){
+      p.t += dt * 2;
+      if (p.type === 'positron') { var a = Math.atan2(p.vy, p.vx) + Math.sin(p.t) * 1.1 * dt; p.vx = Math.cos(a) * p.sp; p.vy = Math.sin(a) * p.sp; }
+      p.x += p.vx * dt; p.y += p.vy * dt;
+      if (p.x < 26) { p.x = 26; p.vx = Math.abs(p.vx); } if (p.x > W - 26) { p.x = W - 26; p.vx = -Math.abs(p.vx); }
+      if (p.y < 26) { p.y = 26; p.vy = Math.abs(p.vy); } if (p.y > H - 26) { p.y = H - 26; p.vy = -Math.abs(p.vy); }
+    });
+    if (captured >= quota && state === 'play') {
+      score += 250; state = 'level-up'; syncHud();
+      setTimeout(function(){ if (state === 'level-up') { state = 'play'; startLevel(); } }, 1100);
+    }
+    if (particles.length < 4 && state === 'play') spawnParticle();
+  }
+  parts.forEach(function(p){ p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; });
+  parts = parts.filter(function(p){ return p.t < p.life; });
+  flashes.forEach(function(f){ f.t += dt; });
+  flashes = flashes.filter(function(f){ return f.t < 0.7; });
+  draw(now);
+  requestAnimationFrame(step);
+}
+function drawParticle(p, t){
+  ctx.save(); ctx.translate(p.x, p.y);
+  ctx.strokeStyle = PTYPE[p.type].col; ctx.lineWidth = 1.9;
+  if (p.type === 'electron') {
+    ctx.beginPath(); ctx.arc(0, 0, 9, 0, 6.29); ctx.stroke();
+    ctx.rotate(t * 2.4); ctx.beginPath(); ctx.ellipse(0, 0, 13, 5, 0, 0, 6.29); ctx.stroke();
+  } else if (p.type === 'positron') {
+    ctx.rotate(t * 1.8);
+    ctx.beginPath(); ctx.moveTo(0, -10); ctx.lineTo(9, 6); ctx.lineTo(-9, 6); ctx.closePath(); ctx.stroke();
+    ctx.fillStyle = PTYPE[p.type].col; ctx.fillRect(-1.8, -1.8, 3.6, 3.6);
+  } else if (p.type === 'photon') {
+    ctx.rotate(t * 3.2);
+    ctx.beginPath(); ctx.moveTo(-9, 0); ctx.lineTo(0, -3.4); ctx.lineTo(9, 0); ctx.lineTo(0, 3.4); ctx.closePath(); ctx.stroke();
+  } else {
+    ctx.beginPath(); ctx.arc(0, 0, 11, 0, 6.29); ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, 0, 5, 0, 6.29); ctx.stroke();
+    ctx.rotate(t * 1.2);
+    for (var k = 0; k < 3; k++) { ctx.save(); ctx.rotate(k * 2.09); ctx.beginPath(); ctx.arc(15, 0, 3, 0, 6.29); ctx.stroke(); ctx.restore(); }
+  }
+  ctx.restore();
+}
+function draw(now){
+  ctx.fillStyle = '#030409'; ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = 'rgba(126,226,255,0.4)'; ctx.lineWidth = 1.6;
+  ctx.strokeRect(18, 18, W - 36, H - 36);
+  /* captured-loop flashes */
+  flashes.forEach(function(f){
+    if (f.poly) {
+      ctx.strokeStyle = 'rgba(255,207,125,' + (0.85 * (1 - f.t / 0.7)) + ')'; ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      f.poly.forEach(function(p, i){ if (i === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y); });
+      ctx.closePath(); ctx.stroke();
+    } else {
+      ctx.fillStyle = 'rgba(255,233,168,' + (1 - f.t / 0.7) + ')';
+      ctx.font = '700 15px ui-monospace,Consolas,monospace'; ctx.textAlign = 'center';
+      ctx.fillText('+' + f.val, f.x, f.y - 14 - f.t * 16);
+    }
+  });
+  /* the trail, fading by age */
+  if (trail.length > 1) {
+    for (var i = 1; i < trail.length; i++) {
+      var age = (now - trail[i].t) / TRAIL_LIFE;
+      ctx.strokeStyle = 'rgba(126,226,255,' + (0.95 * (1 - age)) + ')';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.moveTo(trail[i - 1].x, trail[i - 1].y); ctx.lineTo(trail[i].x, trail[i].y); ctx.stroke();
+    }
+  }
+  particles.forEach(function(p){ drawParticle(p, now); });
+  if (probe.alive) {
+    ctx.save(); ctx.translate(probe.x, probe.y);
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.shadowColor = 'rgba(160,220,255,0.9)'; ctx.shadowBlur = 9;
+    ctx.beginPath(); ctx.arc(0, 0, 6, 0, 6.29); ctx.stroke();
+    ctx.fillStyle = '#aee6ff'; ctx.fillRect(-1.8, -1.8, 3.6, 3.6);
+    ctx.restore();
+  }
+  parts.forEach(function(p){
+    ctx.strokeStyle = p.col; ctx.globalAlpha = 1 - p.t / p.life; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(p.x - 3.5, p.y); ctx.lineTo(p.x + 3.5, p.y); ctx.moveTo(p.x, p.y - 3.5); ctx.lineTo(p.x, p.y + 3.5); ctx.stroke();
+  });
+  ctx.globalAlpha = 1;
+  ctx.textAlign = 'center';
+  if (state === 'ready') {
+    ctx.fillStyle = 'rgba(3,4,9,0.74)'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#e8ecf4'; ctx.font = '700 38px "Segoe UI",sans-serif';
+    ctx.fillText('QUANTUM', 450, 250);
+    ctx.fillStyle = '#9aa7bd'; ctx.font = '17px "Segoe UI",sans-serif';
+    ctx.fillText('No gun. Draw the loop. Inside is captured.', 450, 288);
+    ctx.fillStyle = '#ffcf7d'; ctx.font = '700 19px "Segoe UI",sans-serif';
+    ctx.fillText('Press ▶ Start, or hit Enter', 450, 332);
+  } else if (state === 'level-up') {
+    ctx.fillStyle = '#ffcf7d'; ctx.font = '700 26px "Segoe UI",sans-serif';
+    ctx.fillText('QUOTA MET — LEVEL ' + (level + 1), 450, 210);
+  } else if (state === 'over') {
+    ctx.fillStyle = 'rgba(3,4,9,0.78)'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#ff7d7d'; ctx.font = '700 36px "Segoe UI",sans-serif';
+    ctx.fillText('THE FIELD GOES QUIET', 450, 256);
+    ctx.fillStyle = '#e8ecf4'; ctx.font = '18px "Segoe UI",sans-serif';
+    ctx.fillText('Score ' + score + ' · reached level ' + level, 450, 298);
+    ctx.fillStyle = '#ffcf7d'; ctx.font = '700 18px "Segoe UI",sans-serif';
+    ctx.fillText('Press ▶ Start to draw again', 450, 340);
+  }
+  ctx.textAlign = 'left';
+}
+/* ================= input ================= */
+function canvasPos(e){
+  var r = cv.getBoundingClientRect();
+  var cx = (e.touches ? e.touches[0].clientX : e.clientX), cy = (e.touches ? e.touches[0].clientY : e.clientY);
+  return { x: (cx - r.left) * W / r.width, y: (cy - r.top) * H / r.height };
+}
+cv.addEventListener('mousemove', function(e){ pointer = canvasPos(e); pointer.seen = true; });
+cv.addEventListener('mousedown', function(e){ pointer = canvasPos(e); });
+cv.addEventListener('touchmove', function(e){ pointer = canvasPos(e); e.preventDefault(); }, { passive: false });
+window.addEventListener('keydown', function(e){
+  keys[e.key] = true;
+  if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].indexOf(e.key) >= 0) e.preventDefault();
+  if (e.key === 'Enter' && state !== 'play' && state !== 'level-up') startGame();
+  if (e.key === 'p' || e.key === 'P') togglePause();
+});
+window.addEventListener('keyup', function(e){ keys[e.key] = false; });
+function togglePause(){
+  if (state !== 'play') return;
+  paused = !paused;
+  document.getElementById('btnPause').textContent = paused ? '▶ Resume' : '⏸ Pause';
+}
+document.getElementById('btnStart').addEventListener('click', startGame);
+document.getElementById('btnPause').addEventListener('click', togglePause);
+document.getElementById('btnSound').addEventListener('click', function(){
+  sndOn = !sndOn; this.classList.toggle('on', sndOn); this.textContent = sndOn ? '🔊 Sound' : '🔇 Muted';
+});
+requestAnimationFrame(step);
+window.__quantum = {
+  state: function(){ return { state: state, score: score, lives: lives, level: level, captured: captured, quota: quota,
+    particles: particles.length, trail: trail.length, probe: { x: Math.round(probe.x), y: Math.round(probe.y), alive: probe.alive } }; },
+  start: startGame,
+  setParticles: function(list){ particles = list.map(function(p){ return { x: p[0], y: p[1], vx: 0, vy: 0, type: p[2] || 'electron', t: 0, sp: 0 }; }); },
+  pointerTo: function(x, y){ pointer.x = x; pointer.y = y; }
+};
+</script>
+</body>
+</html>

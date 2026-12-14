@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Space Duel — the lesson · Nerd Heaven</title>
+<meta name="description" content="The lesson behind Space Duel: constraint physics — a tether as an inequality enforced on two bodies equally, Newton's third law as a cooperative mechanic.">
+<style>
+  :root{--ink:#e8ecf4;--dim:#9aa7bd;--accent:#7ee2ff;--gold:#ffcf7d;--red:#ff7d7d;--panel:#12182b;--line:#263355}
+  *{box-sizing:border-box}
+  body{margin:0;background:#05070f;color:var(--ink);font:16px/1.6 "Segoe UI",system-ui,-apple-system,sans-serif}
+  .wrap{max-width:920px;margin:0 auto;padding:28px 20px 60px}
+  .crumb{color:var(--gold);letter-spacing:.18em;font-size:12px;text-transform:uppercase;margin:0 0 8px}
+  h1{font-size:31px;margin:0 0 6px;line-height:1.25}
+  h1 .thin{color:var(--accent)}
+  h2{font-size:21px;margin:28px 0 8px}
+  p,li{color:var(--dim)}
+  b,strong{color:var(--ink)}
+  code{font-family:ui-monospace,Consolas,monospace;color:var(--accent);font-size:.93em}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 20px;margin:16px 0}
+  .card p:first-child{margin-top:0}.card p:last-child{margin-bottom:0}
+  .formula{font-family:ui-monospace,Consolas,monospace;color:var(--ink);background:#0d1322;border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin:12px 0;overflow-x:auto;white-space:nowrap}
+  a{color:var(--accent)}
+  footer{margin-top:34px;color:var(--dim);font-size:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="crumb">Nerd Heaven · The Lessons · Vector Shelf</p>
+  <h1>Space Duel <span class="thin">— one inequality, two hulls</span></h1>
+  <p>Every other game on this shelf simulates free bodies: ships, rocks, shots, each answering only to forces.
+  <b>Space Duel</b> (Atari, 1982) adds a second kind of rule — a <b>constraint</b> — and builds the whole game on it. Two
+  ships, one tether, and a law that is not a force at all:</p>
+  <div class="formula">distance(ship A, ship B) ≤ 92&nbsp;&nbsp;&nbsp;·&nbsp;&nbsp;&nbsp; enforced every frame, on both hulls equally</div>
+
+  <h2>How you enforce an inequality with physics</h2>
+  <p>A force pushes; a constraint <i>corrects</i>. Each frame, after both ships have moved freely, the game measures the
+  distance. Inside the limit, nothing happens — the tether hangs slack and the ships are strangers. Beyond it, the
+  excess is removed symmetrically: each hull gives back half the overshoot, and any velocity still separating them
+  along the line is split away, half from each. Total momentum is conserved by construction — the correction adds
+  nothing and removes nothing; it only redistributes. That is Newton's third law not as a slogan but as bookkeeping:
+  every pull your thrust exerts on your partner comes back out of your own velocity, exactly, in the same frame.</p>
+
+  <h2>What the constraint does to play</h2>
+  <p>The pair becomes a dumbbell. Thrust at right angles to the tether and the machine rotates around its centre of
+  mass; thrust along it and the far ship arrives a moment later, whether it wanted to or not. Skilled tethered play is
+  therefore choreography: you are always flying two ships, one of them by proxy. Owen Rubin's original sold this as
+  one option among three (tethered team, free team, duel) in Atari's first colour vector cabinet; the tether is the
+  one history remembers, because it is the one that makes a second player a <i>physical fact</i> instead of a second
+  gun. In this tribute the far hull is flown by a plain steering pilot — he aims, closes, and fires by the same rules
+  you do, and the tether treats his mistakes exactly as it treats yours.</p>
+
+  <div class="card">
+    <p><b>What the audit measured</b> (real input path, headless Chrome, this page's own file): the test seam placed the
+    two ships <b>500 units apart</b> — five tether-lengths — and let the game run. Within a second the constraint had
+    collected its debt and the measured tether read exactly <b>92</b>, the stated length, enforced through the real
+    motion loop. A shape parked off the player's nose then died to a real Space-fired shot. Zero page exceptions.</p>
+    <p><b>Honest limits:</b> the original's untethered and versus modes are not in this tribute, nor is its second
+    human. The respawn — a lost hull re-forms at tether's length from its partner — is the tribute's courtesy; the
+    cabinet simply charged you a ship.</p>
+  </div>
+
+  <footer>
+    <p><a href="space-duel.html">▶ Play Space Duel</a> · <a href="index.html">← Back to Nerd Heaven</a> ·
+    <a href="../../arcade.html">The Arcade shelf</a></p>
+    <p>An original lesson for an original-code tribute. No ROMs, no original assets.</p>
+  </footer>
+</div>
+</body>
+</html>
