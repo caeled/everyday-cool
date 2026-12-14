@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>The Vector Room — one console, fourteen games · Nerd Heaven</title>
+<meta name="description" content="A VR room with a single console and a big screen: all twelve vector-shelf tributes plus Shardstorm and Mine Storm, playable from one standing place — and Tailgunner expanded into the room's volume.">
+<script src="https://aframe.io/releases/1.7.0/aframe.min.js"></script>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #04060e; }
+  #help { position: fixed; left: 10px; bottom: 10px; z-index: 10; max-width: 430px;
+    background: rgba(6,10,24,.85); color: #d6def5; border: 1px solid #2a3644; border-radius: 10px;
+    padding: 10px 12px; font: 13px/1.5 system-ui, sans-serif; }
+  #help a { color: #7ec8ff; }
+  #help b { color: #fff; }
+  #feed { position: fixed; right: 10px; bottom: 10px; z-index: 9; width: 300px; height: 212px;
+    opacity: .9; pointer-events: none; border: 1px solid #2a3644; border-radius: 6px; background: #000; }
+  #feedLabel { position: fixed; right: 10px; bottom: 228px; z-index: 9; color: #7d8aa5;
+    font: 10px system-ui, sans-serif; letter-spacing: .12em; }
+</style>
+</head>
+<body>
+<div id="help"><b>The Vector Room.</b> One console, one big screen, fourteen games — the twelve vector tributes plus
+<b>Shardstorm</b> and <b>Mine Storm</b>. Point at a panel on the console and pull the trigger (or click) to load a game;
+<b>START</b> begins it, the pad and <b>FIRE</b> play it, and pointing at the screen itself aims the mouse in
+mouse-driven games. Left thumbstick also drives the pad. <b>VOLUME</b> is lit for Tailgunner: the screen goes glass
+and the dive comes through it, into the room. Desktop: your real keyboard and mouse work too — the mouse steers the
+screen pointer, keys go straight to the game. <a href="index.html">Nerd Heaven</a> ·
+<a href="vector-room-lesson.html">The lesson</a></div>
+<div id="feedLabel">FEED SOURCE</div>
+<iframe id="feed" title="Game feed source" sandbox="allow-scripts allow-same-origin"></iframe>
+
+<a-scene id="scene" renderer="antialias: true" background="color: #020409"
+         vr-mode-ui="enabled: true" device-orientation-permission-ui="enabled: false">
+  <a-entity id="rig" position="0 0 1.4">
+    <a-entity id="cam" position="0 1.6 0" camera="near: 0.05; far: 120" look-controls="pointerLockEnabled: false"></a-entity>
+    <a-entity id="leftHand" laser-controls="hand: left" raycaster="objects: .clickable; far: 30"></a-entity>
+    <a-entity id="rightHand" laser-controls="hand: right" raycaster="objects: .clickable; far: 30"></a-entity>
+  </a-entity>
+  <a-entity cursor="rayOrigin: mouse" raycaster="objects: .clickable; far: 80"></a-entity>
+  <a-entity light="type: hemisphere; color: #bfe3ff; groundColor: #0a1030; intensity: 0.8"></a-entity>
+
+  <!-- the room: a floor grid, wireframe columns, and darkness -->
+  <a-entity id="room"></a-entity>
+
+  <!-- the big screen -->
+  <a-box id="screenFrame" position="0 3 -5.4" width="9.6" height="6.6" depth="0.18" color="#0a0f1e"></a-box>
+  <a-plane id="screen" class="clickable" position="0 3 -5.28" width="9" height="6"
+           material="shader: flat; transparent: true"></a-plane>
+  <a-text id="screenTitle" value="THE VECTOR ROOM" position="0 6.62 -5.2" align="center" width="9" color="#7ee2ff"></a-text>
+  <a-text id="screenSub" value="pick a game at the console" position="0 6.28 -5.2" align="center" width="6" color="#5f708f"></a-text>
+
+  <!-- the console -->
+  <a-entity id="console" position="0 0 -1.3">
+    <a-box position="0 0.5 0" width="3.5" height="1" depth="0.85" color="#0b1122"></a-box>
+    <a-entity id="deck" position="0 1.06 0.02" rotation="-52 0 0"></a-entity>
+  </a-entity>
+
+  <a-entity id="volumeField"></a-entity>
+  <a-text id="volumeHud" value="" position="0 5.4 -4.6" align="center" width="7" color="#ffb35c" visible="false"></a-text>
+</a-scene>
+
+<script>
+(function () {
+  'use strict';
+  /* ================================================================
+     THE VECTOR ROOM — Steven's concept (Dec 13, 2026): "a VR room
+     that can just be one card — stepping in, you have a console and
+     a selection for any of the vector games, standing in front of a
+     large screen to play them. Several of them can be expanded to
+     volume." v1: the console, the screen, all fourteen playable;
+     Tailgunner is the first volume expansion — Steven's pick.
+     The screen is a live canvas texture fed from the selected game's
+     own page running in a same-origin frame beside the room; the
+     console forwards real key and mouse events into that frame, so
+     the games on the screen are the audited flat games themselves,
+     not ports. The feed needs a served page (site, app, PowellServer)
+     — from a lone file:// the frame is cross-origin and the screen
+     says so instead of pretending.
+     ================================================================ */
+  var GAMES = [
+    { id: 'tailgunner', name: 'TAILGUNNER', file: 'tailgunner.html', canvas: '#cv', start: 'button', volume: true },
+    { id: 'startrek', name: 'STAR TREK', file: 'star-trek.html', canvas: '#cv', start: 'button' },
+    { id: 'redbaron', name: 'RED BARON', file: 'red-baron.html', canvas: '#cv', start: 'button' },
+    { id: 'starcastle', name: 'STAR CASTLE', file: 'star-castle.html', canvas: '#cv', start: 'button' },
+    { id: 'ripoff', name: 'RIP OFF', file: 'rip-off.html', canvas: '#cv', start: 'button' },
+    { id: 'battlezone', name: 'BATTLEZONE', file: 'battlezone.html', canvas: '#cv', start: 'button' },
+    { id: 'spacewars', name: 'SPACE WARS', file: 'space-wars.html', canvas: '#cv', start: 'button' },
+    { id: 'omegarace', name: 'OMEGA RACE', file: 'omega-race.html', canvas: '#cv', start: 'button' },
+    { id: 'gravitar', name: 'GRAVITAR', file: 'gravitar.html', canvas: '#cv', start: 'button' },
+    { id: 'blackwidow', name: 'BLACK WIDOW', file: 'black-widow.html', canvas: '#cv', start: 'button' },
+    { id: 'spaceduel', name: 'SPACE DUEL', file: 'space-duel.html', canvas: '#cv', start: 'button' },
+    { id: 'quantum', name: 'QUANTUM', file: 'quantum.html', canvas: '#cv', start: 'button' },
+    { id: 'shardstorm', name: 'SHARDSTORM', file: 'shardstorm.html', canvas: '#game', start: 'enter' },
+    { id: 'minestorm', name: 'MINE STORM', file: 'the-vectrex-console.html', canvas: '#screen', start: 'key:a', fire: 'f' }
+  ];
+  var feed = document.getElementById('feed');
+  var current = null, gameCanvas = null, feedOk = false, mode = 'screen';
+  var texCanvas = document.createElement('canvas'); texCanvas.width = 900; texCanvas.height = 600;
+  var tctx = texCanvas.getContext('2d');
+  tctx.fillStyle = '#020409'; tctx.fillRect(0, 0, 900, 600);
+  tctx.strokeStyle = '#1d3a55'; tctx.lineWidth = 3; tctx.strokeRect(14, 14, 872, 572);
+  tctx.fillStyle = '#7ee2ff'; tctx.font = '700 44px system-ui, sans-serif'; tctx.textAlign = 'center';
+  tctx.fillText('THE VECTOR ROOM', 450, 268);
+  tctx.fillStyle = '#5f708f'; tctx.font = '22px system-ui, sans-serif';
+  tctx.fillText('fourteen games · one console · pick one below', 450, 312);
+  var texture = null;
+
+  function $(id) { return document.getElementById(id); }
+  function el(tag, attrs, parent) {
+    var e = document.createElement(tag);
+    for (var k in attrs) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+
+  /* ---------- room dressing: floor grid + wireframe columns ---------- */
+  (function buildRoom() {
+    var room = $('room');
+    var fc = document.createElement('canvas'); fc.width = fc.height = 256;
+    var fx = fc.getContext('2d');
+    fx.fillStyle = '#04060e'; fx.fillRect(0, 0, 256, 256);
+    fx.strokeStyle = 'rgba(70,140,190,0.55)'; fx.lineWidth = 2;
+    fx.strokeRect(1, 1, 254, 254);
+    var floor = el('a-plane', { position: '0 0 -8', rotation: '-90 0 0', width: 26, height: 44,
+      material: 'shader: flat' }, room);
+    floor.addEventListener('loaded', function () {
+      var tex = new THREE.CanvasTexture(fc);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(13, 22);
+      floor.getObject3D('mesh').material.map = tex;
+      floor.getObject3D('mesh').material.needsUpdate = true;
+    });
+    [-6.4, 6.4].forEach(function (x) {
+      [-1, -7, -13, -19].forEach(function (z) {
+        el('a-box', { position: x + ' 3 ' + z, width: 0.22, height: 6, depth: 0.22,
+          material: 'wireframe: true; color: #2b6ea8' }, room);
+      });
+      el('a-box', { position: x + ' 6.05 -10', width: 0.18, height: 0.18, depth: 26,
+        material: 'wireframe: true; color: #2b6ea8' }, room);
+    });
+  })();
+
+  /* ---------- the screen texture ---------- */
+  $('screen').addEventListener('loaded', function () {
+    texture = new THREE.CanvasTexture(texCanvas);
+    var mesh = $('screen').getObject3D('mesh');
+    mesh.material.map = texture; mesh.material.needsUpdate = true;
+  });
+  function drawFallback(msg) {
+    tctx.fillStyle = '#020409'; tctx.fillRect(0, 0, 900, 600);
+    tctx.strokeStyle = '#1d3a55'; tctx.lineWidth = 3; tctx.strokeRect(14, 14, 872, 572);
+    tctx.fillStyle = '#ffb35c'; tctx.font = '700 30px system-ui, sans-serif'; tctx.textAlign = 'center';
+    tctx.fillText('THE SCREEN NEEDS THE SERVED PAGE', 450, 250);
+    tctx.fillStyle = '#9aa7bd'; tctx.font = '20px system-ui, sans-serif';
+    tctx.fillText(msg, 450, 292);
+    tctx.fillText('Open this room from the site, the app, or PowellServer', 450, 326);
+    tctx.fillText('and the games light up here as themselves.', 450, 356);
+    if (texture) texture.needsUpdate = true;
+  }
+  function feedTick() {
+    if (mode === 'screen' && gameCanvas && feedOk) {
+      try {
+        var gw = gameCanvas.width, gh = gameCanvas.height;
+        var scale = Math.min(900 / gw, 600 / gh);
+        var dw = gw * scale, dh = gh * scale;
+        tctx.fillStyle = '#000'; tctx.fillRect(0, 0, 900, 600);
+        tctx.drawImage(gameCanvas, (900 - dw) / 2, (600 - dh) / 2, dw, dh);
+        if (texture) texture.needsUpdate = true;
+      } catch (e) { feedOk = false; drawFallback('The frame went cross-origin mid-game.'); }
+    }
+    requestAnimationFrame(feedTick);
+  }
+  requestAnimationFrame(feedTick);
+
+  /* ---------- console construction ---------- */
+  var panels = {};
+  function makePanel(parent, x, y, w, h, label, opts) {
+    opts = opts || {};
+    var p = el('a-plane', { 'class': 'clickable', position: x + ' ' + y + ' 0.012', width: w, height: h,
+      material: 'shader: flat; color: ' + (opts.color || '#101c33') }, parent);
+    var t = el('a-text', { value: label, position: '0 0 0.006', align: 'center', width: w * 2.1,
+      color: opts.textColor || '#9fd8ff' }, p);
+    p.dataset.action = opts.action || '';
+    if (opts.game) p.dataset.game = opts.game;
+    if (opts.key) p.dataset.key = opts.key;
+    panels[opts.action + (opts.game || '') + (opts.key || '')] = p;
+    return p;
+  }
+  (function buildConsole() {
+    var deck = $('deck');
+    el('a-plane', { position: '0 0 0', width: 3.4, height: 1.06, material: 'shader: flat; color: #0d1526' }, deck);
+    GAMES.forEach(function (g, i) {
+      var row = i < 7 ? 0 : 1, col = i % 7;
+      var x = -1.38 + col * 0.46, y = 0.33 - row * 0.235;
+      makePanel(deck, x, y, 0.42, 0.19, g.name, { action: 'select', game: g.id });
+    });
+    /* d-pad, left */
+    makePanel(deck, -1.32, -0.28, 0.19, 0.17, '▲', { action: 'hold', key: 'ArrowUp' });
+    makePanel(deck, -1.32, -0.47, 0.19, 0.17, '▼', { action: 'hold', key: 'ArrowDown' });
+    makePanel(deck, -1.53, -0.375, 0.19, 0.17, '◀', { action: 'hold', key: 'ArrowLeft' });
+    makePanel(deck, -1.11, -0.375, 0.19, 0.17, '▶', { action: 'hold', key: 'ArrowRight' });
+    /* the working buttons */
+    makePanel(deck, -0.42, -0.375, 0.62, 0.24, 'FIRE', { action: 'fire', color: '#3a1420', textColor: '#ff9d9d' });
+    makePanel(deck, 0.28, -0.375, 0.62, 0.24, 'START', { action: 'start', color: '#14331c', textColor: '#a8ffc4' });
+    makePanel(deck, 1.02, -0.375, 0.66, 0.24, 'VOLUME', { action: 'volume', color: '#101c33', textColor: '#5f708f' });
+    makePanel(deck, 1.5, 0.33, 0.24, 0.19, 'EXIT', { action: 'exit', color: '#101c33', textColor: '#5f708f' });
+    var title = el('a-text', { value: 'THE VECTOR ROOM', position: '-1.62 0.47 0.012', width: 2.4, color: '#7ee2ff' }, deck);
+  })();
+  function markSelected() {
+    GAMES.forEach(function (g) {
+      var p = panels['select' + g.id];
+      if (!p) return;
+      var on = current && current.id === g.id;
+      p.setAttribute('material', 'shader: flat; color: ' + (on ? '#4a3410' : '#101c33'));
+      var t = p.querySelector('a-text');
+      if (t) t.setAttribute('color', on ? '#ffd97a' : '#9fd8ff');
+    });
+    var v = panels['volume'];
+    if (v) {
+      var can = current && current.volume;
+      v.setAttribute('material', 'shader: flat; color: ' + (can ? '#4a3410' : '#101c33'));
+      var vt = v.querySelector('a-text');
+      if (vt) vt.setAttribute('color', can ? '#ffd97a' : '#5f708f');
+    }
+  }
+
+  /* ---------- loading a game into the frame ---------- */
+  function selectGame(id) {
+    var g = null;
+    GAMES.forEach(function (x) { if (x.id === id) g = x; });
+    if (!g) return;
+    exitVolume();
+    current = g; gameCanvas = null; feedOk = false;
+    $('screenTitle').setAttribute('value', g.name);
+    $('screenSub').setAttribute('value', 'loading…');
+    markSelected();
+    feed.onload = function () {
+      setTimeout(function () {
+        try {
+          var doc = feed.contentDocument;
+          gameCanvas = doc ? doc.querySelector(g.canvas) : null;
+          feedOk = !!gameCanvas;
+          $('screenSub').setAttribute('value', feedOk ? 'on the big screen — START plays it' : 'feed blocked here');
+          if (!feedOk) drawFallback('That game page would not share its canvas.');
+        } catch (e) {
+          feedOk = false;
+          $('screenSub').setAttribute('value', 'feed blocked here');
+          drawFallback('A lone local file cannot frame its neighbours.');
+        }
+      }, 350);
+    };
+    feed.src = g.file;
+  }
+  function pressStart() {
+    if (mode === 'volume') { volumeStart(); return; }
+    if (!current || !feedOk) return;
+    try {
+      var doc = feed.contentDocument, win = feed.contentWindow;
+      if (current.start === 'button') {
+        var btns = doc.querySelectorAll('button');
+        for (var i = 0; i < btns.length; i++) if (/Start/.test(btns[i].textContent)) { btns[i].click(); return; }
+        keyToFrame('Enter', true); setTimeout(function () { keyToFrame('Enter', false); }, 90);
+      } else if (current.start === 'enter') {
+        keyToFrame('Enter', true); setTimeout(function () { keyToFrame('Enter', false); }, 90);
+      } else if (current.start.indexOf('key:') === 0) {
+        var k = current.start.slice(4);
+        keyToFrame(k, true); setTimeout(function () { keyToFrame(k, false); }, 90);
+      }
+      $('screenSub').setAttribute('value', 'playing — the pad and FIRE are live');
+    } catch (e) { /* frame gone; the fallback text already explains */ }
+  }
+
+  /* ---------- forwarding real events into the frame ---------- */
+  function codeFor(key) {
+    if (key === ' ') return 'Space';
+    if (key === 'Enter') return 'Enter';
+    if (key.indexOf('Arrow') === 0) return key;
+    if (/^[a-z]$/.test(key)) return 'Key' + key.toUpperCase();
+    return key;
+  }
+  function keyToFrame(key, down) {
+    if (!feedOk || !feed.contentWindow) return;
+    try {
+      var win = feed.contentWindow;
+      var ev = new win.KeyboardEvent(down ? 'keydown' : 'keyup', { key: key, code: codeFor(key), bubbles: true, cancelable: true });
+      win.document.dispatchEvent(ev);
+    } catch (e) {}
+  }
+  function mouseToFrame(type, u, v) {
+    if (!feedOk || !gameCanvas) return;
+    try {
+      var win = feed.contentWindow;
+      var r = gameCanvas.getBoundingClientRect();
+      var cx = r.left + u * r.width, cy = r.top + v * r.height;
+      var ev = new win.MouseEvent(type, { clientX: cx, clientY: cy, bubbles: true, cancelable: true, button: 0 });
+      gameCanvas.dispatchEvent(ev);
+      if (type === 'mousedown') { var ev2 = new win.MouseEvent('mousedown', { clientX: cx, clientY: cy, bubbles: true, cancelable: true, button: 0 }); win.dispatchEvent(ev2); }
+    } catch (e) {}
+  }
+  var held = {};
+  function holdKey(key, on) {
+    if (on && !held[key]) { held[key] = true; keyToFrame(key, true); }
+    if (!on && held[key]) { held[key] = false; keyToFrame(key, false); }
+  }
+  function releaseAllHolds() {
+    for (var k in held) holdKey(k, false);
+  }
+  function fireKey() { return (current && current.fire) || ' '; }
+
+  /* ---------- input routing: the pull is counted by gesture ----------
+     Presses are taken on triggerdown / mousedown only. The 'click'
+     that a Quest trigger pull also delivers on release is never
+     listened to, so one pull can never fire a panel twice. */
+  function intersectionOf(sourceEl) {
+    var rc = sourceEl && sourceEl.components && sourceEl.components.raycaster;
+    if (!rc) return null;
+    var els = rc.intersectedEls || [];
+    if (!els.length) return null;
+    var inter = null;
+    (rc.intersections || []).forEach(function (it) { if (it.object && it.object.el === els[0]) inter = it; });
+    return { el: els[0], uv: inter ? inter.uv : null };
+  }
+  function press(hit) {
+    if (!hit) { if (mode === 'volume') volumeFire(); return; }
+    var a = hit.el.dataset.action;
+    if (hit.el.id === 'screen') {
+      if (mode === 'volume') { volumeFire(); return; }
+      if (hit.uv) mouseToFrame('mousedown', hit.uv.x, 1 - hit.uv.y);
+      return;
+    }
+    if (a === 'select') selectGame(hit.el.dataset.game);
+    else if (a === 'start') pressStart();
+    else if (a === 'volume') toggleVolume();
+    else if (a === 'exit') window.location.href = 'index.html';
+    else if (a === 'hold') holdKey(hit.el.dataset.key, true);
+    else if (a === 'fire') holdKey(fireKey(), true);
+  }
+  function release(hit) {
+    releaseAllHolds();
+    if (hit && hit.el.id === 'screen' && mode === 'screen' && hit.uv) mouseToFrame('mouseup', hit.uv.x, 1 - hit.uv.y);
+  }
+  ['leftHand', 'rightHand'].forEach(function (hid) {
+    var h = $(hid);
+    h.addEventListener('triggerdown', function () { press(intersectionOf(h)); });
+    h.addEventListener('triggerup', function () { release(intersectionOf(h)); });
+    h.addEventListener('axismove', function (e) {
+      var ax = e.detail.axis || [];
+      var x = ax[0] || 0, y = ax[1] || 0;
+      holdKey('ArrowRight', x > 0.55); holdKey('ArrowLeft', x < -0.55);
+      holdKey('ArrowDown', y > 0.55); holdKey('ArrowUp', y < -0.55);
+    });
+  });
+  var cursorEl = document.querySelector('[cursor]');
+  var sceneEl = $('scene');
+  sceneEl.addEventListener('mousedown', function () { press(intersectionOf(cursorEl)); });
+  sceneEl.addEventListener('mouseup', function () { release(intersectionOf(cursorEl)); });
+  /* screen pointer: the mouse / right laser steers the game's own mouse */
+  setInterval(function () {
+    if (mode !== 'screen' || !feedOk) return;
+    [cursorEl, $('rightHand')].forEach(function (src) {
+      var hit = intersectionOf(src);
+      if (hit && hit.el.id === 'screen' && hit.uv) mouseToFrame('mousemove', hit.uv.x, 1 - hit.uv.y);
+    });
+  }, 50);
+  /* desktop: the real keyboard plays the game on the screen */
+  window.addEventListener('keydown', function (e) {
+    if (mode === 'volume' && (e.key === ' ' || e.key === 'Enter')) { volumeFire(); return; }
+    if (feedOk && mode === 'screen') keyToFrame(e.key, true);
+  });
+  window.addEventListener('keyup', function (e) { if (feedOk && mode === 'screen') keyToFrame(e.key, false); });
+
+  /* ================================================================
+     TAILGUNNER, IN VOLUME — Steven's pick (Dec 13, 2026). The flat
+     game's argument survives the move: ships dive AT you, a kill
+     pays by the range at the moment it dies (far pays, near is
+     cheap), and anything that gets past you costs hull. The screen
+     goes glass and the dive comes through it.
+     ================================================================ */
+  var vol = { on: false, playing: false, score: 0, hull: 100, wave: 0, ships: [], toSpawn: 0, timer: 0, over: false };
+  var shipGeo = null;
+  function makeShipMesh(color) {
+    if (!shipGeo) {
+      var pts = [];
+      var V = { nose: [0, 0, -1.5], tail: [0, 0, 1.3], wl: [-1.35, 0, 0.75], wr: [1.35, 0, 0.75], top: [0, 0.5, 0.15], bot: [0, -0.5, 0.15] };
+      [['nose','wl'], ['nose','wr'], ['nose','top'], ['nose','bot'], ['wl','tail'], ['wr','tail'],
+       ['top','tail'], ['bot','tail'], ['wl','top'], ['wl','bot'], ['wr','top'], ['wr','bot']].forEach(function (e) {
+        pts.push(new THREE.Vector3().fromArray(V[e[0]]), new THREE.Vector3().fromArray(V[e[1]]));
+      });
+      shipGeo = new THREE.BufferGeometry().setFromPoints(pts);
+    }
+    return new THREE.LineSegments(shipGeo, new THREE.LineBasicMaterial({ color: color }));
+  }
+  function spawnShip(near) {
+    var field = $('volumeField').object3D;
+    var mesh = makeShipMesh(Math.random() < 0.5 ? 0x7ee2ff : 0xffb35c);
+    var px = 0, py = 1.7, pz = 1.4;
+    var tc = threeCam(); if (tc) { var wp = new THREE.Vector3(); tc.getWorldPosition(wp); px = wp.x; py = wp.y; pz = wp.z; }
+    var sx = (Math.random() * 9 - 4.5), sy = 0.7 + Math.random() * 2.9, sz = near ? -9 : -17 - Math.random() * 6;
+    mesh.position.set(sx, sy, sz);
+    var off = new THREE.Vector3((Math.random() * 1.6 - 0.8), (Math.random() * 1.2 - 0.6), 0);
+    var target = new THREE.Vector3(px + off.x, py + off.y, pz + 2.6);
+    var dir = target.clone().sub(mesh.position).normalize();
+    var speed = 5.2 + vol.wave * 0.55 + Math.random() * 1.4;
+    field.add(mesh);
+    vol.ships.push({ mesh: mesh, dir: dir, speed: speed, wob: Math.random() * 6.28 });
+    return mesh;
+  }
+  function clearShips() {
+    var field = $('volumeField').object3D;
+    vol.ships.forEach(function (s) { field.remove(s.mesh); });
+    vol.ships = [];
+  }
+  function volHud() {
+    $('volumeHud').setAttribute('value',
+      'TAILGUNNER · SCORE ' + vol.score + ' · HULL ' + Math.max(0, Math.round(vol.hull)) + ' · WAVE ' + Math.max(1, vol.wave) +
+      (vol.over ? ' · THE DIVE GOT THROUGH — START FLIES IT AGAIN' : ''));
+  }
+  function setScreenGlass(on) {
+    var mesh = $('screen').getObject3D('mesh');
+    if (mesh) { mesh.material.transparent = true; mesh.material.opacity = on ? 0.13 : 1; mesh.material.needsUpdate = true; }
+  }
+  function toggleVolume() {
+    if (vol.on) { exitVolume(); return; }
+    if (!current || !current.volume) return;
+    vol.on = true; mode = 'volume';
+    setScreenGlass(true);
+    $('screenTitle').setAttribute('value', 'TAILGUNNER — IN VOLUME');
+    $('screenSub').setAttribute('value', 'the dive comes through the glass — START flies it');
+    $('volumeHud').setAttribute('visible', 'true');
+    vol.playing = false; vol.score = 0; vol.hull = 100; vol.wave = 0; vol.over = false;
+    clearShips(); spawnShip(false); spawnShip(false);
+    volHud();
+  }
+  function exitVolume() {
+    if (!vol.on) return;
+    vol.on = false; vol.playing = false; mode = 'screen';
+    clearShips(); setScreenGlass(false);
+    $('volumeHud').setAttribute('visible', 'false');
+    if (current) { $('screenTitle').setAttribute('value', current.name); $('screenSub').setAttribute('value', 'back on the big screen'); }
+  }
+  function volumeStart() {
+    if (!vol.on) return;
+    vol.playing = true; vol.over = false; vol.score = 0; vol.hull = 100; vol.wave = 1; vol.toSpawn = 7; vol.timer = 0;
+    clearShips(); volHud();
+  }
+  var _camPos = new THREE.Vector3(), _camDir = new THREE.Vector3(), _toShip = new THREE.Vector3();
+  function threeCam() { var c = $('cam').components.camera; return c ? c.camera : null; }
+  function volumeFire() {
+    if (!vol.on || !vol.playing || vol.over) return;
+    var cam = threeCam(); if (!cam) return;
+    cam.getWorldPosition(_camPos); cam.getWorldDirection(_camDir);
+    var best = null, bestDist = 1e9;
+    vol.ships.forEach(function (s) {
+      _toShip.copy(s.mesh.position).sub(_camPos);
+      var d = _toShip.length(); _toShip.normalize();
+      var ang = Math.acos(Math.min(1, Math.max(-1, _toShip.dot(_camDir))));
+      var tol = Math.atan2(1.6, d) + 0.015;
+      if (ang < tol && d < bestDist) { best = s; bestDist = d; }
+    });
+    if (best) {
+      vol.score += Math.max(10, Math.min(100, Math.round(118 - bestDist * 4.6)));
+      removeShip(best); volHud();
+    }
+  }
+  function removeShip(s) {
+    $('volumeField').object3D.remove(s.mesh);
+    vol.ships = vol.ships.filter(function (x) { return x !== s; });
+  }
+  var clock = new THREE.Clock();
+  (function volTick() {
+    requestAnimationFrame(volTick);
+    var dt = Math.min(0.05, clock.getDelta());
+    if (!vol.on) return;
+    if (vol.playing && !vol.over) {
+      vol.timer -= dt;
+      if (vol.toSpawn > 0 && vol.timer <= 0) { spawnShip(false); vol.toSpawn--; vol.timer = 0.85; }
+      if (vol.toSpawn === 0 && vol.ships.length === 0) {
+        vol.wave++; vol.toSpawn = 6 + vol.wave * 2; vol.hull = Math.min(100, vol.hull + 25); volHud();
+      }
+    }
+    var cam = threeCam(); if (cam) cam.getWorldPosition(_camPos);
+    for (var i = vol.ships.length - 1; i >= 0; i--) {
+      var s = vol.ships[i];
+      s.wob += dt * 2;
+      s.mesh.position.addScaledVector(s.dir, s.speed * dt);
+      s.mesh.position.x += Math.sin(s.wob) * 0.35 * dt;
+      s.mesh.lookAt(s.mesh.position.clone().add(s.dir));
+      s.mesh.rotation.z += Math.sin(s.wob * 0.7) * 0.2 * dt;
+      if (vol.playing && s.mesh.position.z > _camPos.z + 0.7) {
+        removeShip(s); vol.hull -= 8; volHud();
+        if (vol.hull <= 0) { vol.over = true; vol.playing = false; volHud(); }
+      } else if (s.mesh.position.z > 4) removeShip(s);
+    }
+  })();
+
+  /* ---------- the audit seam ---------- */
+  window.__vectorroom = {
+    games: function () { return GAMES.map(function (g) { return g.id; }); },
+    current: function () { return current ? current.id : null; },
+    mode: function () { return mode; },
+    feedOk: function () { return feedOk; },
+    select: function (id) { selectGame(id); },
+    start: function () { pressStart(); },
+    enterVolume: function () { if (!vol.on) toggleVolume(); },
+    exitVolume: function () { exitVolume(); },
+    panelProject: function (action, key) {
+      /* screen-space centre of a console panel, for the bench's real mouse */
+      var p = null;
+      document.querySelectorAll('[data-action]').forEach(function (e) {
+        if (e.dataset.action === action && (!key || e.dataset.game === key || e.dataset.key === key)) p = e;
+      });
+      if (!p) return null;
+      var v = new THREE.Vector3();
+      p.object3D.getWorldPosition(v); v.project(threeCam());
+      return { x: (v.x * 0.5 + 0.5) * window.innerWidth, y: (-v.y * 0.5 + 0.5) * window.innerHeight };
+    },
+    screenStats: function () {
+      var d = tctx.getImageData(0, 0, 900, 600).data, sum = 0, n = 0, bright = 0;
+      for (var i = 0; i < d.length; i += 401) { var s = d[i] + d[i + 1] + d[i + 2]; sum += s; if (s > 150) bright++; n++; }
+      return { mean: sum / n, bright: bright, samples: n };
+    },
+    volume: {
+      state: function () { return { on: vol.on, playing: vol.playing, score: vol.score, hull: vol.hull, wave: vol.wave, ships: vol.ships.length, over: vol.over }; },
+      spawnNear: function () { return !!spawnShip(true); },
+      aimAtShip: function () {
+        if (!vol.ships.length) return false;
+        var cam = threeCam(); if (!cam) return false;
+        cam.getWorldPosition(_camPos);
+        var p = vol.ships[0].mesh.position;
+        var d = p.clone().sub(_camPos).normalize();
+        var yaw = Math.atan2(-d.x, -d.z) * 180 / Math.PI;
+        var pitch = Math.asin(Math.max(-1, Math.min(1, d.y))) * 180 / Math.PI;
+        $('cam').setAttribute('rotation', pitch + ' ' + yaw + ' 0');
+        return true;
+      },
+      shipDist: function () {
+        if (!vol.ships.length) return -1;
+        var cam = threeCam(); if (!cam) return -1;
+        cam.getWorldPosition(_camPos);
+        return vol.ships[0].mesh.position.distanceTo(_camPos);
+      }
+    }
+  };
+})();
+</script>
+</body>
+</html>

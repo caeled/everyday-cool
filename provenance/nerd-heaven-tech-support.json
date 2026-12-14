@@ -2,7 +2,7 @@
   "commit": "c19bbb3db16b80366369c994862b280806a7e5d6",
   "files": {
     ".gitignore": "79df2019fa8ee9c859c45ab50cbae7cd52e40bff",
-    "COLLECTION.md": "7a502f108e5a0419e10181c2b788d8cd063b370c",
+    "COLLECTION.md": "3b2605cc20c0ceb5986e705b03b9a82533c59c9b",
     "Download-Media.bat": "5a047f455d05a20214f08031f29402064399cbd4",
     "Download-Media.ps1": "a52715eac9912004f25af674c1b95e3f8119dba9",
     "LICENSE": "3fc2091353b62711e7999e650939200ccb0a1d38",
@@ -404,7 +404,7 @@
     "gates-pattern.jpg": "5e531fc2d014dff13bfd6684e55176a2532f9bd6",
     "icons/icon-192.png": "f417e75ddbcd751dae8e1f36b67b4c4a819e4903",
     "icons/icon-512.png": "98b51712a164a7feef77224b987d33fe9da866c0",
-    "index.html": "6c556179417ecee96d12de9a24ea6c4ec087229f",
+    "index.html": "fce04dc03711fb3ff01d2275cdb1b6c368e67d1a",
     "javatari/index.html": "7bd72cb1101e96c36f03a0a240ad131fe8071d47",
     "javatari/javatari.js": "d0dd67d0fc8b5a330244da130197ee4e438b7b7e",
     "javatari/license.txt": "eb4b33b308f5e5ee63c2f3dade08e8351f668b7b",
@@ -597,7 +597,7 @@
     "sorting-trees-race-lesson.html": "c842b5986f5214f3d3c079b93e23040b888803a8",
     "sorting-trees-race.html": "1e69f3db90ee9296efede288fb54e2a9c54cac25",
     "style.css": "a8e4fa5a11d43a478cee231352b2a808a4cba19f",
-    "sw.js": "cb84cb6ce6920404ea9c5f4de1497accf17bf5e5",
+    "sw.js": "d175e3ed8455cabbff79434ea1dc7c99206b9927",
     "the-2600-console-lesson.html": "aa9bed7476a479b83d9eae1bf9fd3178569f9e50",
     "the-2600-console.html": "703d54236bf314d5233a37bb6d1803fab1bbea45",
     "the-5200-console-lesson.html": "f4197d5ae06011b96aac9cc3d8a02e2703d429a9",
@@ -698,7 +698,9 @@
     "quantum-lesson.html": "c74bab9b2e3752cd2a816c7d1f18a57318e1c83d",
     "quantum.html": "01a51885ca69a7c20c12b3dfe133126bc0f3a64e",
     "space-duel-lesson.html": "c415624995693e5f5c37a8c00ad49b7ebcc97ac9",
-    "space-duel.html": "7c12ae6485b0c3bb79a7a0fcb4ab617e8843c59b"
+    "space-duel.html": "7c12ae6485b0c3bb79a7a0fcb4ab617e8843c59b",
+    "vector-room-lesson.html": "f44ae63b85f99dec5ebf3990393406d2503497ac",
+    "vector-room.html": "741adc8d7d14df7779a2e1d025ad4e69c5c26dfa"
   },
   "imported": "2026-10-06",
   "source": "https://github.com/caeled/nerd-heaven-tech-support"

@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Vector Room — the lesson · Nerd Heaven</title>
+<style>
+  body { margin:0; background:#070a12; color:#dbe4f5; font:16px/1.65 system-ui, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 28px 18px 60px; }
+  h1 { font-size: 1.7rem; line-height:1.25; }
+  h2 { font-size: 1.15rem; margin-top: 2em; color:#7ee2ff; }
+  a { color:#7ec8ff; }
+  code { background:#101827; padding: 1px 5px; border-radius: 4px; }
+  .back { font-size: .9rem; }
+  li { margin: .35em 0; }
+</style>
+</head>
+<body>
+<main>
+<p class="back"><a href="index.html">← Nerd Heaven</a> · <a href="vector-room.html">Enter the Vector Room</a></p>
+<h1>The Vector Room — one card, one console, one screen</h1>
+
+<p>Steven's concept, in his words as he shaped it on December 13, 2026: <em>"a VR room that can just be one card —
+stepping in, you have a console and a selection for any of the vector games. Maybe standing in front of a large
+screen to play them. Several of them can be expanded to volume, but I want a single console I can explore the
+concept."</em> Then, while the build was starting: <em>"I was thinking Tailgunner might make an interesting
+volume game."</em> So the room carries fourteen games on its console — the twelve vector tributes, plus
+Shardstorm and Mine Storm at Steven's direction — and Tailgunner is the first one expanded into the room's
+volume.</p>
+
+<h2>How the screen works — the games are themselves, not ports</h2>
+<p>The big screen is a live canvas texture fed from the selected game's own page, running in a same-origin frame
+beside the room. The console forwards real keyboard and mouse events into that frame: the pad sends true
+arrow-key events, FIRE sends the game's own fire key (Space, or <code>F</code> — Vectrex button 4 — for Mine
+Storm), START presses the game's own Start button or its start key, and pointing at the screen steers the game's
+own mouse, so the mouse-aimed games (Gravitar, Black Widow, Quantum, the Tailgunner gunsight) play the way they
+were built to. Nothing on the screen is a re-implementation; the audited flat games are up there, running.</p>
+<p>Two honest consequences. First, the feed needs a <em>served</em> page — the live site, the app, or
+PowellServer. From a lone <code>file://</code> file the frame is cross-origin and the screen says so in plain
+words instead of pretending. Second, the trigger is counted <em>by gesture</em>: presses are taken on
+trigger-down only, and the click a Quest pull also delivers on release is never listened to, so one pull can
+never fire a panel twice — the Cathedral's rule, carried here.</p>
+
+<h2>Tailgunner, in volume</h2>
+<p>Press VOLUME with Tailgunner loaded and the screen goes glass. The dive comes <em>through</em> it: wireframe
+ships spawn beyond the screen and fly the room, passing either side of where you stand. Your gaze is the
+gunsight and the trigger fires it. The flat game's whole argument survives the move — a kill pays by the range
+at the moment it dies (far pays up to 100, a point-blank kill is worth 10), anything that gets past you costs
+8 hull, a cleared wave repairs 25. It is the same game, standing in the room with you.</p>
+
+<h2>What the audit proved, and what it caught</h2>
+<p>The bench drove the shipped room over a local server, through the real input path, and asserted zero page
+exceptions: a real mouse click on the Tailgunner panel loaded the game and the screen lit with it (4,063 bright
+sampled pixels of the game's own canvas); the console START panel started the real flat game; holding FIRE put a
+true <code>Space</code> key event inside the frame and the pad put a true <code>ArrowUp</code>; in volume, a
+drag-aimed gaze shot killed a ship for 48–57 points (the range price, checked against the formula), and a ship
+deliberately let through cost exactly 8 hull, 100 → 92.</p>
+<p>Three defects were caught before this shipped, and the lesson keeps them: the camera entity started at floor
+height — an explicit <code>camera</code> component does not inherit A-Frame's 1.6&nbsp;m default eye, so the
+whole room rode high until the eye was set by hand; the console's first placement put its left-hand panels
+outside the headset's field of view, cured by stepping the standing place back; and a synthetic key dispatch
+that fired on both window and document delivered every key twice, cured to a single document dispatch. The bench
+also learned, again, that A-Frame's look-controls owns the camera rotation — a test seam that set the rotation
+directly was politely erased within a second, so the audit aims the way a player does, by dragging the view.</p>
+
+<h2>The open doors</h2>
+<ul>
+<li>Volume is Tailgunner's alone in v1. The console marks the door honestly; Battlezone's world is already
+three-dimensional, Quantum's loop begs to be drawn by a hand in space, and Black Widow's web wants to be a
+table — each is its own build, at Steven's word.</li>
+<li>Steven's headset session is the receipt that matters, as always. The bench proves the machinery; his hands
+prove the room.</li>
+</ul>
+<p><a href="vector-room.html">Enter the Vector Room →</a></p>
+</main>
+</body>
+</html>
