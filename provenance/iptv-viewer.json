@@ -5,13 +5,14 @@
   "origin": "The IPTV Viewer, added 14 December 2026 at Steven Powell's direction: a channel-surfing viewer for the public iptv-org lists, built special in two ways he named \u2014 a section for programmed projects like Spelunkr (the Weird Cable), and the lessons behind the machinery, which the thousand existing viewers omit. A plain-words log narrates every tune; refusals are diagnosed in ordinary language. Full provenance is in the project's COLLECTION.md and its lesson.",
   "sourceType": "original Everyday Cool workshop (Muse-built at Steven Powell's direction)",
   "files": {
-    "COLLECTION.md": "d06196809fecc4576cbcbf6511dc608091dd500efcae033a7c9bdfd3737895c7",
+    "COLLECTION.md": "3440680949b0ade13f892c006ca80c4ac52f7f0df2839b907e5559475960e9c0",
     "LICENSE": "b905e4d256fe4344267c33fee7695435013df8755dcb3055f9485ffbe7d4e97e",
     "LICENSE-CONTENT.md": "200ae3bc34587bdb4c43b7d5d968168b759015980968356501097769ba0cb092",
     "README.md": "814a62af37b1a24bbd4584f8b145b56a9bfae49e856c84a8c447dca1d87fc822",
     "THIRD-PARTY.md": "bc00bacdbf9d4e9ebd954e458606af2f25cb43196d62f7b01de86fcffb3c21b9",
-    "index.html": "35b7b8abac0ac9547e93328a1c356d8d5f3f0be3c4f7871216499db02791b236",
-    "iptv-lesson.html": "600cf8ddcbcd32ee729d632effe4754ce1b941aad2c5d07c74e1c0ba1ae1c6cf",
-    "iptv-viewer.html": "b143776a8dff564028301c5f947072ed3844ba832597fabac3d6f5cff12def94"
+    "index.html": "4c13b8ebff0977ae889c7adacfc3227613d9b813c8fd22e238f05a2f605fbdb4",
+    "iptv-lesson.html": "22478b166455c67f881d8ba35a7208f66b0e6f5ee0628fe567b1d9243e1b89d4",
+    "iptv-viewer.html": "61f385bd0af845909ccb3cdf47f537c6909cef8ae7db8764958468a602b643af",
+    "how-tv-works.html": "d6a71b4af805ffd4d3f8f11493c7b8577cd77830d24aa3da469cac931d24857c"
   }
 }

@@ -775,7 +775,7 @@
       "originLabel": "Workshop source",
       "source": null,
       "entry": "projects/iptv-viewer/index.html",
-      "detail": "1 viewer + 1 lesson - live iptv-org lists (US default, 6 sources + bring-your-own M3U) - hls.js playback with a narrating status log - the Weird Cable shelf of programmed projects - works against the live internet; nothing is hosted or restreamed",
+      "detail": "1 viewer + 1 lesson + the how-television-works bench (the beam, the spectrum, one line on a scope) - live iptv-org lists (US default, 6 sources + bring-your-own M3U) - hls.js playback with a narrating status log - the Weird Cable shelf of programmed projects - works against the live internet; nothing is hosted or restreamed",
       "bundled": true,
       "download": "downloads/iptv-viewer.zip",
       "importCommit": null
