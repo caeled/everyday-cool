@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The On-Call Console — Lesson</title>
+<style>
+  body{margin:0;background:#05070d;color:#cfe2ff;font-family:Verdana,sans-serif;line-height:1.65;}
+  main{max-width:780px;margin:0 auto;padding:44px 22px 60px;}
+  h1{color:#ffd76a;font-size:30px;margin:0 0 8px;}
+  h2{color:#ffe9a8;font-size:21px;margin:34px 0 8px;}
+  .sub{color:#8fb8e8;margin:0 0 10px;}
+  footer{color:#5f7292;font-size:13px;margin-top:40px;}
+  a{color:#7dd3fc;} .play{font-weight:700;}
+  code{color:#7be495;font-family:"Courier New",monospace;}
+</style>
+</head>
+<body>
+<main>
+  <h1>The On-Call Console — the lesson</h1>
+  <p class="sub">A console is where an operator stands. A widened page is not a place to stand.</p>
+
+  <h2>What the console is</h2>
+  <p>The On-Call Console is the operator's desk for a home server, PowellServer. Its flat
+  form — built first, and still the desk instrument — carries a status board, a ping field,
+  and the PowellTec tools deck: thirty PowerShell instruments in five groups (System,
+  Network, Security, Manage, Files) that compose their scripts on the spot, wrapped for the
+  target with <code>Invoke-Command</code>. Its own footer said the quiet part from the
+  start: <i>the engine stays the truth — the room is just where you stand to read it.</i>
+  Except, for a year, there was no room. There was a page with a "headset view" button that
+  widened the page and wished you well.</p>
+
+  <h2>The report that built this room</h2>
+  <p>December 14, 2026, from the headset: <i>"The remote oncall console triggers or buttons
+  do nothing so it does not appear to work."</i> Bench-checked the same day: the flat page's
+  buttons answer ordinary clicks perfectly. The report was still accurate, because in a
+  headset the page offers a trigger nothing to do — no WebXR, no controllers, no room. The
+  defect was not in the buttons. It was in the label. So the console got what its sibling
+  rooms already had: a real room, built the same day, at its operator's direction.</p>
+
+  <h2>How the room is arranged</h2>
+  <p>One standing place, one desk — the design language of the Everyday Cool rooms. Ahead,
+  the board: the server's clock, its status badge, the standing watch (a disk queue on A2
+  that stays on watch even after you acknowledge it), four drifting meters, and the ping
+  field's five hosts. On the desk's slope, the standing verbs: PING ALL, PING TARGET,
+  ACK ALERTS, RELAY TEST, and the tool rail — step through all thirty tools, watch the
+  group plaques on the wall follow, and COMPOSE prints the selected script to the deck
+  screen at your right hand. The server rack stands at your left, LEDs blinking, labelled
+  POWELLSERVER. The way out is on the wall behind you, where exits live in these rooms.</p>
+
+  <h2>How it takes input</h2>
+  <p>The Cathedral pattern, carried whole, because it is the pattern proven in this
+  operator's headset: every route into a press funnels through one gesture guard, so a
+  single trigger pull counts once however it arrives — the hand's <code>triggerdown</code>
+  at the press, the laser's <code>click</code> at the release, either order, one act.
+  An interval poll reads the controllers directly every 60 milliseconds, owing nothing to
+  A-Frame's events and nothing to the render loop; a pull it sees presses what the laser
+  touches. And a pull that touches nothing <b>pings the server</b> — the bare-trigger rule,
+  with the console's first verb on it. Flat screens get the same verbs on a button strip
+  and the keyboard, because this operator tests flat before he spends headset time.</p>
+
+  <h2>The honest limits</h2>
+  <p><b>The ping is the browser's reach, not the server's truth.</b> The field times real
+  fetches from the visitor's own browser — that is the flat console's engine, unchanged.
+  From this public page, the LAN hosts (the gateway, the server itself) will usually read
+  UNREACHABLE FROM BROWSER, because browsers fence public pages off from private networks.
+  The board says exactly that, in those words; the desk page on the home network is the
+  instrument for LAN truth.</p>
+  <p><b>No relay is connected in this room.</b> The room composes scripts; it runs nothing.
+  The relay test says so and sends nothing. <b>The Manage tools never compose here</b> —
+  they are state-changing, they need names and passwords, and the desk console gates them
+  behind an explicit confirm; in the room they print their warning and point at the desk.
+  Tools that need parameters compose with their defaults where a default exists, and say
+  so on the deck. A headset is a miserable place to type, and this room does not ask.</p>
+  <p>The receipt that counts is the operator's own session in the room — his trigger on
+  the panels, his pull on the bare trigger. The bench has proven every path it can reach;
+  the room awaits its operator.</p>
+
+  <p style="margin-top:22px"><a class="play" href="on-call-console-vr.html">🥽 Stand at the console</a> &nbsp;·&nbsp; <a class="play" href="index.html">Project door</a></p>
+  <footer>The On-Call Console and this lesson are Steven Powell originals for Everyday Cool · the input pattern is the Cathedral's, proven there first.</footer>
+</main>
+</body>
+</html>

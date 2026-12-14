@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The On-Call Console — VR Room</title>
+<script src="https://aframe.io/releases/1.7.0/aframe.min.js"></script>
+<style>
+  html,body{margin:0;padding:0;background:#05070d;font-family:Verdana,sans-serif;}
+  #help{position:fixed;top:14px;left:14px;z-index:30;max-width:430px;background:rgba(7,11,24,0.94);
+    border:1.5px solid #2b4a73;border-radius:10px;color:#cfe2ff;padding:14px 18px;font-size:13.5px;line-height:1.55;}
+  #help b{color:#ffd76a;} #help .x{float:right;background:none;border:none;color:#8fb8e8;font-size:16px;cursor:pointer;}
+  #help a{color:#7dd3fc;}
+  #strip{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:30;display:flex;gap:8px;flex-wrap:wrap;justify-content:center;}
+  #strip button{font:700 14px Verdana,sans-serif;letter-spacing:.5px;color:#ffe9a8;background:rgba(9,16,38,0.92);
+    border:2px solid #c9a227;border-radius:10px;padding:10px 16px;cursor:pointer;}
+  #strip button:hover{background:rgba(40,32,8,0.95);}
+  #strip button.tool{color:#bcd6ff;border-color:#2b4a73;}
+</style>
+</head>
+<body>
+<div id="help">
+  <button class="x" onclick="document.getElementById('help').style.display='none'" aria-label="Close help">✕</button>
+  <b>🖥️ THE ON-CALL CONSOLE</b> — you stand at the operator's desk for <b>PowellServer</b>.
+  The board ahead is the server's state: meters, the standing watch, and the ping field.
+  The deck screen at your right keeps what the console composes and logs.<br>
+  <b>Press:</b> point the laser at a desk panel and pull the trigger — or look at it and click on a flat screen.
+  A trigger pull that touches nothing <b>pings the server</b>: the console's first verb, on the bare trigger,
+  the Cathedral's rule. <b>Tools:</b> step the rail with ◀ ▶, then COMPOSE prints the selected PowellTec
+  script to the deck. <b>Desktop:</b> the buttons below, or P ping · T target · A ack · R relay · ←/→ tools · C compose.<br>
+  The ping is real — this page times actual fetches from <i>your</i> browser, so it reports your browser's
+  reach, not the server's. No relay is connected in this room; scripts are composed here and run at the desk.<br>
+  <a href="index.html">Project door</a> · <a href="lesson.html">Lesson</a>
+</div>
+<div id="strip">
+  <button data-press="ping" type="button">PING ALL</button>
+  <button data-press="pingtgt" type="button">PING TARGET</button>
+  <button data-press="ack" type="button">ACK ALERTS</button>
+  <button data-press="relay" type="button">RELAY TEST</button>
+  <button class="tool" data-press="toolprev" type="button">◀ TOOL</button>
+  <button class="tool" data-press="compose" type="button">COMPOSE</button>
+  <button class="tool" data-press="toolnext" type="button">TOOL ▶</button>
+</div>
+
+<a-scene background="color: #05070d" renderer="antialias: true">
+  <a-entity id="rig" position="0 0 0.9">
+    <a-entity id="cam" camera="near: 0.05; far: 60" look-controls="pointerLockEnabled: false" position="0 1.6 0"></a-entity>
+  </a-entity>
+  <a-entity id="handL" laser-controls="hand: left" raycaster="objects: .clickable; far: 9"></a-entity>
+  <a-entity id="handR" laser-controls="hand: right" raycaster="objects: .clickable; far: 9"></a-entity>
+
+  <a-entity light="type: ambient; intensity: 0.55; color: #bcd0ff"></a-entity>
+  <a-entity light="type: point; intensity: 0.75; distance: 14; color: #ffe6b8" position="0 2.9 -0.4"></a-entity>
+  <a-entity light="type: point; intensity: 0.3; distance: 7; color: #5f8dff" position="-2.7 1.8 -2.2"></a-entity>
+
+  <!-- the room -->
+  <a-plane id="floor" position="0 0 -0.4" rotation="-90 0 0" width="14" height="12"></a-plane>
+  <a-plane position="0 1.7 -3.7" width="14" height="3.4" material="color: #0a1120; roughness: 1"></a-plane>
+  <a-plane position="-3.7 1.7 -0.4" rotation="0 90 0" width="12" height="3.4" material="color: #0a1120; roughness: 1"></a-plane>
+  <a-plane position="3.7 1.7 -0.4" rotation="0 -90 0" width="12" height="3.4" material="color: #0a1120; roughness: 1"></a-plane>
+  <a-plane position="0 1.7 3.4" rotation="0 180 0" width="14" height="3.4" material="color: #0a1120; roughness: 1"></a-plane>
+  <a-plane position="0 3.4 -0.4" rotation="90 0 0" width="14" height="12" material="color: #070c16; roughness: 1"></a-plane>
+  <a-box position="0 3.32 -1.2" width="3.4" height="0.05" depth="0.5" material="color: #dfe9ff; emissive: #cfe0ff; emissiveIntensity: 0.85"></a-box>
+
+  <!-- the desk -->
+  <a-box position="0 0.94 -1.28" width="3.4" height="0.09" depth="1.0" material="color: #131e33; roughness: 0.7; metalness: 0.25"></a-box>
+  <a-box position="-1.55 0.45 -1.28" width="0.1" height="0.9" depth="0.9" material="color: #0d1626; roughness: 0.9"></a-box>
+  <a-box position="1.55 0.45 -1.28" width="0.1" height="0.9" depth="0.9" material="color: #0d1626; roughness: 0.9"></a-box>
+  <a-entity id="slope" position="0 1.06 -1.24" rotation="-32 0 0"></a-entity>
+
+  <!-- PowellServer rack, at the operator's left -->
+  <a-entity id="rack" position="-2.7 0 -2.2">
+    <a-box position="0 1.1 0" width="0.95" height="2.2" depth="0.85" material="color: #0b1322; roughness: 0.6; metalness: 0.4"></a-box>
+    <a-plane id="racklabel" position="0 2.02 0.44" width="0.85" height="0.17"></a-plane>
+  </a-entity>
+
+  <!-- group plaques, right wall -->
+  <a-entity id="plaques" position="3.62 1.78 -0.4" rotation="0 -90 0"></a-entity>
+</a-scene>
+<script>
+'use strict';
+/* ================= The On-Call Console — VR room =================
+   The flat console (the Space of the same name) is a desk page; its
+   "headset view" only widened the page. This room is the console as a
+   place: one desk, one standing spot, the board ahead, the deck at the
+   right hand. The engine stays the truth — the ping below is the flat
+   page's own real fetch-timing field, and the tools compose the same
+   PowellTec scripts. Input is the Cathedral pattern throughout: every
+   route funnels into one guarded press(). */
+
+const HOST = 'POWELLSERVER';
+const S = {
+  acked: false, toolIdx: 0, pinging: false,
+  ping: {},            // host(lower) -> {ok, ms} | 'run'
+  deck: [],            // deck lines, oldest first
+  lastAction: 'standing by',
+  meters: { CPU: 23, MEM: 61, DISK: 74, NET: 38 },
+};
+const HOSTS = [
+  { label: 'PowellServer — target', host: HOST, dynamic: true },
+  { label: 'Gateway', host: '192.168.1.1' },
+  { label: 'Cloudflare DNS', host: '1.1.1.1' },
+  { label: 'Google DNS', host: '8.8.8.8' },
+  { label: 'Cloudflare (web)', host: 'cloudflare.com' },
+];
+const W = (inner) => "Invoke-Command -ComputerName '" + HOST + "' -ScriptBlock {\n" + inner + "\n}";
+const TOOLS = [
+  { id: 'sysinfo', g: 'System', name: 'System Info', desc: 'OS, uptime, RAM, hardware, BIOS — the real PowellTec script.', cmd: W("$os = Get-CimInstance Win32_OperatingSystem\n$cs = Get-CimInstance Win32_ComputerSystem\n$bios = Get-CimInstance Win32_BIOS\n[PSCustomObject]@{ ComputerName=$env:COMPUTERNAME; OS=$os.Caption; Version=$os.Version; LastBoot=$os.LastBootUpTime; RAM_GB=[math]::Round($cs.TotalPhysicalMemory/1GB,2); Model=$cs.Model; BIOS=$bios.SMBIOSBIOSVersion } | Format-List") },
+  { id: 'services', g: 'System', name: 'Services', desc: 'All Windows services with status and start type.', cmd: W("Get-Service | Sort-Object Status, DisplayName | Select-Object Name, DisplayName, Status, StartType | Format-Table -AutoSize") },
+  { id: 'processes', g: 'System', name: 'Processes', desc: 'Top 50 processes by CPU, memory in MB.', cmd: W("Get-Process | Sort-Object CPU -Descending | Select-Object -First 50 Name, Id, @{N='CPU';E={[math]::Round($_.CPU,1)}}, @{N='Mem MB';E={[math]::Round($_.WorkingSet/1MB,1)}} | Format-Table -AutoSize") },
+  { id: 'diskspace', g: 'System', name: 'Disk Space', desc: 'Used, free and total for every filesystem drive.', cmd: W("Get-PSDrive -PSProvider FileSystem | Select-Object Name, @{N='Used GB';E={[math]::Round($_.Used/1GB,2)}}, @{N='Free GB';E={[math]::Round($_.Free/1GB,2)}}, @{N='% Free';E={[math]::Round($_.Free/($_.Used+$_.Free)*100,1)}} | Format-Table -AutoSize") },
+  { id: 'eventlog', g: 'System', name: 'Event Log', desc: 'Last 50 system errors and warnings, newest first.', cmd: W("Get-EventLog -LogName System -EntryType Error,Warning -Newest 50 | Select-Object TimeGenerated, EntryType, Source, EventID | Format-Table -AutoSize") },
+  { id: 'apps', g: 'System', name: 'Installed Apps', desc: 'Installed applications from both registry uninstall hives.', cmd: W("Get-ItemProperty 'HKLM:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*','HKLM:\\Software\\Wow6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*' | Where-Object DisplayName | Select-Object DisplayName, DisplayVersion, Publisher | Sort-Object DisplayName | Format-Table -AutoSize") },
+  { id: 'tasks', g: 'System', name: 'Scheduled Tasks', desc: 'All enabled scheduled tasks with path and state.', cmd: W("Get-ScheduledTask | Where-Object State -ne 'Disabled' | Select-Object TaskName, TaskPath, State | Sort-Object TaskPath, TaskName | Format-Table -AutoSize") },
+  { id: 'ipconfig', g: 'Network', name: 'IP Config', desc: 'Adapter addresses, gateways and DNS servers.', cmd: W("Get-NetIPConfiguration | ForEach-Object { [PSCustomObject]@{ Adapter=$_.InterfaceAlias; IPv4=($_.IPv4Address.IPAddress) -join ', '; Gateway=($_.IPv4DefaultGateway.NextHop) -join ', '; DNS=($_.DNSServer.ServerAddresses) -join ', ' } } | Format-Table -AutoSize -Wrap") },
+  { id: 'adapters', g: 'Network', name: 'Adapters', desc: 'Adapters with link speed and MAC address.', cmd: W("Get-NetAdapter | Select-Object Name, InterfaceDescription, Status, LinkSpeed, MacAddress | Format-Table -AutoSize") },
+  { id: 'pingtool', g: 'Network', name: 'Ping', desc: 'Test-Connection to the target, 4 echoes.', cmd: "Test-Connection -ComputerName '" + HOST + "' -Count 4 | Format-Table -AutoSize" },
+  { id: 'traceroute', g: 'Network', name: 'Traceroute', desc: 'Route to the target, addresses only (tracert -d).', cmd: "tracert -d '" + HOST + "'" },
+  { id: 'dns', g: 'Network', name: 'DNS', desc: 'Resolve the target name (Resolve-DnsName).', cmd: "Resolve-DnsName '" + HOST + "' | Format-Table -AutoSize" },
+  { id: 'netstat', g: 'Network', name: 'Open Connections', desc: 'TCP connections and listeners with owning process.', cmd: W("Get-NetTCPConnection | Where-Object State -ne 'TimeWait' | Select-Object LocalAddress, LocalPort, RemoteAddress, RemotePort, State, @{N='Process';E={(Get-Process -Id $_.OwningProcess -EA SilentlyContinue).Name}} | Sort-Object State, LocalPort | Format-Table -AutoSize") },
+  { id: 'shares', g: 'Network', name: 'Network Shares', desc: 'Shared folders on the target (Get-SmbShare).', cmd: W("Get-SmbShare | Select-Object Name, Path, Description | Format-Table -AutoSize") },
+  { id: 'wifi', g: 'Network', name: 'WiFi', desc: 'Current wireless connection, signal, channel, profiles.', cmd: W("netsh wlan show interfaces\nnetsh wlan show profiles") },
+  { id: 'dhcp', g: 'Network', name: 'DHCP Stats', desc: 'DHCP scope statistics (target must run DHCP + RSAT).', cmd: W("Get-DhcpServerv4Statistics | Select-Object TotalScopes, TotalAddresses, InUse, Available, PercentageInUse | Format-List") },
+  { id: 'porttester', g: 'Network', name: 'Port Tester', desc: 'Is a TCP port open on the target? Composed here with the default port 443.', cmd: "Test-NetConnection -ComputerName '" + HOST + "' -Port 443 -InformationLevel Detailed | Select-Object ComputerName, RemotePort, TcpTestSucceeded, PingSucceeded | Format-List", note: '# composed with the default port 443 — change it at the desk' },
+  { id: 'localusers', g: 'Security', name: 'Local Users', desc: 'Local accounts with enabled state and last logon.', cmd: W("Get-LocalUser | Select-Object Name, Enabled, LastLogon, PasswordLastSet | Format-Table -AutoSize") },
+  { id: 'localgroups', g: 'Security', name: 'Local Groups', desc: 'Local security groups and their members.', cmd: W("Get-LocalGroup | ForEach-Object { $g = $_; [PSCustomObject]@{ Group=$g.Name; Members=((Get-LocalGroupMember $g -EA SilentlyContinue | Select-Object -Expand Name) -join ', ') } } | Format-Table -AutoSize -Wrap") },
+  { id: 'firewall', g: 'Security', name: 'Firewall Rules', desc: 'Profile state plus enabled inbound allow rules.', cmd: W("Get-NetFirewallProfile | Select-Object Name, Enabled, DefaultInboundAction, DefaultOutboundAction | Format-Table -AutoSize\nGet-NetFirewallRule -Enabled True -Direction Inbound -Action Allow | Select-Object DisplayName, Profile | Sort-Object DisplayName | Format-Table -AutoSize") },
+  { id: 'sharedperms', g: 'Security', name: 'Shared Permissions', desc: 'Who can reach each share, and at what level.', cmd: W("Get-SmbShare | ForEach-Object { $s = $_; Get-SmbShareAccess -Name $s.Name -EA SilentlyContinue | ForEach-Object { [PSCustomObject]@{ Share=$s.Name; Account=$_.AccountName; Rights=$_.AccessRight } } } | Format-Table -AutoSize") },
+  { id: 'bitlocker', g: 'Security', name: 'BitLocker Status', desc: 'Encryption and protection state for every volume.', cmd: W("Get-BitLockerVolume | Select-Object MountPoint, VolumeType, VolumeStatus, ProtectionStatus, EncryptionPercentage | Format-Table -AutoSize") },
+  { id: 'createuser', g: 'Manage', name: 'Create User', manage: true, params: true, desc: 'Creates a local user on the target. State-changing.' },
+  { id: 'resetpw', g: 'Manage', name: 'Reset Password', manage: true, params: true, desc: 'Sets a new password on an existing account. State-changing.' },
+  { id: 'addtogroup', g: 'Manage', name: 'Add to Group', manage: true, params: true, desc: 'Adds a user to a local group. State-changing.' },
+  { id: 'enableuser', g: 'Manage', name: 'Enable / Disable User', manage: true, params: true, desc: 'Enables or disables a local account. State-changing.' },
+  { id: 'copyfile', g: 'Files', name: 'Copy File', params: true, desc: 'Copy-Item between full paths or UNC shares.' },
+  { id: 'diskusage', g: 'Files', name: 'Disk Usage', desc: 'Size of a folder tree, biggest subfolders first. Composed with the default path C:\\.', cmd: W("$all = Get-ChildItem 'C:\\' -Recurse -File -EA SilentlyContinue\n[PSCustomObject]@{ Path='C:\\'; Files=$all.Count; SizeGB=[math]::Round(($all | Measure-Object Length -Sum).Sum/1GB,2) } | Format-List"), note: '# composed with the default path C:\\ — change it at the desk' },
+  { id: 'largefiles', g: 'Files', name: 'Find Large Files', desc: 'The 25 largest files under a folder. Default path C:\\.', cmd: W("Get-ChildItem 'C:\\' -Recurse -File -EA SilentlyContinue | Sort-Object Length -Descending | Select-Object -First 25 FullName, @{N='Size MB';E={[math]::Round($_.Length/1MB,1)}}, LastWriteTime | Format-Table -AutoSize"), note: '# composed with the default path C:\\ — change it at the desk' },
+  { id: 'comparefolders', g: 'Files', name: 'Compare Folders', params: true, desc: 'Diffs two folders by name and size (Compare-Object).' },
+];
+const GROUPS = ['System', 'Network', 'Security', 'Manage', 'Files'];
+
+/* ---------- canvas screens ---------- */
+function makeScreen(w, h, cw, ch) {
+  const canvas = document.createElement('canvas'); canvas.width = cw; canvas.height = ch;
+  const tex = new THREE.CanvasTexture(canvas); tex.colorSpace = THREE.SRGBColorSpace;
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h),
+    new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide }));
+  return { canvas, ctx: canvas.getContext('2d'), tex, mesh };
+}
+function screenEnt(scr, x, y, z, ry, rx) {
+  const ent = document.createElement('a-entity');
+  ent.setAttribute('position', x + ' ' + y + ' ' + z);
+  if (ry) ent.setAttribute('rotation', (rx || 0) + ' ' + ry + ' 0');
+  else if (rx) ent.setAttribute('rotation', rx + ' 0 0');
+  ent.addEventListener('loaded', () => ent.setObject3D('mesh', scr.mesh));
+  document.querySelector('a-scene').appendChild(ent);
+  return ent;
+}
+let board, deckScr, toolScr;
+const panelEnts = {};
+const plaqueScr = {};
+
+function drawBoard() {
+  if (!board) return;
+  const c = board.ctx, Wd = 1024, H = 560;
+  c.fillStyle = '#071022'; c.fillRect(0, 0, Wd, H);
+  c.strokeStyle = '#2b4a73'; c.lineWidth = 4; c.strokeRect(3, 3, Wd - 6, H - 6);
+  c.fillStyle = '#ffd76a'; c.font = '700 34px Verdana'; c.textAlign = 'left';
+  c.fillText('POWELLSERVER — ON-CALL CONSOLE', 28, 52);
+  c.fillStyle = '#8fb8e8'; c.font = '400 26px "Courier New",monospace'; c.textAlign = 'right';
+  c.fillText(new Date().toLocaleTimeString('en-US', { hour12: false }) + ' LOCAL', Wd - 28, 52);
+  c.textAlign = 'left';
+  // badge + watch
+  const badge = S.acked ? '● OPERATIONAL — ALERTS ACK’D' : '● OPERATIONAL';
+  c.fillStyle = S.acked ? '#12351f' : '#12351f'; c.fillRect(28, 74, 560, 44);
+  c.strokeStyle = '#3fae5f'; c.lineWidth = 2; c.strokeRect(28, 74, 560, 44);
+  c.fillStyle = '#7be495'; c.font = '700 25px Verdana'; c.fillText(badge, 44, 105);
+  c.fillStyle = S.acked ? '#5f7292' : '#ffb35c'; c.font = '700 23px Verdana';
+  c.fillText(S.acked ? 'WATCH: DISK QUEUE ON A2 — ACKNOWLEDGED, STAYS ON WATCH' : 'WATCH: DISK QUEUE ON A2', 28, 152);
+  // meters
+  let y = 196;
+  for (const k of ['CPU', 'MEM', 'DISK', 'NET']) {
+    const v = S.meters[k];
+    c.fillStyle = '#bcd6ff'; c.font = '700 24px Verdana'; c.fillText(k, 28, y + 8);
+    c.fillStyle = '#0d1830'; c.fillRect(130, y - 16, 700, 26);
+    c.fillStyle = k === 'NET' ? '#3fae5f' : (v > 85 ? '#e4572e' : (v > 65 ? '#ffb35c' : '#3fae5f'));
+    c.fillRect(130, y - 16, Math.round(700 * v / 100), 26);
+    c.fillStyle = '#bcd6ff'; c.font = '400 24px "Courier New",monospace'; c.fillText(v + '%', 850, y + 8);
+    y += 44;
+  }
+  // ping field
+  c.fillStyle = '#ffd76a'; c.font = '700 24px Verdana'; c.fillText('PING FIELD — THIS BROWSER’S REACH', 28, y + 14); y += 48;
+  c.font = '400 23px "Courier New",monospace';
+  for (const h of HOSTS) {
+    const r = S.ping[h.host.toLowerCase()];
+    c.fillStyle = '#bcd6ff'; c.fillText(h.host, 28, y);
+    c.fillStyle = '#5f7292'; c.fillText(h.label.replace('PowellServer', 'target'), 330, y);
+    if (r === 'run') { c.fillStyle = '#ffb35c'; c.fillText('PINGING…', 700, y); }
+    else if (r && r.ok) { c.fillStyle = '#7be495'; c.fillText(r.ms + ' ms · REACHABLE', 700, y); }
+    else if (r) { c.fillStyle = '#ff8a7a'; c.fillText('— · UNREACHABLE FROM BROWSER', 700, y); }
+    else { c.fillStyle = '#5f7292'; c.fillText('— · NOT RUN', 700, y); }
+    y += 34;
+  }
+  c.fillStyle = '#5f7292'; c.font = '400 21px Verdana';
+  c.fillText('RELAY: NOT CONNECTED — its address is entered at the desk console', 28, H - 44);
+  c.fillStyle = '#8fb8e8'; c.fillText('LAST: ' + S.lastAction, 28, H - 14);
+  board.tex.needsUpdate = true;
+}
+function drawDeck() {
+  if (!deckScr) return;
+  const c = deckScr.ctx;
+  c.fillStyle = '#060b18'; c.fillRect(0, 0, 800, 500);
+  c.strokeStyle = '#2b4a73'; c.lineWidth = 3; c.strokeRect(2, 2, 796, 496);
+  c.fillStyle = '#ffd76a'; c.font = '700 22px Verdana'; c.fillText('DECK — COMPOSED SCRIPTS & LOG', 18, 34);
+  c.font = '400 17px "Courier New",monospace';
+  const lines = S.deck.slice(-17);
+  lines.forEach((ln, i) => {
+    c.fillStyle = ln.startsWith('──') ? '#ffd76a' : (ln.startsWith('#') ? '#7d9b76' : (ln.startsWith('!!') ? '#ffb35c' : '#bcd6ff'));
+    c.fillText(ln.slice(0, 78), 18, 68 + i * 25);
+  });
+  deckScr.tex.needsUpdate = true;
+}
+function deckPrint(line) {
+  for (const ln of String(line).split('\n')) S.deck.push(ln);
+  while (S.deck.length > 120) S.deck.shift();
+  drawDeck();
+}
+function drawTool() {
+  if (!toolScr) return;
+  const t = TOOLS[S.toolIdx], c = toolScr.ctx;
+  c.fillStyle = '#0a1428'; c.fillRect(0, 0, 640, 128);
+  c.strokeStyle = '#c9a227'; c.lineWidth = 3; c.strokeRect(2, 2, 636, 124);
+  c.fillStyle = '#c9a227'; c.font = '700 21px Verdana';
+  c.fillText('TOOL ' + String(S.toolIdx + 1).padStart(2, '0') + ' / ' + TOOLS.length + ' · ' + t.g.toUpperCase() + (t.manage ? ' · MANAGE — CONFIRM AT DESK' : ''), 18, 34);
+  c.fillStyle = '#ffe9a8'; c.font = '700 40px Verdana'; c.fillText(t.name.toUpperCase(), 18, 82);
+  c.fillStyle = '#8fb8e8'; c.font = '400 20px Verdana'; c.fillText(t.desc.slice(0, 62), 18, 112);
+  toolScr.tex.needsUpdate = true;
+  for (const g of GROUPS) if (plaqueScr[g]) drawPlaque(g);
+}
+function drawPlaque(g) {
+  const s = plaqueScr[g]; if (!s) return;
+  const active = TOOLS[S.toolIdx].g === g, c = s.ctx;
+  c.fillStyle = active ? '#1a2c4d' : '#0a1428'; c.fillRect(0, 0, 256, 80);
+  c.strokeStyle = active ? '#ffd76a' : '#2b4a73'; c.lineWidth = active ? 5 : 3; c.strokeRect(2, 2, 252, 76);
+  c.fillStyle = active ? '#ffd76a' : '#5f7292'; c.font = '700 30px Verdana'; c.textAlign = 'center';
+  c.fillText(g.toUpperCase(), 128, 52); c.textAlign = 'left';
+  s.tex.needsUpdate = true;
+}
+/* ---------- the ping field: the flat console's own engine ----------
+   Real fetches, timed, from the visitor's browser — so the board reports
+   the browser's reach, exactly as the desk page does. */
+function fetchOnce(host) {
+  return new Promise((resolve) => {
+    const ctrl = ('AbortController' in window) ? new AbortController() : null;
+    const timer = ctrl ? setTimeout(() => ctrl.abort(), 4000) : null;
+    const start = performance.now();
+    fetch('https://' + host + '/?_ping=' + Date.now() + Math.random(),
+      { mode: 'no-cors', cache: 'no-store', signal: ctrl ? ctrl.signal : undefined })
+      .then(() => { if (timer) clearTimeout(timer); resolve({ ok: true, ms: Math.round(performance.now() - start) }); })
+      .catch(() => { if (timer) clearTimeout(timer); resolve({ ok: false, ms: Math.round(performance.now() - start) }); });
+  });
+}
+function pingHost(host) {
+  return fetchOnce(host).then((r1) => {
+    if (!r1.ok) return r1;
+    return fetchOnce(host).then((r2) => {
+      let best = r2.ok ? Math.min(r1.ms, r2.ms) : r1.ms;
+      return fetchOnce(host).then((r3) => { if (r3.ok) best = Math.min(best, r3.ms); return { ok: true, ms: best }; });
+    });
+  });
+}
+function runPing(onlyTarget) {
+  if (S.pinging) return;
+  S.pinging = true; S.lastAction = onlyTarget ? 'pinging the target…' : 'pinging the field…'; drawBoard();
+  deckPrint('── PING ' + (onlyTarget ? 'TARGET' : 'ALL') + ' ──');
+  const list = onlyTarget ? HOSTS.filter(h => h.dynamic) : HOSTS;
+  let chain = Promise.resolve();
+  for (const h of list) {
+    chain = chain.then(() => {
+      S.ping[h.host.toLowerCase()] = 'run'; drawBoard();
+      return pingHost(h.host).then((res) => {
+        S.ping[h.host.toLowerCase()] = res; drawBoard();
+        deckPrint('PING ' + h.host + ' — ' + (res.ok ? 'REACHABLE ' + res.ms + ' ms' : 'UNREACHABLE FROM THIS BROWSER'));
+      });
+    });
+  }
+  chain.then(() => {
+    S.pinging = false;
+    const t = S.ping[HOST.toLowerCase()];
+    S.lastAction = 'ping done — target ' + (t && t.ok ? 'answered in ' + t.ms + ' ms' : 'unreachable from this browser');
+    drawBoard();
+  });
+}
+
+/* ---------- the verbs ---------- */
+function press(id) {
+  const t = TOOLS[S.toolIdx];
+  if (id === 'ping') runPing(false);
+  else if (id === 'pingtgt') runPing(true);
+  else if (id === 'ack') {
+    if (!S.acked) { S.acked = true; S.lastAction = 'alerts acknowledged'; deckPrint('ACK — alerts acknowledged. Disk queue on A2 stays on watch.'); }
+    else deckPrint('ACK — already acknowledged. Disk queue on A2 stays on watch.');
+    drawBoard();
+  }
+  else if (id === 'relay') {
+    S.lastAction = 'relay test — not connected';
+    deckPrint('!! RELAY: NOT CONNECTED — its address is entered at the desk console.');
+    deckPrint('# Nothing was sent. The relay test runs from the desk page, where the URL lives.');
+    drawBoard();
+  }
+  else if (id === 'toolprev') { S.toolIdx = (S.toolIdx + TOOLS.length - 1) % TOOLS.length; S.lastAction = 'tool: ' + TOOLS[S.toolIdx].name; drawTool(); }
+  else if (id === 'toolnext') { S.toolIdx = (S.toolIdx + 1) % TOOLS.length; S.lastAction = 'tool: ' + TOOLS[S.toolIdx].name; drawTool(); }
+  else if (id === 'compose') {
+    deckPrint('── COMPOSE: ' + t.name + ' · ' + t.g + ' ──');
+    if (t.cmd) { deckPrint(t.cmd); if (t.note) deckPrint(t.note); }
+    else if (t.manage) {
+      deckPrint('# ' + t.desc);
+      deckPrint('!! STATE-CHANGING — the desk console asks for an explicit confirm,');
+      deckPrint('# and its parameters (names, passwords) are typed there.');
+      deckPrint('# A headset is a miserable place to type, so this tool composes at the desk.');
+    } else {
+      deckPrint('# ' + t.desc);
+      deckPrint('# This tool needs parameters (paths) — entered at the desk console.');
+    }
+    S.lastAction = 'composed: ' + t.name; drawBoard();
+  }
+  else if (id === 'exit') { window.location.href = 'index.html'; }
+}
+
+/* ---------- input: the Cathedral pattern ----------
+   One pull counts once, however it arrives. The hand's triggerdown fires
+   at the press; the laser's click follows at the release — the guard
+   window makes them one gesture. The interval poll reads the controllers
+   directly, owing nothing to A-Frame events or the render loop. A pull
+   whose laser touches nothing pings the server: the bare-trigger rule. */
+window.__actT = 0;
+function act() {
+  const now = performance.now();
+  if (now - window.__actT < 400) return false;
+  window.__actT = now; return true;
+}
+function pull(handEl) {
+  if (!act()) return;
+  let hit = null;
+  try {
+    const rc = handEl && handEl.components && handEl.components.raycaster;
+    if (rc && rc.intersectedEls) hit = rc.intersectedEls.find(e => e.getAttribute && e.getAttribute('data-press'));
+  } catch (e) { /* no raycast this pull — the bare rule applies */ }
+  if (hit) press(hit.getAttribute('data-press'));
+  else press('ping');
+}
+for (const side of ['handL', 'handR']) {
+  const h = document.getElementById(side);
+  h.addEventListener('triggerdown', () => pull(h));
+}
+const pollPrev = {};
+setInterval(() => {
+  try {
+    const scene = document.querySelector('a-scene');
+    const sess = scene && scene.renderer && scene.renderer.xr ? scene.renderer.xr.getSession() : null;
+    const srcs = [];
+    if (sess) for (const s of sess.inputSources) if (s.gamepad) srcs.push({ hand: s.handedness, gp: s.gamepad });
+    if (navigator.getGamepads) for (const gp of navigator.getGamepads()) if (gp && gp.connected) srcs.push({ hand: (gp.id || '').toLowerCase().includes('left') ? 'left' : 'right', gp });
+    srcs.forEach((s, i) => {
+      const b = !!((s.gp.buttons[0] && s.gp.buttons[0].pressed) || (s.gp.buttons[1] && s.gp.buttons[1].pressed));
+      const key = (s.hand || '?') + i;
+      if (b && !pollPrev[key]) pull(document.getElementById(s.hand === 'left' ? 'handL' : 'handR'));
+      pollPrev[key] = b;
+    });
+  } catch (e) { /* a bad tick must never kill the poll */ }
+}, 60);
+document.querySelectorAll('#strip button').forEach(b => b.addEventListener('click', () => press(b.getAttribute('data-press'))));
+addEventListener('keydown', (e) => {
+  if (e.code === 'KeyP') press('ping');
+  else if (e.code === 'KeyT') press('pingtgt');
+  else if (e.code === 'KeyA') press('ack');
+  else if (e.code === 'KeyR') press('relay');
+  else if (e.code === 'KeyC') press('compose');
+  else if (e.code === 'ArrowLeft') press('toolprev');
+  else if (e.code === 'ArrowRight') press('toolnext');
+});
+
+/* ---------- construction ---------- */
+function makePanel(id, label, sub, accent, parent, x, w, h) {
+  const scr = makeScreen(w || 0.42, h || 0.29, 256, 176);
+  const c = scr.ctx;
+  c.fillStyle = 'rgba(9,16,38,0.96)'; c.fillRect(0, 0, 256, 176);
+  c.strokeStyle = accent; c.lineWidth = 6; c.strokeRect(4, 4, 248, 168);
+  c.fillStyle = '#ffe9a8'; c.font = '700 31px Verdana'; c.textAlign = 'center';
+  c.fillText(label, 128, sub ? 78 : 102);
+  if (sub) { c.fillStyle = '#8fb8e8'; c.font = '400 21px Verdana'; c.fillText(sub, 128, 118); }
+  c.textAlign = 'left'; scr.tex.needsUpdate = true;
+  const ent = document.createElement('a-entity');
+  ent.setAttribute('position', x + ' 0 0.02');
+  ent.setAttribute('geometry', 'primitive: plane; width: ' + (w || 0.42) + '; height: ' + (h || 0.29));
+  ent.setAttribute('material', { src: scr.canvas, transparent: true, side: 'double' });
+  ent.classList.add('clickable');
+  ent.setAttribute('data-press', id);
+  ent.addEventListener('click', () => { if (act()) press(id); });
+  parent.appendChild(ent);
+  panelEnts[id] = ent;
+  return ent;
+}
+let booted = false;
+function init() {
+  if (booted) return; booted = true;
+  const scene = document.querySelector('a-scene');
+  // floor grid
+  {
+    const fc = document.createElement('canvas'); fc.width = fc.height = 256;
+    const fx = fc.getContext('2d');
+    fx.fillStyle = '#080e1a'; fx.fillRect(0, 0, 256, 256);
+    fx.strokeStyle = '#16263f'; fx.lineWidth = 3; fx.strokeRect(0, 0, 256, 256);
+    const ft = new THREE.CanvasTexture(fc);
+    ft.wrapS = ft.wrapT = THREE.RepeatWrapping; ft.repeat.set(5, 4); ft.colorSpace = THREE.SRGBColorSpace;
+    const floor = document.getElementById('floor');
+    floor.addEventListener('loaded', () => {
+      const m = floor.getObject3D('mesh');
+      if (m) { m.material = new THREE.MeshBasicMaterial({ map: ft }); }
+    });
+  }
+  board = makeScreen(3.5, 1.92, 1024, 560); screenEnt(board, 0, 2.02, -3.05, 0, 0);
+  deckScr = makeScreen(1.66, 1.04, 800, 500); screenEnt(deckScr, 2.08, 1.52, -2.1, -26, 0);
+  toolScr = makeScreen(1.3, 0.26, 640, 128); screenEnt(toolScr, 0, 1.52, -1.68, 0, -12);
+  const slope = document.getElementById('slope');
+  makePanel('ping', 'PING ALL', 'the whole field', '#58d6ff', slope, -1.32);
+  makePanel('pingtgt', 'PING TARGET', 'PowellServer only', '#58d6ff', slope, -0.88);
+  makePanel('ack', 'ACK ALERTS', 'disk queue A2', '#3fae5f', slope, -0.44);
+  makePanel('relay', 'RELAY TEST', 'desk-connected', '#ffb35c', slope, 0.0);
+  makePanel('toolprev', '◀ TOOL', 'previous', '#a78bfa', slope, 0.44);
+  makePanel('compose', 'COMPOSE', 'print to deck', '#ffd76a', slope, 0.88);
+  makePanel('toolnext', 'TOOL ▶', 'next', '#a78bfa', slope, 1.32);
+  // exit on the wall behind — turn around to leave (Steven's path rule)
+  {
+    const holder = document.createElement('a-entity');
+    holder.setAttribute('position', '0 1.85 2.32'); holder.setAttribute('rotation', '0 180 0');
+    scene.appendChild(holder);
+    const scr = makeScreen(1.15, 0.4, 512, 176);
+    const c = scr.ctx;
+    c.fillStyle = 'rgba(9,16,38,0.94)'; c.fillRect(0, 0, 512, 176);
+    c.strokeStyle = '#a78bfa'; c.lineWidth = 6; c.strokeRect(4, 4, 504, 168);
+    c.fillStyle = '#d9ccff'; c.font = '700 52px Verdana'; c.textAlign = 'center';
+    c.fillText('← EVERYDAY COOL', 256, 84);
+    c.fillStyle = '#9fb3d6'; c.font = '400 28px Verdana'; c.fillText('back to the project door', 256, 132);
+    c.textAlign = 'left'; scr.tex.needsUpdate = true;
+    const ent = document.createElement('a-entity');
+    ent.setAttribute('geometry', 'primitive: plane; width: 1.15; height: 0.4');
+    ent.setAttribute('material', { src: scr.canvas, transparent: true, side: 'double' });
+    ent.classList.add('clickable'); ent.setAttribute('data-press', 'exit');
+    ent.addEventListener('click', () => { if (act()) press('exit'); });
+    holder.appendChild(ent); panelEnts.exit = ent;
+  }
+  // rack label + LEDs
+  {
+    const lab = makeScreen(0.85, 0.17, 512, 96);
+    const c = lab.ctx;
+    c.fillStyle = '#0d1830'; c.fillRect(0, 0, 512, 96);
+    c.fillStyle = '#7dd3fc'; c.font = '700 52px "Courier New",monospace'; c.textAlign = 'center';
+    c.fillText('POWELLSERVER', 256, 66); c.textAlign = 'left'; lab.tex.needsUpdate = true;
+    const rl = document.getElementById('racklabel');
+    rl.addEventListener('loaded', () => rl.setObject3D('mesh', lab.mesh));
+    const rack = document.getElementById('rack');
+    const leds = [];
+    for (let r = 0; r < 6; r++) for (let i = 0; i < 3; i++) {
+      const led = document.createElement('a-plane');
+      led.setAttribute('position', (-0.3 + i * 0.16) + ' ' + (0.35 + r * 0.28) + ' 0.44');
+      led.setAttribute('width', '0.07'); led.setAttribute('height', '0.045');
+      led.setAttribute('material', 'color: ' + (i === 0 ? '#3fae5f' : (i === 1 ? '#274b73' : '#58d6ff')));
+      rack.appendChild(led); leds.push(led);
+    }
+    let tick = 0;
+    setInterval(() => {
+      tick++;
+      leds.forEach((led, i) => {
+        if ((i * 7 + tick) % 11 === 0) led.setAttribute('material', 'color: #0e2a18');
+        else if ((i * 7 + tick) % 11 === 1) led.setAttribute('material', 'color: #3fae5f');
+      });
+    }, 900);
+  }
+  // group plaques
+  {
+    const host = document.getElementById('plaques');
+    GROUPS.forEach((g, i) => {
+      plaqueScr[g] = makeScreen(0.85, 0.27, 256, 80);
+      const ent = document.createElement('a-entity');
+      ent.setAttribute('position', '0 ' + (0.72 - i * 0.36) + ' 0');
+      ent.addEventListener('loaded', () => ent.setObject3D('mesh', plaqueScr[g].mesh));
+      host.appendChild(ent);
+    });
+  }
+  deckPrint('CONSOLE UP — PowellServer on watch.');
+  deckPrint('# The board is the server as this browser can see it. The deck keeps what you compose.');
+  drawBoard(); drawTool(); drawDeck();
+  setInterval(drawBoard, 1000);   // the clock
+  setInterval(() => {             // meter drift, the flat console's own bases
+    const drift = (base, spread) => Math.max(4, Math.min(96, base + Math.round((Math.random() - 0.5) * spread)));
+    S.meters.CPU = drift(23, 18); S.meters.MEM = drift(61, 8); S.meters.DISK = drift(74, 2); S.meters.NET = drift(38, 30);
+    drawBoard();
+  }, 4000);
+}
+const sceneEl = document.querySelector('a-scene');
+if (sceneEl.hasLoaded) init(); else sceneEl.addEventListener('loaded', init);
+setTimeout(init, 3500);
+window.__oncall = {
+  press,
+  state: () => ({ acked: S.acked, toolIdx: S.toolIdx, tool: TOOLS[S.toolIdx].id, pinging: S.pinging,
+    ping: S.ping, deck: S.deck.slice(), meters: S.meters, lastAction: S.lastAction }),
+  tools: TOOLS,
+};
+
+</script>
+
+</body>
+</html>

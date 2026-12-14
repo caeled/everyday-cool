@@ -1,0 +1,17 @@
+{
+  "commit": null,
+  "format": "sha256",
+  "imported": "2026-12-14",
+  "origin": "The On-Call Console VR room, added 14 December 2026 at Steven Powell's direction after his headset report that the flat console's triggers and buttons did nothing \u2014 its 'headset view' only widened the page. The room carries the flat console's engine (status board, the real browser ping field, the thirty PowellTec tools) into a real WebXR room with Cathedral-pattern input. Full provenance is in the project's COLLECTION.md and its lesson.",
+  "sourceType": "original Everyday Cool workshop (Muse-built at Steven Powell's direction)",
+  "files": {
+    "COLLECTION.md": "5907c643c8323a8509f163fc85f2c81b9d4ac89a15165740df803866c32baa4f",
+    "LICENSE": "b905e4d256fe4344267c33fee7695435013df8755dcb3055f9485ffbe7d4e97e",
+    "LICENSE-CONTENT.md": "200ae3bc34587bdb4c43b7d5d968168b759015980968356501097769ba0cb092",
+    "README.md": "9fd9faea29dd2c30699de87a34733a2be5636f407369c869e3f375cbdcb0f906",
+    "THIRD-PARTY.md": "934a5feb32bf4d934c422632f5db85ad2e8c38d94c66bdfb44170a72cb0017c4",
+    "index.html": "d7bb3de7cae3e86883d063ed2c8ee585a203b2874b850ff8f29296887ef06c0d",
+    "lesson.html": "325fb8fc4148f1a44d80fde75ff3f1e4baecd7b62bde7e367feb98e345a89e3e",
+    "on-call-console-vr.html": "3667583fefa7003ad5d5901c3f532f8222884fdb2e550c65055ae513e951e943"
+  }
+}
