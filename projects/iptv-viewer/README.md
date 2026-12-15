@@ -5,7 +5,11 @@ lesson attached — commissioned by Steven Powell (December 2026) on the grounds
 that the thousand existing viewers treat the machinery as a trade secret.
 
 Files: `index.html` (landing), `iptv-viewer.html` (the viewer),
-`iptv-lesson.html` (the lesson).
+`iptv-lesson.html` (the lesson), `how-tv-works.html` (the bench),
+`milestone-reel.html` (the Milestone Reel: 22 milestones in the computer's
+history, tuned as embeds from the Internet Archive and YouTube, each verified;
+two stops are doors into the Archive's vaults where no embeddable copy of the
+period footage exists).
 
 The viewer fetches channel lists live from the iptv-org community database
 (https://iptv-org.github.io/iptv/ — streams broadcasters publish openly),

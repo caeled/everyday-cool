@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="description" content="The Milestone Reel: a viewer for the history of the computer, told in the footage of its own time — the giants, the console craze, the PC revolution, the web boom, and into AI. Every embed verified; two cards are honest doors." />
+<title>The Milestone Reel · Everyday Cool</title>
+<style>
+  :root{ --bg:#040711; --panel:rgba(9,13,24,.88); --panel2:#0a1020; --border:rgba(148,179,255,.16);
+    --text:#eef3ff; --dim:#9aa9cc; --amber:#ffbe5c; --cyan:#58dcff; }
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(1000px 520px at 70% -10%,#101a3a 0%,var(--bg) 55%);color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,sans-serif;line-height:1.6}
+  .wrap{max-width:1060px;margin:0 auto;padding:22px 18px 44px}
+  header.bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;justify-content:space-between;margin-bottom:10px}
+  .brand{color:var(--text);text-decoration:none;font-weight:700}.brand span{color:var(--amber)}
+  nav.top{display:flex;gap:14px;flex-wrap:wrap} nav.top a{color:var(--cyan);text-decoration:none;font-size:14px}
+  .eyebrow{color:var(--amber);font-size:11.5px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;margin:0 0 6px}
+  h1{font-size:32px;margin:0 0 8px;font-weight:700} h1 span{color:var(--cyan)}
+  p{color:#c9d4f2;font-size:14.5px;margin:8px 0}
+  .lead{font-size:16px;color:var(--text);max-width:74ch}
+  a{color:var(--cyan)}
+  .screen-wrap{position:relative;width:100%;padding-top:56.25%;background:#000;border:1px solid var(--border);
+    border-radius:13px;overflow:hidden;margin:16px 0 0}
+  .screen-wrap iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+  .door-panel{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;
+    gap:10px;text-align:center;padding:20px;background:radial-gradient(600px 300px at 50% 30%,#12204a 0%,#05080f 70%)}
+  .door-panel .big{font-size:19px;font-weight:700;color:var(--text)}
+  .door-panel p{max-width:52ch;font-size:13.8px}
+  .openbtn{display:inline-block;background:#0a2e3d;border:1px solid rgba(88,220,255,.5);color:var(--cyan);
+    text-decoration:none;border-radius:9px;padding:8px 16px;font-size:14px;font-weight:600}
+  .now{background:var(--panel);border:1px solid var(--border);border-radius:13px;padding:15px 17px;margin-top:12px}
+  .now h2{margin:2px 0 6px;font-size:21px}
+  .now .note{font-size:14.5px;color:#c9d4f2;margin:4px 0 8px}
+  .now .src{font-size:12.8px;color:var(--dim);margin:0}
+  .controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px}
+  .cbtn{background:#0a2e3d;border:1px solid rgba(88,220,255,.5);color:var(--cyan);border-radius:9px;
+    padding:8px 16px;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit}
+  .cbtn:disabled{opacity:.35;cursor:default}
+  .pos{color:var(--dim);font-size:13.5px}
+  .chapter{margin-top:30px}
+  .chapter h3{font-size:19px;margin:0 0 2px}
+  .chapter h3 span{color:var(--amber)}
+  .chapter .sub{color:var(--dim);font-size:13.5px;margin:0 0 10px}
+  .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:11px}
+  .mcard{background:var(--panel);border:1px solid var(--border);border-radius:11px;padding:11px 13px;cursor:pointer;text-align:left;
+    font-family:inherit;color:var(--text);width:100%}
+  .mcard:hover{border-color:rgba(88,220,255,.55)}
+  .mcard.on{border-color:var(--amber);box-shadow:0 0 0 1px var(--amber) inset}
+  .mcard .yr{color:var(--amber);font-weight:700;font-size:13px;letter-spacing:.6px}
+  .mcard .tt{display:block;font-size:14.8px;font-weight:600;margin:2px 0 6px;line-height:1.35}
+  .badge{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.8px;border-radius:6px;padding:2px 7px;
+    border:1px solid var(--border);color:var(--dim)}
+  .badge.ia{color:#8fd0ff}.badge.yt{color:#ff9d8a}.badge.door{color:var(--amber)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="bar">
+    <a class="brand" href="../../index.html">Everyday <span>Cool</span></a>
+    <nav class="top">
+      <a href="iptv-viewer.html">The viewer</a>
+      <a href="iptv-lesson.html">The lesson</a>
+      <a href="how-tv-works.html">The bench</a>
+      <a href="../radio-room/index.html">Radio Room</a>
+    </nav>
+  </header>
+
+  <p class="eyebrow">The screening shelf · Television</p>
+  <h1>The Milestone <span>Reel</span></h1>
+  <p class="lead">The history of the computer, told in the footage of its own time: the room-sized giants, the
+  console craze, the personal computer revolution, the web boom, and the long road into AI. Twenty-two stops.
+  Almost everything here is primary material — the commercials, launch events, news segments and television
+  magazines that were playing while it happened.</p>
+  <p>Nothing is hosted here. Each stop tunes an embed at its source — the Internet Archive or YouTube — the same
+  way the viewer tunes a channel. Every embed on this rail was checked on December 14, 2026. Two stops are
+  <b>doors</b> instead of embeds, because the period footage for them lives in the Archive's vaults rather than in
+  a copy that permits embedding; the cards say so, and the doors open on the vault. Walk the reel with the
+  buttons, the arrow keys, or by picking any stop.</p>
+
+  <div class="screen-wrap">
+    <iframe id="screen" title="Milestone Reel player" allowfullscreen
+      allow="accelerometer; autoplay; encrypted-media; picture-in-picture"></iframe>
+    <div class="door-panel" id="doorPanel">
+      <div class="big">This milestone is a door.</div>
+      <p id="doorText"></p>
+      <a class="openbtn" id="doorBtn" href="#" target="_blank" rel="noopener">Open it at the source ↗</a>
+    </div>
+  </div>
+
+  <div class="now">
+    <p class="eyebrow" id="npChapter"></p>
+    <h2 id="npTitle"></h2>
+    <p class="note" id="npNote"></p>
+    <p class="src" id="npSource"></p>
+    <div class="controls">
+      <button class="cbtn" id="prevBtn">◀ Previous milestone</button>
+      <span class="pos" id="posLabel"></span>
+      <button class="cbtn" id="nextBtn">Next milestone ▶</button>
+    </div>
+  </div>
+
+  <div id="rail"></div>
+
+  <p style="margin-top:30px">Commissioned by Steven Powell, December 2026, out of the Internet Archive card on the
+  Weird Cable shelf — the vaults were the raw material, and this is the programme made from them. Sources keep
+  their own rights and their own embedding rules; a stop that ever refuses will say so in its frame, and its card
+  in the rail still carries the door.</p>
+</div>
+<script>
+"use strict";
+var CHAPTERS = [
+  { t: "The Giants", span: "1945–1972 · the room-sized era" },
+  { t: "The Console Craze", span: "1972–1990 · the television learns to play" },
+  { t: "The PC Revolution", span: "1975–1995 · a computer of one's own" },
+  { t: "The Web Boom", span: "1993–2001 · the world gets wired, then repriced" },
+  { t: "Into AI", span: "on its own clock · 1997–2022 · the machine starts answering back" }
+];
+var MILESTONES = [
+  { ch:0, y:"1946", s:"door", id:"", door:"https://archive.org/search?query=ENIAC+mediatype%3Amovies",
+    t:"ENIAC, and UNIVAC calls an election",
+    n:"The period newsreels live in the Archive's vaults rather than in a copy that allows embedding, so this card is a door, the way some things are places. Behind it: the 18,000-tube machine at Penn, and 1952's election night, when UNIVAC projected Eisenhower's landslide early and the humans on air refused to believe it.",
+    src:"Door · Internet Archive — the ENIAC shelf of the film vaults" },
+  { ch:0, y:"1958", s:"ia", id:"200371_Information_Machine",
+    t:"The Information Machine",
+    n:"IBM explains the data processor to a public that has never met one, in a film from the Eames office — cartoon, live action, and complete confidence that the machine is a friendly extension of the mind. This is what the future looked like when it still wore a tie.",
+    src:"Internet Archive · IBM's film, from the Prelinger vaults" },
+  { ch:0, y:"1964", s:"ia", id:"ComputerAndTheMindOfManP1LogicByMachine",
+    t:"The Computer and the Mind of Man, Pt 1: Logic by Machine",
+    n:"NET's six-part series opens at the beginning: what a computer is, in the years when a university might own exactly one. Part one is the logic. The other five argue about what it means. The argument has not finished.",
+    src:"Internet Archive · NET / KQED educational television" },
+  { ch:0, y:"1972", s:"ia", id:"ComputerNetworks_TheHeraldsOfResourceSharing",
+    t:"Computer Networks: The Heralds of Resource Sharing",
+    n:"The ARPANET film, made while the network was new: the men who built it explain packet switching and resource sharing to a future they are fairly sure is coming. They were right about almost everything except how loud it would get.",
+    src:"Internet Archive · the ARPANET film" },
+  { ch:1, y:"1972", s:"yt", id:"JKar6QzUxPU",
+    t:"The Odyssey: the first home console",
+    n:"Magnavox puts a video game on the family television — three dots, a vertical line, and plastic overlays that cling to the screen for the scenery. The first television commercial for a home console, selling the future one living room at a time.",
+    src:"YouTube · the 1972 Magnavox Odyssey commercial" },
+  { ch:1, y:"1982", s:"yt", id:"XMFy-Iw4CcA",
+    t:"“Have You Played Atari Today?”",
+    n:"The 2600 at its high-water mark, with a jingle the whole country could hum. Within eighteen months of this campaign the American console market would fall from three billion dollars to nearly nothing. The reel keeps the song where it belongs: at the peak, just before.",
+    src:"YouTube · Atari's 1982 campaign" },
+  { ch:1, y:"1985", s:"yt", id:"C6KOlC393lo",
+    t:"Nintendo: “Now You're Playing with Power”",
+    n:"After the crash, no American retailer would stock a 'video game.' So Nintendo sold an 'entertainment system' — front-loading like a VCR, with a robot and a light gun in the box. The commercial is the resurrection, disguised as a toy ad.",
+    src:"YouTube · the 1985 NES launch commercial" },
+  { ch:1, y:"1990", s:"ia", id:"videogames_2",
+    t:"Computer Chronicles: Video Game Consoles",
+    n:"The era's own television magazine lines the platforms up side by side — Defender of the Crown on a PC, SimEarth on a Mac, Moonwalker on a console — and takes the whole business seriously. The industry, reviewing itself, in its own time.",
+    src:"Internet Archive · Computer Chronicles" },
+  { ch:2, y:"1975", s:"door", id:"", door:"https://archive.org/search?query=Altair+8800",
+    t:"The Altair 8800",
+    n:"The January 1975 Popular Electronics cover started the personal computer: a box of switches and blinking lights with no keyboard and no screen. Period film of it barely exists, and the Archive's Altair shelf is mostly loving modern restorations — so this card is a door into the vault.",
+    src:"Door · Internet Archive — the Altair 8800 shelf" },
+  { ch:2, y:"1981", s:"yt", id:"VslekgnIXDo",
+    t:"IBM PC: a tool for modern times",
+    n:"IBM, the most buttoned-up company in America, sells its personal computer with Charlie Chaplin's Little Tramp. The message under the comedy: the machine is for everyman now, and the room-sized era is over.",
+    src:"YouTube · IBM's 1981 Chaplin campaign" },
+  { ch:2, y:"1984", s:"yt", id:"VtvjbmoDx-I",
+    t:"Apple: “1984”",
+    n:"Sixty seconds in the Super Bowl, directed by Ridley Scott, showing no computer at all — just a sledgehammer thrown at the old world. The most famous technology commercial ever made, and the moment the PC became a story about freedom instead of specifications.",
+    src:"YouTube · the Super Bowl XVIII broadcast, January 22, 1984" },
+  { ch:2, y:"1985", s:"ia", id:"TheMacin1985",
+    t:"Computer Chronicles: The Macintosh Computer",
+    n:"A year after the ad, the era's own magazine sits down with the actual machine — mouse, windows, MacPaint and all — and asks the working question: what is this for? Watch the future get a product review.",
+    src:"Internet Archive · Computer Chronicles" },
+  { ch:2, y:"1995", s:"yt", id:"_JzfROUDsK0",
+    t:"The Windows 95 launch",
+    n:"The full event tape: Bill Gates, Jay Leno, the Start button, and 'Start Me Up' — while stores opened at midnight across the country for an operating system. Software had never had an opening night before. This is the peak of the PC era, seen from the stage.",
+    src:"YouTube · the full launch event, August 24, 1995 (Blue OS Museum's tape)" },
+  { ch:3, y:"1993", s:"ia", id:"episode_1134",
+    t:"Computer Chronicles: The Internet",
+    n:"The Chronicles explains the Internet to its audience while it is still mostly universities and hobbyists — the Archive dates its copy 1993, the season the Web was born. Everything on screen is about to change, and nobody knows how fast.",
+    src:"Internet Archive · Computer Chronicles" },
+  { ch:3, y:"1994", s:"yt", id:"UlJku_CSyNg",
+    t:"“What is Internet, anyway?”",
+    n:"January 1994: the Today Show reads an email address aloud and Bryant Gumbel asks what the Internet is, and whether you write to it like mail. Three years later it would be the centre of the economy. This is the before picture, and it is affectionate.",
+    src:"YouTube · NBC's Today Show, January 1994" },
+  { ch:3, y:"1995", s:"yt", id:"w_PXK7MhqH0",
+    t:"Netscape goes public",
+    n:"A modern look back — the period coverage lives in the Archive's TV news vaults. On August 9, 1995, a sixteen-month-old browser company with no profits opened at $71 a share and closed worth nearly $3 billion. The boom starts here. This is the sound of the starting gun.",
+    src:"YouTube · a retrospective on the Netscape story" },
+  { ch:3, y:"1998", s:"ia", id:"ComputerChronicles-SearchEngines_861",
+    t:"Computer Chronicles: Search Engines",
+    n:"Before one search engine ate the world there was a field of them — AltaVista, Lycos, Excite, Yahoo — and the era's magazine tours the contenders. A whole industry, photographed the moment before it became a monopoly.",
+    src:"Internet Archive · Computer Chronicles" },
+  { ch:3, y:"2000", s:"yt", id:"nXHrlm5Nk5w",
+    t:"Pets.com at the Super Bowl",
+    n:"January 2000: a sock puppet sings Chicago to 130 million people, in a spot that cost more than the company would ever earn. Pets.com was liquidated ten months later. The boom and the bust are the same thirty seconds, watched from opposite ends of the year.",
+    src:"YouTube · the Super Bowl XXXIV broadcast, January 30, 2000" },
+  { ch:4, y:"1997", s:"yt", id:"EsMk1Nbcs-s",
+    t:"Deep Blue beats Kasparov",
+    n:"May 1997, New York: IBM's machine wins the rematch 3½–2½, and a computer beats a reigning world chess champion in a match for the first time. Kasparov demanded another rematch. The machine was retired instead — champion, undefeated, to a museum.",
+    src:"YouTube · the 1997 rematch, revisited" },
+  { ch:4, y:"2011", s:"yt", id:"P18EdAKuC1U",
+    t:"Watson wins Jeopardy!",
+    n:"Fourteen years after Deep Blue, IBM's next machine plays a game made of language, puns and trivia — and beats the two best humans ever to play it. Its most famous answer was a mistake: 'What is Toronto?????' Confidence is not the same as knowledge. The reel keeps both halves of that lesson.",
+    src:"YouTube · the February 2011 broadcasts" },
+  { ch:4, y:"2016", s:"yt", id:"8tq1C8spV_g",
+    t:"AlphaGo",
+    n:"The trailer for DeepMind's film of the Seoul match: AlphaGo beats Lee Sedol, one of the greatest Go players alive, 4–1 — with a move in game two that professionals first called a mistake and then called creative. The full matches and the whole film stream free on DeepMind's channel. This is the door in.",
+    src:"YouTube · the AlphaGo film trailer (DeepMind)" },
+  { ch:4, y:"2022", s:"yt", id:"1wzPr4cUoMQ",
+    t:"ChatGPT arrives",
+    n:"Released November 30, 2022; a hundred million users in about two months. This 60 Minutes segment aired the following March, the technology three months old, the country's oldest news magazine asking what it is. The reel ends where the present begins. The next chapter is the one being written now.",
+    src:"YouTube · 60 Minutes, March 2023" }
+];
+var i = 0;
+var screen = document.getElementById("screen"), doorPanel = document.getElementById("doorPanel");
+var npChapter = document.getElementById("npChapter"), npTitle = document.getElementById("npTitle"),
+    npNote = document.getElementById("npNote"), npSource = document.getElementById("npSource"),
+    posLabel = document.getElementById("posLabel"),
+    prevBtn = document.getElementById("prevBtn"), nextBtn = document.getElementById("nextBtn");
+function embedURL(m) {
+  if (m.s === "ia") return "https://archive.org/embed/" + m.id;
+  if (m.s === "yt") return "https://www.youtube-nocookie.com/embed/" + m.id + "?rel=0";
+  return "";
+}
+function watchURL(m) {
+  if (m.s === "ia") return "https://archive.org/details/" + m.id;
+  if (m.s === "yt") return "https://www.youtube.com/watch?v=" + m.id;
+  return m.door || "#";
+}
+function tune(n) {
+  i = Math.max(0, Math.min(MILESTONES.length - 1, n));
+  var m = MILESTONES[i];
+  npChapter.textContent = "Chapter " + (m.ch + 1) + " · " + CHAPTERS[m.ch].t + " — " + m.y;
+  npTitle.textContent = m.t;
+  npNote.textContent = m.n;
+  npSource.innerHTML = "";
+  npSource.appendChild(document.createTextNode("Source: " + m.src + "  ·  "));
+  var a = document.createElement("a");
+  a.href = watchURL(m); a.target = "_blank"; a.rel = "noopener";
+  a.textContent = "Open at the source ↗";
+  npSource.appendChild(a);
+  if (m.s === "door") {
+    screen.removeAttribute("src");
+    doorPanel.style.display = "flex";
+    document.getElementById("doorText").textContent = m.t + " — the footage for this stop lives in the vault, one door away.";
+    document.getElementById("doorBtn").href = m.door;
+  } else {
+    doorPanel.style.display = "none";
+    screen.src = embedURL(m);
+  }
+  posLabel.textContent = "Milestone " + (i + 1) + " of " + MILESTONES.length;
+  prevBtn.disabled = i === 0;
+  nextBtn.disabled = i === MILESTONES.length - 1;
+  var cards = document.querySelectorAll(".mcard");
+  for (var k = 0; k < cards.length; k++) cards[k].classList.toggle("on", +cards[k].getAttribute("data-i") === i);
+}
+(function buildRail() {
+  var rail = document.getElementById("rail");
+  CHAPTERS.forEach(function (c, ci) {
+    var sec = document.createElement("div"); sec.className = "chapter";
+    var h = document.createElement("h3");
+    h.innerHTML = ""; h.appendChild(document.createTextNode("Chapter " + (ci + 1) + " · "));
+    var sp = document.createElement("span"); sp.textContent = c.t; h.appendChild(sp);
+    var sub = document.createElement("p"); sub.className = "sub"; sub.textContent = c.span;
+    var grid = document.createElement("div"); grid.className = "cards";
+    MILESTONES.forEach(function (m, mi) {
+      if (m.ch !== ci) return;
+      var b = document.createElement("button"); b.className = "mcard"; b.setAttribute("data-i", mi);
+      var yr = document.createElement("span"); yr.className = "yr"; yr.textContent = m.y;
+      var tt = document.createElement("span"); tt.className = "tt"; tt.textContent = m.t;
+      var bd = document.createElement("span");
+      bd.className = "badge " + (m.s === "ia" ? "ia" : m.s === "yt" ? "yt" : "door");
+      bd.textContent = m.s === "ia" ? "INTERNET ARCHIVE" : m.s === "yt" ? "YOUTUBE" : "DOOR → THE VAULT";
+      b.appendChild(yr); b.appendChild(tt); b.appendChild(bd);
+      b.addEventListener("click", function () {
+        tune(mi);
+        document.querySelector(".screen-wrap").scrollIntoView({ behavior: "smooth", block: "center" });
+      });
+      grid.appendChild(b);
+    });
+    sec.appendChild(h); sec.appendChild(sub); sec.appendChild(grid);
+    rail.appendChild(sec);
+  });
+})();
+prevBtn.addEventListener("click", function () { tune(i - 1); });
+nextBtn.addEventListener("click", function () { tune(i + 1); });
+document.addEventListener("keydown", function (e) {
+  if (e.key === "ArrowRight") tune(i + 1);
+  if (e.key === "ArrowLeft") tune(i - 1);
+});
+window.__reel = { tune: tune, next: function () { tune(i + 1); }, prev: function () { tune(i - 1); },
+  state: function () { return { i: i, total: MILESTONES.length, cur: MILESTONES[i] }; } };
+tune(0);
+</script>
+</body>
+</html>
