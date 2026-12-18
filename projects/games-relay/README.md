@@ -13,8 +13,11 @@ Zenith Chess in the Games Room), `chess-vr.html` (the room),
 `lesson.html` (the lesson).
 
 Run it: `py -3.12 games_relay.py` on any PC on the network, then open
-`http://<that-pc>:8947/` wherever a seat is wanted — a headset browser,
-a desktop, a phone. The relay serves the pages itself, so pages and API
+`https://<that-pc>:8947/` wherever a seat is wanted — a headset browser,
+a desktop, a phone. The relay serves the pages itself over HTTPS (it
+makes a self-signed certificate on first run, because the headset
+browser requires a secure connection for VR; the first visit on each
+device shows a certificate warning — accept it once), so pages and API
 are same-origin and no private-network fence is crossed. Create a game
 at one seat (you take White), read the six-letter code aloud, and the
 other seat joins as Black. Spectators can watch by code.

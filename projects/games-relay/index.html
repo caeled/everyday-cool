@@ -61,7 +61,10 @@
   <p>The games live in the relay, not in these pages. On any PC on your network (the pack
   is one Python file plus these pages — no installs, standard library only):</p>
   <pre>py -3.12 games_relay.py</pre>
-  <p>Then open <code>http://&lt;that-pc&gt;:8947/</code> on the headset and on the browser.
+  <p>Then open <code>https://&lt;that-pc&gt;:8947/</code> on the headset and on the browser.
+  The relay serves HTTPS — it makes its own self-signed certificate on first run, because
+  the headset browser only allows Enter VR on a secure connection — so the first visit on
+  each device shows a certificate warning: accept it once, then Enter VR works.
   Create a game at one seat, read its code aloud, join from the other. Checkers and
   backgammon are foreseen on the same rails — the relay's API never mentions chess.</p>
   <p>These public web copies load standalone and will tell you plainly that they can't

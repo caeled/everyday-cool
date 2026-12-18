@@ -74,7 +74,11 @@
   can't reach it: browsers fence private network addresses, so a page served from the open
   internet cannot call a relay at a 192.168 address. The pages say so rather than sitting
   dead. Run the relay on your LAN and open the pages from the relay itself, and the fence
-  is never crossed — everything is same-origin, on your own wire.</p>
+  is never crossed — everything is same-origin, on your own wire. One more fence, honestly
+  stated: the headset browser only allows VR on a secure (HTTPS) connection, so the relay
+  serves HTTPS with a self-signed certificate it generates on the machine at first run —
+  which is why the first visit on each device shows a certificate warning. Accept it once;
+  it is your own relay, on your own network, vouching for itself.</p>
 
   <footer><a href="index.html">Project door</a> · <a href="chess-vr.html">The VR room</a> ·
   <a href="chess.html">The browser seat</a> · The Games Relay is a Steven Powell original for Everyday Cool.</footer>

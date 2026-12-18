@@ -9,15 +9,29 @@ How to run:
     py -3.12 games_relay.py
     python3 games_relay.py
     python3 games_relay.py --port 8947
+    python3 games_relay.py --http      (plain HTTP, debugging only)
     python3 games_relay.py --selftest
 
 Port: 8947 by default. Override with the GAMES_RELAY_PORT environment
 variable or the --port N argument.
 
+The relay serves HTTPS. The Quest browser only allows Enter VR on a
+secure context, and plain HTTP is not one, so on first run the relay
+makes itself a self-signed certificate (relay-cert.pem / relay-key.pem
+beside this script; if the pair already exists it is reused). No
+third-party packages are needed: generation tries the `cryptography`
+package, then the `openssl` command, then a built-in pure-Python
+generator. The certificate is generated on your machine at runtime --
+it is never shipped. Because it is self-signed, the first visit from
+each device shows a certificate warning: accept it once, then Enter
+VR works. If certificate setup fails, the relay falls back to plain
+HTTP with a loud warning (VR mode will refuse there). --http forces
+plain HTTP for debugging.
+
 The relay serves this project's pages from its own folder (the folder
 containing this script), so a headset browser and a desktop browser on
 the LAN both reach the pages and the API from the same origin:
-    http://<this-machine-ip>:8947/
+    https://<this-machine-ip>:8947/
 
 API summary (all bodies are JSON; errors are {"error": "..."}):
     POST /api/create  {"game": "chess"}
@@ -43,7 +57,9 @@ import json
 import os
 import re
 import secrets
+import shutil
 import socket
+import ssl
 import sys
 import threading
 import urllib.error
@@ -343,11 +359,491 @@ def local_addresses():
     return addresses
 
 
-def print_banner(port):
-    print("Games Relay on http://0.0.0.0:%d" % port, flush=True)
+def lan_ipv4_addresses():
+    """Every IPv4 address this machine answers on: getaddrinfo on the
+    hostname, plus the UDP-connect trick for the primary route address."""
+    addresses = []
+
+    def add(ip):
+        if ip and ip not in addresses:
+            addresses.append(ip)
+
+    try:
+        for info in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET):
+            add(info[4][0])
+    except Exception:
+        pass
+    try:
+        sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        try:
+            sock.connect(("8.8.8.8", 80))
+            add(sock.getsockname()[0])
+        finally:
+            sock.close()
+    except Exception:
+        pass
+    return addresses
+
+
+# --- TLS -----------------------------------------------------------------
+#
+# The Quest browser requires a secure context for WebXR, so the relay
+# serves HTTPS with a self-signed certificate generated locally on
+# first run. Three generators, tried in order: the `cryptography`
+# package, the `openssl` command, and a pure-Python fallback (RSA
+# keygen + DER-encoded X.509) so a stock Python is enough. Set the
+# GAMES_RELAY_CERT_METHOD environment variable to "cryptography",
+# "openssl", or "python" to force one path (used by the audits).
+
+CERT_FILENAME = "relay-cert.pem"
+KEY_FILENAME = "relay-key.pem"
+CERT_DAYS = 825
+CERT_CN = "Games Relay (self-signed)"
+
+
+def cert_paths():
+    script_dir = os.path.dirname(os.path.abspath(__file__))
+    return (
+        os.path.join(script_dir, CERT_FILENAME),
+        os.path.join(script_dir, KEY_FILENAME),
+    )
+
+
+def cert_san_names():
+    """(dns_names, ip_addresses) the certificate must cover."""
+    dns_names = ["localhost"]
+    try:
+        for name in (socket.gethostname(), socket.getfqdn()):
+            if name and name not in dns_names:
+                dns_names.append(name)
+    except Exception:
+        pass
+    ip_addresses = ["127.0.0.1"]
+    for ip in lan_ipv4_addresses():
+        if ip not in ip_addresses:
+            ip_addresses.append(ip)
+    return dns_names, ip_addresses
+
+
+def _cert_via_cryptography(cert_path, key_path, dns_names, ip_addresses):
+    import datetime
+    import ipaddress
+
+    from cryptography import x509
+    from cryptography.hazmat.primitives import hashes, serialization
+    from cryptography.hazmat.primitives.asymmetric import rsa
+    from cryptography.x509.oid import ExtendedKeyUsageOID, NameOID
+
+    key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, CERT_CN)])
+    san = [x509.DNSName(d) for d in dns_names] + [
+        x509.IPAddress(ipaddress.ip_address(ip)) for ip in ip_addresses
+    ]
+    now = datetime.datetime.now(datetime.timezone.utc)
+    cert = (
+        x509.CertificateBuilder()
+        .subject_name(name)
+        .issuer_name(name)
+        .public_key(key.public_key())
+        .serial_number(x509.random_serial_number())
+        .not_valid_before(now - datetime.timedelta(days=1))
+        .not_valid_after(now + datetime.timedelta(days=CERT_DAYS))
+        .add_extension(x509.SubjectAlternativeName(san), critical=False)
+        .add_extension(
+            x509.BasicConstraints(ca=False, path_length=None), critical=True
+        )
+        .add_extension(
+            x509.KeyUsage(
+                digital_signature=True,
+                content_commitment=False,
+                key_encipherment=True,
+                data_encipherment=False,
+                key_agreement=False,
+                key_cert_sign=False,
+                crl_sign=False,
+                encipher_only=False,
+                decipher_only=False,
+            ),
+            critical=True,
+        )
+        .add_extension(
+            x509.ExtendedKeyUsage([ExtendedKeyUsageOID.SERVER_AUTH]),
+            critical=False,
+        )
+        .sign(key, hashes.SHA256())
+    )
+    with open(key_path, "wb") as fh:
+        fh.write(
+            key.private_bytes(
+                serialization.Encoding.PEM,
+                serialization.PrivateFormat.TraditionalOpenSSL,
+                serialization.NoEncryption(),
+            )
+        )
+    with open(cert_path, "wb") as fh:
+        fh.write(cert.public_bytes(serialization.Encoding.PEM))
+
+
+def _cert_via_openssl(cert_path, key_path, dns_names, ip_addresses):
+    import subprocess
+    import tempfile
+
+    openssl = shutil.which("openssl")
+    if not openssl:
+        raise RuntimeError("openssl executable not found")
+    san = ",".join(
+        ["DNS:" + d for d in dns_names] + ["IP:" + ip for ip in ip_addresses]
+    )
+    config = (
+        "[req]\n"
+        "distinguished_name = dn\n"
+        "x509_extensions = ext\n"
+        "prompt = no\n"
+        "[dn]\n"
+        "CN = " + CERT_CN + "\n"
+        "[ext]\n"
+        "subjectAltName = " + san + "\n"
+        "basicConstraints = critical,CA:FALSE\n"
+        "keyUsage = critical,digitalSignature,keyEncipherment\n"
+        "extendedKeyUsage = serverAuth\n"
+    )
+    with tempfile.TemporaryDirectory() as tmp:
+        cfg_path = os.path.join(tmp, "relay-cert.cnf")
+        with open(cfg_path, "w", encoding="ascii") as fh:
+            fh.write(config)
+        subprocess.run(
+            [
+                openssl, "req", "-x509", "-newkey", "rsa:2048", "-sha256",
+                "-days", str(CERT_DAYS), "-nodes",
+                "-keyout", key_path, "-out", cert_path, "-config", cfg_path,
+            ],
+            check=True, capture_output=True, text=True, timeout=180,
+        )
+
+
+# -- pure-Python X.509 generation (last resort; stock Python only) --------
+
+_SMALL_PRIMES = None
+
+
+def _small_primes():
+    global _SMALL_PRIMES
+    if _SMALL_PRIMES is None:
+        limit = 1000
+        sieve = bytearray(b"\x01") * (limit + 1)
+        sieve[0:2] = b"\x00\x00"
+        for i in range(2, int(limit ** 0.5) + 1):
+            if sieve[i]:
+                sieve[i * i::i] = b"\x00" * len(sieve[i * i::i])
+        _SMALL_PRIMES = [i for i, flag in enumerate(sieve) if flag]
+    return _SMALL_PRIMES
+
+
+def _is_probable_prime(n, rounds=24):
+    if n < 2:
+        return False
+    for p in _small_primes():
+        if n % p == 0:
+            return n == p
+    d = n - 1
+    r = 0
+    while d % 2 == 0:
+        d //= 2
+        r += 1
+    for _ in range(rounds):
+        a = 2 + secrets.randbelow(n - 3)
+        x = pow(a, d, n)
+        if x == 1 or x == n - 1:
+            continue
+        for _ in range(r - 1):
+            x = pow(x, 2, n)
+            if x == n - 1:
+                break
+        else:
+            return False
+    return True
+
+
+def _generate_prime(bits):
+    while True:
+        # Top two bits set: the product of two such primes is exactly
+        # 2*bits bits long. Low bit set: odd.
+        cand = (
+            secrets.randbits(bits)
+            | (1 << (bits - 1))
+            | (1 << (bits - 2))
+            | 1
+        )
+        if cand % 65537 == 1:
+            continue  # keep gcd(65537, p-1) == 1
+        if _is_probable_prime(cand):
+            return cand
+
+
+def _generate_rsa_key(bits=2048):
+    import math
+
+    e = 65537
+    while True:
+        p = _generate_prime(bits // 2)
+        q = _generate_prime(bits // 2)
+        if p == q:
+            continue
+        phi = (p - 1) * (q - 1)
+        if math.gcd(e, phi) != 1:
+            continue
+        d = pow(e, -1, phi)
+        return {
+            "n": p * q,
+            "e": e,
+            "d": d,
+            "p": p,
+            "q": q,
+            "dp": d % (p - 1),
+            "dq": d % (q - 1),
+            "qinv": pow(q, -1, p),
+        }
+
+
+def _der_length(n):
+    if n < 0x80:
+        return bytes([n])
+    raw = n.to_bytes((n.bit_length() + 7) // 8, "big")
+    return bytes([0x80 | len(raw)]) + raw
+
+
+def _der(tag, content):
+    return bytes([tag]) + _der_length(len(content)) + content
+
+
+def _der_seq(*parts):
+    return _der(0x30, b"".join(parts))
+
+
+def _der_set(*parts):
+    return _der(0x31, b"".join(parts))
+
+
+def _der_int(value):
+    raw = value.to_bytes(max(1, (value.bit_length() + 7) // 8), "big")
+    if raw[0] & 0x80:
+        raw = b"\x00" + raw
+    return _der(0x02, raw)
+
+
+def _der_oid(arcs):
+    out = bytearray([40 * arcs[0] + arcs[1]])
+    for arc in arcs[2:]:
+        chunk = [arc & 0x7F]
+        arc >>= 7
+        while arc:
+            chunk.append(0x80 | (arc & 0x7F))
+            arc >>= 7
+        out.extend(reversed(chunk))
+    return _der(0x06, bytes(out))
+
+
+def _der_utf8(text):
+    return _der(0x0C, text.encode("utf-8"))
+
+
+def _der_octet(data):
+    return _der(0x04, data)
+
+
+def _der_bitstring(data, unused_bits=0):
+    return _der(0x03, bytes([unused_bits]) + data)
+
+
+def _der_bool(value):
+    return _der(0x01, b"\xff" if value else b"\x00")
+
+
+def _der_null():
+    return _der(0x05, b"")
+
+
+def _der_explicit(number, content):
+    return _der(0xA0 + number, content)
+
+
+def _der_time(moment):
+    if moment.year < 2050:
+        text = moment.strftime("%y%m%d%H%M%SZ")
+        return _der(0x17, text.encode("ascii"))  # UTCTime
+    text = moment.strftime("%Y%m%d%H%M%SZ")
+    return _der(0x18, text.encode("ascii"))  # GeneralizedTime
+
+
+def _write_pem(path, label, der_bytes):
+    import base64
+
+    encoded = base64.b64encode(der_bytes).decode("ascii")
+    lines = "\n".join(
+        encoded[i:i + 64] for i in range(0, len(encoded), 64)
+    )
+    with open(path, "w", encoding="ascii", newline="\n") as fh:
+        fh.write(
+            "-----BEGIN %s-----\n%s\n-----END %s-----\n"
+            % (label, lines, label)
+        )
+
+
+def _cert_via_python(cert_path, key_path, dns_names, ip_addresses):
+    import datetime
+    import hashlib
+
+    key = _generate_rsa_key(2048)
+    n, e, d = key["n"], key["e"], key["d"]
+
+    alg_id = _der_seq(_der_oid((1, 2, 840, 113549, 1, 1, 11)), _der_null())
+    name = _der_seq(
+        _der_set(_der_seq(_der_oid((2, 5, 4, 3)), _der_utf8(CERT_CN)))
+    )
+    now = datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None)
+    validity = _der_seq(
+        _der_time(now - datetime.timedelta(days=1)),
+        _der_time(now + datetime.timedelta(days=CERT_DAYS)),
+    )
+    rsa_public = _der_seq(_der_int(n), _der_int(e))
+    spki = _der_seq(
+        _der_seq(_der_oid((1, 2, 840, 113549, 1, 1, 1)), _der_null()),
+        _der_bitstring(rsa_public),
+    )
+    serial = int.from_bytes(secrets.token_bytes(8), "big") | 1
+
+    def extension(arcs, critical, value_der):
+        parts = [_der_oid(arcs)]
+        if critical:
+            parts.append(_der_bool(True))
+        parts.append(_der_octet(value_der))
+        return _der_seq(*parts)
+
+    san_parts = [_der(0x82, dns.encode("ascii")) for dns in dns_names]
+    san_parts += [_der(0x87, socket.inet_aton(ip)) for ip in ip_addresses]
+    extensions = _der_seq(
+        # BasicConstraints CA:FALSE
+        extension((2, 5, 29, 19), True, _der_seq()),
+        # KeyUsage digitalSignature + keyEncipherment
+        extension((2, 5, 29, 15), True, _der_bitstring(b"\xa0", 5)),
+        # ExtendedKeyUsage serverAuth
+        extension(
+            (2, 5, 29, 37), False,
+            _der_seq(_der_oid((1, 3, 6, 1, 5, 5, 7, 3, 1))),
+        ),
+        # SubjectAlternativeName
+        extension((2, 5, 29, 17), False, _der_seq(*san_parts)),
+        # SubjectKeyIdentifier = SHA-1 of the public key
+        extension(
+            (2, 5, 29, 14), False,
+            _der_octet(hashlib.sha1(rsa_public).digest()),
+        ),
+    )
+    tbs = _der_seq(
+        _der_explicit(0, _der_int(2)),  # version 3
+        _der_int(serial),
+        alg_id,
+        name,       # issuer
+        validity,
+        name,       # subject
+        spki,
+        _der_explicit(3, extensions),
+    )
+    digest_info = bytes.fromhex(
+        "3031300d060960864801650304020105000420"
+    ) + hashlib.sha256(tbs).digest()
+    size = (n.bit_length() + 7) // 8
+    encoded = (
+        b"\x00\x01"
+        + b"\xff" * (size - len(digest_info) - 3)
+        + b"\x00"
+        + digest_info
+    )
+    signature = pow(int.from_bytes(encoded, "big"), d, n).to_bytes(size, "big")
+    cert_der = _der_seq(tbs, alg_id, _der_bitstring(signature))
+    private_der = _der_seq(
+        _der_int(0),
+        _der_int(n), _der_int(e), _der_int(d),
+        _der_int(key["p"]), _der_int(key["q"]),
+        _der_int(key["dp"]), _der_int(key["dq"]), _der_int(key["qinv"]),
+    )
+    _write_pem(key_path, "RSA PRIVATE KEY", private_der)
+    _write_pem(cert_path, "CERTIFICATE", cert_der)
+
+
+_CERT_GENERATORS = (
+    ("cryptography", _cert_via_cryptography),
+    ("openssl", _cert_via_openssl),
+    ("python", _cert_via_python),
+)
+
+
+def ensure_certificate():
+    """Return (cert_path, key_path), or None if no certificate is
+    available. Reuses an existing pair beside the script; otherwise
+    generates a fresh self-signed pair at runtime."""
+    cert_path, key_path = cert_paths()
+    if os.path.isfile(cert_path) and os.path.isfile(key_path):
+        print(
+            "Games Relay: using the existing certificate %s" % CERT_FILENAME,
+            flush=True,
+        )
+        return cert_path, key_path
+    dns_names, ip_addresses = cert_san_names()
+    forced = os.environ.get("GAMES_RELAY_CERT_METHOD", "auto").strip().lower()
+    attempts = [
+        (name, fn)
+        for name, fn in _CERT_GENERATORS
+        if forced == "auto" or forced == name
+    ]
+    if not attempts:
+        attempts = list(_CERT_GENERATORS)
+    errors = []
+    for name, generate in attempts:
+        try:
+            generate(cert_path, key_path, dns_names, ip_addresses)
+            if os.path.isfile(cert_path) and os.path.isfile(key_path):
+                try:
+                    os.chmod(key_path, 0o600)
+                except Exception:
+                    pass
+                print(
+                    "Games Relay: made a self-signed certificate (%s) -> %s"
+                    % (name, CERT_FILENAME),
+                    flush=True,
+                )
+                return cert_path, key_path
+            errors.append("%s: files not written" % name)
+        except Exception as exc:
+            errors.append("%s: %s" % (name, exc))
+    for err in errors:
+        print("Games Relay: certificate via %s" % err, flush=True)
+    return None
+
+
+def print_http_warning():
+    print("", flush=True)
+    print("!" * 64, flush=True)
+    print("WARNING: HTTPS is NOT running -- this is plain HTTP.", flush=True)
+    print("The pages will load, but the Quest browser refuses Enter VR", flush=True)
+    print("on plain HTTP (WebXR needs a secure context).", flush=True)
+    print("Fix the certificate problem above and restart, or use the", flush=True)
+    print("browser seat only.", flush=True)
+    print("!" * 64, flush=True)
+    print("", flush=True)
+
+
+def print_banner(port, scheme="https"):
+    print("Games Relay on %s://0.0.0.0:%d" % (scheme, port), flush=True)
     for ip in local_addresses():
-        print("  open http://%s:%d/" % (ip, port), flush=True)
-    print("  open http://127.0.0.1:%d/ on this machine" % port, flush=True)
+        print("  open %s://%s:%d/" % (scheme, ip, port), flush=True)
+    print("  open %s://127.0.0.1:%d/ on this machine" % (scheme, port), flush=True)
+    if scheme == "https":
+        print(
+            "First visit on each device shows a certificate warning"
+            " -- accept it once, then Enter VR works.",
+            flush=True,
+        )
     print("Games are kept in memory only.", flush=True)
 
 
@@ -544,8 +1040,33 @@ def main(argv):
     if "--selftest" in argv:
         return run_selftest()
     port = parse_port(argv)
+    force_http = "--http" in argv
     server = make_server(port, host="0.0.0.0")
-    print_banner(port)
+    scheme = "http"
+    if force_http:
+        print(
+            "Games Relay: plain HTTP forced with --http (debugging only;"
+            " Enter VR will not work).",
+            flush=True,
+        )
+    else:
+        pair = ensure_certificate()
+        if pair is not None:
+            try:
+                context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+                context.load_cert_chain(pair[0], pair[1])
+                server.socket = context.wrap_socket(
+                    server.socket, server_side=True
+                )
+                scheme = "https"
+            except Exception as exc:
+                print(
+                    "Games Relay: could not load the certificate (%s)." % exc,
+                    flush=True,
+                )
+        if scheme != "https":
+            print_http_warning()
+    print_banner(port, scheme)
     try:
         server.serve_forever()
     except KeyboardInterrupt:
