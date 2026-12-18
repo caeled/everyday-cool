@@ -5,16 +5,19 @@
   "origin": "The Games Relay and its two-player VR chess room, added 18 December 2026 at Steven Powell's direction. He had been waiting to build a small relay on the network so two people can play chess and checkers (backgammon foreseen on the same relay); the chess room is mall-supersized with hover, and built right it needs only one headset -- in his words, \"David or Flynn could play an VR and poor ol pappa could play from his browser.\" The chess engine is reused from Zenith Chess in the Games Room. Full provenance is in the project's COLLECTION.md and its lesson.",
   "sourceType": "original Everyday Cool workshop (Muse-built at Steven Powell's direction)",
   "files": {
-    "README.md": "b4510b8848103fd65983709ba56df644c0e6631145178ddc75e963b61aacad2a",
-    "COLLECTION.md": "c05933449498c498d5598b8a504b443a30eefa9580ec19f78cd1cbfb7893c025",
+    "README.md": "898d043506f9e3547d455a0525cf9abc02aac19df2e062c7a9b7a67c71a353d9",
+    "COLLECTION.md": "42f940d392d5c4c2cbc00d0228dfb24b053e4e1e50e4d8da08bbdb4865ed4b47",
     "THIRD-PARTY.md": "15416effac7ea8ed72f81740319a49fe7a8c698de659f869c70977f7aaf8c8fe",
     "chess-engine.js": "bc1876eaed6778eddd28cd496e34ad00f7bc48472312d57551f8c2b84765c28a",
     "chess-vr.html": "b7995a0c2574be22209dcff5eedc6e89fe3faf48fa1eb499d2ffa474ce85104a",
     "chess.html": "2ff572901b7f39cc80cd63cbaaa9769af834ca1c5279c4ac033c2e6f352e42cf",
-    "games_relay.py": "762770e3434074e323cbc5df093609b2af64d26cdc9bb8028d7f5b9bb6adc946",
-    "index.html": "aec92059e929dc2e64b58a015e707da9b6c1f27aecc1f372bc084bac9e5f26a2",
-    "lesson.html": "49589c40ddd647be20cb3536d328b4326684125c375ee0e6b6afe08f7c70fa9c",
+    "games_relay.py": "051efdcb7300282fb32a476f330b1f8900eb42fa3a24cc4c28f6a657847c19df",
+    "index.html": "be9a83bc91a5d52800300f693125dbced0e7ba3ad8154b70df4b2f02d56562f8",
+    "lesson.html": "916e42fe9dff70d058b760e9e0efe4fc6a9125ec260cdaafa1be0ee0ffe9186c",
     "LICENSE": "b905e4d256fe4344267c33fee7695435013df8755dcb3055f9485ffbe7d4e97e",
-    "LICENSE-CONTENT.md": "200ae3bc34587bdb4c43b7d5d968168b759015980968356501097769ba0cb092"
+    "LICENSE-CONTENT.md": "200ae3bc34587bdb4c43b7d5d968168b759015980968356501097769ba0cb092",
+    "backgammon-engine.js": "b3d1360487bf926a2c76ea4f57164838a7c56fba196c4b7aa29ef3e2e6b9cbcc",
+    "backgammon-vr.html": "7727de540c4b2744940ba3652b4d72c17a154c580fe67324dc3cda81fccd9652",
+    "backgammon.html": "bc3acb927f6c8a63e6e9d32a03f24137c5138fcd9039cc6613119f73d231c8fc"
   }
 }

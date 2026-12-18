@@ -27,11 +27,13 @@
 
   <p>The idea Steven had been waiting to build: a small relay on the network that brokers
   two-player, turn-based games, so the games stop being exhibits and become tables.
-  Chess is the first game on it. The room is the mall chess set made a place — pieces at
+  Chess was the first game on it. The room is the mall chess set made a place — pieces at
   your height, a board you walk on — with the game itself on the walls: the Deep Blue
   match on the west wall, the mathematics of chess on the east wall and overhead.
   And built right, it doesn't need two headsets: one player stands in the room while
-  poor ol' pappa plays the same game from his browser.</p>
+  poor ol' pappa plays the same game from his browser. Backgammon has now joined it —
+  Steven reordered the queue himself — on the same rails, with one honest difference:
+  for backgammon the relay itself rolls the dice.</p>
 
   <a class="card" href="chess-vr.html">
     <h2>🥽 The VR Chess Room</h2>
@@ -51,10 +53,28 @@
     about the position.</p>
   </a>
 
+  <a class="card" href="backgammon-vr.html">
+    <h2>🥽 The Backgammon Room</h2>
+    <p>A full-size table you stand over, thirty checkers at table scale, dice as real
+    cubes on the board. The west wall holds the game's five thousand years — Senet, the
+    Royal Game of Ur, Rome's Tabula, Zeno's disastrous roll; the east wall and the
+    ceiling hold its mathematics: the shots table, the odds of entering from the bar,
+    the 167-pip race. The relay rolls the dice — tap ROLL and the numbers come from
+    the server, not from either player's page.</p>
+  </a>
+
+  <a class="card" href="backgammon.html">
+    <h2>🎲 Backgammon — the Browser Seat</h2>
+    <p>The same table on a flat board: create a game, join by code, roll when it's your
+    turn. Both seats run the one backgammon-engine.js — the full dice law, hits, the
+    bar, bearing off — so the two sides can never disagree about what a roll allows.</p>
+  </a>
+
   <a class="card" href="lesson.html">
     <h2>📖 The Lesson</h2>
     <p>Mall chess, the match that changed the game, the numbers on the walls — and what a
-    relay actually is: one home for the game's state, every screen just a view of it.</p>
+    relay actually is: one home for the game's state, every screen just a view of it.
+    Now with the second game: backgammon, and why its dice live on the server.</p>
   </a>
 
   <h2>Start the relay</h2>
@@ -65,14 +85,16 @@
   The relay serves HTTPS — it makes its own self-signed certificate on first run, because
   the headset browser only allows Enter VR on a secure connection — so the first visit on
   each device shows a certificate warning: accept it once, then Enter VR works.
-  Create a game at one seat, read its code aloud, join from the other. Checkers and
-  backgammon are foreseen on the same rails — the relay's API never mentions chess.</p>
+  Create a game at one seat, read its code aloud, join from the other. Chess or
+  backgammon — the creating seat picks the game. Checkers is still foreseen on the
+  same rails; the relay's API never mentions either game.</p>
   <p>These public web copies load standalone and will tell you plainly that they can't
   reach a relay on your home network — browsers fence private addresses. Run the relay
   pack on your LAN and open the pages from the relay itself.</p>
 
   <footer>The Games Relay is a Steven Powell original for Everyday Cool · chess rules
-  carried over from Zenith Chess, in the Games Room · relay on port 8947.</footer>
+  carried over from Zenith Chess, in the Games Room · backgammon rules written for the
+  relay · relay on port 8947.</footer>
 </main>
 </body>
 </html>

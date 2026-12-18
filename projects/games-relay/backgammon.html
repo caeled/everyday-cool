@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Games Relay — Backgammon (browser seat)</title>
+<script src="backgammon-engine.js"></script>
+<style>
+  body{margin:0;background:#05070d;color:#cfe2ff;font-family:Verdana,sans-serif;line-height:1.5;}
+  main{max-width:1120px;margin:0 auto;padding:26px 18px 50px;}
+  h1{color:#ffd76a;font-size:27px;margin:0 0 2px;}
+  .sub{color:#8fb8e8;margin:0 0 18px;font-size:14px;}
+  a{color:#7dd3fc;}
+  .layout{display:flex;gap:22px;flex-wrap:wrap;align-items:flex-start;}
+  #boardWrap{flex:0 0 auto;background:#0a1428;border:3px solid #c9a227;border-radius:8px;padding:10px;}
+  #board{display:grid;grid-template-columns:repeat(6,52px) 42px repeat(6,52px) 60px;
+    grid-template-rows:238px 40px 238px;gap:0;user-select:none;}
+  .pt{position:relative;cursor:pointer;}
+  .pt .tri{position:absolute;inset:0;}
+  .pt.top .tri{clip-path:polygon(4% 0,96% 0,50% 100%);background:#33507e;}
+  .pt.bot .tri{clip-path:polygon(4% 100%,96% 100%,50% 0);background:#33507e;}
+  .pt.alt .tri{background:#a63d40;}
+  .pt .stack{position:absolute;left:0;right:0;display:flex;align-items:center;gap:1px;}
+  .pt.top .stack{top:0;flex-direction:column;}
+  .pt.bot .stack{bottom:0;flex-direction:column-reverse;}
+  .chk{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+    font:700 15px Verdana,sans-serif;flex:0 0 auto;}
+  .chk.w{background:#f7f3e8;color:#14151c;border:2px solid #8a6d1f;box-shadow:inset 0 0 0 3px #d9d2bd;}
+  .chk.b{background:#14151c;color:#f7f3e8;border:2px solid #5f7292;box-shadow:inset 0 0 0 3px #2b3245;}
+  .pt.sel{box-shadow:inset 0 0 0 3px #ffd76a;border-radius:4px;}
+  .pt.tgt{box-shadow:inset 0 0 0 3px #3fae5f;border-radius:4px;}
+  .pt .pnum{position:absolute;left:0;right:0;text-align:center;font:700 10px Verdana,sans-serif;color:rgba(230,240,255,.55);}
+  .pt.top .pnum{bottom:1px;} .pt.bot .pnum{top:1px;}
+  #barCell{grid-column:7;grid-row:1 / 4;background:#081426;border-left:1.5px solid #2b4a73;border-right:1.5px solid #2b4a73;
+    display:flex;flex-direction:column;cursor:pointer;}
+  #barCell .zone{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 0;overflow:hidden;}
+  #barCell .zone.top{justify-content:flex-start;} #barCell .zone.bot{justify-content:flex-end;}
+  #barCell.sel{box-shadow:inset 0 0 0 3px #ffd76a;}
+  #barCell.tgt{box-shadow:inset 0 0 0 3px #3fae5f;}
+  .barlbl{font:700 9px Verdana,sans-serif;color:#5f7292;text-align:center;}
+  #midStrip{grid-column:1 / 14;grid-row:2;display:flex;align-items:center;justify-content:center;gap:14px;
+    background:#081426;border-top:1.5px solid #2b4a73;border-bottom:1.5px solid #2b4a73;}
+  .dieface{font-size:30px;line-height:1;color:#ffd76a;}
+  #midMsg{font-size:13px;color:#9fb3d6;}
+  #offCol{grid-column:14;grid-row:1 / 4;display:flex;flex-direction:column;gap:0;}
+  .tray{flex:1;background:#081426;border:1.5px solid #2b4a73;display:flex;flex-direction:column;align-items:center;
+    justify-content:center;gap:2px;cursor:pointer;padding:4px;}
+  .tray .n{font:700 20px Verdana,sans-serif;color:#ffe9a8;}
+  .tray .lbl{font:700 9px Verdana,sans-serif;color:#5f7292;text-align:center;}
+  .tray.tgt{box-shadow:inset 0 0 0 3px #3fae5f;}
+  .tray.sel{box-shadow:inset 0 0 0 3px #ffd76a;}
+  #side{flex:1 1 300px;min-width:290px;}
+  .panel{background:#0a1428;border:1.5px solid #2b4a73;border-radius:12px;padding:14px 16px;margin-bottom:14px;}
+  .panel h2{margin:0 0 8px;color:#ffe9a8;font-size:16px;}
+  .panel p{margin:6px 0;font-size:13.5px;color:#9fb3d6;}
+  button{font:700 13.5px Verdana,sans-serif;color:#0a1428;background:#ffd76a;border:none;border-radius:8px;
+    padding:9px 14px;cursor:pointer;margin:2px 4px 2px 0;}
+  button.ghost{background:#12233f;color:#bcd6ff;border:1.5px solid #2b4a73;}
+  button:disabled{opacity:.45;cursor:default;}
+  input[type=text]{font:600 14px "Courier New",monospace;color:#eaf2ff;background:#060b18;border:1.5px solid #2b4a73;
+    border-radius:8px;padding:8px 10px;width:150px;text-transform:uppercase;}
+  input.addr{width:250px;text-transform:none;}
+  #status{font-size:15px;color:#eaf2ff;min-height:24px;}
+  #status b{color:#ffd76a;}
+  #turnInfo{font-size:14px;color:#eaf2ff;min-height:22px;margin-top:6px;}
+  #turnInfo .dead{color:#ff8a7a;}
+  #diceBox{font-size:34px;min-height:42px;color:#ffd76a;letter-spacing:4px;}
+  #code{font:700 26px "Courier New",monospace;color:#ffd76a;letter-spacing:3px;}
+  #moves{font:400 13px "Courier New",monospace;color:#bcd6ff;max-height:300px;overflow-y:auto;white-space:pre-wrap;}
+  #err{color:#ff8a7a;font-size:13.5px;min-height:18px;}
+  .turndot{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:7px;vertical-align:baseline;}
+</style>
+</head>
+<body>
+<main>
+  <h1>🎲 Games Relay — Backgammon</h1>
+  <p class="sub">The browser seat. The other seat can be the VR room — same relay, same game, and the
+  relay itself rolls the dice. · <a href="backgammon-vr.html">Open the VR room</a> · <a href="index.html">Project door</a> · <a href="lesson.html">Lesson</a></p>
+
+  <div class="layout">
+    <div id="boardWrap"><div id="board"></div></div>
+    <div id="side">
+      <div class="panel">
+        <h2>The table</h2>
+        <div id="status">No game yet. Create one, or join with a code.</div>
+        <div id="code"></div>
+        <p>
+          <button id="btnCreate" type="button">Create game — play White</button>
+        </p>
+        <p>
+          <input type="text" id="joinCode" maxlength="6" placeholder="CODE">
+          <button id="btnJoin" class="ghost" type="button">Join — play Black</button>
+          <button id="btnWatch" class="ghost" type="button">Watch</button>
+        </p>
+        <p>
+          <button id="btnFlip" class="ghost" type="button">Flip board</button>
+          <button id="btnLeave" class="ghost" type="button">Leave game</button>
+        </p>
+        <div id="err"></div>
+      </div>
+      <div class="panel">
+        <h2>Dice &amp; turn</h2>
+        <div id="diceBox">—</div>
+        <div id="turnInfo">The relay rolls the dice. Nobody's page picks the numbers.</div>
+        <p>
+          <button id="btnRoll" type="button" disabled>🎲 Roll</button>
+          <button id="btnDone" class="ghost" type="button" disabled>Done — end turn</button>
+        </p>
+      </div>
+      <div class="panel">
+        <h2>Relay</h2>
+        <p>Relay address: <input type="text" class="addr" id="relayAddr" placeholder="https://192.168.0.24:8947"></p>
+        <p id="relayNote">When this page is served by the Games Relay itself, the address is this
+        page's own origin and the field can stay empty. On the public web copy the relay on your
+        home network can't be reached from here — browsers fence private addresses — so run the
+        relay pack on your LAN and open this page from the relay.</p>
+      </div>
+      <div class="panel">
+        <h2>Moves</h2>
+        <div id="moves">—</div>
+      </div>
+    </div>
+  </div>
+</main>
+<script>
+'use strict';
+const E = window.BackgammonEngine;
+const $ = (id) => document.getElementById(id);
+const DIE_FACES = ['⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
+
+/* ---------- relay base ---------- */
+function defaultBase() {
+  if (location.protocol === 'http:' || location.protocol === 'https:') return location.origin;
+  return '';
+}
+let base = localStorage.getItem('gr-base') || defaultBase();
+$('relayAddr').value = localStorage.getItem('gr-base') || '';
+$('relayAddr').addEventListener('change', () => {
+  base = $('relayAddr').value.trim().replace(/\/+$/, '') || defaultBase();
+  localStorage.setItem('gr-base', $('relayAddr').value.trim());
+  pollOnce();
+});
+async function api(path, body) {
+  const opt = body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }
+                   : { method: 'GET' };
+  const r = await fetch(base + path, opt);
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(data.error || ('HTTP ' + r.status));
+  return data;
+}
+function relayDown(err) {
+  $('err').textContent = 'Cannot reach the Games Relay at ' + (base || '(no address)') +
+    '. Is it running? Start it with: py -3.12 games_relay.py — then check the address. (' + err.message + ')';
+}
+
+/* ---------- seat + view state ---------- */
+let seat = null;   // {game_id, code, token, color:'white'|'black'|null}
+try { const s = sessionStorage.getItem('gr-seat-bg'); if (s) seat = JSON.parse(s); } catch (e) {}
+function saveSeat() {
+  if (seat) sessionStorage.setItem('gr-seat-bg', JSON.stringify(seat));
+  else sessionStorage.removeItem('gr-seat-bg');
+}
+let view = { moves: [], turn: 'white', status: 'idle', result: null, seats: { white: false, black: false }, code: '', dice: null, diceBase: 0 };
+let pos = E.createPosition();
+let lines = [], movers = [];
+let selectedFrom = null;   // point index 0..23, E.BAR, or null
+let flipped = false;
+
+function applyState(s) {
+  view = { moves: s.moves || [], turn: s.turn, status: s.status, result: s.result,
+           seats: s.seats || { white: false, black: false }, code: s.code || view.code,
+           dice: s.dice || null, diceBase: s.dice_base || 0 };
+  const r = E.replay(view.moves);
+  pos = r.pos; lines = r.lines; movers = r.movers;
+  selectedFrom = null;
+  render();
+}
+function myTurn() {
+  if (!seat || !seat.token || view.status !== 'playing') return false;
+  return view.turn === seat.color;
+}
+/* The live turn, worked out against the engine: which checker moves
+ * may legally come next, and whether the turn may be ended.
+ * Memoized on the move list — render asks often. */
+let _tbMemo = { key: null, val: null };
+function branches() {
+  if (!view.dice || view.status !== 'playing') return null;
+  const key = view.moves.join(' ') + '|' + view.diceBase + '|' + view.dice.join(',') + '|' + view.turn;
+  if (_tbMemo.key === key) return _tbMemo.val;
+  const start = E.replay(view.moves.slice(0, view.diceBase)).pos;
+  start.turn = view.turn === 'white' ? 1 : -1;
+  const val = E.turnBranches(start, view.dice, view.moves.slice(view.diceBase));
+  _tbMemo = { key: key, val: val };
+  return val;
+}
+function playedThisTurn() { return view.dice ? view.moves.slice(view.diceBase) : []; }
+
+/* ---------- rendering ---------- */
+function checkerEl(side, label) {
+  const d = document.createElement('div');
+  d.className = 'chk ' + (side === 1 ? 'w' : 'b');
+  if (label) d.textContent = label;
+  return d;
+}
+function pointEl(n, rowClass) {
+  const idx = n - 1;
+  const d = document.createElement('div');
+  d.className = 'pt ' + rowClass + (n % 2 === 0 ? ' alt' : '');
+  d.dataset.pt = String(n);
+  const tri = document.createElement('div'); tri.className = 'tri'; d.appendChild(tri);
+  const v = pos.b[idx];
+  if (v !== 0) {
+    const stack = document.createElement('div'); stack.className = 'stack';
+    const count = Math.abs(v), shown = Math.min(count, 5);
+    for (let k = 0; k < shown; k++) {
+      stack.appendChild(checkerEl(Math.sign(v), (count > 5 && k === shown - 1) ? String(count) : ''));
+    }
+    d.appendChild(stack);
+  }
+  const num = document.createElement('div'); num.className = 'pnum'; num.textContent = n; d.appendChild(num);
+  const tb = branches();
+  if (tb && myTurn()) {
+    if (selectedFrom === idx) d.classList.add('sel');
+    if (selectedFrom !== null && tb.nextMoves.some(m => m.from === selectedFrom && m.to === idx)) d.classList.add('tgt');
+  }
+  d.addEventListener('click', () => onPoint(n));
+  return d;
+}
+function render() {
+  const board = $('board');
+  board.innerHTML = '';
+  const topNums = [], botNums = [];
+  for (let c = 0; c < 12; c++) {
+    topNums.push(flipped ? 1 + c : 13 + c);
+    botNums.push(flipped ? 24 - c : 12 - c);
+  }
+  const place = (el, col, row) => {
+    el.style.gridColumn = String(col);
+    el.style.gridRow = String(row);
+    board.appendChild(el);
+  };
+  topNums.forEach((n, c) => place(pointEl(n, 'top'), c < 6 ? c + 1 : c + 2, 1));
+  botNums.forEach((n, c) => place(pointEl(n, 'bot'), c < 6 ? c + 1 : c + 2, 3));
+  // mid strip: pip counts + whose table it is
+  const mid = document.createElement('div'); mid.id = 'midStrip';
+  const turnName = view.status === 'playing' ? (view.turn === 'white' ? 'White' : 'Black') + ' to play' :
+    view.status === 'waiting' ? 'waiting for Black' : view.status === 'finished' ? 'game over' : 'no game';
+  mid.innerHTML = '<span id="midMsg">Pips — White ' + E.pipCount(pos, 1) + ' · Black ' + E.pipCount(pos, -1) +
+    ' &nbsp;·&nbsp; ' + turnName + '</span>';
+  board.appendChild(mid);
+  // the bar
+  const tb = branches();
+  const bar = document.createElement('div'); bar.id = 'barCell'; bar.dataset.pt = 'bar';
+  const topSide = flipped ? 1 : -1, botSide = flipped ? -1 : 1;
+  const zone = (side, cls) => {
+    const z = document.createElement('div'); z.className = 'zone ' + cls;
+    const n = E.barOf(pos, side);
+    for (let k = 0; k < Math.min(n, 5); k++) z.appendChild(checkerEl(side, (n > 5 && k === 4) ? String(n) : ''));
+    if (side === botSide) { const l = document.createElement('div'); l.className = 'barlbl'; l.textContent = 'BAR'; z.appendChild(l); }
+    return z;
+  };
+  bar.appendChild(zone(topSide, 'top'));
+  bar.appendChild(zone(botSide, 'bot'));
+  if (tb && myTurn()) {
+    if (selectedFrom === E.BAR) bar.classList.add('sel');
+    else if (selectedFrom !== null && tb.nextMoves.some(m => m.from === selectedFrom && m.to === E.BAR)) bar.classList.add('tgt');
+  }
+  bar.addEventListener('click', () => onPoint('bar'));
+  board.appendChild(bar);
+  // borne-off trays
+  const offCol = document.createElement('div'); offCol.id = 'offCol';
+  const tray = (side) => {
+    const t = document.createElement('div'); t.className = 'tray'; t.dataset.pt = 'off';
+    const mine = seat && seat.color === (side === 1 ? 'white' : 'black');
+    if (tb && myTurn() && selectedFrom !== null &&
+        tb.nextMoves.some(m => m.to === E.OFF) && mine) t.classList.add('tgt');
+    t.innerHTML = '<div class="n">' + E.offOf(pos, side) + '</div><div class="lbl">' +
+      (side === 1 ? 'WHITE' : 'BLACK') + ' OFF</div>';
+    t.addEventListener('click', () => onPoint('off'));
+    return t;
+  };
+  offCol.appendChild(tray(topSide));
+  offCol.appendChild(tray(botSide));
+  board.appendChild(offCol);
+
+  // status + code
+  const st = $('status');
+  if (view.status === 'finished' && view.result) {
+    st.innerHTML = '<b>Game over — ' + view.result.score + '</b> (' + view.result.reason + ')';
+  } else if (view.status === 'waiting') {
+    st.innerHTML = 'Waiting for Black to join. Share the code.';
+  } else if (view.status === 'playing') {
+    const mine = myTurn();
+    st.innerHTML = '<span class="turndot" style="background:' + (view.turn === 'white' ? '#f7f3e8' : '#14151c') +
+      ';border:1.5px solid #8fb8e8"></span>' +
+      (seat && seat.token ? (mine ? '<b>Your turn</b> — you are ' + seat.color : 'Waiting on ' + view.turn + ' — you are ' + seat.color)
+                          : view.turn + ' to play — you are watching');
+  } else {
+    st.textContent = 'No game yet. Create one, or join with a code.';
+  }
+  $('code').textContent = view.code ? 'CODE ' + view.code : '';
+
+  // dice + turn controls
+  const db = $('diceBox');
+  if (view.dice) {
+    db.textContent = DIE_FACES[view.dice[0] - 1] + ' ' + DIE_FACES[view.dice[1] - 1] +
+      '  ' + view.dice[0] + ' – ' + view.dice[1] + (view.dice[0] === view.dice[1] ? '  (doubles: four moves)' : '');
+  } else db.textContent = '—';
+  const ti = $('turnInfo');
+  const b = tb;
+  if (view.status !== 'playing') {
+    ti.textContent = 'The relay rolls the dice. Nobody\'s page picks the numbers.';
+  } else if (!view.dice) {
+    ti.textContent = myTurn() ? 'Your roll — press Roll.' :
+      (seat && seat.token ? 'Waiting for ' + view.turn + ' to roll.' : view.turn + ' to roll.');
+  } else if (seat && seat.token && !myTurn()) {
+    ti.textContent = view.turn + ' rolled ' + view.dice[0] + ' – ' + view.dice[1] + ' and is moving.';
+  } else if (b && !b.ok) {
+    ti.innerHTML = '<span class="dead">This position does not match the dice — the two seats disagree. Reload the page.</span>';
+  } else if (b && b.nextMoves.length === 0) {
+    ti.innerHTML = playedThisTurn().length === 0
+      ? '<span class="dead">No legal moves — the dice are dead on this board.</span> Press Done to pass.'
+      : 'Dice spent — every number played. Press Done to end the turn.';
+  } else if (b) {
+    ti.textContent = 'Your move: click one of your checkers, then a glowing point. ' +
+      playedThisTurn().length + ' of ' + E.expandDice(view.dice).length + ' dice played.';
+  }
+  $('btnRoll').disabled = !(seat && seat.token && view.status === 'playing' && myTurn() && !view.dice);
+  $('btnDone').disabled = !(seat && seat.token && myTurn() && view.dice && b && b.canDone);
+
+  // move list, grouped by turn from the replay's mover record
+  const rows = [];
+  let cur = null;
+  lines.forEach((ln, i) => {
+    const side = movers[i];
+    if (!cur || cur.side !== side) { cur = { side: side, moves: [] }; rows.push(cur); }
+    cur.moves.push(ln);
+  });
+  const pairs = [];
+  for (let i = 0; i < rows.length; i += 2) {
+    const w = rows[i], bl = rows[i + 1];
+    pairs.push((pairs.length + 1) + '. ' + (w ? w.moves.join(' ') : '') + (bl ? '   ' + bl.moves.join(' ') : ''));
+  }
+  $('moves').textContent = pairs.length ? pairs.join('\n') : '—';
+}
+
+/* ---------- interaction ---------- */
+function onPoint(pt) {
+  if (!seat || !seat.token || !myTurn() || !view.dice) return;
+  const b = branches();
+  if (!b || !b.ok) return;
+  $('err').textContent = '';
+  if (pt === 'off') {
+    if (selectedFrom !== null) {
+      const m = b.nextMoves.find(m => m.from === selectedFrom && m.to === E.OFF);
+      if (m) { doMove(m); return; }
+    }
+    return;
+  }
+  if (pt === 'bar') {
+    if (b.nextMoves.some(m => m.from === E.BAR)) { selectedFrom = E.BAR; render(); }
+    return;
+  }
+  const idx = pt - 1;
+  if (selectedFrom !== null) {
+    const m = b.nextMoves.find(m => m.from === selectedFrom && m.to === idx);
+    if (m) { doMove(m); return; }
+  }
+  selectedFrom = b.nextMoves.some(m => m.from === idx) ? idx : null;
+  render();
+}
+async function doMove(m) {
+  const b = branches();
+  const np = E.applyMove(b.pos, m);
+  const st = E.gameStatus(np);
+  const body = { game: seat.game_id, token: seat.token, move: E.moveToStr(m) };
+  if (st.over) {
+    body.result = { score: st.score, reason: st.kind === 'single' ? 'single game' :
+      st.kind === 'gammon' ? 'gammon — double game' : 'backgammon — triple game' };
+  }
+  try {
+    applyState(await api('/api/move', body));
+  } catch (e) {
+    $('err').textContent = 'The relay refused that move: ' + e.message;
+    pollOnce();
+  }
+}
+$('btnRoll').addEventListener('click', async () => {
+  $('err').textContent = '';
+  try { applyState(await api('/api/roll', { game: seat.game_id, token: seat.token })); }
+  catch (e) { $('err').textContent = 'The relay refused the roll: ' + e.message; pollOnce(); }
+});
+$('btnDone').addEventListener('click', async () => {
+  $('err').textContent = '';
+  try { applyState(await api('/api/done', { game: seat.game_id, token: seat.token })); }
+  catch (e) { $('err').textContent = 'The relay refused to end the turn: ' + e.message; pollOnce(); }
+});
+
+/* ---------- table actions ---------- */
+$('btnCreate').addEventListener('click', async () => {
+  $('err').textContent = '';
+  try {
+    const r = await api('/api/create', { game: 'backgammon' });
+    seat = { game_id: r.game_id, code: r.code, token: r.token, color: 'white' };
+    flipped = false; saveSeat(); pollOnce();
+  } catch (e) { relayDown(e); }
+});
+$('btnJoin').addEventListener('click', async () => {
+  $('err').textContent = '';
+  const code = $('joinCode').value.trim().toUpperCase();
+  if (!code) { $('err').textContent = 'Type the game code first.'; return; }
+  try {
+    const r = await api('/api/join', { code });
+    seat = { game_id: r.game_id, code: r.code, token: r.token, color: 'black' };
+    flipped = true; saveSeat(); pollOnce();
+  } catch (e) { $('err').textContent = 'Join failed: ' + e.message; }
+});
+$('btnWatch').addEventListener('click', async () => {
+  $('err').textContent = '';
+  const code = $('joinCode').value.trim().toUpperCase();
+  if (!code) { $('err').textContent = 'Type the game code first.'; return; }
+  seat = { game_id: null, code, token: null, color: null };
+  saveSeat(); pollOnce();
+});
+$('btnFlip').addEventListener('click', () => { flipped = !flipped; render(); });
+$('btnLeave').addEventListener('click', () => {
+  seat = null; saveSeat();
+  view = { moves: [], turn: 'white', status: 'idle', result: null, seats: { white: false, black: false }, code: '', dice: null, diceBase: 0 };
+  pos = E.createPosition(); lines = []; movers = []; selectedFrom = null; render();
+});
+
+/* ---------- polling ---------- */
+let downShown = false;
+/* A turn has phases — dice appear, moves accumulate, Done advances
+ * the base — and they only ever move forward. A slow poll whose
+ * response was overtaken by one of this page's own actions must not
+ * roll the table back to an earlier phase. */
+function phaseOf(v) {
+  const base = (v.dice_base !== undefined ? v.dice_base : v.diceBase) || 0;
+  return [base, (v.moves || []).length, v.dice ? 1 : 0];
+}
+function isOlderPhase(a, b) {
+  for (let i = 0; i < 3; i++) { if (a[i] !== b[i]) return a[i] < b[i]; }
+  return false;
+}
+async function pollOnce() {
+  if (!seat || (!seat.game_id && !seat.code)) return;
+  try {
+    const q = seat.game_id ? ('?game=' + encodeURIComponent(seat.game_id)) : ('?code=' + encodeURIComponent(seat.code));
+    const s = await api('/api/state' + q);
+    if (seat && !seat.game_id) seat.game_id = s.game_id;
+    downShown = false;
+    if (isOlderPhase(phaseOf(s), phaseOf(view))) return;
+    /* NB: the relay's state spells it dice_base; the local view
+     * stores diceBase. The signature must read each side's own
+     * spelling (phaseOf already does) — comparing s.dice_base
+     * against view.dice_base (always undefined) made every poll
+     * look like a change once dice_base > 0, and applyState wiped
+     * the player's half-made checker selection every second. */
+    const sig = (v) => JSON.stringify([v.moves.length, v.status, v.turn, v.dice || null, phaseOf(v)[0],
+      v.result || null, v.seats && v.seats.black]);
+    if (sig(s) !== sig(view)) applyState(s);
+    else if (s.code && s.code !== view.code) { view.code = s.code; render(); }
+  } catch (e) {
+    if (!downShown) { relayDown(e); downShown = true; }
+  }
+}
+setInterval(pollOnce, 1000);
+render();
+pollOnce();
+
+/* read-only test seam — audits read state here; play goes through real clicks */
+window.__grbg = {
+  hash: () => E.posHash(pos),
+  moves: () => view.moves.slice(),
+  turn: () => view.turn,
+  status: () => view.status,
+  result: () => view.result,
+  myColor: () => (seat ? seat.color : null),
+  code: () => view.code || (seat ? seat.code : ''),
+  dice: () => (view.dice ? view.dice.slice() : null),
+  nextMoves: () => { const b = branches(); return b ? b.nextMoves.map(E.moveToStr) : []; },
+  plan: () => { const b = branches(); return b && b.sequences.length ? b.sequences[0].map(E.moveToStr) : []; },
+  canDone: () => { const b = branches(); return !!(b && b.canDone); },
+  token: () => (seat ? seat.token : null),
+};
+</script>
+</body>
+</html>

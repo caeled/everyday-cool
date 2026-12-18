@@ -2,8 +2,12 @@
 Games Relay -- two-player turn-based games over a home LAN.
 
 Part of Everyday Cool (project #50, "games-relay"). Chess is the first
-game; the API is game-agnostic so checkers, backgammon, and other
-turn-based games can use the same relay later.
+game, backgammon the second; the API is game-agnostic so checkers and
+other turn-based games can use the same relay later. Backgammon is
+the one game where the relay does more than hold the moves: it owns
+the dice. A roll is a server action (see /api/roll below), made with
+the `secrets` module, so neither seat's page can be the source of the
+numbers both players have to trust.
 
 How to run:
     py -3.12 games_relay.py
@@ -46,8 +50,22 @@ API summary (all bodies are JSON; errors are {"error": "..."}):
                                            "reason": "checkmate"}}
         -> the full state object, same shape as GET /api/state
 
-The relay enforces turns only. It does not validate chess legality;
-the clients share one engine for that.
+Backgammon only (a backgammon turn is a roll, several checker moves,
+then an explicit end of turn):
+    POST /api/roll    {"game": <game_id>, "token": ...}
+        -> the full state object; the server rolls two dice for the
+           seat whose turn it is, once per turn, and stores them.
+    POST /api/done    {"game": <game_id>, "token": ...}
+        -> the full state object; ends the turn, clears the dice.
+    A backgammon state adds "dice" (null, or [d1, d2] for the current
+    turn) and "dice_base" (how many of "moves" predate this turn, so
+    any client can tell which checker moves belong to the live roll).
+    Backgammon moves are strings like "13-10", "bar-22", "6-off": one
+    checker move each, appended by /api/move as in chess.
+
+The relay enforces turns only (and, for backgammon, the roll-once
+rule and a four-moves-per-turn cap). It does not validate legality;
+the clients share one engine per game for that.
 
 Note: games are kept in memory only. Restarting the relay clears
 every game in progress.
@@ -72,12 +90,17 @@ DEFAULT_PORT = 8947
 CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
 CODE_LENGTH = 6
 MOVE_RE = re.compile(r"^[a-h][1-8][a-h][1-8][qrbn]?$")
+BG_MOVE_RE = re.compile(
+    r"^(bar|([1-9]|1[0-9]|2[0-4]))-(off|([1-9]|1[0-9]|2[0-4]))$"
+)
 
 # In-memory game store, guarded by a lock.
 # A game is a dict:
 #   {id, code, game, white_token, black_token (or None), moves: [],
 #    status: "waiting" | "playing" | "finished",
-#    result: None | {score, reason}, created: epoch seconds}
+#    result: None | {score, reason}, created: epoch seconds,
+#    dice: None | [d1, d2], dice_base: int, bg_turn: "white" | "black"}
+# (dice, dice_base and bg_turn are used by backgammon only.)
 STORE_LOCK = threading.Lock()
 GAMES_BY_ID = {}
 GAMES_BY_CODE = {}
@@ -107,13 +130,11 @@ def new_game_id():
 
 def game_state(game):
     moves = list(game["moves"])
-    turn = "white" if len(moves) % 2 == 0 else "black"
-    return {
+    state = {
         "game_id": game["id"],
         "code": game["code"],
         "game": game["game"],
         "moves": moves,
-        "turn": turn,
         "status": game["status"],
         "result": game["result"],
         "seats": {
@@ -121,6 +142,24 @@ def game_state(game):
             "black": game["black_token"] is not None,
         },
     }
+    if game["game"] == "backgammon":
+        # A backgammon turn spans several moves, so the turn is a
+        # stored seat, not a move-count parity.
+        state["turn"] = game["bg_turn"]
+        state["dice"] = list(game["dice"]) if game["dice"] else None
+        state["dice_base"] = game["dice_base"]
+    else:
+        state["turn"] = "white" if len(moves) % 2 == 0 else "black"
+    return state
+
+
+def seat_of(game, token):
+    """Which seat a token owns in this game: "white", "black", or None."""
+    if token and token == game["white_token"]:
+        return "white"
+    if token and game["black_token"] is not None and token == game["black_token"]:
+        return "black"
+    return None
 
 
 def find_game_by_id(game_id):
@@ -221,6 +260,10 @@ class RelayHandler(SimpleHTTPRequestHandler):
             self.handle_join()
         elif parsed.path == "/api/move":
             self.handle_move()
+        elif parsed.path == "/api/roll":
+            self.handle_roll()
+        elif parsed.path == "/api/done":
+            self.handle_done()
         elif self.is_api(parsed.path):
             self.send_error_json(404, "not found")
         else:
@@ -246,6 +289,9 @@ class RelayHandler(SimpleHTTPRequestHandler):
                 "status": "waiting",
                 "result": None,
                 "created": now_epoch(),
+                "dice": None,
+                "dice_base": 0,
+                "bg_turn": "white",
             }
             GAMES_BY_ID[game_id] = game
             GAMES_BY_CODE[code] = game
@@ -296,23 +342,31 @@ class RelayHandler(SimpleHTTPRequestHandler):
             self.send_error_json(404, "game not found")
             return
         with STORE_LOCK:
-            # Whose seat is this token, if any?
-            if token and token == game["white_token"]:
-                seat = "white"
-            elif token and game["black_token"] is not None and token == game["black_token"]:
-                seat = "black"
-            else:
-                seat = None
+            seat = seat_of(game, token)
             if seat is None:
                 self.send_error_json(403, "not your turn")
                 return
-            turn = "white" if len(game["moves"]) % 2 == 0 else "black"
-            if seat != turn:
-                self.send_error_json(403, "not your turn")
-                return
-            if not isinstance(move, str) or not MOVE_RE.match(move):
-                self.send_error_json(400, "invalid move")
-                return
+            if game["game"] == "backgammon":
+                if seat != game["bg_turn"]:
+                    self.send_error_json(403, "not your turn")
+                    return
+                if game["dice"] is None:
+                    self.send_error_json(409, "roll the dice first")
+                    return
+                if len(game["moves"]) - game["dice_base"] >= 4:
+                    self.send_error_json(409, "no dice left this turn")
+                    return
+                if not isinstance(move, str) or not BG_MOVE_RE.match(move):
+                    self.send_error_json(400, "invalid move")
+                    return
+            else:
+                turn = "white" if len(game["moves"]) % 2 == 0 else "black"
+                if seat != turn:
+                    self.send_error_json(403, "not your turn")
+                    return
+                if not isinstance(move, str) or not MOVE_RE.match(move):
+                    self.send_error_json(400, "invalid move")
+                    return
             if game["status"] == "finished":
                 self.send_error_json(409, "game already finished")
                 return
@@ -327,6 +381,70 @@ class RelayHandler(SimpleHTTPRequestHandler):
             "move code=%s move=%s moves=%d" % (code_out, move, move_count),
             flush=True,
         )
+        self.send_json(200, state)
+
+    def handle_roll(self):
+        data = self.read_json_body()
+        if data is None:
+            self.send_error_json(400, "invalid JSON body")
+            return
+        game = find_game_by_id(data.get("game")) if data.get("game") else None
+        if game is None:
+            self.send_error_json(404, "game not found")
+            return
+        with STORE_LOCK:
+            if game["game"] != "backgammon":
+                self.send_error_json(400, "this game has no dice")
+                return
+            seat = seat_of(game, data.get("token"))
+            if seat is None or seat != game["bg_turn"]:
+                self.send_error_json(403, "not your turn")
+                return
+            if game["status"] != "playing":
+                self.send_error_json(409, "game is not in play")
+                return
+            if game["dice"] is not None:
+                self.send_error_json(409, "already rolled this turn")
+                return
+            # The relay owns the dice: rolled here, with `secrets`,
+            # so the numbers are neither seat's to choose.
+            game["dice"] = [secrets.randbelow(6) + 1, secrets.randbelow(6) + 1]
+            game["dice_base"] = len(game["moves"])
+            state = game_state(game)
+            code_out = game["code"]
+            dice_out = list(game["dice"])
+        print("roll code=%s dice=%s" % (code_out, dice_out), flush=True)
+        self.send_json(200, state)
+
+    def handle_done(self):
+        data = self.read_json_body()
+        if data is None:
+            self.send_error_json(400, "invalid JSON body")
+            return
+        game = find_game_by_id(data.get("game")) if data.get("game") else None
+        if game is None:
+            self.send_error_json(404, "game not found")
+            return
+        with STORE_LOCK:
+            if game["game"] != "backgammon":
+                self.send_error_json(400, "this game has no turns to end")
+                return
+            seat = seat_of(game, data.get("token"))
+            if seat is None or seat != game["bg_turn"]:
+                self.send_error_json(403, "not your turn")
+                return
+            if game["status"] != "playing":
+                self.send_error_json(409, "game is not in play")
+                return
+            if game["dice"] is None:
+                self.send_error_json(409, "roll the dice first")
+                return
+            game["bg_turn"] = "black" if game["bg_turn"] == "white" else "white"
+            game["dice"] = None
+            game["dice_base"] = len(game["moves"])
+            state = game_state(game)
+            code_out = game["code"]
+        print("done code=%s turn=%s" % (code_out, state["turn"]), flush=True)
         self.send_json(200, state)
 
 
@@ -1024,6 +1142,125 @@ def run_selftest():
             and state.get("code") == code
             and state.get("moves") == ["e2e4", "e7e5"],
         )
+
+        # --- Backgammon: the relay owns the dice --------------------
+        status, bg = selftest_request(
+            base, "POST", "/api/create", {"game": "backgammon"}
+        )
+        check("bg create returns 200", status == 200)
+        bg_id = bg.get("game_id", "")
+        bg_code = bg.get("code", "")
+        bg_white = bg.get("token", "")
+        status, bgj = selftest_request(
+            base, "POST", "/api/join", {"code": bg_code}
+        )
+        bg_black = bgj.get("token", "")
+        check("bg join returns 200", status == 200)
+
+        # Black cannot roll on White's turn.
+        status, err = selftest_request(
+            base, "POST", "/api/roll", {"game": bg_id, "token": bg_black}
+        )
+        check("bg out-of-turn roll refused 403", status == 403)
+
+        # A checker move before the roll gets 409.
+        status, err = selftest_request(
+            base,
+            "POST",
+            "/api/move",
+            {"game": bg_id, "token": bg_white, "move": "13-10"},
+        )
+        check("bg move before rolling gets 409", status == 409)
+
+        # White rolls: two dice, 1..6, stored in state, turn still white.
+        status, state = selftest_request(
+            base, "POST", "/api/roll", {"game": bg_id, "token": bg_white}
+        )
+        dice = state.get("dice") or []
+        check(
+            "bg roll gives two dice in range, turn white, dice_base 0",
+            status == 200
+            and len(dice) == 2
+            and all(isinstance(d, int) and 1 <= d <= 6 for d in dice)
+            and state.get("turn") == "white"
+            and state.get("dice_base") == 0,
+        )
+
+        # A second roll in the same turn gets 409.
+        status, err = selftest_request(
+            base, "POST", "/api/roll", {"game": bg_id, "token": bg_white}
+        )
+        check("bg second roll in a turn gets 409", status == 409)
+
+        # A chess-shaped move string gets 400 in a backgammon game.
+        status, err = selftest_request(
+            base,
+            "POST",
+            "/api/move",
+            {"game": bg_id, "token": bg_white, "move": "e2e4"},
+        )
+        check("bg chess-shaped move gets 400", status == 400)
+
+        # A well-formed checker move is accepted (legality is the
+        # clients' engine's business, as with chess).
+        status, state = selftest_request(
+            base,
+            "POST",
+            "/api/move",
+            {"game": bg_id, "token": bg_white, "move": "13-10"},
+        )
+        check(
+            "bg checker move accepted, dice still live",
+            status == 200
+            and state.get("moves") == ["13-10"]
+            and state.get("dice") == dice,
+        )
+
+        # Black cannot move or end the turn during White's turn.
+        status, err = selftest_request(
+            base,
+            "POST",
+            "/api/move",
+            {"game": bg_id, "token": bg_black, "move": "1-4"},
+        )
+        check("bg out-of-turn move refused 403", status == 403)
+        status, err = selftest_request(
+            base, "POST", "/api/done", {"game": bg_id, "token": bg_black}
+        )
+        check("bg out-of-turn done refused 403", status == 403)
+
+        # White ends the turn: turn flips, dice clear, base advances.
+        status, state = selftest_request(
+            base, "POST", "/api/done", {"game": bg_id, "token": bg_white}
+        )
+        check(
+            "bg done flips the turn and clears the dice",
+            status == 200
+            and state.get("turn") == "black"
+            and state.get("dice") is None
+            and state.get("dice_base") == 1,
+        )
+
+        # Black must roll before Done; then rolling works.
+        status, err = selftest_request(
+            base, "POST", "/api/done", {"game": bg_id, "token": bg_black}
+        )
+        check("bg done before rolling gets 409", status == 409)
+        status, state = selftest_request(
+            base, "POST", "/api/roll", {"game": bg_id, "token": bg_black}
+        )
+        check(
+            "bg black roll works on black's turn",
+            status == 200
+            and len(state.get("dice") or []) == 2
+            and state.get("turn") == "black",
+        )
+
+        # Rolling in a chess game gets 400.
+        status, err = selftest_request(
+            base, "POST", "/api/roll", {"game": game_id, "token": white_token}
+        )
+        check("roll in a chess game gets 400", status == 400)
     finally:
         server.shutdown()
         server.server_close()

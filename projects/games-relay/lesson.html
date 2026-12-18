@@ -18,7 +18,7 @@
 <body>
 <main>
   <h1>♟️ The Lesson</h1>
-  <p class="sub">Mall chess, a machine that beat the champion, the size of the game tree — and what a relay is.</p>
+  <p class="sub">Mall chess, a machine that beat the champion, the size of the game tree — and what a relay is. Plus the second game: backgammon, and why its dice live on the server.</p>
 
   <h2>The mall set</h2>
   <p>Every mall and park that has one knows: make a chess set big enough to walk through
@@ -63,9 +63,44 @@
   identical rules file, extracted from Zenith Chess, so they can never disagree about the
   position. Each screen, headset or browser, is just a view of the one game in the relay,
   refreshed about once a second.</p>
-  <p>Because the relay's API never mentions chess — create, join, state, move — the same
-  rails carry any turn-based game. Checkers and backgammon are the foreseen next tenants;
-  they need their own rules files and rooms, but the relay won't change a line.</p>
+  <p>Because the relay's API barely mentions the games — create, join, state, move —
+  the same rails carry any turn-based game. Backgammon is the second tenant (it jumped
+  the queue; checkers is still foreseen). It needed its own rules file and rooms, and
+  exactly one addition to the relay, which is the next section's whole subject.</p>
+
+  <h2>Backgammon, and why the relay rolls the dice</h2>
+  <p>Backgammon may be the oldest board game still played: a race game on a board of
+  thirty squares was buried with Egyptian kings around 3100 BC, the Royal Game of Ur
+  was in Mesopotamian royal tombs by about 2600 BC, Rome played it as Tabula, and a
+  Byzantine emperor's catastrophic roll was written down by a court historian and is
+  still set up and studied. The name itself arrives in print in 1645. Fifteen checkers
+  a side race around twenty-four points and off the board; the whole opening position
+  is 167 pips a side — every checker's distance from home, added up — and every
+  decision in the game is priced in the thirty-six possible rolls of two dice: a move
+  six points away can be made by 17 of those 36 rolls, the most likely journey in the
+  game, and still worse than a coin flip.</p>
+  <p>Chess has no luck in it, so the chess relay never needed to own anything but the
+  turns. Dice are different. If the player whose turn it is rolls them in their own
+  page, the page is marking its own homework — nothing stops an edited page, or just a
+  buggy one, from producing very convenient sixes. So for backgammon the relay rolls:
+  a roll is a server action, made with a proper random source on the relay itself,
+  allowed only to the seat whose turn it is and only once per turn, and both seats
+  then read the same two numbers out of the game state. Neither player's page picks
+  the numbers, so neither player has to trust the other's page — or their own.</p>
+  <p>What the relay does <i>not</i> own is legality, and it would be a fib to say
+  otherwise. Whether a checker may land on a point, whether a blot is hit, whether
+  the higher die must be played when only one can be — that law lives in
+  backgammon-engine.js, run identically by both seats, exactly as chess legality
+  lives in the shared chess engine. The relay enforces whose turn it is, that the
+  dice were rolled once, and that no turn spends more moves than its dice allow;
+  the engine enforces the game. That is the same trust model as chess, stated
+  plainly: this is a table for a household, where the opponent is across the room —
+  or across the house — not a stranger on the internet. Two simplifications are
+  named rather than hidden: White, the creating seat, opens the game (real tables
+  often roll one die each to decide, and re-roll doubles); and there is no doubling
+  cube yet. The cube — 2, 4, 8, 16, 32, 64, added in 1920s New York — is the named
+  next step for backgammon on the relay, because it turns the race into a
+  negotiation, and a negotiation needs the relay to hold an offer, not just a move.</p>
 
   <h2>The honest limits</h2>
   <p>The relay keeps games in memory: restart it and the tables empty. It runs on your own
@@ -80,8 +115,9 @@
   which is why the first visit on each device shows a certificate warning. Accept it once;
   it is your own relay, on your own network, vouching for itself.</p>
 
-  <footer><a href="index.html">Project door</a> · <a href="chess-vr.html">The VR room</a> ·
-  <a href="chess.html">The browser seat</a> · The Games Relay is a Steven Powell original for Everyday Cool.</footer>
+  <footer><a href="index.html">Project door</a> · <a href="chess-vr.html">The chess room</a> ·
+  <a href="chess.html">Chess, browser seat</a> · <a href="backgammon-vr.html">The backgammon room</a> ·
+  <a href="backgammon.html">Backgammon, browser seat</a> · The Games Relay is a Steven Powell original for Everyday Cool.</footer>
 </main>
 </body>
 </html>
