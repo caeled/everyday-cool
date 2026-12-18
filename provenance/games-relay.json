@@ -1,0 +1,20 @@
+{
+  "commit": null,
+  "format": "sha256",
+  "imported": "2026-12-18",
+  "origin": "The Games Relay and its two-player VR chess room, added 18 December 2026 at Steven Powell's direction. He had been waiting to build a small relay on the network so two people can play chess and checkers (backgammon foreseen on the same relay); the chess room is mall-supersized with hover, and built right it needs only one headset -- in his words, \"David or Flynn could play an VR and poor ol pappa could play from his browser.\" The chess engine is reused from Zenith Chess in the Games Room. Full provenance is in the project's COLLECTION.md and its lesson.",
+  "sourceType": "original Everyday Cool workshop (Muse-built at Steven Powell's direction)",
+  "files": {
+    "README.md": "ec73ec5342e65f0dcd1258e50176ad9a31cd991e052952a34f7204added4f350",
+    "COLLECTION.md": "c05933449498c498d5598b8a504b443a30eefa9580ec19f78cd1cbfb7893c025",
+    "THIRD-PARTY.md": "15416effac7ea8ed72f81740319a49fe7a8c698de659f869c70977f7aaf8c8fe",
+    "chess-engine.js": "bc1876eaed6778eddd28cd496e34ad00f7bc48472312d57551f8c2b84765c28a",
+    "chess-vr.html": "ddc8799a120ae5b30df0413c124e5fa2a9aa0830d7c99074a5207753dc65441e",
+    "chess.html": "8f82234c3818c0f59054cfa18b85c5147120b00be5be68564e15eb0e05e8d2cd",
+    "games_relay.py": "64ca5c88aa7160b0ef2f5a8813f962caaeba3cf5a4530cc617cad1227ab9572a",
+    "index.html": "ccf5cf28e59823539df9c6846a9083d5edcb41047eb7421e96d772b4c8dca492",
+    "lesson.html": "2434cbd0ede9bc7a2bf50017d73d96ac256c7a330e235265fa61fe497cf9fa13",
+    "LICENSE": "b905e4d256fe4344267c33fee7695435013df8755dcb3055f9485ffbe7d4e97e",
+    "LICENSE-CONTENT.md": "200ae3bc34587bdb4c43b7d5d968168b759015980968356501097769ba0cb092"
+  }
+}

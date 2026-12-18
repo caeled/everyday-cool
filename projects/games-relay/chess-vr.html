@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Games Relay — Chess VR Room</title>
+<script src="https://aframe.io/releases/1.7.0/aframe.min.js"></script>
+<script src="chess-engine.js"></script>
+<style>
+  html,body{margin:0;padding:0;background:#05070d;font-family:Verdana,sans-serif;}
+  #help{position:fixed;top:14px;left:14px;z-index:30;max-width:440px;background:rgba(7,11,24,0.94);
+    border:1.5px solid #2b4a73;border-radius:10px;color:#cfe2ff;padding:14px 18px;font-size:13.5px;line-height:1.55;}
+  #help b{color:#ffd76a;} #help .x{float:right;background:none;border:none;color:#8fb8e8;font-size:16px;cursor:pointer;}
+  #help a{color:#7dd3fc;}
+  #help input[type=text]{font:600 13px "Courier New",monospace;color:#eaf2ff;background:#060b18;border:1.5px solid #2b4a73;
+    border-radius:6px;padding:6px 8px;width:120px;text-transform:uppercase;}
+  #help input.addr{width:230px;text-transform:none;}
+  #help button{font:700 12.5px Verdana,sans-serif;color:#0a1428;background:#ffd76a;border:none;border-radius:7px;padding:7px 11px;cursor:pointer;margin:2px 3px 2px 0;}
+  #help button.ghost{background:#12233f;color:#bcd6ff;border:1.5px solid #2b4a73;}
+  #vstatus{color:#eaf2ff;min-height:20px;margin:6px 0 2px;}
+  #verr{color:#ff8a7a;min-height:16px;font-size:12.5px;}
+  #strip{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:30;display:flex;gap:8px;flex-wrap:wrap;justify-content:center;}
+  #strip button{font:700 14px Verdana,sans-serif;letter-spacing:.5px;color:#ffe9a8;background:rgba(9,16,38,0.92);
+    border:2px solid #c9a227;border-radius:10px;padding:10px 16px;cursor:pointer;}
+  #strip button:hover{background:rgba(40,32,8,0.95);}
+</style>
+</head>
+<body>
+<div id="help">
+  <button class="x" onclick="document.getElementById('help').style.display='none'" aria-label="Close help">✕</button>
+  <b>♟️ THE GAMES RELAY — CHESS</b><br>
+  A mall-sized board you stand on. The west wall holds the Deep Blue match; the east wall, the math.
+  <b>Fly:</b> W A S D to move, <b>R</b> rise / <b>F</b> sink on a keyboard — in the headset, the left
+  thumbstick moves, right buttons rise and sink, or tap the RISE / SINK panels by the door.
+  Rise above the board and look down: chess the way it's usually played.<br>
+  <b>Play:</b> point at one of your pieces and pull the trigger (or click), its legal squares light up;
+  pull on a lit square to move. A pull that touches nothing puts the piece back down.<br>
+  <div id="vstatus">No game yet.</div>
+  <button id="vCreate" type="button">Create — play White</button>
+  <input type="text" id="vCode" maxlength="6" placeholder="CODE">
+  <button id="vJoin" class="ghost" type="button">Join — Black</button>
+  <button id="vWatch" class="ghost" type="button">Watch</button>
+  <div id="verr"></div>
+  Relay: <input type="text" class="addr" id="vAddr" placeholder="http://192.168.0.24:8947"><br>
+  <span style="color:#8fb8e8">Served by the relay, the address is this page's own origin. The public web
+  copy can't reach a home-network relay — browsers fence private addresses.</span><br>
+  <a href="index.html">Project door</a> · <a href="lesson.html">Lesson</a> · <a href="chess.html">Browser seat</a>
+</div>
+<div id="strip">
+  <button data-press="rise" type="button">▲ RISE</button>
+  <button data-press="sink" type="button">▼ SINK</button>
+  <button data-press="deselect" type="button">PUT DOWN</button>
+  <button data-press="create" type="button">NEW GAME</button>
+</div>
+
+<a-scene background="color: #05070d" renderer="antialias: true">
+  <a-entity id="rig" position="0 0 7.4">
+    <a-entity id="cam" camera="near: 0.05; far: 80" look-controls="pointerLockEnabled: false" position="0 1.6 0"></a-entity>
+  </a-entity>
+  <a-entity id="handL" laser-controls="hand: left" raycaster="objects: .clickable; far: 30"></a-entity>
+  <a-entity id="handR" laser-controls="hand: right" raycaster="objects: .clickable; far: 30"></a-entity>
+
+  <a-entity light="type: ambient; intensity: 0.72; color: #cfd8ff"></a-entity>
+  <a-entity light="type: directional; intensity: 0.75; color: #fff2dd" position="3 8 5"></a-entity>
+  <a-entity light="type: point; intensity: 0.9; distance: 30; color: #ffe6b8" position="0 4.6 0"></a-entity>
+  <a-entity light="type: point; intensity: 0.35; distance: 16; color: #5f8dff" position="-7 3 -6"></a-entity>
+  <a-entity light="type: point; intensity: 0.35; distance: 16; color: #ffd76a" position="7 3 6"></a-entity>
+
+  <!-- room shell: board is 8x8 m at the centre; walls beyond the walkways -->
+  <a-plane id="floor" position="0 0 0.5" rotation="-90 0 0" width="19" height="19" material="color: #0a0f1c; roughness: 1"></a-plane>
+  <a-plane position="0 2.6 -8.5" width="19" height="5.2" material="color: #0a1120; roughness: 1"></a-plane>
+  <a-plane position="-9 2.6 0.5" rotation="0 90 0" width="19" height="5.2" material="color: #0a1120; roughness: 1"></a-plane>
+  <a-plane position="9 2.6 0.5" rotation="0 -90 0" width="19" height="5.2" material="color: #0a1120; roughness: 1"></a-plane>
+  <a-plane position="0 2.6 9.5" rotation="0 180 0" width="19" height="5.2" material="color: #0a1120; roughness: 1"></a-plane>
+  <a-entity id="ceilingArt" position="0 5.2 0.5"></a-entity>
+  <a-box position="0 5.14 -3.4" width="4.6" height="0.05" depth="0.6" material="color: #dfe9ff; emissive: #cfe0ff; emissiveIntensity: 0.8"></a-box>
+  <a-box position="0 5.14 4.4" width="4.6" height="0.05" depth="0.6" material="color: #dfe9ff; emissive: #cfe0ff; emissiveIntensity: 0.8"></a-box>
+
+  <a-entity id="boardRoot"></a-entity>
+  <a-entity id="piecesRoot"></a-entity>
+  <a-entity id="marksRoot"></a-entity>
+  <a-entity id="artRoot"></a-entity>
+  <a-entity id="standsRoot"></a-entity>
+</a-scene>
+<script>
+'use strict';
+/* ================= The Games Relay — Chess VR room =================
+   Steven's design: a mall-supersized board you stand on, in a room whose
+   walls and ceiling carry the game itself — the Deep Blue match on the
+   west wall, the mathematics of chess on the east and overhead. The game
+   lives in the Games Relay on the home network, not in this page: the
+   other seat may be a plain browser (mixed seats — one headset is
+   enough). Rules come from chess-engine.js, the same file the browser
+   seat runs, so the two seats can never disagree about the position.
+   Input is the Cathedral pattern: one guarded act(), laser clicks,
+   hand triggerdowns and a 60 ms controller poll funnel into one press,
+   and movement reads the scene camera's world direction — the only
+   correct source in WebXR. */
+
+const E = window.ChessEngine;
+const $ = (id) => document.getElementById(id);
+const TILE = 0.12;               // board top height (m)
+const sqXZ = (sq) => ({ x: (sq & 7) - 3.5, z: (sq >> 3) - 3.5 });
+
+/* ---------- relay base + seat (shared with the browser seat) ---------- */
+function defaultBase() {
+  if (location.protocol === 'http:' || location.protocol === 'https:') return location.origin;
+  return '';
+}
+let base = localStorage.getItem('gr-base') || defaultBase();
+async function api(path, body) {
+  const opt = body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }
+                   : { method: 'GET' };
+  const r = await fetch(base + path, opt);
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(data.error || ('HTTP ' + r.status));
+  return data;
+}
+let seat = null;
+try { const s = sessionStorage.getItem('gr-seat'); if (s) seat = JSON.parse(s); } catch (e) {}
+function saveSeat() {
+  if (seat) sessionStorage.setItem('gr-seat', JSON.stringify(seat));
+  else sessionStorage.removeItem('gr-seat');
+}
+let view = { moves: [], turn: 'white', status: 'idle', result: null, seats: { white: false, black: false }, code: '' };
+let pos = E.createPosition();
+let sans = [];
+let selected = -1;
+
+function replay(moves) {
+  let p = E.createPosition();
+  const list = [];
+  for (const coord of moves) {
+    const found = E.findLegalMove(p, coord);
+    if (!found) break;
+    const np = E.applyMove(p, found);
+    list.push(E.formatMove(p, found, np, E.generateLegalMoves(np)));
+    p = np;
+  }
+  return { pos: p, sans: list };
+}
+function myTurn() {
+  if (!seat || !seat.token || view.status !== 'playing') return false;
+  return (view.turn === 'white') === (seat.color === 'white');
+}
+function legalFrom(sq) { return E.generateLegalMoves(pos).filter(m => m.from === sq); }
+
+/* ---------- canvas screens ---------- */
+function makeScreen(w, h, cw, ch) {
+  const canvas = document.createElement('canvas'); canvas.width = cw; canvas.height = ch;
+  const tex = new THREE.CanvasTexture(canvas); tex.colorSpace = THREE.SRGBColorSpace;
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h),
+    new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide }));
+  return { canvas, ctx: canvas.getContext('2d'), tex, mesh };
+}
+function screenEnt(scr, x, y, z, ry, rx) {
+  const ent = document.createElement('a-entity');
+  ent.setAttribute('position', x + ' ' + y + ' ' + z);
+  if (ry || rx) ent.setAttribute('rotation', (rx || 0) + ' ' + (ry || 0) + ' 0');
+  ent.addEventListener('loaded', () => ent.setObject3D('mesh', scr.mesh));
+  document.querySelector('a-scene').appendChild(ent);
+  return ent;
+}
+let statusScr = null, movesScr = null;
+
+function statusText() {
+  if (view.status === 'finished' && view.result) return 'GAME OVER — ' + view.result.score + ' · ' + view.result.reason;
+  if (view.status === 'waiting') return 'WAITING FOR BLACK — share the code';
+  if (view.status === 'playing') {
+    if (seat && seat.token) return (myTurn() ? 'YOUR MOVE' : 'WAITING ON ' + view.turn.toUpperCase()) + ' — YOU ARE ' + seat.color.toUpperCase();
+    return view.turn.toUpperCase() + ' TO MOVE — YOU ARE WATCHING';
+  }
+  return 'NO GAME YET — create one, or join from the browser seat';
+}
+function drawStatus() {
+  if (!statusScr) return;
+  const c = statusScr.ctx, W = 1536, H = 620;
+  c.fillStyle = '#071022'; c.fillRect(0, 0, W, H);
+  c.strokeStyle = '#c9a227'; c.lineWidth = 6; c.strokeRect(4, 4, W - 8, H - 8);
+  c.fillStyle = '#ffd76a'; c.font = '700 64px Verdana'; c.textAlign = 'left';
+  c.fillText('THE GAMES RELAY — CHESS', 48, 92);
+  c.fillStyle = '#8fb8e8'; c.font = '400 34px Verdana';
+  c.fillText(base ? 'Relay: ' + base : 'Relay: not set — this page needs its relay', 48, 152);
+  c.fillStyle = '#5f7292'; c.font = '400 30px Verdana'; c.textAlign = 'right';
+  c.fillText('one board · two seats · any screens', W - 48, 92); c.textAlign = 'left';
+  if (view.code) {
+    c.fillStyle = '#5f7292'; c.font = '700 34px Verdana'; c.fillText('GAME CODE', 48, 248);
+    c.fillStyle = '#ffd76a'; c.font = '700 130px "Courier New",monospace';
+    c.fillText(view.code, 48, 372);
+  } else {
+    c.fillStyle = '#5f7292'; c.font = '700 44px Verdana';
+    c.fillText('NO GAME CODE — press NEW GAME by the door', 48, 330);
+  }
+  c.fillStyle = '#eaf2ff'; c.font = '700 44px Verdana';
+  c.fillText(statusText(), 48, 478);
+  const last = view.moves[view.moves.length - 1];
+  c.fillStyle = '#8fb8e8'; c.font = '400 36px "Courier New",monospace';
+  c.fillText('Moves: ' + view.moves.length + (last ? '   Last: ' + last : '') +
+    (sans.length ? '   (' + sans[sans.length - 1] + ')' : ''), 48, 548);
+  statusScr.tex.needsUpdate = true;
+  const vs = $('vstatus'); if (vs) vs.textContent = statusText() + (view.code ? '  ·  Code ' + view.code : '');
+}
+function drawMoves() {
+  if (!movesScr) return;
+  const c = movesScr.ctx, W = 760, H = 1060;
+  c.fillStyle = '#060b18'; c.fillRect(0, 0, W, H);
+  c.strokeStyle = '#2b4a73'; c.lineWidth = 4; c.strokeRect(3, 3, W - 6, H - 6);
+  c.fillStyle = '#ffd76a'; c.font = '700 34px Verdana'; c.fillText('MOVES', 28, 52);
+  c.font = '400 27px "Courier New",monospace';
+  const rows = [];
+  for (let i = 0; i < sans.length; i += 2) rows.push((i / 2 + 1) + '. ' + sans[i] + (sans[i + 1] ? '  ' + sans[i + 1] : ''));
+  const show = rows.slice(-26);
+  show.forEach((ln, i) => { c.fillStyle = i === show.length - 1 ? '#ffe9a8' : '#bcd6ff'; c.fillText(ln.slice(0, 44), 28, 104 + i * 36); });
+  if (!rows.length) { c.fillStyle = '#5f7292'; c.fillText('no moves yet', 28, 104); }
+  movesScr.tex.needsUpdate = true;
+}
+
+/* ---------- pieces from primitives ---------- */
+const MAT_W = 'color: #ece5d3; roughness: 0.5; metalness: 0.08';
+const MAT_B = 'color: #23242c; roughness: 0.42; metalness: 0.28';
+function prim(parent, kind, attrs, mat) {
+  const el = document.createElement('a-' + kind);
+  for (const k in attrs) el.setAttribute(k, attrs[k]);
+  if (mat) el.setAttribute('material', mat);
+  parent.appendChild(el);
+  return el;
+}
+function buildPiece(type, sign) {
+  const g = document.createElement('a-entity');
+  const mat = sign > 0 ? MAT_W : MAT_B;
+  const face = sign > 0 ? 0 : 180;
+  prim(g, 'cylinder', { position: '0 0.05 0', radius: 0.34, height: 0.1 }, mat);
+  prim(g, 'cylinder', { position: '0 0.13 0', radius: 0.26, height: 0.07 }, mat);
+  if (type === 1) {            // pawn — stepped cylinders (A-Frame's cylinder has one radius)
+    prim(g, 'cylinder', { position: '0 0.3 0', radius: 0.2, height: 0.24 }, mat);
+    prim(g, 'cylinder', { position: '0 0.51 0', radius: 0.15, height: 0.22 }, mat);
+    prim(g, 'sphere', { position: '0 0.74 0', radius: 0.2 }, mat);
+  } else if (type === 4) {     // rook
+    prim(g, 'cylinder', { position: '0 0.42 0', radius: 0.23, height: 0.5 }, mat);
+    prim(g, 'cylinder', { position: '0 0.74 0', radius: 0.3, height: 0.16 }, mat);
+    for (const [bx, bz] of [[-0.19, -0.19], [0.19, -0.19], [-0.19, 0.19], [0.19, 0.19]])
+      prim(g, 'box', { position: bx + ' 0.9 ' + bz, width: 0.13, height: 0.14, depth: 0.13 }, mat);
+  } else if (type === 2) {     // knight — stylised head, facing the enemy
+    const inner = document.createElement('a-entity');
+    inner.setAttribute('rotation', '0 ' + face + ' 0');
+    prim(inner, 'cylinder', { position: '0 0.31 0.02', radius: 0.23, height: 0.26 }, mat);
+    prim(inner, 'cylinder', { position: '0 0.54 0.02', radius: 0.17, height: 0.24 }, mat);
+    prim(inner, 'box', { position: '0 0.82 -0.05', width: 0.3, height: 0.52, depth: 0.36, rotation: '-18 0 0' }, mat);
+    prim(inner, 'box', { position: '0 0.78 -0.3', width: 0.22, height: 0.3, depth: 0.3, rotation: '24 0 0' }, mat);
+    prim(inner, 'box', { position: '-0.09 1.14 0.05', width: 0.09, height: 0.2, depth: 0.09, rotation: '0 0 14' }, mat);
+    prim(inner, 'box', { position: '0.09 1.14 0.05', width: 0.09, height: 0.2, depth: 0.09, rotation: '0 0 -14' }, mat);
+    g.appendChild(inner);
+  } else if (type === 3) {     // bishop
+    prim(g, 'cylinder', { position: '0 0.32 0', radius: 0.22, height: 0.3 }, mat);
+    prim(g, 'cylinder', { position: '0 0.62 0', radius: 0.16, height: 0.3 }, mat);
+    prim(g, 'cylinder', { position: '0 0.88 0', radius: 0.115, height: 0.24 }, mat);
+    prim(g, 'sphere', { position: '0 1.08 0', radius: 0.165 }, mat);
+    prim(g, 'sphere', { position: '0 1.27 0', radius: 0.07 }, mat);
+  } else if (type === 5) {     // queen
+    prim(g, 'cylinder', { position: '0 0.32 0', radius: 0.25, height: 0.3 }, mat);
+    prim(g, 'cylinder', { position: '0 0.62 0', radius: 0.19, height: 0.3 }, mat);
+    prim(g, 'cylinder', { position: '0 0.88 0', radius: 0.15, height: 0.24 }, mat);
+    prim(g, 'cylinder', { position: '0 1.06 0', radius: 0.27, height: 0.12 }, mat);
+    for (let i = 0; i < 6; i++) {
+      const a = i / 6 * Math.PI * 2;
+      prim(g, 'sphere', { position: (Math.cos(a) * 0.21).toFixed(2) + ' 1.2 ' + (Math.sin(a) * 0.21).toFixed(2), radius: 0.055 }, mat);
+    }
+    prim(g, 'sphere', { position: '0 1.28 0', radius: 0.09 }, mat);
+  } else if (type === 6) {     // king
+    prim(g, 'cylinder', { position: '0 0.34 0', radius: 0.26, height: 0.32 }, mat);
+    prim(g, 'cylinder', { position: '0 0.65 0', radius: 0.2, height: 0.3 }, mat);
+    prim(g, 'cylinder', { position: '0 0.92 0', radius: 0.16, height: 0.24 }, mat);
+    prim(g, 'cylinder', { position: '0 1.1 0', radius: 0.24, height: 0.1 }, mat);
+    prim(g, 'box', { position: '0 1.32 0', width: 0.09, height: 0.34, depth: 0.09 }, mat);
+    prim(g, 'box', { position: '0 1.36 0', width: 0.26, height: 0.09, depth: 0.09 }, mat);
+  }
+  return g;
+}
+const pieceEls = {};
+function renderPieces() {
+  const root = $('piecesRoot');
+  while (root.firstChild) root.removeChild(root.firstChild);
+  for (const k in pieceEls) delete pieceEls[k];
+  for (let sq = 0; sq < 64; sq++) {
+    const p = pos.b[sq];
+    if (!p) continue;
+    const { x, z } = sqXZ(sq);
+    const g = buildPiece(Math.abs(p), Math.sign(p));
+    g.setAttribute('position', x + ' ' + TILE + ' ' + z);
+    g.classList.add('clickable');
+    g.setAttribute('data-square', sq);
+    g.addEventListener('click', () => { if (act()) squarePress(sq); });
+    // primitive children are entities too — forward their clicks to the piece
+    g.querySelectorAll('*').forEach(ch => ch.addEventListener('click', () => { if (act()) squarePress(sq); }));
+    root.appendChild(g);
+    pieceEls[sq] = g;
+  }
+  renderMarks();
+}
+function clearMarks() {
+  const root = $('marksRoot');
+  while (root.firstChild) root.removeChild(root.firstChild);
+}
+function renderMarks() {
+  clearMarks();
+  const root = $('marksRoot');
+  const addMark = (sq, color, ring) => {
+    const { x, z } = sqXZ(sq);
+    const m = document.createElement('a-entity');
+    m.setAttribute('position', x + ' ' + (TILE + 0.012) + ' ' + z);
+    m.setAttribute('rotation', '-90 0 0');
+    m.setAttribute('geometry', ring ? 'primitive: ring; radiusInner: 0.36; radiusOuter: 0.47' : 'primitive: circle; radius: 0.17');
+    m.setAttribute('material', 'color: ' + color + '; transparent: true; opacity: 0.85; side: double');
+    m.classList.add('clickable');
+    m.setAttribute('data-square', sq);
+    m.addEventListener('click', () => { if (act()) squarePress(sq); });
+    root.appendChild(m);
+  };
+  const lastCoord = view.moves[view.moves.length - 1];
+  if (lastCoord) {
+    addMark(E.sqIndex(lastCoord.slice(0, 2)), '#ffd76a', true);
+    addMark(E.sqIndex(lastCoord.slice(2, 4)), '#ffd76a', true);
+  }
+  if (selected >= 0) {
+    addMark(selected, '#ffd76a', false);
+    for (const m of legalFrom(selected)) addMark(m.to, (m.cap || m.epCap) ? '#e4572e' : '#3fae5f', !!(m.cap || m.epCap));
+  }
+}
+
+/* ---------- game flow ---------- */
+function applyState(s) {
+  view = { moves: s.moves || [], turn: s.turn, status: s.status, result: s.result,
+           seats: s.seats || { white: false, black: false }, code: s.code || view.code };
+  const r = replay(view.moves);
+  pos = r.pos; sans = r.sans;
+  selected = -1;
+  renderPieces(); drawStatus(); drawMoves();
+}
+function squarePress(sq) {
+  if (!seat || !seat.token) return;
+  if (!myTurn()) return;
+  const piece = pos.b[sq];
+  const mine = piece !== 0 && ((piece > 0) === (seat.color === 'white'));
+  if (selected >= 0) {
+    const m = legalFrom(selected).find(m => m.to === sq);
+    if (m) { doMove(E.moveToCoord(m)); return; }
+  }
+  selected = mine ? sq : -1;
+  renderMarks();
+}
+async function doMove(coord) {
+  const found = E.findLegalMove(pos, coord);
+  if (!found) return;
+  const np = E.applyMove(pos, found);
+  const st = E.gameStatus(np);
+  const body = { game: seat.game_id, token: seat.token, move: coord };
+  if (st.over) body.result = { score: st.result, reason: st.reason };
+  try { applyState(await api('/api/move', body)); }
+  catch (e) { const ve = $('verr'); if (ve) ve.textContent = 'The relay refused that move: ' + e.message; pollOnce(); }
+}
+async function createGame() {
+  const ve = $('verr'); if (ve) ve.textContent = '';
+  try {
+    const r = await api('/api/create', { game: 'chess' });
+    seat = { game_id: r.game_id, code: r.code, token: r.token, color: 'white' };
+    saveSeat(); pollOnce();
+  } catch (e) { if (ve) ve.textContent = 'Cannot reach the Games Relay at ' + (base || '(no address)') + ' — is it running? (' + e.message + ')'; }
+}
+async function joinGame(code) {
+  const ve = $('verr'); if (ve) ve.textContent = '';
+  try {
+    const r = await api('/api/join', { code });
+    seat = { game_id: r.game_id, code: r.code, token: r.token, color: 'black' };
+    saveSeat(); pollOnce();
+  } catch (e) { if (ve) ve.textContent = 'Join failed: ' + e.message; }
+}
+function watchGame(code) {
+  seat = { game_id: null, code, token: null, color: null };
+  saveSeat(); pollOnce();
+}
+let downShown = false;
+async function pollOnce() {
+  if (!seat || (!seat.game_id && !seat.code)) { drawStatus(); return; }
+  try {
+    const q = seat.game_id ? ('?game=' + encodeURIComponent(seat.game_id)) : ('?code=' + encodeURIComponent(seat.code));
+    const s = await api('/api/state' + q);
+    if (!seat.game_id) seat.game_id = s.game_id;
+    if (downShown) { const ve = $('verr'); if (ve) ve.textContent = ''; downShown = false; }
+    if (s.moves.length !== view.moves.length || s.status !== view.status) applyState(s);
+    else { view.code = s.code || view.code; drawStatus(); }
+  } catch (e) {
+    if (!downShown) {
+      const ve = $('verr');
+      if (ve) ve.textContent = 'Cannot reach the Games Relay at ' + (base || '(no address)') + ' — is it running? (' + e.message + ')';
+      downShown = true;
+    }
+    drawStatus();
+  }
+}
+setInterval(pollOnce, 1000);
+
+/* ---------- the walls: the game on them ----------
+   The Deep Blue panel draws its diagram by replaying Game 6 of the 1997
+   rematch through the shared engine — the position on the wall is the
+   position the rules produce, or it does not go up. */
+const DEEP_BLUE_LINE = ['e2e4','c7c6','d2d4','d7d5','b1c3','d5e4','c3e4','b8d7','e4g5','g8f6',
+  'f1d3','e7e6','g1f3','h7h6','g5e6','d8e7','e1g1','f7e6','d3g6','e8d8','c1f4','b7b5',
+  'a2a4','c8b7','f1e1','f6d5','f4g3','d8c8','a4b5','c6b5','d1d3','b7c6','g6f5','e6f5',
+  'e1e7','f8e7','c2c4'];
+let deepBlueInfo = { plies: 0, hash: '' };
+function drawDeepBlue(scr) {
+  const c = scr.ctx, W = 1400, H = 950;
+  c.fillStyle = '#081426'; c.fillRect(0, 0, W, H);
+  c.strokeStyle = '#c9a227'; c.lineWidth = 6; c.strokeRect(5, 5, W - 10, H - 10);
+  c.fillStyle = '#ffd76a'; c.font = '700 72px Verdana'; c.textAlign = 'left';
+  c.fillText('DEEP BLUE vs KASPAROV', 56, 108);
+  c.fillStyle = '#8fb8e8'; c.font = '400 38px Verdana';
+  c.fillText('New York City · May 3–11, 1997 · the rematch', 56, 172);
+  const lines = [
+    'IBM\'s Deep Blue weighed 1.4 tons and read',
+    '200 million positions a second. Across the',
+    'board sat Garry Kasparov, world champion,',
+    'the strongest human player alive.',
+    '',
+    'Match score: Deep Blue 3½ — Kasparov 2½.',
+    'The first time a machine beat a reigning',
+    'world champion at classical chess.',
+    '',
+    'GAME 6 — the knight sacrifice: 8. Nxe6!',
+    'Kasparov resigned after 19. c4 — nineteen',
+    'moves, the shortest defeat of his career.',
+    'The final position is on the right, drawn',
+    'by the same engine that runs this board.',
+  ];
+  c.fillStyle = '#cfe2ff'; c.font = '400 37px Verdana';
+  lines.forEach((ln, i) => c.fillText(ln, 56, 268 + i * 46));
+  // the diagram: replay the game through the shared engine
+  let p = E.createPosition(), applied = 0;
+  for (const coord of DEEP_BLUE_LINE) {
+    const r = E.applyCoord(p, coord);
+    if (!r) break;
+    p = r.pos; applied++;
+  }
+  deepBlueInfo = { plies: applied, hash: E.posHash(p) };
+  const bx = 940, by = 250, cell = 52;
+  c.strokeStyle = '#c9a227'; c.lineWidth = 4; c.strokeRect(bx - 8, by - 8, cell * 8 + 16, cell * 8 + 16);
+  for (let sq = 0; sq < 64; sq++) {
+    const r = sq >> 3, cc = sq & 7;
+    c.fillStyle = ((r + cc) % 2 === 0) ? '#dfe7f5' : '#33507e';
+    c.fillRect(bx + cc * cell, by + r * cell, cell, cell);
+    const piece = p.b[sq];
+    if (piece) {
+      c.font = '44px Verdana'; c.textAlign = 'center';
+      c.fillStyle = piece > 0 ? '#f7f3e8' : '#14151c';
+      c.fillText(piece > 0 ? E.GLYPHS_W[piece] : E.GLYPHS_B[-piece], bx + cc * cell + cell / 2, by + r * cell + 40);
+    }
+  }
+  c.textAlign = 'left'; c.fillStyle = '#8fb8e8'; c.font = '400 30px Verdana';
+  c.fillText('Game 6 — final position, after 19. c4', bx - 8, by + cell * 8 + 52);
+  scr.tex.needsUpdate = true;
+}
+function drawShannon(scr) {
+  const c = scr.ctx, W = 1400, H = 950;
+  c.fillStyle = '#081426'; c.fillRect(0, 0, W, H);
+  c.strokeStyle = '#2b4a73'; c.lineWidth = 6; c.strokeRect(5, 5, W - 10, H - 10);
+  c.fillStyle = '#ffd76a'; c.font = '700 66px Verdana';
+  c.fillText('THE MATHEMATICS OF THE GAME', 56, 104);
+  c.fillStyle = '#8fb8e8'; c.font = '400 36px Verdana';
+  c.fillText('Claude Shannon, 1950 — "Programming a Computer for Playing Chess"', 56, 166);
+  c.fillStyle = '#eaf2ff'; c.font = '700 150px Verdana';
+  c.fillText('10', 56, 330);
+  c.font = '700 84px Verdana'; c.fillText('120', 300, 262);
+  c.font = '400 40px Verdana'; c.fillStyle = '#cfe2ff';
+  c.fillText('possible games of chess — the Shannon number.', 470, 322);
+  const lines = [
+    'Atoms in the observable universe: about 10^80.',
+    'A game offers ~35 legal moves a turn and lasts ~40',
+    'moves a side: 35^80 ≈ 10^123 possible games.',
+    '',
+    'Positions reached after n full moves:',
+    '  1: 20        2: 400        3: 8,902',
+    '  4: 197,281   5: 4,865,609   6: 119,060,324',
+    '  7: 3,195,901,860 — and the game has barely begun.',
+    '',
+    'No machine will ever search it all. Deep Blue read',
+    '200 million positions a second and still had to',
+    'choose. Chess is judgment inside an ocean of maybe.',
+  ];
+  c.font = '400 37px Verdana';
+  lines.forEach((ln, i) => c.fillText(ln, 56, 420 + i * 45));
+  scr.tex.needsUpdate = true;
+}
+function drawCeiling(scr) {
+  const c = scr.ctx, W = 1600, H = 1600;
+  c.fillStyle = '#060a18'; c.fillRect(0, 0, W, H);
+  const glyphs = ['♔', '♕', '♖', '♗', '♘', '♙', '♚', '♛', '♜', '♞'];
+  let seed = 7;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  for (let i = 0; i < 90; i++) {
+    c.font = (26 + rnd() * 54) + 'px Verdana';
+    c.fillStyle = 'rgba(201,162,39,' + (0.14 + rnd() * 0.4).toFixed(2) + ')';
+    c.fillText(glyphs[Math.floor(rnd() * glyphs.length)], rnd() * (W - 90), 60 + rnd() * (H - 90));
+  }
+  c.textAlign = 'center';
+  c.fillStyle = '#ffd76a'; c.font = '700 210px Verdana';
+  c.fillText('10', W / 2 - 90, H / 2 + 40);
+  c.font = '700 110px Verdana'; c.fillText('120', W / 2 + 150, H / 2 - 60);
+  c.fillStyle = '#8fb8e8'; c.font = '400 52px Verdana';
+  c.fillText('b ^ d — the game tree: branching to the depth', W / 2, H / 2 + 190);
+  c.fillText('E = 1 / (1 + 10^(−Δ/400)) — the expected score', W / 2, H / 2 + 268);
+  c.fillText('every position overhead was once a choice', W / 2, H / 2 + 346);
+  c.textAlign = 'left';
+  scr.tex.needsUpdate = true;
+}
+function drawHowto(scr) {
+  const c = scr.ctx, W = 1024, H = 700;
+  c.fillStyle = '#0a1428'; c.fillRect(0, 0, W, H);
+  c.strokeStyle = '#2b4a73'; c.lineWidth = 5; c.strokeRect(4, 4, W - 8, H - 8);
+  c.fillStyle = '#ffd76a'; c.font = '700 46px Verdana'; c.fillText('HOW TO PLAY', 44, 84);
+  c.fillStyle = '#cfe2ff'; c.font = '400 33px Verdana';
+  const lines = [
+    'Point at one of your pieces, pull the trigger.',
+    'Its legal squares light up — green to move,',
+    'red ring to capture. Pull on a square to play.',
+    '',
+    'RISE above the board and look straight down:',
+    'chess the way it is usually played. The other',
+    'seat needs no headset — a browser joins the',
+    'same game by its code, through the relay.',
+    '',
+    'Create or join at the panel by the door, or',
+    'from the browser seat on any screen here.',
+  ];
+  lines.forEach((ln, i) => c.fillText(ln, 44, 160 + i * 44));
+  scr.tex.needsUpdate = true;
+}
+
+/* ---------- board construction ---------- */
+function buildBoard() {
+  const root = $('boardRoot');
+  for (let sq = 0; sq < 64; sq++) {
+    const { x, z } = sqXZ(sq);
+    const r = sq >> 3, cc = sq & 7;
+    const tile = document.createElement('a-box');
+    tile.setAttribute('position', x + ' ' + (TILE / 2) + ' ' + z);
+    tile.setAttribute('width', '0.98'); tile.setAttribute('height', String(TILE)); tile.setAttribute('depth', '0.98');
+    tile.setAttribute('material', 'color: ' + (((r + cc) % 2 === 0) ? '#dfe7f5' : '#33507e') + '; roughness: 0.65');
+    tile.classList.add('clickable');
+    tile.setAttribute('data-square', sq);
+    tile.addEventListener('click', () => { if (act()) squarePress(sq); });
+    root.appendChild(tile);
+  }
+  // gold frame
+  const frameMat = 'color: #8a6d1f; roughness: 0.4; metalness: 0.5';
+  for (const [px, pz, w, d] of [[0, -4.32, 9.3, 0.55], [0, 4.32, 9.3, 0.55], [-4.32, 0, 0.55, 9.3], [4.32, 0, 0.55, 9.3]]) {
+    const f = document.createElement('a-box');
+    f.setAttribute('position', px + ' ' + (TILE / 2) + ' ' + pz);
+    f.setAttribute('width', String(w)); f.setAttribute('height', String(TILE)); f.setAttribute('depth', String(d));
+    f.setAttribute('material', frameMat);
+    root.appendChild(f);
+  }
+  // coordinate strips: files along the south frame, ranks along the west
+  const strip = (txt, x, z, ry) => {
+    const scr = makeScreen(7.6, 0.42, 1024, 56);
+    const c = scr.ctx;
+    c.fillStyle = '#0a1428'; c.fillRect(0, 0, 1024, 56);
+    c.fillStyle = '#ffd76a'; c.font = '700 34px Verdana'; c.textAlign = 'center';
+    txt.forEach((t, i) => c.fillText(t, 64 + i * 128, 40));
+    c.textAlign = 'left'; scr.tex.needsUpdate = true;
+    const ent = document.createElement('a-entity');
+    ent.setAttribute('position', x + ' ' + (TILE + 0.02) + ' ' + z);
+    ent.setAttribute('rotation', '-90 0 ' + (ry || 0));
+    ent.addEventListener('loaded', () => ent.setObject3D('mesh', scr.mesh));
+    root.appendChild(ent);
+  };
+  strip(['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'], 0, 4.32, 0);
+  strip(['8', '7', '6', '5', '4', '3', '2', '1'], -4.32, 0, 90);
+}
+
+/* ---------- panels (the Cathedral press pattern) ---------- */
+function makePanel(id, label, sub, accent, parent, x, y, z, ry) {
+  const scr = makeScreen(0.62, 0.42, 320, 216);
+  const c = scr.ctx;
+  c.fillStyle = 'rgba(9,16,38,0.96)'; c.fillRect(0, 0, 320, 216);
+  c.strokeStyle = accent; c.lineWidth = 7; c.strokeRect(5, 5, 310, 206);
+  c.fillStyle = '#ffe9a8'; c.font = '700 40px Verdana'; c.textAlign = 'center';
+  c.fillText(label, 160, sub ? 96 : 124);
+  if (sub) { c.fillStyle = '#8fb8e8'; c.font = '400 26px Verdana'; c.fillText(sub, 160, 146); }
+  c.textAlign = 'left'; scr.tex.needsUpdate = true;
+  const ent = document.createElement('a-entity');
+  ent.setAttribute('position', x + ' ' + y + ' ' + z);
+  if (ry) ent.setAttribute('rotation', '0 ' + ry + ' 0');
+  ent.setAttribute('geometry', 'primitive: plane; width: 0.62; height: 0.42');
+  ent.setAttribute('material', { src: scr.canvas, transparent: true, side: 'double' });
+  ent.classList.add('clickable');
+  ent.setAttribute('data-press', id);
+  ent.addEventListener('click', () => { if (act()) press(id); });
+  parent.appendChild(ent);
+  return ent;
+}
+function press(id) {
+  if (id === 'create') createGame();
+  else if (id === 'rise') rigStep(0.9);
+  else if (id === 'sink') rigStep(-0.9);
+  else if (id === 'deselect') { selected = -1; renderMarks(); }
+  else if (id === 'exit') { window.location.href = 'index.html'; }
+}
+function rigStep(dy) {
+  const rig = $('rig');
+  const p = rig.getAttribute('position');
+  p.y = Math.max(0, Math.min(10, p.y + dy));
+  rig.setAttribute('position', p);
+}
+
+/* ---------- input: the Cathedral pattern ----------
+   One pull counts once, however it arrives: the hand's triggerdown
+   fires at the press, the laser's click follows at the release — the
+   400 ms guard window makes them one gesture. The interval poll reads
+   the controllers directly, owing nothing to A-Frame events. A pull
+   whose laser touches nothing puts the piece back down. */
+window.__actT = 0;
+function act() {
+  const now = performance.now();
+  if (now - window.__actT < 400) return false;
+  window.__actT = now; return true;
+}
+function ascendAction(el) {
+  let n = el;
+  while (n) {
+    if (n.getAttribute) {
+      const p = n.getAttribute('data-press');
+      if (p) return { press: p };
+      const s = n.getAttribute('data-square');
+      if (s !== null && s !== undefined) return { square: +s };
+    }
+    n = n.parentElement;
+  }
+  return null;
+}
+function pull(handEl) {
+  if (!act()) return;
+  let hit = null;
+  try {
+    const rc = handEl && handEl.components && handEl.components.raycaster;
+    if (rc && rc.intersectedEls && rc.intersectedEls.length) hit = rc.intersectedEls[0];
+  } catch (e) { /* no raycast this pull — the bare rule applies */ }
+  const a = hit ? ascendAction(hit) : null;
+  if (a && a.press) press(a.press);
+  else if (a && a.square !== undefined) squarePress(a.square);
+  else { selected = -1; renderMarks(); }
+}
+for (const side of ['handL', 'handR']) {
+  const h = document.getElementById(side);
+  h.addEventListener('triggerdown', () => pull(h));
+}
+
+/* ---------- movement: keys + thumbsticks, camera-true direction ---------- */
+const keysDown = {};
+addEventListener('keydown', (e) => { keysDown[e.code] = true; });
+addEventListener('keyup', (e) => { keysDown[e.code] = false; });
+const pollPrev = {};
+setInterval(() => {
+  try {
+    const scene = document.querySelector('a-scene');
+    const sess = scene && scene.renderer && scene.renderer.xr ? scene.renderer.xr.getSession() : null;
+    const srcs = [];
+    if (sess) for (const s of sess.inputSources) if (s.gamepad) srcs.push({ hand: s.handedness, gp: s.gamepad });
+    if (navigator.getGamepads) for (const gp of navigator.getGamepads()) if (gp && gp.connected) srcs.push({ hand: (gp.id || '').toLowerCase().includes('left') ? 'left' : 'right', gp });
+    // trigger edges -> one guarded pull
+    srcs.forEach((s, i) => {
+      const b = !!((s.gp.buttons[0] && s.gp.buttons[0].pressed) || (s.gp.buttons[1] && s.gp.buttons[1].pressed));
+      const key = (s.hand || '?') + i;
+      if (b && !pollPrev[key]) pull(document.getElementById(s.hand === 'left' ? 'handL' : 'handR'));
+      pollPrev[key] = b;
+    });
+    // movement: thumbstick of the first gamepad that has one
+    let ax = 0, ay = 0, rise = false, sink = false;
+    for (const s of srcs) {
+      const a = s.gp.axes || [];
+      const tx = a.length >= 4 ? a[2] : (a[0] || 0);
+      const ty = a.length >= 4 ? a[3] : (a[1] || 0);
+      if (Math.abs(tx) > 0.12 || Math.abs(ty) > 0.12) { ax = tx; ay = ty; }
+      if (s.gp.buttons[4] && s.gp.buttons[4].pressed) rise = true;
+      if (s.gp.buttons[5] && s.gp.buttons[5].pressed) sink = true;
+    }
+    let kx = 0, kz = 0;
+    if (keysDown.KeyW || keysDown.ArrowUp) kz -= 1;
+    if (keysDown.KeyS || keysDown.ArrowDown) kz += 1;
+    if (keysDown.KeyA || keysDown.ArrowLeft) kx -= 1;
+    if (keysDown.KeyD || keysDown.ArrowRight) kx += 1;
+    const fwdIn = -ay + (keysDown.KeyW || keysDown.ArrowUp ? 1 : 0) + (keysDown.KeyS || keysDown.ArrowDown ? -1 : 0);
+    const sideIn = ax + kx;
+    const upIn = (rise || keysDown.KeyR ? 1 : 0) - (sink || keysDown.KeyF ? 1 : 0);
+    if ((fwdIn || sideIn || upIn) && scene && scene.camera) {
+      const fwd = new THREE.Vector3();
+      scene.camera.getWorldDirection(fwd);       // the ONLY correct source in WebXR
+      fwd.y = 0;
+      if (fwd.lengthSq() < 1e-6) fwd.set(0, 0, -1);
+      fwd.normalize();
+      const right = new THREE.Vector3().crossVectors(fwd, new THREE.Vector3(0, 1, 0));
+      const rig = $('rig');
+      const p = rig.getAttribute('position');
+      const sp = 3.0 * 0.05, up = 2.4 * 0.05;
+      p.x = Math.max(-8.6, Math.min(8.6, p.x + (fwd.x * fwdIn + right.x * sideIn) * sp));
+      p.z = Math.max(-8.0, Math.min(9.1, p.z + (fwd.z * fwdIn + right.z * sideIn) * sp));
+      p.y = Math.max(0, Math.min(10, p.y + upIn * up));
+      rig.setAttribute('position', p);
+    }
+  } catch (e) { /* a bad tick must never kill the poll */ }
+}, 50);
+
+/* ---------- DOM seat controls (the desk-first path) ---------- */
+$('vCreate').addEventListener('click', () => press('create'));
+$('vJoin').addEventListener('click', () => {
+  const code = $('vCode').value.trim().toUpperCase();
+  if (code) joinGame(code); else $('verr').textContent = 'Type the game code first.';
+});
+$('vWatch').addEventListener('click', () => {
+  const code = $('vCode').value.trim().toUpperCase();
+  if (code) watchGame(code); else $('verr').textContent = 'Type the game code first.';
+});
+$('vAddr').value = localStorage.getItem('gr-base') || '';
+$('vAddr').addEventListener('change', () => {
+  base = $('vAddr').value.trim().replace(/\/+$/, '') || defaultBase();
+  localStorage.setItem('gr-base', $('vAddr').value.trim());
+  pollOnce();
+});
+document.querySelectorAll('#strip button').forEach(b => b.addEventListener('click', () => press(b.getAttribute('data-press'))));
+
+/* ---------- construction ---------- */
+let booted = false;
+function init() {
+  if (booted) return; booted = true;
+  buildBoard();
+  // status board on the north wall
+  statusScr = makeScreen(7.7, 3.1, 1536, 620);
+  screenEnt(statusScr, 0, 3.0, -8.44, 0, 0);
+  // move list on an easel at the board's north-east corner
+  {
+    const pole = document.createElement('a-box');
+    pole.setAttribute('position', '6.6 0.75 -3.6'); pole.setAttribute('width', '0.09'); pole.setAttribute('height', '1.5'); pole.setAttribute('depth', '0.09');
+    pole.setAttribute('material', 'color: #131e33; roughness: 0.8');
+    $('standsRoot').appendChild(pole);
+    movesScr = makeScreen(1.5, 2.1, 760, 1060);
+    const ent = document.createElement('a-entity');
+    ent.setAttribute('position', '6.6 1.95 -3.6'); ent.setAttribute('rotation', '0 -38 0');
+    ent.addEventListener('loaded', () => ent.setObject3D('mesh', movesScr.mesh));
+    document.querySelector('a-scene').appendChild(ent);
+  }
+  // wall art
+  const db = makeScreen(5.6, 3.8, 1400, 950); drawDeepBlue(db);
+  screenEnt(db, -8.94, 2.75, -0.5, 90, 0);
+  const sh = makeScreen(5.6, 3.8, 1400, 950); drawShannon(sh);
+  screenEnt(sh, 8.94, 2.75, -0.5, -90, 0);
+  const ce = makeScreen(15, 15, 1600, 1600); drawCeiling(ce);
+  {
+    const ent = document.createElement('a-entity');
+    ent.setAttribute('position', '0 5.19 0.5'); ent.setAttribute('rotation', '90 0 0');
+    ent.addEventListener('loaded', () => ent.setObject3D('mesh', ce.mesh));
+    document.querySelector('a-scene').appendChild(ent);
+  }
+  const ht = makeScreen(3.4, 2.33, 1024, 700); drawHowto(ht);
+  screenEnt(ht, -3.4, 2.5, 9.44, 180, 0);
+  // control stand by the door (south-east), facing the entering player
+  {
+    const stand = document.createElement('a-entity');
+    stand.setAttribute('position', '5.4 0 5.9'); stand.setAttribute('rotation', '0 -32 0');
+    const post = document.createElement('a-box');
+    post.setAttribute('position', '0 0.55 0'); post.setAttribute('width', '2.1'); post.setAttribute('height', '1.1'); post.setAttribute('depth', '0.12');
+    post.setAttribute('material', 'color: #0d1626; roughness: 0.9');
+    stand.appendChild(post);
+    $('standsRoot').appendChild(stand);
+    makePanel('create', 'NEW GAME', 'you play White', '#3fae5f', stand, -0.68, 1.32, 0.08);
+    makePanel('rise', '▲ RISE', 'hover up', '#58d6ff', stand, 0, 1.32, 0.08);
+    makePanel('sink', '▼ SINK', 'come down', '#58d6ff', stand, 0.68, 1.32, 0.08);
+    const dp = makePanel('deselect', 'PUT DOWN', 'unselect piece', '#a78bfa', stand, 0, 0.82, 0.08);
+    dp.setAttribute('position', '0 0.82 0.08');
+  }
+  // exit on the wall behind — turn around to leave (Steven's path rule)
+  {
+    const holder = document.createElement('a-entity');
+    holder.setAttribute('position', '2.6 2.2 9.44'); holder.setAttribute('rotation', '0 180 0');
+    document.querySelector('a-scene').appendChild(holder);
+    const scr = makeScreen(1.5, 0.52, 640, 220);
+    const c = scr.ctx;
+    c.fillStyle = 'rgba(9,16,38,0.94)'; c.fillRect(0, 0, 640, 220);
+    c.strokeStyle = '#a78bfa'; c.lineWidth = 7; c.strokeRect(5, 5, 630, 210);
+    c.fillStyle = '#d9ccff'; c.font = '700 62px Verdana'; c.textAlign = 'center';
+    c.fillText('← EVERYDAY COOL', 320, 104);
+    c.fillStyle = '#9fb3d6'; c.font = '400 34px Verdana'; c.fillText('back to the project door', 320, 168);
+    c.textAlign = 'left'; scr.tex.needsUpdate = true;
+    const ent = document.createElement('a-entity');
+    ent.setAttribute('geometry', 'primitive: plane; width: 1.5; height: 0.52');
+    ent.setAttribute('material', { src: scr.canvas, transparent: true, side: 'double' });
+    ent.classList.add('clickable'); ent.setAttribute('data-press', 'exit');
+    ent.addEventListener('click', () => { if (act()) press('exit'); });
+    holder.appendChild(ent);
+  }
+  renderPieces(); drawStatus(); drawMoves();
+  // deep-link seats: ?join=CODE / ?watch=CODE / ?create=1 (only with no stored seat)
+  const q = new URLSearchParams(location.search);
+  if (!seat) {
+    if (q.get('join')) joinGame(q.get('join').toUpperCase());
+    else if (q.get('watch')) watchGame(q.get('watch').toUpperCase());
+    else if (q.get('create')) createGame();
+  }
+  pollOnce();
+}
+const sceneEl = document.querySelector('a-scene');
+if (sceneEl.hasLoaded) init(); else sceneEl.addEventListener('loaded', init);
+setTimeout(init, 3500);
+
+/* read-only test seam — audits read state here; moves go through real presses */
+window.__grchessvr = {
+  state: () => ({ code: view.code, myColor: seat ? seat.color : null, turn: view.turn,
+    status: view.status, moves: view.moves.slice(), hash: E.posHash(pos), selected }),
+  press, squarePress,
+  rigPos: () => $('rig').getAttribute('position'),
+  pieceCount: () => Object.keys(pieceEls).length,
+  deepBlue: () => deepBlueInfo,
+};
+</script>
+</body>
+</html>

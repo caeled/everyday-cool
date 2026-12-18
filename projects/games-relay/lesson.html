@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Games Relay — The Lesson</title>
+<style>
+  body{margin:0;background:#05070d;color:#cfe2ff;font-family:Verdana,sans-serif;line-height:1.65;}
+  main{max-width:780px;margin:0 auto;padding:44px 22px 60px;}
+  h1{color:#ffd76a;font-size:30px;margin:0 0 6px;}
+  h2{color:#ffe9a8;font-size:21px;margin:32px 0 8px;}
+  .sub{color:#8fb8e8;margin:0 0 24px;}
+  code{font-family:"Courier New",monospace;color:#ffe9a8;}
+  footer{color:#5f7292;font-size:13px;margin-top:36px;}
+  a{color:#7dd3fc;}
+</style>
+</head>
+<body>
+<main>
+  <h1>♟️ The Lesson</h1>
+  <p class="sub">Mall chess, a machine that beat the champion, the size of the game tree — and what a relay is.</p>
+
+  <h2>The mall set</h2>
+  <p>Every mall and park that has one knows: make a chess set big enough to walk through
+  and people stop to watch, then to play. Scale changes the game socially before it changes
+  it any other way — a knight taller than a child is an invitation. The VR room takes the
+  mall set indoors and gives it weather-proof walls. But it keeps one thing the mall set
+  can't: you can rise. Chess is thought about from above, the whole position at a glance,
+  so the room lets you hover over the board and look straight down, then sink back among
+  the pieces when you want to feel the size of the thing you're moving.</p>
+
+  <h2>The match on the west wall</h2>
+  <p>In May 1997, in New York, IBM's Deep Blue — 1.4 tons of hardware reading some
+  200 million positions a second — beat Garry Kasparov, the reigning world champion and
+  by most reckonings the strongest player who ever lived, 3½ to 2½ in a six-game rematch.
+  It was the first time a machine took a classical match from a sitting champion. Game 6
+  is the famous one: Kasparov walked into a known knight sacrifice (8. Nxe6!), played as if
+  he'd forgotten the theory, and resigned after 19. c4 — nineteen moves, the shortest
+  defeat of his career. The diagram on the wall isn't clip art: the room replays the game,
+  move by move, through the same chess engine that runs the board you're standing on, and
+  draws the position the rules produce.</p>
+
+  <h2>The numbers on the east wall and the ceiling</h2>
+  <p>Claude Shannon opened his 1950 paper "Programming a Computer for Playing Chess" by
+  counting. A chess game offers roughly 35 legal moves at each turn and lasts about 40
+  moves a side, so the game tree holds on the order of 35^80 ≈ 10^120 possible games —
+  the Shannon number. The observable universe holds about 10^80 atoms. The count of
+  positions grows just as rudely: 20 after one move, 400 after two, 8,902 after three,
+  197,281 after four, over 3.1 billion after seven — and the game has barely begun. No
+  machine will ever search it all; Deep Blue's 200 million positions a second still had to
+  <i>choose</i>. That's why the ceiling also carries the Elo expectation,
+  E = 1 / (1 + 10^(−Δ/400)): when you can't count everything, you estimate — probability
+  is how finite minds, and finite machines, play an effectively infinite game.</p>
+
+  <h2>What a relay is</h2>
+  <p>Two players can't share a game if the game lives inside one player's page — the two
+  pages would drift apart with the first disagreement. So the game lives in a third place:
+  the <b>relay</b>, a small program on the home network whose whole job is to hold the move
+  list and enforce the turns. It doesn't know chess — it knows seats. One player creates a
+  game and takes White; the other joins by a six-letter code and takes Black; after that,
+  a move is only accepted from the seat whose turn it is. Everything else — the board, the
+  pieces, whether a move is even legal — is the clients' business, and both clients run the
+  identical rules file, extracted from Zenith Chess, so they can never disagree about the
+  position. Each screen, headset or browser, is just a view of the one game in the relay,
+  refreshed about once a second.</p>
+  <p>Because the relay's API never mentions chess — create, join, state, move — the same
+  rails carry any turn-based game. Checkers and backgammon are the foreseen next tenants;
+  they need their own rules files and rooms, but the relay won't change a line.</p>
+
+  <h2>The honest limits</h2>
+  <p>The relay keeps games in memory: restart it and the tables empty. It runs on your own
+  network, for your own household — it has tokens for the two seats, but it is not a public
+  matchmaking service and doesn't pretend to be. And the public web copies of these pages
+  can't reach it: browsers fence private network addresses, so a page served from the open
+  internet cannot call a relay at a 192.168 address. The pages say so rather than sitting
+  dead. Run the relay on your LAN and open the pages from the relay itself, and the fence
+  is never crossed — everything is same-origin, on your own wire.</p>
+
+  <footer><a href="index.html">Project door</a> · <a href="chess-vr.html">The VR room</a> ·
+  <a href="chess.html">The browser seat</a> · The Games Relay is a Steven Powell original for Everyday Cool.</footer>
+</main>
+</body>
+</html>

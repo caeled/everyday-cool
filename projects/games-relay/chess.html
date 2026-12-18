@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Games Relay — Chess (browser seat)</title>
+<script src="chess-engine.js"></script>
+<style>
+  body{margin:0;background:#05070d;color:#cfe2ff;font-family:Verdana,sans-serif;line-height:1.5;}
+  main{max-width:1060px;margin:0 auto;padding:26px 18px 50px;}
+  h1{color:#ffd76a;font-size:27px;margin:0 0 2px;}
+  .sub{color:#8fb8e8;margin:0 0 18px;font-size:14px;}
+  a{color:#7dd3fc;}
+  .layout{display:flex;gap:22px;flex-wrap:wrap;align-items:flex-start;}
+  #boardWrap{flex:0 0 auto;}
+  #board{display:grid;grid-template-columns:repeat(8,58px);grid-template-rows:repeat(8,58px);
+    border:3px solid #c9a227;border-radius:6px;overflow:hidden;user-select:none;}
+  .sq{display:flex;align-items:center;justify-content:center;font-size:40px;cursor:pointer;position:relative;}
+  .sq.light{background:#dfe7f5;} .sq.dark{background:#33507e;}
+  .sq.sel{box-shadow:inset 0 0 0 4px #ffd76a;}
+  .sq.last{box-shadow:inset 0 0 0 4px rgba(255,215,106,.45);}
+  .sq.tgt::after{content:'';position:absolute;width:16px;height:16px;border-radius:50%;background:rgba(20,40,20,.35);}
+  .sq.tgtcap{box-shadow:inset 0 0 0 4px rgba(228,87,46,.75);}
+  .sq .pw{color:#f7f3e8;text-shadow:0 0 3px #000,0 2px 2px rgba(0,0,0,.55);}
+  .sq .pb{color:#14151c;text-shadow:0 0 3px rgba(255,255,255,.35),0 2px 2px rgba(0,0,0,.4);}
+  .coord{position:absolute;left:3px;top:1px;font-size:9px;color:rgba(10,20,40,.55);font-weight:700;}
+  .dark .coord{color:rgba(230,240,255,.6);}
+  #side{flex:1 1 300px;min-width:290px;}
+  .panel{background:#0a1428;border:1.5px solid #2b4a73;border-radius:12px;padding:14px 16px;margin-bottom:14px;}
+  .panel h2{margin:0 0 8px;color:#ffe9a8;font-size:16px;}
+  .panel p{margin:6px 0;font-size:13.5px;color:#9fb3d6;}
+  button{font:700 13.5px Verdana,sans-serif;color:#0a1428;background:#ffd76a;border:none;border-radius:8px;
+    padding:9px 14px;cursor:pointer;margin:2px 4px 2px 0;}
+  button.ghost{background:#12233f;color:#bcd6ff;border:1.5px solid #2b4a73;}
+  button:disabled{opacity:.45;cursor:default;}
+  input[type=text]{font:600 14px "Courier New",monospace;color:#eaf2ff;background:#060b18;border:1.5px solid #2b4a73;
+    border-radius:8px;padding:8px 10px;width:150px;text-transform:uppercase;}
+  input.addr{width:250px;text-transform:none;}
+  #status{font-size:15px;color:#eaf2ff;min-height:24px;}
+  #status b{color:#ffd76a;}
+  #code{font:700 26px "Courier New",monospace;color:#ffd76a;letter-spacing:3px;}
+  #moves{font:400 13.5px "Courier New",monospace;color:#bcd6ff;max-height:300px;overflow-y:auto;white-space:pre-wrap;}
+  #err{color:#ff8a7a;font-size:13.5px;min-height:18px;}
+  .turndot{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:7px;vertical-align:baseline;}
+</style>
+</head>
+<body>
+<main>
+  <h1>♟️ Games Relay — Chess</h1>
+  <p class="sub">The browser seat. The other seat can be the VR room — same relay, same game.
+  · <a href="chess-vr.html">Open the VR room</a> · <a href="index.html">Project door</a> · <a href="lesson.html">Lesson</a></p>
+
+  <div class="layout">
+    <div id="boardWrap"><div id="board"></div></div>
+    <div id="side">
+      <div class="panel">
+        <h2>The table</h2>
+        <div id="status">No game yet. Create one, or join with a code.</div>
+        <div id="code"></div>
+        <p>
+          <button id="btnCreate" type="button">Create game — play White</button>
+        </p>
+        <p>
+          <input type="text" id="joinCode" maxlength="6" placeholder="CODE">
+          <button id="btnJoin" class="ghost" type="button">Join — play Black</button>
+          <button id="btnWatch" class="ghost" type="button">Watch</button>
+        </p>
+        <p>
+          <button id="btnFlip" class="ghost" type="button">Flip board</button>
+          <button id="btnLeave" class="ghost" type="button">Leave game</button>
+        </p>
+        <div id="err"></div>
+      </div>
+      <div class="panel">
+        <h2>Relay</h2>
+        <p>Relay address: <input type="text" class="addr" id="relayAddr" placeholder="http://192.168.0.24:8947"></p>
+        <p id="relayNote">When this page is served by the Games Relay itself, the address is this
+        page's own origin and the field can stay empty. On the public web copy the relay on your
+        home network can't be reached from here — browsers fence private addresses — so run the
+        relay pack on your LAN and open this page from the relay.</p>
+      </div>
+      <div class="panel">
+        <h2>Moves</h2>
+        <div id="moves">—</div>
+      </div>
+    </div>
+  </div>
+</main>
+<script>
+'use strict';
+const E = window.ChessEngine;
+const $ = (id) => document.getElementById(id);
+
+/* ---------- relay base ---------- */
+function defaultBase() {
+  if (location.protocol === 'http:' || location.protocol === 'https:') return location.origin;
+  return '';
+}
+let base = localStorage.getItem('gr-base') || defaultBase();
+$('relayAddr').value = localStorage.getItem('gr-base') || '';
+$('relayAddr').addEventListener('change', () => {
+  base = $('relayAddr').value.trim().replace(/\/+$/, '') || defaultBase();
+  localStorage.setItem('gr-base', $('relayAddr').value.trim());
+  pollOnce();
+});
+async function api(path, body) {
+  const opt = body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }
+                   : { method: 'GET' };
+  const r = await fetch(base + path, opt);
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(data.error || ('HTTP ' + r.status));
+  return data;
+}
+function relayDown(err) {
+  $('err').textContent = 'Cannot reach the Games Relay at ' + (base || '(no address)') +
+    '. Is it running? Start it with: py -3.12 games_relay.py — then check the address. (' + err.message + ')';
+}
+
+/* ---------- seat + view state ---------- */
+let seat = null;   // {game_id, code, token, color:'white'|'black'|null}
+try { const s = sessionStorage.getItem('gr-seat'); if (s) seat = JSON.parse(s); } catch (e) {}
+function saveSeat() {
+  if (seat) sessionStorage.setItem('gr-seat', JSON.stringify(seat));
+  else sessionStorage.removeItem('gr-seat');
+}
+let view = { moves: [], turn: 'white', status: 'idle', result: null, seats: { white: false, black: false }, code: '' };
+let pos = E.createPosition();
+let sans = [];
+let selected = -1;
+let flipped = false;
+
+function replay(moves) {
+  let p = E.createPosition();
+  const list = [];
+  for (const coord of moves) {
+    const found = E.findLegalMove(p, coord);
+    if (!found) break;
+    const np = E.applyMove(p, found);
+    list.push(E.formatMove(p, found, np, E.generateLegalMoves(np)));
+    p = np;
+  }
+  return { pos: p, sans: list };
+}
+function applyState(s) {
+  view = { moves: s.moves || [], turn: s.turn, status: s.status, result: s.result,
+           seats: s.seats || { white: false, black: false }, code: s.code || view.code };
+  const r = replay(view.moves);
+  pos = r.pos; sans = r.sans;
+  selected = -1;
+  render();
+}
+function myTurn() {
+  if (!seat || !seat.token || view.status !== 'playing') return false;
+  return (view.turn === 'white') === (seat.color === 'white');
+}
+function legalFrom(sq) {
+  return E.generateLegalMoves(pos).filter(m => m.from === sq);
+}
+
+/* ---------- rendering ---------- */
+function render() {
+  const board = $('board');
+  board.innerHTML = '';
+  const lastCoord = view.moves[view.moves.length - 1];
+  const lastFrom = lastCoord ? E.sqIndex(lastCoord.slice(0, 2)) : -1;
+  const lastTo = lastCoord ? E.sqIndex(lastCoord.slice(2, 4)) : -1;
+  const targets = selected >= 0 ? legalFrom(selected) : [];
+  for (let dr = 0; dr < 8; dr++) for (let dc = 0; dc < 8; dc++) {
+    const r = flipped ? 7 - dr : dr, c = flipped ? 7 - dc : dc;
+    const sq = r * 8 + c;
+    const d = document.createElement('div');
+    d.className = 'sq ' + (((r + c) % 2 === 0) ? 'light' : 'dark');
+    d.dataset.sq = E.sqName(sq);
+    if (sq === selected) d.classList.add('sel');
+    if (sq === lastFrom || sq === lastTo) d.classList.add('last');
+    const tgt = targets.find(m => m.to === sq);
+    if (tgt) d.classList.add(tgt.cap || tgt.epCap ? 'tgtcap' : 'tgt');
+    const piece = pos.b[sq];
+    if (dc === 0) { const co = document.createElement('span'); co.className = 'coord'; co.textContent = 8 - r; d.appendChild(co); }
+    if (dr === 7) { const co = document.createElement('span'); co.className = 'coord'; co.style.left = 'auto'; co.style.right = '3px'; co.textContent = 'abcdefgh'[c]; d.appendChild(co); }
+    if (piece) {
+      const s = document.createElement('span');
+      s.className = piece > 0 ? 'pw' : 'pb';
+      s.textContent = piece > 0 ? E.GLYPHS_W[piece] : E.GLYPHS_B[-piece];
+      d.appendChild(s);
+    }
+    d.addEventListener('click', () => onSquare(sq));
+    board.appendChild(d);
+  }
+  // status
+  const st = $('status');
+  if (view.status === 'finished' && view.result) {
+    st.innerHTML = '<b>Game over — ' + view.result.score + '</b> (' + view.result.reason + ')';
+  } else if (view.status === 'waiting') {
+    st.innerHTML = 'Waiting for Black to join. Share the code.';
+  } else if (view.status === 'playing') {
+    const mine = myTurn();
+    st.innerHTML = '<span class="turndot" style="background:' + (view.turn === 'white' ? '#f7f3e8' : '#14151c') +
+      ';border:1.5px solid #8fb8e8"></span>' +
+      (seat && seat.token ? (mine ? '<b>Your move</b> — you are ' + seat.color : 'Waiting on ' + view.turn + ' — you are ' + seat.color)
+                          : view.turn + ' to move — you are watching');
+  } else {
+    st.textContent = 'No game yet. Create one, or join with a code.';
+  }
+  $('code').textContent = view.code ? 'CODE ' + view.code : '';
+  $('moves').textContent = sans.length ? sans.map((s, i) => (i % 2 === 0 ? (i / 2 + 1) + '. ' : '') + s).join('  ') : '—';
+}
+
+/* ---------- interaction ---------- */
+function onSquare(sq) {
+  if (!seat || !seat.token) return;
+  if (!myTurn()) {
+    if (view.status === 'playing') $('err').textContent = 'Not your turn — the relay would refuse it too.';
+    return;
+  }
+  $('err').textContent = '';
+  const piece = pos.b[sq];
+  const mine = piece !== 0 && ((piece > 0) === (seat.color === 'white'));
+  if (selected >= 0) {
+    const m = legalFrom(selected).find(m => m.to === sq);
+    if (m) { doMove(E.moveToCoord(m)); return; }
+  }
+  selected = mine ? sq : -1;
+  render();
+}
+async function doMove(coord) {
+  const found = E.findLegalMove(pos, coord);
+  if (!found) return;
+  const np = E.applyMove(pos, found);
+  const st = E.gameStatus(np);
+  const body = { game: seat.game_id, token: seat.token, move: coord };
+  if (st.over) body.result = { score: st.result, reason: st.reason };
+  try {
+    const s = await api('/api/move', body);
+    applyState(s);
+  } catch (e) {
+    $('err').textContent = 'The relay refused that move: ' + e.message;
+    pollOnce();
+  }
+}
+
+/* ---------- table actions ---------- */
+$('btnCreate').addEventListener('click', async () => {
+  $('err').textContent = '';
+  try {
+    const r = await api('/api/create', { game: 'chess' });
+    seat = { game_id: r.game_id, code: r.code, token: r.token, color: 'white' };
+    flipped = false; saveSeat(); pollOnce();
+  } catch (e) { relayDown(e); }
+});
+$('btnJoin').addEventListener('click', async () => {
+  $('err').textContent = '';
+  const code = $('joinCode').value.trim().toUpperCase();
+  if (!code) { $('err').textContent = 'Type the game code first.'; return; }
+  try {
+    const r = await api('/api/join', { code });
+    seat = { game_id: r.game_id, code: r.code, token: r.token, color: 'black' };
+    flipped = true; saveSeat(); pollOnce();
+  } catch (e) { $('err').textContent = 'Join failed: ' + e.message; }
+});
+$('btnWatch').addEventListener('click', async () => {
+  $('err').textContent = '';
+  const code = $('joinCode').value.trim().toUpperCase();
+  if (!code) { $('err').textContent = 'Type the game code first.'; return; }
+  seat = { game_id: null, code, token: null, color: null };
+  saveSeat(); pollOnce();
+});
+$('btnFlip').addEventListener('click', () => { flipped = !flipped; render(); });
+$('btnLeave').addEventListener('click', () => {
+  seat = null; saveSeat();
+  view = { moves: [], turn: 'white', status: 'idle', result: null, seats: { white: false, black: false }, code: '' };
+  pos = E.createPosition(); sans = []; selected = -1; render();
+});
+
+/* ---------- polling ---------- */
+let downShown = false;
+async function pollOnce() {
+  if (!seat || (!seat.game_id && !seat.code)) return;
+  try {
+    const q = seat.game_id ? ('?game=' + encodeURIComponent(seat.game_id)) : ('?code=' + encodeURIComponent(seat.code));
+    const s = await api('/api/state' + q);
+    if (seat && !seat.game_id) seat.game_id = s.game_id;
+    downShown = false;
+    const changed = s.moves.length !== view.moves.length || s.status !== view.status ||
+      s.turn !== view.turn || JSON.stringify(s.result || null) !== JSON.stringify(view.result || null) ||
+      (s.seats && s.seats.black !== view.seats.black);
+    if (changed) applyState(s);
+    else if (s.code && s.code !== view.code) { view.code = s.code; render(); }
+  } catch (e) {
+    if (!downShown) { relayDown(e); downShown = true; }
+  }
+}
+setInterval(pollOnce, 1000);
+render();
+pollOnce();
+
+/* read-only test seam — audits read state here; moves go through real clicks */
+window.__grchess = {
+  hash: () => E.posHash(pos),
+  moves: () => view.moves.slice(),
+  turn: () => view.turn,
+  status: () => view.status,
+  result: () => view.result,
+  myColor: () => (seat ? seat.color : null),
+  code: () => view.code || (seat ? seat.code : ''),
+};
+</script>
+</body>
+</html>

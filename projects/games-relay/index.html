@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Games Relay — Everyday Cool</title>
+<style>
+  body{margin:0;background:#05070d;color:#cfe2ff;font-family:Verdana,sans-serif;line-height:1.6;}
+  main{max-width:820px;margin:0 auto;padding:44px 22px 60px;}
+  h1{color:#ffd76a;font-size:32px;margin:0 0 6px;}
+  h2{color:#ffe9a8;font-size:20px;margin:28px 0 8px;}
+  .sub{color:#8fb8e8;margin:0 0 26px;}
+  .card{display:block;background:#0a1428;border:1.5px solid #2b4a73;border-radius:12px;padding:20px 22px;margin:16px 0;color:#cfe2ff;text-decoration:none;}
+  .card:hover{border-color:#ffd76a;}
+  .card h2{margin:0 0 6px;color:#ffe9a8;font-size:21px;}
+  .card p{margin:0;color:#9fb3d6;}
+  code{font-family:"Courier New",monospace;color:#ffe9a8;background:#0a1428;padding:2px 7px;border-radius:5px;}
+  pre{background:#0a1428;border:1.5px solid #2b4a73;border-radius:10px;padding:14px 18px;overflow-x:auto;color:#bcd6ff;}
+  footer{color:#5f7292;font-size:13px;margin-top:34px;}
+  a{color:#7dd3fc;}
+</style>
+</head>
+<body>
+<main>
+  <h1>♟️ The Games Relay</h1>
+  <p class="sub">One small relay on the home network, and a chessboard two people can stand on — or sit at from a browser.</p>
+
+  <p>The idea Steven had been waiting to build: a small relay on the network that brokers
+  two-player, turn-based games, so the games stop being exhibits and become tables.
+  Chess is the first game on it. The room is the mall chess set made a place — pieces at
+  your height, a board you walk on — with the game itself on the walls: the Deep Blue
+  match on the west wall, the mathematics of chess on the east wall and overhead.
+  And built right, it doesn't need two headsets: one player stands in the room while
+  poor ol' pappa plays the same game from his browser.</p>
+
+  <a class="card" href="chess-vr.html">
+    <h2>🥽 The VR Chess Room</h2>
+    <p>Stand among life-size pieces on an eight-metre board. Rise above it and look
+    straight down — chess the way it's usually played. The west wall carries Kasparov vs
+    Deep Blue, 1997, with the final position of Game 6 drawn by the same engine that runs
+    the board; the east wall and the ceiling carry the math: the Shannon number, the game
+    tree, the expected score. Your moves go through the relay; the other seat sees them
+    within a second.</p>
+  </a>
+
+  <a class="card" href="chess.html">
+    <h2>🖥️ The Browser Seat</h2>
+    <p>The same game on a flat board: create a game and share its six-letter code, join as
+    Black with a code, or just watch. Identical rules — both seats run the same
+    chess-engine.js, extracted from Zenith Chess, so the two sides can never disagree
+    about the position.</p>
+  </a>
+
+  <a class="card" href="lesson.html">
+    <h2>📖 The Lesson</h2>
+    <p>Mall chess, the match that changed the game, the numbers on the walls — and what a
+    relay actually is: one home for the game's state, every screen just a view of it.</p>
+  </a>
+
+  <h2>Start the relay</h2>
+  <p>The games live in the relay, not in these pages. On any PC on your network (the pack
+  is one Python file plus these pages — no installs, standard library only):</p>
+  <pre>py -3.12 games_relay.py</pre>
+  <p>Then open <code>http://&lt;that-pc&gt;:8947/</code> on the headset and on the browser.
+  Create a game at one seat, read its code aloud, join from the other. Checkers and
+  backgammon are foreseen on the same rails — the relay's API never mentions chess.</p>
+  <p>These public web copies load standalone and will tell you plainly that they can't
+  reach a relay on your home network — browsers fence private addresses. Run the relay
+  pack on your LAN and open the pages from the relay itself.</p>
+
+  <footer>The Games Relay is a Steven Powell original for Everyday Cool · chess rules
+  carried over from Zenith Chess, in the Games Room · relay on port 8947.</footer>
+</main>
+</body>
+</html>
