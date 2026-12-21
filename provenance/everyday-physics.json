@@ -1,7 +1,7 @@
 {
   "commit": null,
   "files": {
-    "COLLECTION.md": "8b3f8870ffe8bafe978c95dc0327d28a26bf02d4f64c176968f2549e8ba5662c",
+    "COLLECTION.md": "d3d4637714b23a89479bfd0f2bf7f4c7c82243b4fda9ebfd3d0f143fceb0231b",
     "LICENSE": "b905e4d256fe4344267c33fee7695435013df8755dcb3055f9485ffbe7d4e97e",
     "LICENSE-CONTENT.md": "200ae3bc34587bdb4c43b7d5d968168b759015980968356501097769ba0cb092",
     "README.md": "987d9b9a1d7e1d1c9ceccedd33108f9b799361d88b6d5715db9761187d0ce305",
@@ -62,7 +62,7 @@
     "ising-magnet.html": "68a2a07f3e3f6623a9f87803fbcb04eb9441c8466edfec21801f445674564e7a",
     "jelly-softbody-platformer-lesson.html": "a978620e424b4f1d9fb01632a9bf8ac253319985ddf0763216513ae8b35d2952",
     "jelly-softbody-platformer.html": "0097f7146f7b92bcffadcb84ec57b308e63469e32414b4d9b8c35594da3a0cb9",
-    "lidar-slam-robot-lesson.html": "0ad7344cd0628dfbf52a184bea382b0e7960f6c095afcf50ba84208dc58ca775",
+    "lidar-slam-robot-lesson.html": "94721b80625900bdeb0f3bda57386115281795a6cc1635622a4d34f4e8048fa8",
     "lidar-slam-robot.html": "ab4e8c4202e953376af1aad65a7e26f5b341d7c14ca962d77214bf1becf752e3",
     "lunar-lander-cave-lesson.html": "6d7c844a39cd15017587c61f674d8bb008e913b3fd750d2084e6c5684f6e9e41",
     "lunar-lander-cave.html": "c02fc0fc0a798e8dc71d8c3448b2a9583d906c8ead0adfa3a908a977cc566b9c",
@@ -85,7 +85,7 @@
     "pendulum-grapple-swinger.html": "75aef249bccedf57b6ef9b051098effb6170c2fef155c4213430c3b84f5e7044",
     "phys.js": "50f4e6044f7dd95eb63d70827a61f398543e00bf7ff0c9058639119b53741c87",
     "physics-game-table.html": "2e08b637e1b7c773d277f8a16dc3ab71e80b2fcfbb57cd4228b3e0fb9ae29e37",
-    "pid-inverted-pendulum-lesson.html": "f5401d122eda693092a69bb6a5451d01f424b8efbf62b14667131177ef2684d0",
+    "pid-inverted-pendulum-lesson.html": "2f3c96d760c626c362bb9166d5ea2788e131fcd47d7e5fcd43cf95d73f8d5666",
     "pid-inverted-pendulum.html": "3eb804e3805061062582343a36473613170dc66808b3a802f58447add7c813e1",
     "pool-table-physics-lesson.html": "ecf779c4a4e6c2aaeba334654e70a26e3bf5a95cfba2b0471f2161f9e1d14345",
     "pool-table-physics.html": "e5e26caaf089f93a53c8cfe93a73a58fafb91d083843c0c69bfb743fc0de11bf",

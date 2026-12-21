@@ -29,6 +29,15 @@ had rooms for every subject and none for the method they all run on.
   with Muse." and nothing more.
 - `README.md`, `LICENSE`, `LICENSE-CONTENT.md` — house copies.
 
+**Update — 21 December 2026, the robotics wiring (Steven's direction).** The room's index gained a
+case-file door it had been missing: **Path planning — this method with the human taken out**, pointing
+at Everyday Physics' SLAM robot. Robotics mechanised the search (build the map, run A* over the whole
+of it, commit before moving); this room's method is the same discipline for a map that cannot be
+trusted — head the general direction, correct by halves, because an assumption is a map as well. The
+door states the contrast plainly: the robot's way is better when the map is true; this way is for when
+it isn't. Part of a collection-wide wiring from a LinkedIn list of the mathematics behind robotics,
+recorded in full in `projects/erector-set/COLLECTION.md`. Changed files: `index.html`, `COLLECTION.md`.
+
 ## Wiring
 
 Catalog entry `go-thataway` (44 projects); hub What's New and changelog lead

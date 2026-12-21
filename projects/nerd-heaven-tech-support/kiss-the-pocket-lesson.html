@@ -101,6 +101,20 @@
   teaching it in league play a century before anybody wrote it down: throw, look, correct, and let the
   chain do the heavy work.</p>
 
+  <h2>Trajectory planning, in league clothes</h2>
+  <p>Robotics has a name for what a good bowler does standing at the back of the approach:
+  <strong>trajectory planning</strong> — deciding, before anything moves, how position, velocity and
+  acceleration should unfold along the whole path, so the moving thing arrives at the right place, at the
+  right angle, at the right moment. The bowler runs that computation in his stance. The lane is the
+  workspace; the oil pattern is a friction map that changes halfway down it; the plan has to spend the
+  ball's hook neither too early (it burns out and deflects) nor too late (it skids past the pocket still
+  sliding). Entry angle is not a property of the throw — it is a property of the <em>plan</em>, of where
+  in its timeline the ball is when it crosses the headpin's line. A robot arm moving a gripper through a
+  crowded cell solves the same problem in the same shape: a path is a promise about every instant, not
+  just the destination. This build's amateur mode is the planner made visible — it draws the trajectory
+  the rules predict before the ball ever leaves the hand, then keeps the promise or shows you where it
+  broke. League bowlers have been doing that in their heads for a century. The robots are catching up.</p>
+
   <h2>How this build holds to it</h2>
   <ul>
     <li><strong>The readout keeps the ledger.</strong> After every ball, Kiss the Pocket reports three

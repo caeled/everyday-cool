@@ -323,6 +323,20 @@
     settings.</p>
   </div>
 
+  <h2>Two older names for what the robot is doing</h2>
+  <p>Robotics lists describe this exhibit's job with two terms that both predate robots. The first is
+  <b>LiDAR mapping</b> itself, stated plainly: every return the sensor brings home is an angle and a
+  distance, and turning that pair into a point on the map — x from the cosine, y from the sine — is the
+  whole conversion. It is the same move every radar scope in this collection makes when it plots a ship or
+  a plane: polar in, Cartesian out, sixty years of scopes doing it before it had a robot to ride on. The
+  second is <b>triangulation</b>: fixing a position from intersecting lines of sight — two bearings taken
+  from two known places, and where the lines cross is where the thing is. Radio amateurs have hunted
+  transmitters this way for generations, one bearing from each end of town. The SLAM robot's loop closure
+  is triangulation's descendant: it recognises a place it has seen from another vantage, lets the two
+  views intersect, and corrects the map by the disagreement. And what it fuses along the way — wheel
+  odometry saying one thing, the laser saying another — is <b>sensor fusion</b>, which the Robot Room's
+  SensorLab bench teaches under its own name, Kalman filter included.</p>
+
   <h2>Keep going</h2>
   <div class="keepgoing">
     <a href="fea-topology-optimizer.html"><b>Topology Optimizer →</b><span>The other half of this pair: a finite-element solver and SIMP optimizer carving titanium into skeletons — and the rare exhibit whose core claims survive their audit almost whole, grey-material stress factor aside.</span></a>
@@ -334,6 +348,8 @@
     <a href="https://en.wikipedia.org/wiki/Simultaneous_localization_and_mapping" target="_blank" rel="noopener"><b>Simultaneous localization and mapping — Wikipedia ↗</b><span>The SLAM problem itself: pose-graph loop closure, and the odometry-drift failure mode the exhibit's drift dial demonstrates.</span></a>
     <a href="https://en.wikipedia.org/wiki/Occupancy_grid_mapping" target="_blank" rel="noopener"><b>Occupancy grid mapping — Wikipedia ↗</b><span>The Bayesian log-odds cell update — the l<sub>occ</sub> gain — and the unknown / free / occupied belief map the exhibit paints.</span></a>
     <a href="https://en.wikipedia.org/wiki/Iterative_closest_point" target="_blank" rel="noopener"><b>Iterative closest point — Wikipedia ↗</b><span>What ICP actually is — point correspondences and an iterative least-squares transform — so you can see for yourself how it differs from the correlative search the exhibit runs under its name.</span></a>
+    <a href="../robot-room/everyday-sensors.html"><b>SensorLab — Robot Room →</b><span>The fusion half of this exhibit with its own bench: robotic sensors and a Kalman filter combining their disagreements into one steadier belief — the estimate that glides while the measurements jump.</span></a>
+    <a href="https://en.wikipedia.org/wiki/Triangulation" target="_blank" rel="noopener"><b>Triangulation — Wikipedia ↗</b><span>Position from intersecting lines of sight: the surveyor's and the radio amateur's method, and the ancestor of this robot's loop closure.</span></a>
   </div>
 
   <footer>Everyday Cool · Everyday Physics — The SLAM Robot exhibit was built by Google Antigravity (Gemini) at Steven Powell's direction; this lesson and audit are by Muse. The game is the front door, this page is the back door.</footer>

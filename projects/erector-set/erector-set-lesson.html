@@ -100,6 +100,40 @@
   and the reason a kid could spend whole days with it is that the era's deepest idea fits in a tray:
   simple elements, combined with ingenuity, are sufficient.</p>
 
+  <h2>Two girders, reaching: the mathematics of the arm</h2>
+  <p>Bolt two girders together at one end, bolt the pair to the board at the other, and the tray stops
+  being a bridge kit and becomes the oldest machine in robotics: a two-link arm. It has a shoulder, an
+  elbow, and a hand, and it raises the two questions every robot arm on Earth has to answer.</p>
+  <p><strong>Forward kinematics</strong> is the easy direction: <em>given the two joint angles, where is
+  the hand?</em> Two lines of trigonometry — the hand's x is the first girder's reach plus the second's,
+  each swung by its angle; the y is the same sum standing up. Any kid who has posed a construction arm
+  and looked at where the end landed has run this computation by eye.</p>
+  <p><strong>Inverse kinematics</strong> is the direction robots actually need: <em>put the hand
+  there</em> — on that bolt, that cup, that part on the conveyor — <em>and solve backwards for the
+  angles.</em> The law of cosines gives the elbow; the shoulder follows. And it gives two answers,
+  elbow-up and elbow-down, both correct, which is why a real arm's posture is a choice and not a fact.
+  The reachable world of the arm is a ring: everything within the two girders' combined length, nothing
+  inside the dead zone near the shoulder that the folded arm cannot touch. Outside the ring the honest
+  answer is <em>out of reach</em>, and a well-built arm says so instead of pretending.</p>
+  <p>The bench for this is in the set now: <a href="erector-arm.html">The Two-Girder Arm</a> — drag the
+  target and watch the angles solve, flip the elbow and watch the same hand position wear a different
+  posture, then switch to forward mode and drive the joints yourself. When the simple version is in
+  your hands, Everyday Physics keeps the same problem with the training wheels off:
+  <a href="../everyday-physics/robot-arm-ik.html">a three-solver IK bench</a> (FABRIK and Jacobian)
+  whose <a href="../everyday-physics/robot-arm-ik-lesson.html">lesson</a> goes the rest of the way down.</p>
+
+  <h2>Searching is not learning</h2>
+  <p>One honest footnote, because the robotics lists always end with it. Nothing in this tray — and
+  nothing in this collection's game rooms — <em>learns</em>. The chess engine in the Games Relay
+  searches: it looks ahead through moves it was told how to value, and it will play the thousandth game
+  exactly as it played the first. A gear train is more honest still: it does what its meshes say,
+  forever, and calls that a personality. <strong>Reinforcement learning</strong> is a different animal —
+  a machine that tries, gets scored, and changes its own behaviour to score better next time. It is how
+  the walking robots in the videos got their walk. There is no exhibit for it here yet, for a plain
+  reason: an honest one would have to actually learn, slowly, in front of you, failing in public for
+  most of the visit. The tray's machines never improve. That is not their shame; it is their testimony.
+  They are sufficient without it — but the difference is worth naming, because the two are sold as one.</p>
+
   <h2>Honest limits</h2>
   <p>The bench is a side-view pegboard, not a physics engine. Girders don't bend, sag or carry rated
   loads; the truck tests whether the deck is <em>continuous</em>, not whether it would hold a real truck.

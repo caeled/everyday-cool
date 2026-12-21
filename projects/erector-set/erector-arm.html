@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="description" content="The Two-Girder Arm: a two-link robot arm on the Erector pegboard. Drag the target and watch inverse kinematics solve the joints; turn the joints yourself and watch forward kinematics place the hand." />
+<title>The Two-Girder Arm · The Erector Set</title>
+<style>
+  :root{ --bg:#040711; --panel:rgba(9,13,24,.88); --panel2:#0a1020; --border:rgba(148,179,255,.16);
+    --text:#eef3ff; --dim:#9aa9cc; --amber:#ffbe5c; --cyan:#58dcff; --mint:#4af2b2; --red:#e2483a; }
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(1000px 520px at 70% -10%,#101a3a 0%,var(--bg) 55%);color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,sans-serif;line-height:1.6}
+  .wrap{max-width:1060px;margin:0 auto;padding:22px 18px 44px}
+  header.bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;justify-content:space-between;margin-bottom:10px}
+  .brand{color:var(--text);text-decoration:none;font-weight:700}.brand span{color:var(--amber)}
+  nav.top{display:flex;gap:14px;flex-wrap:wrap} nav.top a{color:var(--cyan);text-decoration:none;font-size:14px}
+  .eyebrow{color:var(--amber);font-size:11.5px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;margin:0 0 6px}
+  h1{font-size:32px;margin:0 0 8px;font-weight:700} h1 span{color:var(--cyan)}
+  h2{font-size:21px;margin:32px 0 8px;font-weight:700;border-top:1px solid var(--border);padding-top:22px}
+  p{color:#c9d4f2;font-size:14.5px;margin:8px 0}
+  .lead{font-size:16px;color:var(--text);max-width:74ch}
+  a{color:var(--cyan)}
+  code{background:#0d1730;border:1px solid var(--border);border-radius:6px;padding:1px 6px;font-size:13.5px;color:var(--mint)}
+  .bench{background:var(--panel);border:1px solid var(--border);border-radius:13px;padding:15px 17px;margin:16px 0}
+  canvas#board{display:block;width:100%;height:auto;border-radius:9px;background:#060a18;touch-action:none;cursor:crosshair}
+  .controls{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin:12px 0 4px}
+  .seg{display:inline-flex;border:1px solid var(--border);border-radius:9px;overflow:hidden}
+  .seg button{background:var(--panel2);color:var(--dim);border:0;padding:8px 14px;font-size:13.5px;font-weight:600;cursor:pointer;font-family:inherit}
+  .seg button.active{background:#0a2e3d;color:var(--cyan)}
+  .seg button:disabled{opacity:.38;cursor:default}
+  .ctl-label{font-size:12px;color:var(--dim);text-transform:uppercase;letter-spacing:1.1px;font-weight:700;margin-right:2px}
+  .sliders{display:flex;flex-wrap:wrap;gap:18px;margin:10px 0 2px}
+  .slider-box{flex:1 1 260px}
+  .slider-box label{display:flex;justify-content:space-between;font-size:13.5px;color:#c9d4f2;margin-bottom:4px}
+  .slider-box label output{color:var(--amber);font-weight:700;font-variant-numeric:tabular-nums}
+  input[type=range]{width:100%;accent-color:var(--cyan)}
+  .readouts{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:14px 0 2px}
+  .stat{background:var(--panel2);border:1px solid var(--border);border-radius:10px;padding:9px 12px}
+  .stat .k{font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:1.1px;font-weight:700}
+  .stat .v{font-size:19px;font-weight:700;font-variant-numeric:tabular-nums;margin-top:1px}
+  .stat .v small{font-size:12px;color:var(--dim);font-weight:600}
+  #roStatus.ok{color:var(--mint)} #roStatus.bad{color:var(--amber)}
+  .hint{font-size:13px;color:var(--dim);margin:8px 0 0}
+  .door{display:inline-block;background:#0a2e3d;border:1px solid rgba(88,220,255,.5);color:var(--cyan);text-decoration:none;border-radius:9px;padding:7px 14px;font-size:13.5px;font-weight:600;margin-top:8px}
+  footer{color:var(--dim);font-size:12.5px;margin-top:26px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="bar">
+    <a class="brand" href="../../index.html">Everyday Cool <span>·</span> Workshops</a>
+    <nav class="top">
+      <a href="erector-set.html">Flat bench</a>
+      <a href="erector-set-vr.html">VR bench</a>
+      <a href="erector-set-3d-vr.html">3D space</a>
+      <a href="erector-set-lesson.html">Lesson</a>
+    </nav>
+  </header>
+
+  <p class="eyebrow">The Erector Set · a bench in two girders</p>
+  <h1>The Two-Girder <span>Arm</span></h1>
+  <p class="lead">Two girders, two bolts, one hand. A five-hole girder bolted to the board at the
+  shoulder, a four-hole girder bolted to its end at the elbow — that is the whole robot. Everything a
+  factory arm does starts with the two questions this bench asks: <em>given the joint angles, where is
+  the hand?</em> and <em>put the hand there — what angles do that?</em> The first is forward
+  kinematics. The second is inverse kinematics. Neither needs more than the trigonometry on this page.</p>
+
+  <div class="bench">
+    <canvas id="board" width="920" height="640" aria-label="Two-girder arm bench"></canvas>
+
+    <div class="controls">
+      <span class="ctl-label">Mode</span>
+      <div class="seg" role="group" aria-label="Mode">
+        <button id="modeIkBtn" class="active" type="button">Drag the target · IK</button>
+        <button id="modeFkBtn" type="button">Turn the joints · FK</button>
+      </div>
+      <span class="ctl-label">Elbow</span>
+      <div class="seg" role="group" aria-label="Elbow solution">
+        <button id="elbowUpBtn" class="active" type="button">Elbow up</button>
+        <button id="elbowDownBtn" type="button">Elbow down</button>
+      </div>
+    </div>
+
+    <div class="sliders" id="fkPanel" hidden>
+      <div class="slider-box">
+        <label for="fkShoulder">Shoulder angle <output id="fkShoulderVal">35.0°</output></label>
+        <input type="range" id="fkShoulder" min="-180" max="180" step="0.5" value="35" />
+      </div>
+      <div class="slider-box">
+        <label for="fkElbow">Elbow angle <output id="fkElbowVal">-40.0°</output></label>
+        <input type="range" id="fkElbow" min="-180" max="180" step="0.5" value="-40" />
+      </div>
+    </div>
+
+    <div class="readouts">
+      <div class="stat"><div class="k">Shoulder</div><div class="v" id="roShoulder">–</div></div>
+      <div class="stat"><div class="k">Elbow</div><div class="v" id="roElbow">–</div></div>
+      <div class="stat"><div class="k">Hand (x, y)</div><div class="v" id="roHand">–</div></div>
+      <div class="stat" id="targetStat"><div class="k">Target (x, y)</div><div class="v" id="roTarget">–</div></div>
+      <div class="stat"><div class="k">Reach</div><div class="v" id="roStatus">–</div></div>
+    </div>
+    <p class="hint" id="modeHint">Drag the amber washer anywhere on the board. Distances are in
+    pegboard holes, measured from the shoulder bolt. If the washer leaves the ring, the arm stretches
+    honestly toward it and says so — it will not pretend a reach it does not have.</p>
+  </div>
+
+  <h2>Forward kinematics — given the angles, where is the hand?</h2>
+  <p>This is the easy direction, and it is just two steps of the same walk. Start at the shoulder.
+  Walk along the first girder at the shoulder angle θ₁: the elbow lands at
+  <code>(L₁·cos θ₁, L₁·sin θ₁)</code>. From the elbow, walk along the second girder — which points at
+  θ₁ + θ₂, because the elbow angle is measured from the first girder's direction — and the hand lands at:</p>
+  <p><code>x = L₁·cos θ₁ + L₂·cos(θ₁ + θ₂)</code> &nbsp;·&nbsp; <code>y = L₁·sin θ₁ + L₂·sin(θ₁ + θ₂)</code></p>
+  <p>That is all forward kinematics ever is, for two girders or for a six-axis factory arm: walk the
+  chain, add up the steps. Flip the bench to <em>Turn the joints</em> and the sliders run exactly these
+  two formulas — move a slider and you are watching arithmetic, not animation.</p>
+
+  <h2>Inverse kinematics — put the hand there, solve the joints</h2>
+  <p>The other direction is the one robots actually earn their keep with: you know where the hand
+  must go, and the joints have to be figured out backwards. For two links it falls out of one old
+  tool — the <strong>law of cosines</strong>. The shoulder, the elbow and the target form a triangle,
+  and the target's distance from the shoulder is known, so the elbow angle is:</p>
+  <p><code>cos θ₂ = (x² + y² − L₁² − L₂²) / (2·L₁·L₂)</code></p>
+  <p>Then the shoulder angle is the direction to the target, corrected by the angle the triangle
+  makes at the shoulder. Two formulas, no iteration, no guessing — the bench solves them fresh every
+  time the washer moves.</p>
+
+  <h2>Why there are two elbows</h2>
+  <p>A cosine does not remember a sign. The law of cosines hands back the <em>size</em> of the elbow
+  bend but not its direction, and both directions are honest answers: the elbow can bow above the
+  shoulder-to-target line or below it, and the hand lands on the washer either way. Real arms live
+  with this — it is why a robot sometimes folds itself the "wrong" way around an obstacle, and why
+  the person programming it has to say which solution they mean. The toggle on the bench is that
+  decision, made by hand.</p>
+
+  <h2>Why the workspace is a ring</h2>
+  <p>The hand can never get farther than the two girders laid end to end — L₁ + L₂ = 9 holes — and it
+  can never get closer than |L₁ − L₂| = 1 hole, because the short girder cannot fold back past the
+  long one. Between those two circles is everything the arm can touch: a ring, not a disc. Ask for a
+  point outside the ring and there is no angle pair that reaches it, in this bench or in any machine
+  built like it. The honest answer is to stretch toward it and say <em>out of reach</em>.</p>
+
+  <p><a class="door" href="../everyday-physics/robot-arm-ik.html">The advanced bench: FABRIK &amp; Jacobian</a></p>
+  <p>The same problem with the training wheels off: longer chains, dragged targets, and the
+  FABRIK &amp; Jacobian solvers real systems use when two-link trigonometry is no longer enough.
+  And the rest of this set's story — gears, ratios and logic with force — is in
+  <a href="erector-set-lesson.html">the Erector Set lesson</a>.</p>
+
+  <footer>The Two-Girder Arm · an Erector Set bench, built 21 December 2026 at Steven Powell's
+  direction. Lengths in pegboard holes throughout: L₁ = 5, L₂ = 4, reach 9, dead zone inside 1.</footer>
+</div>
+
+<script>
+"use strict";
+// ---------- geometry: units are pegboard holes, base pivot at (0,0), y up ----------
+var L1 = 5, L2 = 4;
+var R_OUT = L1 + L2, R_IN = Math.abs(L1 - L2);
+var state = {
+  mode: "ik",                       // "ik" | "fk"
+  target: { x: 5, y: 3 },
+  elbowUp: true,
+  fk: { a1: 35 * Math.PI / 180, a2: -40 * Math.PI / 180 }
+};
+function clamp(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
+function normDeg(rad) {
+  var d = rad * 180 / Math.PI;
+  while (d > 180) d -= 360;
+  while (d <= -180) d += 360;
+  return d;
+}
+function fk(a1, a2) {
+  var ex = L1 * Math.cos(a1), ey = L1 * Math.sin(a1);
+  return {
+    elbow: { x: ex, y: ey },
+    hand: { x: ex + L2 * Math.cos(a1 + a2), y: ey + L2 * Math.sin(a1 + a2) }
+  };
+}
+// Solve the arm for the current state.
+// Returns {a1, a2, elbow:{x,y}, hand:{x,y}, reached}
+function solve() {
+  if (state.mode === "fk") {
+    var r = fk(state.fk.a1, state.fk.a2);
+    return { a1: state.fk.a1, a2: state.fk.a2, elbow: r.elbow, hand: r.hand, reached: true };
+  }
+  var tx = state.target.x, ty = state.target.y;
+  var d = Math.hypot(tx, ty), phi = Math.atan2(ty, tx), a1, a2, reached;
+  if (d > R_OUT) {           // beyond reach: stretch straight toward it, say so
+    a1 = phi; a2 = 0; reached = false;
+  } else if (d < R_IN) {     // inside the dead zone: fold flat, point at it, say so
+    a1 = phi; a2 = Math.PI; reached = false;
+  } else {
+    var cosA2 = clamp((tx * tx + ty * ty - L1 * L1 - L2 * L2) / (2 * L1 * L2), -1, 1);
+    a2 = (state.elbowUp ? -1 : 1) * Math.acos(cosA2);
+    a1 = phi - Math.atan2(L2 * Math.sin(a2), L1 + L2 * Math.cos(a2));
+    reached = true;
+  }
+  var s = fk(a1, a2);
+  return { a1: a1, a2: a2, elbow: s.elbow, hand: s.hand, reached: reached };
+}
+
+// ---------- canvas ----------
+var canvas = document.getElementById("board");
+var ctx = canvas.getContext("2d");
+var W = 920, H = 640, BX = 460, BY = 480, SCALE = 46;   // base pivot pixel, px per hole
+function X(x) { return BX + x * SCALE; }
+function Y(y) { return BY - y * SCALE; }
+function fitCanvas() {
+  var dpr = window.devicePixelRatio || 1;
+  canvas.width = W * dpr; canvas.height = H * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+function drawGirder(x1, y1, x2, y2, holes) {
+  ctx.lineCap = "round";
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2);
+  ctx.lineWidth = 24; ctx.strokeStyle = "#b3312a"; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2);
+  ctx.lineWidth = 9; ctx.strokeStyle = "rgba(255,255,255,.10)"; ctx.stroke();
+  for (var i = 0; i <= holes; i++) {
+    var t = holes === 0 ? 0 : i / holes;
+    ctx.beginPath();
+    ctx.arc(x1 + (x2 - x1) * t, y1 + (y2 - y1) * t, 4.6, 0, Math.PI * 2);
+    ctx.fillStyle = "#0a0d18"; ctx.fill();
+    ctx.lineWidth = 1; ctx.strokeStyle = "rgba(0,0,0,.4)"; ctx.stroke();
+  }
+}
+function drawBolt(x, y, r) {
+  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fillStyle = "#cfd8ea"; ctx.fill();
+  ctx.lineWidth = 2; ctx.strokeStyle = "#6d7ea3"; ctx.stroke();
+  ctx.beginPath(); ctx.arc(x, y, r * 0.45, 0, Math.PI * 2);
+  ctx.fillStyle = "#7c8db0"; ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(x - r * 0.45, y); ctx.lineTo(x + r * 0.45, y);
+  ctx.moveTo(x, y - r * 0.45); ctx.lineTo(x, y + r * 0.45);
+  ctx.lineWidth = 1.6; ctx.strokeStyle = "#42506e"; ctx.stroke();
+}
+function draw() {
+  var s = solve();
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = "#060a18"; ctx.fillRect(0, 0, W, H);
+  // pegboard holes
+  for (var gx = -10; gx <= 10; gx++) for (var gy = -3; gy <= 10; gy++) {
+    ctx.beginPath(); ctx.arc(X(gx), Y(gy), 3, 0, Math.PI * 2);
+    ctx.fillStyle = "#0d1730"; ctx.fill();
+    ctx.lineWidth = 1; ctx.strokeStyle = "rgba(148,179,255,.16)"; ctx.stroke();
+  }
+  // reachable workspace: the ring between R_IN and R_OUT
+  ctx.beginPath();
+  ctx.arc(BX, BY, R_OUT * SCALE, 0, Math.PI * 2);
+  ctx.arc(BX, BY, R_IN * SCALE, 0, Math.PI * 2);
+  ctx.fillStyle = "rgba(88,220,255,.05)"; ctx.fill("evenodd");
+  ctx.beginPath(); ctx.arc(BX, BY, R_OUT * SCALE, 0, Math.PI * 2);
+  ctx.lineWidth = 1.5; ctx.strokeStyle = "rgba(88,220,255,.35)"; ctx.stroke();
+  ctx.beginPath(); ctx.arc(BX, BY, R_IN * SCALE, 0, Math.PI * 2);
+  ctx.strokeStyle = "rgba(255,190,92,.35)"; ctx.stroke();
+  // zero-degree reference + shoulder angle arc
+  ctx.beginPath(); ctx.moveTo(BX, BY); ctx.lineTo(X(R_OUT), BY);
+  ctx.setLineDash([4, 6]); ctx.lineWidth = 1; ctx.strokeStyle = "rgba(154,169,204,.4)"; ctx.stroke();
+  ctx.setLineDash([]);
+  if (Math.abs(s.a1) > 0.01) {
+    ctx.beginPath(); ctx.arc(BX, BY, 1.7 * SCALE, 0, -s.a1, s.a1 < 0);
+    ctx.lineWidth = 2; ctx.strokeStyle = "rgba(255,190,92,.55)"; ctx.stroke();
+  }
+  // base plate + post
+  ctx.fillStyle = "#1a2438";
+  ctx.fillRect(X(-2.2), Y(-0.95), 4.4 * SCALE, 0.95 * SCALE);
+  ctx.strokeStyle = "rgba(148,179,255,.3)"; ctx.lineWidth = 1.5;
+  ctx.strokeRect(X(-2.2), Y(-0.95), 4.4 * SCALE, 0.95 * SCALE);
+  ctx.fillRect(X(-0.28), Y(0), 0.56 * SCALE, 0.55 * SCALE);
+  drawBolt(X(-1.6), Y(-0.48), 6); drawBolt(X(1.6), Y(-0.48), 6);
+  // the gap, honestly drawn, when the target is out of reach
+  if (state.mode === "ik" && !s.reached) {
+    ctx.beginPath(); ctx.moveTo(X(s.hand.x), Y(s.hand.y));
+    ctx.lineTo(X(state.target.x), Y(state.target.y));
+    ctx.setLineDash([6, 6]); ctx.lineWidth = 2; ctx.strokeStyle = "rgba(255,190,92,.55)"; ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  // girders
+  drawGirder(BX, BY, X(s.elbow.x), Y(s.elbow.y), L1);
+  drawGirder(X(s.elbow.x), Y(s.elbow.y), X(s.hand.x), Y(s.hand.y), L2);
+  // gripper: two prongs off the hand, along the forearm's direction
+  var ga = s.a1 + s.a2;
+  ctx.lineCap = "round"; ctx.strokeStyle = "#cfd8ea"; ctx.lineWidth = 5;
+  [-1, 1].forEach(function (sgn) {
+    var tipX = s.hand.x + 0.62 * Math.cos(ga + sgn * 0.5);
+    var tipY = s.hand.y + 0.62 * Math.sin(ga + sgn * 0.5);
+    ctx.beginPath();
+    ctx.moveTo(X(s.hand.x + 0.08 * Math.cos(ga)), Y(s.hand.y + 0.08 * Math.sin(ga)));
+    ctx.lineTo(X(tipX), Y(tipY)); ctx.stroke();
+  });
+  // joint bolts + exact hand point
+  drawBolt(BX, BY, 10);
+  drawBolt(X(s.elbow.x), Y(s.elbow.y), 9);
+  drawBolt(X(s.hand.x), Y(s.hand.y), 6);
+  ctx.beginPath(); ctx.arc(X(s.hand.x), Y(s.hand.y), 3, 0, Math.PI * 2);
+  ctx.fillStyle = "#4af2b2"; ctx.fill();
+  // target washer (IK mode)
+  if (state.mode === "ik") {
+    var tx = X(state.target.x), ty = Y(state.target.y);
+    var col = s.reached ? "#ffbe5c" : "#ff7a5c";
+    ctx.beginPath(); ctx.arc(tx, ty, 13, 0, Math.PI * 2);
+    ctx.lineWidth = 5; ctx.strokeStyle = col; ctx.stroke();
+    ctx.beginPath(); ctx.arc(tx, ty, 4.2, 0, Math.PI * 2);
+    ctx.fillStyle = col; ctx.fill();
+    ctx.lineWidth = 2;
+    [[0, -19, 0, -15], [0, 15, 0, 19], [-19, 0, -15, 0], [15, 0, 19, 0]].forEach(function (t) {
+      ctx.beginPath(); ctx.moveTo(tx + t[0], ty + t[1]); ctx.lineTo(tx + t[2], ty + t[3]); ctx.stroke();
+    });
+  }
+  updateReadouts(s);
+}
+
+// ---------- readouts + controls ----------
+function $(id) { return document.getElementById(id); }
+function f1(v) { return (Math.round(v * 10) / 10).toFixed(1); }
+function updateReadouts(s) {
+  $("roShoulder").innerHTML = f1(normDeg(s.a1)) + "&deg;";
+  $("roElbow").innerHTML = f1(normDeg(s.a2)) + "&deg;";
+  $("roHand").innerHTML = f1(s.hand.x) + ", " + f1(s.hand.y) + " <small>holes</small>";
+  $("roTarget").innerHTML = f1(state.target.x) + ", " + f1(state.target.y) + " <small>holes</small>";
+  var st = $("roStatus");
+  if (state.mode === "fk") { st.textContent = "Posed"; st.className = "v"; }
+  else if (s.reached) { st.textContent = "Reached"; st.className = "v ok"; }
+  else { st.textContent = "Out of reach"; st.className = "v bad"; }
+}
+var HINT_IK = "Drag the amber washer anywhere on the board. Distances are in pegboard holes, " +
+  "measured from the shoulder bolt. If the washer leaves the ring, the arm stretches honestly " +
+  "toward it and says so \u2014 it will not pretend a reach it does not have.";
+var HINT_FK = "Turn the two sliders and the hand follows the forward-kinematics formulas below. " +
+  "The elbow angle is measured from the first girder's direction, not from the board.";
+function syncUI() {
+  $("modeIkBtn").className = state.mode === "ik" ? "active" : "";
+  $("modeFkBtn").className = state.mode === "fk" ? "active" : "";
+  $("elbowUpBtn").className = state.elbowUp ? "active" : "";
+  $("elbowDownBtn").className = state.elbowUp ? "" : "active";
+  $("elbowUpBtn").disabled = state.mode !== "ik";
+  $("elbowDownBtn").disabled = state.mode !== "ik";
+  $("fkPanel").hidden = state.mode !== "fk";
+  $("targetStat").style.display = state.mode === "ik" ? "" : "none";
+  $("modeHint").textContent = state.mode === "ik" ? HINT_IK : HINT_FK;
+  $("fkShoulder").value = normDeg(state.fk.a1);
+  $("fkElbow").value = normDeg(state.fk.a2);
+  $("fkShoulderVal").textContent = f1(normDeg(state.fk.a1)) + "\u00B0";
+  $("fkElbowVal").textContent = f1(normDeg(state.fk.a2)) + "\u00B0";
+}
+function setMode(m) {
+  if (m === state.mode) { syncUI(); draw(); return; }
+  var s = solve();                       // carry the pose across: no jumps
+  if (m === "fk") { state.fk.a1 = s.a1; state.fk.a2 = s.a2; }
+  else { state.target = { x: s.hand.x, y: s.hand.y }; }
+  state.mode = m;
+  syncUI(); draw();
+}
+$("modeIkBtn").addEventListener("click", function () { setMode("ik"); });
+$("modeFkBtn").addEventListener("click", function () { setMode("fk"); });
+$("elbowUpBtn").addEventListener("click", function () { state.elbowUp = true; syncUI(); draw(); });
+$("elbowDownBtn").addEventListener("click", function () { state.elbowUp = false; syncUI(); draw(); });
+$("fkShoulder").addEventListener("input", function (e) {
+  state.fk.a1 = parseFloat(e.target.value) * Math.PI / 180; syncUI(); draw();
+});
+$("fkElbow").addEventListener("input", function (e) {
+  state.fk.a2 = parseFloat(e.target.value) * Math.PI / 180; syncUI(); draw();
+});
+
+// ---------- dragging the target ----------
+var dragging = false;
+function pointerToTarget(e) {
+  var r = canvas.getBoundingClientRect();
+  var px = (e.clientX - r.left) * (W / r.width);
+  var py = (e.clientY - r.top) * (H / r.height);
+  state.target.x = (px - BX) / SCALE;
+  state.target.y = (BY - py) / SCALE;
+  draw();
+}
+canvas.addEventListener("pointerdown", function (e) {
+  if (state.mode !== "ik") return;
+  dragging = true;
+  try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+  pointerToTarget(e);
+});
+canvas.addEventListener("pointermove", function (e) { if (dragging) pointerToTarget(e); });
+canvas.addEventListener("pointerup", function () { dragging = false; });
+canvas.addEventListener("pointercancel", function () { dragging = false; });
+
+// ---------- test seam ----------
+window.__arm = {
+  get mode() { return state.mode; },
+  setMode: setMode,
+  setTarget: function (x, y) {
+    state.mode = "ik"; state.target = { x: +x, y: +y }; syncUI(); draw();
+  },
+  setAngles: function (a, b) {
+    state.mode = "fk";
+    state.fk.a1 = +a * Math.PI / 180; state.fk.a2 = +b * Math.PI / 180;
+    syncUI(); draw();
+  },
+  getState: function () {
+    var s = solve();
+    return {
+      shoulderDeg: normDeg(s.a1), elbowDeg: normDeg(s.a2),
+      handX: s.hand.x, handY: s.hand.y,
+      targetX: state.target.x, targetY: state.target.y,
+      reached: s.reached
+    };
+  }
+};
+
+// ---------- go ----------
+fitCanvas();
+syncUI();
+draw();
+window.addEventListener("resize", function () { fitCanvas(); draw(); });
+</script>
+</body>
+</html>

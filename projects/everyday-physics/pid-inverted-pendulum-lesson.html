@@ -255,9 +255,24 @@
     preset look sloppy on its own scope.</p>
   </div>
 
+  <h2>Where this loop earns its living</h2>
+  <p>Read any list of the mathematics behind robotics and this bench is on it, under its working
+  name: <b>PID control — feedback correcting deviation from the desired motion.</b> That is not a
+  metaphor. Every joint of every robot arm is held where the kinematics solved it should be by a loop
+  like the one on this page: a sensor reports where the joint actually is, the error is what's left,
+  and P, I and D argue about how hard to push. The warehouse arm that never quite overshoots the shelf,
+  the drone that hangs level in a gust, the gripper that closes on an egg and stops — each is this
+  pendulum's loop wearing a different plant. The inverted pendulum is simply the rudest version of the
+  job: a plant that falls over if the loop stops paying attention for a tenth of a second. Tune a loop
+  here, where the failure is theatrical and free, and you have tuned the thing itself — the same three
+  terms, the same windup, the same derivative kick, at every scale from a toy servo to a ship's
+  steering engine.</p>
+
   <h2>Keep going</h2>
   <div class="keepgoing">
     <a href="robot-arm-ik.html"><b>Kinematics →</b><span>The other half of this pair: three IK solvers deciding where a robot arm's joints should go. Every one of those joints, on real hardware, is held where it is by a loop like the ones on this bench.</span></a>
+    <a href="../erector-set/erector-arm.html"><b>The Two-Girder Arm — Erector Set →</b><span>The arm at its simplest: two girders, two joints, and the angles solved in the open. Every angle that bench computes would be held, on real hardware, by a loop like this one.</span></a>
+    <a href="../robot-room/everyday-control.html"><b>Everyday Control — Robot Room →</b><span>The same discipline in robot clothing: make the robot notice, then make it react — sensing, deciding and actuating as one loop.</span></a>
     <a href="butterfly-pendulum.html"><b>Butterfly Pendulum →</b><span>The pendulum with no controller and a grudge: a double pendulum's chaos is what an uncontrolled unstable system does with its freedom. Play it next to the Stabilizer and feedback stops being a setting and becomes the whole difference.</span></a>
     <a href="../nerd-heaven-tech-support/feedback-bench.html"><b>The Feedback Bench — Nerd Heaven →</b><span>The same loop drawn as a working tech-support bench: sensor, controller, actuator, and the plant pushing back. The Stabilizer is that diagram with gravity holding the other end.</span></a>
     <a href="index.html"><b>Everyday Physics →</b><span>The room this bench lives in — the pool table, the landers, the star forge, and the rest of the exhibits.</span></a>
