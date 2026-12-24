@@ -41,7 +41,10 @@
 </section>
 
 <section id="lens"><p class="eyebrow">03 / THE LENS BENCH</p><h2>One lens, three rays, an upside-down world.</h2>
-<p>A convex lens bends light by a rule tidy enough to draw: rays through it meet where <strong>1/f = 1/do + 1/di</strong> says they must — f the focal length, do the object's distance, di the image's. Three rays are enough to find the meeting point: one runs parallel then bends through the far focal point, one passes through the near focal point then runs parallel, and one goes straight through the centre, unbent. Slide and watch them agree.</p>
+<p>A convex lens bends light by a rule tidy enough to draw: rays through it meet where <strong>1/f = 1/do + 1/di</strong> says they must — f the focal length, do the object's distance, di the image's. Three rays are enough to find the meeting point: one runs parallel then bends through the far focal point, one passes through the near focal point then runs parallel, and one goes straight through the centre, unbent. Slide and watch them agree. Then switch to a concave lens: the same equation with a negative focal length, and the rays spread instead of meeting.</p>
+<fieldset class="lens-kind" style="border:0;padding:0;margin:0 0 6px"><legend class="bench-label" style="margin-top:0">Lens type</legend>
+<label><input type="radio" name="lens-kind" id="lens-kind-convex" value="1" checked> Convex (converging)</label>
+<label style="margin-left:14px"><input type="radio" name="lens-kind" id="lens-kind-concave" value="-1"> Concave (diverging)</label></fieldset>
 <label class="bench-label" for="lens-f">Focal length <span class="range-val" id="lens-f-val"></span></label>
 <input class="bench-range" id="lens-f" type="range" min="5" max="20" step="1" value="10" style="max-width:520px">
 <label class="bench-label" for="lens-do">Object distance <span class="range-val" id="lens-do-val"></span></label>

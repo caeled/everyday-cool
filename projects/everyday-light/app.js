@@ -100,9 +100,11 @@
   const LENS_X = 215, AXIS_Y = 120, PX = 3; // 3 px per cm
   function drawLens() {
     const f = Number($("lens-f").value), dObj = Number($("lens-do").value);
-    $("lens-f-val").textContent = f + " cm";
+    const concave = $("lens-kind-concave").checked;
+    const fs = concave ? -f : f; // signed focal length: negative for a diverging lens
+    $("lens-f-val").textContent = (concave ? "−" : "") + f + " cm";
     $("lens-do-val").textContent = dObj + " cm";
-    const res = thinLens(f, dObj);
+    const res = thinLens(fs, dObj);
     while (lensSvg.firstChild) lensSvg.removeChild(lensSvg.firstChild);
     // Axis
     lensSvg.appendChild(svgEl("line", { x1: 8, y1: AXIS_Y, x2: 452, y2: AXIS_Y, class: "lens-axis" }));
@@ -114,8 +116,15 @@
       t.textContent = "F"; lensSvg.appendChild(t);
     });
     lensSvg.appendChild(svgEl("line", { x1: LENS_X, y1: 26, x2: LENS_X, y2: 214, class: "lens-body" }));
-    lensSvg.appendChild(svgEl("polygon", { points: LENS_X + ",18 " + (LENS_X - 6) + ",32 " + (LENS_X + 6) + ",32", class: "lens-body" }));
-    lensSvg.appendChild(svgEl("polygon", { points: LENS_X + ",222 " + (LENS_X - 6) + ",208 " + (LENS_X + 6) + ",208", class: "lens-body" }));
+    // Convex: arrowheads point outward. Concave: they point inward (the usual diagram mark).
+    if (!concave) {
+      lensSvg.appendChild(svgEl("polygon", { points: LENS_X + ",18 " + (LENS_X - 6) + ",32 " + (LENS_X + 6) + ",32", class: "lens-body" }));
+      lensSvg.appendChild(svgEl("polygon", { points: LENS_X + ",222 " + (LENS_X - 6) + ",208 " + (LENS_X + 6) + ",208", class: "lens-body" }));
+    } else {
+      lensSvg.appendChild(svgEl("polygon", { points: LENS_X + ",32 " + (LENS_X - 6) + ",18 " + (LENS_X + 6) + ",18", class: "lens-body" }));
+      lensSvg.appendChild(svgEl("polygon", { points: LENS_X + ",208 " + (LENS_X - 6) + ",222 " + (LENS_X + 6) + ",222", class: "lens-body" }));
+    }
+    lensSvg.setAttribute("aria-label", "A ray diagram: a " + (concave ? "concave (diverging)" : "convex (converging)") + " lens forming an image of an arrow, with the three principal rays drawn");
     // Object arrow, 8 cm tall, standing on the axis
     const objH = 8 * PX, objX = LENS_X - dObj * PX, objTop = AXIS_Y - objH;
     lensSvg.appendChild(svgEl("line", { x1: objX, y1: AXIS_Y, x2: objX, y2: objTop, class: "lens-object" }));
@@ -129,14 +138,14 @@
     const imgTop = res.m < 0 ? AXIS_Y + Math.min(imgH, 88) : AXIS_Y - Math.min(imgH, 88);
     if (!res.atInfinity) {
       lensSvg.appendChild(svgEl("line", { x1: imgX, y1: AXIS_Y, x2: imgX, y2: imgTop, class: res.real ? "lens-image" : "lens-image virtual" }));
-      const it = svgEl("text", { x: imgX, y: AXIS_Y + 22, class: "lens-small", "text-anchor": "middle" });
+      const it = svgEl("text", { x: imgX, y: AXIS_Y + (Math.abs(Math.abs(drawDi) - f) * PX < 40 ? 38 : 22), class: "lens-small", "text-anchor": "middle" });
       it.textContent = res.real ? "image" : "virtual image"; lensSvg.appendChild(it);
     }
     // The three principal rays, from the object's tip
     const tip = { x: objX, y: objTop };
-    // 1 · parallel to the lens, then through the far focal point
+    // 1 · parallel to the lens, then through the far focal point (concave: away from the near one)
     lensSvg.appendChild(svgEl("line", { x1: tip.x, y1: tip.y, x2: LENS_X, y2: tip.y, class: "ray" }));
-    const farF = { x: LENS_X + f * PX, y: AXIS_Y };
+    const farF = { x: LENS_X + fs * PX, y: AXIS_Y };
     const slope1 = (farF.y - tip.y) / (farF.x - LENS_X);
     const endX1 = res.real ? Math.max(imgX, LENS_X + 30) : LENS_X + 120;
     lensSvg.appendChild(svgEl("line", { x1: LENS_X, y1: tip.y, x2: endX1, y2: tip.y + slope1 * (endX1 - LENS_X), class: "ray" }));
@@ -144,12 +153,16 @@
     const slope2 = (AXIS_Y - tip.y) / (LENS_X - tip.x);
     const endX2 = res.real ? imgX : LENS_X + 120;
     lensSvg.appendChild(svgEl("line", { x1: tip.x, y1: tip.y, x2: endX2, y2: tip.y + slope2 * (endX2 - tip.x), class: "ray" }));
-    // 3 · through the near focal point, then parallel
-    const nearF = { x: LENS_X - f * PX, y: AXIS_Y };
+    // 3 · through the near focal point, then parallel (concave: aimed at the far one)
+    const nearF = { x: LENS_X - fs * PX, y: AXIS_Y };
     const slope3 = (tip.y - nearF.y) / (tip.x - nearF.x);
     const lensY3 = tip.y + slope3 * (LENS_X - tip.x);
     lensSvg.appendChild(svgEl("line", { x1: tip.x, y1: tip.y, x2: LENS_X, y2: lensY3, class: "ray" }));
     lensSvg.appendChild(svgEl("line", { x1: LENS_X, y1: lensY3, x2: res.real ? imgX : LENS_X + 120, y2: lensY3, class: "ray" }));
+    if (concave) {
+      // Ray 3's aim continues, dashed, to the far focal point it was heading for
+      lensSvg.appendChild(svgEl("line", { x1: LENS_X, y1: lensY3, x2: nearF.x, y2: nearF.y, class: "ray dash" }));
+    }
     if (!res.real && !res.atInfinity) {
       // Dashed backward extensions to the virtual image
       lensSvg.appendChild(svgEl("line", { x1: LENS_X, y1: tip.y, x2: imgX, y2: imgTop, class: "ray dash" }));
@@ -157,7 +170,10 @@
     }
     // Readout
     let html;
-    if (res.atInfinity) {
+    if (concave) {
+      html = "<p class='big-answer'>Image " + fmt(Math.abs(res.di), 1) + " cm in front of the lens — upright, " + fmt(res.m, 2) + "× the object's size.</p>" +
+        "<p>A concave lens runs the same rule with a negative focal length: 1/(−" + f + ") = 1/" + dObj + " + 1/di gives di = <strong>" + fmt(res.di, 1) + " cm</strong>, and m = −di/do = <strong>" + fmt(res.m, 2) + "</strong>. The rays leave the lens spreading, so they never meet; traced back (the dashed lines) they appear to come from a small upright image on the object's side, always closer than the focal point. Move the object anywhere — it never changes character. That is the door peephole and the lens in short-sighted people's glasses.</p>";
+    } else if (res.atInfinity) {
       html = "<p class='big-answer'>The image is at infinity.</p><p>The object stands exactly at the focal point, so the lens sends its light out in a parallel beam — a searchlight, run backwards. 1/" + f + " = 1/" + dObj + " + 1/di leaves nothing for 1/di: di has run off the end of the ruler.</p>";
     } else if (res.real) {
       html = "<p class='big-answer'>Image " + fmt(res.di, 1) + " cm past the lens — upside down, " + fmt(Math.abs(res.m), 2) + "× the object's size.</p>" +
@@ -170,6 +186,8 @@
   }
   $("lens-f").addEventListener("input", drawLens);
   $("lens-do").addEventListener("input", drawLens);
+  $("lens-kind-convex").addEventListener("change", drawLens);
+  $("lens-kind-concave").addEventListener("change", drawLens);
   drawLens();
 
   /* ---------------- 04 · Why the sky is blue ---------------- */

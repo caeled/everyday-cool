@@ -88,6 +88,11 @@ function hueColor(i, lightness) { return "hsl(" + HUES[i].hue + ", 72%, " + (lig
    object sits inside the focal length (do < f) the formula hands
    back a negative di — the image is virtual, upright, and on the
    object's own side: that is the magnifying glass. */
+/* The same rule runs a concave (diverging) lens when f is negative:
+   di comes back negative for every real object, so the image is
+   always virtual, upright, smaller, and inside the near focal
+   point (|di| < |f|). That is the peephole and the short-sight
+   spectacle lens. */
 function thinLens(f, dObj) {
   const denom = dObj - f;
   if (Math.abs(denom) < 1e-12) return { di: Infinity, m: -Infinity, real: false, atInfinity: true };
