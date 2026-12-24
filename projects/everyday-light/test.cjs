@@ -58,6 +58,15 @@ const glass = L.thinLens(10, 5);
 assert.ok(glass.di < 0, "object inside the focal length: a virtual image (negative di)");
 assert.ok(glass.m > 1, "and magnified upright — the magnifying glass");
 assert.strictEqual(glass.real, false);
+/* The concave lens: the same rule with f negative */
+const dv = L.thinLens(-10, 30);
+near(dv.di, -7.5, 1e-9, "f = −10 cm, object at 30 cm: virtual image 7.5 cm on the object's side");
+near(dv.m, 0.25, 1e-9, "magnification +0.25 — upright and a quarter size");
+assert.strictEqual(dv.real, false, "a diverging lens makes no real image of a real object");
+[12, 20, 45].forEach((d) => [5, 10, 20].forEach((f) => {
+  const r = L.thinLens(-f, d);
+  assert.ok(r.di < 0 && Math.abs(r.di) < f && r.m > 0 && r.m < 1, "concave f=" + f + ", do=" + d + ": always virtual, upright, smaller, inside F");
+}));
 const atF = L.thinLens(10, 10);
 assert.strictEqual(atF.atInfinity, true, "object at the focal point: the image is at infinity");
 
