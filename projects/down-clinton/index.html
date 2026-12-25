@@ -57,7 +57,7 @@
   </div>
   <div id="help">
     <p><strong>The drive.</strong> A car goes down Clinton Street in Defiance, Ohio, from the downtown end to
-    <strong>637</strong> — where Clinton ends, and where you turn. The street never changes. What changes is the
+    where Clinton runs out and you turn onto <strong>Highway 637</strong>. The street never changes. What changes is the
     machine drawing it: the rendering climbs the whole ladder of video-game graphics as you go, from 1982 wireframe
     lines, through chunky pixels and flat polygons, to a shaded modern street in 2026. The year in the corner is
     the odometer.</p>
@@ -78,7 +78,7 @@
 const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
 const W = 960, H = 540, GROUND = 452;           // road surface line (y)
 const WORLD_END = 6600;                          // where Clinton ends
-const CAR_STOP = 5960;                           // car nose stops here, at the 637 mailbox
+const CAR_STOP = 5980;                           // car stops at the end of Clinton, at the 637 junction
 const state = { x: 140, playing: true, speed: 1, done: false, wheel: 0 };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const p = () => clamp(state.x / CAR_STOP, 0, 1);
@@ -121,12 +121,13 @@ const BUILDINGS = [
   { x: 5442, w: 150, h: 155, kind: 'house',   label: '' },
   { x: 5607, w: 165, h: 170, kind: 'house',   label: '' },
   { x: 5787, w: 150, h: 162, kind: 'house',   label: '' },
-  { x: 6040, w: 210, h: 190, kind: 'house',   label: '637' }
+  { x: 5940, w: 170, h: 178, kind: 'house',   label: '' }
 ];
 const TREES = [3050, 3560, 3760, 3960, 4130, 4470, 4660, 4830, 5000, 5170, 5360, 5530, 5700, 5900, 6000];
 const LAMPS = [520, 980, 1520, 1980, 3300, 3900, 4500, 5100, 5650];
 const BRIDGE = { x0: 2320, x1: 3020 };           // the Clinton St bridge over the Maumee
 const RIVER = { x0: 2380, x1: 2960 };
+const JUNCTION = { stopX: 6130, roadX0: 6180, roadX1: 6460, shieldX: 6320 };  // Clinton ends; you turn onto HW 637
 window.__clinton = {
   t: p, year, era: () => ERAS[eraIdx()].name,
   setT: v => { state.x = clamp(v, 0, 1) * CAR_STOP; state.done = state.x >= CAR_STOP; },
@@ -248,6 +249,31 @@ function trafficLight(g, e, camX) {
   const cols = ['#e84a3a', '#f2c14e', '#4fc45e'], lit = (Date.now() / 2400 | 0) % 3;
   cols.forEach((c, i) => { g.fillStyle = i === lit ? c : 'rgba(0,0,0,.35)'; g.beginPath(); g.arc(x, y0 - 143 + i * 11, 4.4, 0, 7); g.fill(); });
 }
+function junctionBand(g, e, camX) {
+  const x0 = JUNCTION.roadX0 - camX, x1 = JUNCTION.roadX1 - camX;
+  if (x1 < -40 || x0 > W + 40) return;
+  if (e === 0) { g.strokeStyle = PAL[0].line; g.lineWidth = 1.3; g.beginPath(); g.moveTo(x0, GROUND - 14); g.lineTo(x0, H); g.moveTo(x1, GROUND - 14); g.lineTo(x1, H); g.stroke(); return; }
+  const P = PAL[e]; g.fillStyle = P.road; g.fillRect(x0, GROUND - 14, x1 - x0, H - GROUND + 14);
+  g.fillStyle = P.walk; g.fillRect(x0, GROUND - 14, 6, H - GROUND + 14); g.fillRect(x1 - 6, GROUND - 14, 6, H - GROUND + 14);
+}
+function junctionSigns(g, e, camX) {
+  const sx = JUNCTION.stopX - camX, hx = JUNCTION.shieldX - camX, y0 = GROUND - 14;
+  if (hx < -60 || sx > W + 60) return;
+  if (e === 0) { g.strokeStyle = PAL[0].line; g.lineWidth = 1.3;
+    g.beginPath(); g.moveTo(sx, y0); g.lineTo(sx, y0 - 62); g.stroke();
+    g.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + Math.PI / 8, px = sx + Math.cos(a) * 13, py = y0 - 74 + Math.sin(a) * 13; i ? g.lineTo(px, py) : g.moveTo(px, py); } g.closePath(); g.stroke();
+    g.beginPath(); g.moveTo(hx, y0); g.lineTo(hx, y0 - 66); g.stroke(); g.strokeRect(hx - 17, y0 - 104, 34, 40);
+    g.fillStyle = PAL[0].line; g.font = 'bold 15px Courier New'; g.textAlign = 'center'; g.fillText('637', hx, y0 - 78); return; }
+  const P = PAL[e];
+  g.fillStyle = '#3c3f46'; g.fillRect(sx - 2, y0 - 62, 4, 62);
+  g.fillStyle = '#c22e24'; g.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + Math.PI / 8, px = sx + Math.cos(a) * 13, py = y0 - 74 + Math.sin(a) * 13; i ? g.lineTo(px, py) : g.moveTo(px, py); } g.closePath(); g.fill();
+  if (e >= 2) { g.fillStyle = '#fff'; g.font = 'bold 6.5px Georgia'; g.textAlign = 'center'; g.fillText('STOP', sx, y0 - 71.5); }
+  g.fillStyle = '#3c3f46'; g.fillRect(hx - 2, y0 - 66, 4, 66);
+  g.fillStyle = '#f6f4ee'; g.strokeStyle = '#26262a'; g.lineWidth = 2;
+  g.beginPath(); g.roundRect(hx - 18, y0 - 106, 36, 42, 6); g.fill(); g.stroke();
+  g.fillStyle = '#26262a'; g.font = 'bold 6px Georgia'; g.textAlign = 'center'; g.fillText('OHIO', hx, y0 - 95);
+  g.font = 'bold 16px Georgia'; g.fillText('637', hx, y0 - 76);
+}
 function car(g, e, sx) {
   const y = GROUND + 40, wr = 11;                 // wheel radius; body sits on the road
   const bx = sx - 58, by = y - 40;                // body box
@@ -277,10 +303,12 @@ function drawScene(g, e, camX) {
   sky(g, e, camX); backdrop(g, e, camX);
   riverAndBridge(g, e, camX);
   groundAndRoad(g, e, camX);
+  junctionBand(g, e, camX);
   for (const b of BUILDINGS) building(g, e, b, camX);
   for (const t of TREES) tree(g, e, t, camX);
   for (const l of LAMPS) lamp(g, e, l, camX);
   trafficLight(g, e, camX);
+  junctionSigns(g, e, camX);
   car(g, e, state.x - camX);
   if (e === 0) { /* the river banks sit under the road line in wireframe; redraw road edge */
     g.strokeStyle = PAL[0].line; g.beginPath(); g.moveTo(0, GROUND - 14); g.lineTo(W, GROUND - 14); g.stroke(); }
@@ -296,7 +324,7 @@ function render() {
     ctx.fillStyle = 'rgba(10,10,14,.78)'; const bw = 560, bh = 54, bx = (W - bw) / 2, by = 148;
     ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 10); ctx.fill();
     ctx.fillStyle = '#ffe9a8'; ctx.font = 'bold 21px Georgia'; ctx.textAlign = 'center';
-    ctx.fillText('637 Clinton — where Clinton ends. You turn here.', W / 2, by + 34);
+    ctx.fillText('End of Clinton — you turn onto 637.', W / 2, by + 34);
   }
   document.getElementById('hudYear').textContent = year();
   const er = ERAS[e]; document.getElementById('hudEra').textContent = er.name + ' — ' + er.label;
