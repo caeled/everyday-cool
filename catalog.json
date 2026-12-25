@@ -1,7 +1,7 @@
 {
  "version": 1,
  "curator": "Steven Powell",
- "updated": "2026-11-24",
+ "updated": "2026-12-25",
  "projects": [
   {
    "id": "nerd-heaven-tech-support",
@@ -810,6 +810,22 @@
    "detail": "1 relay + 2 VR rooms + 2 browser seats - two-player chess and backgammon across mixed screens - server-rolled dice for backgammon - Deep Blue 1997 and the Shannon number on the chess walls; five thousand years and the shots table on the backgammon walls - chess rules shared verbatim with Zenith Chess, one shared backgammon engine - the relay enforces turns only and keeps games in memory",
    "bundled": true,
    "download": "downloads/games-relay.zip",
+   "importCommit": null
+  },
+  {
+   "id": "down-clinton",
+   "title": "Down Clinton",
+   "topic": "Computing",
+   "hook": "One street in Defiance, drawn by five decades of machines — you arrive in the present exactly where the road runs out.",
+   "description": "Steven's Christmas Day 2026 idea, after a video of a yellow plane flying through fifty years of game graphics: his version is a car driving down Clinton Street in Defiance, Ohio, starting with early graphics and ending at 637 — where Clinton ends, and where you turn. The street is scene data (downtown storefronts, the Clinton Street bridge over the Maumee, houses, the water tower on the horizon) and five renderers draw the same data five ways as the car advances: 1982 wireframe lines (a nod to Dungeons of Daggorath), chunky pixels, flat polygons, shaded 3D, and the modern street. The year in the corner is the odometer; the scrub slider drags the decades back and forth under the same rooftops.",
+   "starter": "Press Drive and ride the whole street, or drag the slider and watch the decades change under the same rooftops.",
+   "original": "https://github.com/caeled/everyday-cool/tree/main/projects/down-clinton",
+   "originLabel": "Workshop source",
+   "source": null,
+   "entry": "projects/down-clinton/index.html",
+   "detail": "1 page - a five-era rendering drive down Clinton St, Defiance, ending at 637 where the street runs out",
+   "bundled": true,
+   "download": "downloads/down-clinton.zip",
    "importCommit": null
   }
  ]

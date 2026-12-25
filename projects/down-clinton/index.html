@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Down Clinton — Everyday Cool</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Georgia, 'Times New Roman', serif; background: #14161c; color: #e8e4d8; }
+  header { padding: 18px 22px 6px; max-width: 1020px; margin: 0 auto; }
+  h1 { margin: 0 0 4px; font-size: 30px; letter-spacing: .5px; }
+  .hook { margin: 0 0 10px; font-style: italic; color: #b9b2a0; }
+  .bar { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0 12px; }
+  button { font: inherit; font-size: 14px; padding: 6px 14px; border-radius: 6px; border: 1px solid #55504a; background: #23262f; color: #e8e4d8; cursor: pointer; }
+  button:hover { background: #2e3242; }
+  button.on { background: #4a5a3a; border-color: #7a9a5a; }
+  main { max-width: 1020px; margin: 0 auto; padding: 0 22px 10px; }
+  .stage { position: relative; width: 100%; }
+  canvas { display: block; width: 100%; height: auto; background: #000; border: 1px solid #3a3d47; border-radius: 8px; }
+  .hud { position: absolute; top: 10px; left: 14px; pointer-events: none; font-family: 'Courier New', monospace; }
+  .hud .year { font-size: 44px; font-weight: bold; color: #fff; text-shadow: 2px 2px 0 #000, -1px -1px 0 #000; line-height: 1; }
+  .hud .era { font-size: 15px; letter-spacing: 2px; color: #ffe9a8; text-shadow: 1px 1px 0 #000; margin-top: 2px; }
+  .hud2 { position: absolute; top: 12px; right: 14px; text-align: right; pointer-events: none; font-family: 'Courier New', monospace; font-size: 13px; letter-spacing: 1px; color: #fff; text-shadow: 1px 1px 0 #000; }
+  .scrub { display: flex; align-items: center; gap: 10px; margin: 10px 0 4px; }
+  .scrub input[type=range] { flex: 1; }
+  .scrub .lbl { font-size: 13px; color: #b9b2a0; font-family: 'Courier New', monospace; white-space: nowrap; }
+  #help { display: none; border: 1px solid #55504a; border-radius: 8px; padding: 12px 16px; background: #1b1e26; margin: 10px 0; line-height: 1.5; font-size: 15px; }
+  #help.open { display: block; }
+  footer { max-width: 1020px; margin: 0 auto; padding: 4px 22px 26px; color: #8d8776; font-size: 13px; }
+  a { color: #a8c4e8; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Down Clinton</h1>
+  <p class="hook">One street in Defiance, Ohio, drawn by five decades of machines — you arrive in the present exactly where the road runs out.</p>
+  <div class="bar">
+    <button id="btnPlay">❚❚ Pause</button>
+    <button id="btnRestart">↺ Start over</button>
+    <button id="btnSpeed">Speed: 1×</button>
+    <button id="btnHelp">About this drive</button>
+    <button id="btnFull">Full screen</button>
+    <button id="btnPop">Pop out</button>
+  </div>
+</header>
+<main>
+  <div class="stage" id="stage">
+    <canvas id="cv" width="960" height="540"></canvas>
+    <div class="hud"><div class="year" id="hudYear">1982</div><div class="era" id="hudEra">WIREFRAME</div></div>
+    <div class="hud2">CLINTON ST<br>DEFIANCE, OHIO</div>
+  </div>
+  <div class="scrub">
+    <span class="lbl">1982</span>
+    <input type="range" id="scrub" min="0" max="1000" value="0" aria-label="Drive progress">
+    <span class="lbl">637 · 2026</span>
+  </div>
+  <div id="help">
+    <p><strong>The drive.</strong> A car goes down Clinton Street in Defiance, Ohio, from the downtown end to
+    <strong>637</strong> — where Clinton ends, and where you turn. The street never changes. What changes is the
+    machine drawing it: the rendering climbs the whole ladder of video-game graphics as you go, from 1982 wireframe
+    lines, through chunky pixels and flat polygons, to a shaded modern street in 2026. The year in the corner is
+    the odometer.</p>
+    <p><strong>Controls.</strong> Drive/Pause (or the space bar) starts and stops the car. The slider under the
+    picture scrubs the drive by hand — drag it and watch the decades change under the same rooftops. Speed toggles
+    1×/2×.</p>
+    <p><strong>Why.</strong> Steven Powell saw a video of a yellow plane flying through fifty years of game graphics
+    and said his version would be a car down Clinton, starting with early graphics and ending at 637. This is that
+    drive. The wireframe opening is a nod to <em>Dungeons of Daggorath</em> (1982), which faked vector light on a
+    home computer the same way this page opens — lines first, world later.</p>
+  </div>
+</main>
+<footer>An Everyday Cool drive · The same street, drawn five ways · Built at Steven Powell's direction, Christmas Day 2026.</footer>
+<script>
+'use strict';
+/* Down Clinton — one street, five rendering eras.
+   Scene data is era-independent; each era is a different renderer over the same data. */
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+const W = 960, H = 540, GROUND = 452;           // road surface line (y)
+const WORLD_END = 6600;                          // where Clinton ends
+const CAR_STOP = 5960;                           // car nose stops here, at the 637 mailbox
+const state = { x: 140, playing: true, speed: 1, done: false, wheel: 0 };
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const p = () => clamp(state.x / CAR_STOP, 0, 1);
+const year = () => Math.round(1982 + p() * 44);
+const ERAS = [
+  { until: 0.20, name: 'WIREFRAME',      label: '1982 · lines of light' },
+  { until: 0.42, name: 'PIXEL',          label: '1990 · chunky and proud' },
+  { until: 0.62, name: 'FLAT POLYGON',   label: '1998 · filled at last' },
+  { until: 0.82, name: 'SHADED',         label: '2006 · light learns manners' },
+  { until: 1.01, name: 'MODERN',         label: '2016 · the street today' }
+];
+const eraIdx = () => { const t = p(); for (let i = 0; i < ERAS.length; i++) if (t < ERAS[i].until) return i; return 4; };
+
+/* ---- the street, as data (world x in px) ---- */
+const BUILDINGS = [
+  { x: 260,  w: 150, h: 168, kind: 'store',   label: 'DINER' },
+  { x: 425,  w: 130, h: 205, kind: 'bank',    label: 'BANK' },
+  { x: 570,  w: 165, h: 150, kind: 'store',   label: 'HARDWARE' },
+  { x: 750,  w: 190, h: 225, kind: 'theatre', label: 'THEATRE' },
+  { x: 955,  w: 140, h: 175, kind: 'store',   label: 'BAKERY' },
+  { x: 1110, w: 175, h: 195, kind: 'store',   label: 'BOOKS' },
+  { x: 1300, w: 150, h: 160, kind: 'store',   label: 'CAFE' },
+  { x: 1465, w: 185, h: 210, kind: 'bank',    label: 'COURTHOUSE' },
+  { x: 1665, w: 145, h: 150, kind: 'store',   label: 'FLORIST' },
+  { x: 1825, w: 160, h: 180, kind: 'store',   label: 'RADIO' },
+  { x: 2000, w: 140, h: 140, kind: 'store',   label: 'GARAGE' },
+  { x: 3180, w: 150, h: 165, kind: 'store',   label: 'MARKET' },
+  { x: 3345, w: 135, h: 145, kind: 'store',   label: 'PHARMACY' },
+  { x: 3495, w: 170, h: 185, kind: 'house',   label: '' },
+  { x: 3680, w: 150, h: 160, kind: 'house',   label: '' },
+  { x: 3845, w: 180, h: 175, kind: 'house',   label: '' },
+  { x: 4040, w: 150, h: 150, kind: 'house',   label: '' },
+  { x: 4205, w: 165, h: 168, kind: 'house',   label: '' },
+  { x: 4385, w: 150, h: 158, kind: 'house',   label: '' },
+  { x: 4550, w: 175, h: 180, kind: 'house',   label: '' },
+  { x: 4740, w: 150, h: 152, kind: 'house',   label: '' },
+  { x: 4905, w: 168, h: 172, kind: 'house',   label: '' },
+  { x: 5088, w: 152, h: 160, kind: 'house',   label: '' },
+  { x: 5255, w: 172, h: 178, kind: 'house',   label: '' },
+  { x: 5442, w: 150, h: 155, kind: 'house',   label: '' },
+  { x: 5607, w: 165, h: 170, kind: 'house',   label: '' },
+  { x: 5787, w: 150, h: 162, kind: 'house',   label: '' },
+  { x: 6040, w: 210, h: 190, kind: 'house',   label: '637' }
+];
+const TREES = [3050, 3560, 3760, 3960, 4130, 4470, 4660, 4830, 5000, 5170, 5360, 5530, 5700, 5900, 6000];
+const LAMPS = [520, 980, 1520, 1980, 3300, 3900, 4500, 5100, 5650];
+const BRIDGE = { x0: 2320, x1: 3020 };           // the Clinton St bridge over the Maumee
+const RIVER = { x0: 2380, x1: 2960 };
+window.__clinton = {
+  t: p, year, era: () => ERAS[eraIdx()].name,
+  setT: v => { state.x = clamp(v, 0, 1) * CAR_STOP; state.done = state.x >= CAR_STOP; },
+  state
+};
+
+/* ================= renderers ================= */
+const osc = document.createElement('canvas'); osc.width = W; osc.height = H;
+const octx = osc.getContext('2d');
+const tiny = document.createElement('canvas'); tiny.width = 240; tiny.height = 135;
+const tctx = tiny.getContext('2d');
+
+const PAL = [
+  { line: '#8dffb0', bg: '#020604' },
+  { sky: '#2fb7e8', far: '#7fd4f2', bld: ['#e8e4da', '#f2c14e', '#e86a5e', '#9ad1e8', '#f2efe6'], roof: '#5a4632', road: '#4a4a52', walk: '#c9c9c2', grass: '#58b368', water: '#2a7fd4', tree: '#2e8b3a', trunk: '#6b4a2a', car: '#e03a2a' },
+  { sky: ['#8fd0f0', '#cfeaf8'], far: '#a8c8dc', bld: ['#ddd6c4', '#c9a86a', '#b0765e', '#9db8c4', '#d8cfc0'], roof: '#4e3d2c', road: '#55565e', walk: '#bdbdb2', grass: '#4f9e57', water: '#3a8fd0', tree: '#2f7d33', trunk: '#5e4026', car: '#c9402c' },
+  { sky: ['#6fb6e8', '#dceef8'], far: '#93b4cc', bld: ['#e2dbc9', '#cfa96e', '#b87f66', '#a3bfcc', '#ddd5c3'], roof: '#54432e', road: '#4c4d55', walk: '#c4c4b8', grass: '#55a35e', water: '#2f83c4', tree: '#35823a', trunk: '#654628', car: '#cf4430' },
+  { sky: ['#5fa8dd', '#e8f2f2'], far: '#8fb0c9', bld: ['#e8e1cf', '#d8b878', '#c08a6e', '#aac6d4', '#e2dac6'], roof: '#5a4630', road: '#45464e', walk: '#cfcfc2', grass: '#5cab66', water: '#2b7bbb', tree: '#3c8a42', trunk: '#6e4c2a', car: '#d84a30' }
+];
+function sky(g, e, camX) {
+  if (e === 0) { g.fillStyle = PAL[0].bg; g.fillRect(0, 0, W, H); return; }
+  const P = PAL[e];
+  if (e === 1) { g.fillStyle = P.sky; g.fillRect(0, 0, W, H); g.fillStyle = '#ffe14e'; g.fillRect(806, 46, 54, 54); return; }
+  if (e === 2) { const bands = ['#7cc3ec', '#93cff2', '#aedcf6', '#cfeaf8']; bands.forEach((c, i) => { g.fillStyle = c; g.fillRect(0, i * 90, W, 90); }); g.fillStyle = '#fff3b0'; g.beginPath(); g.arc(820, 74, 34, 0, 7); g.fill(); return; }
+  const gr = g.createLinearGradient(0, 0, 0, GROUND);
+  gr.addColorStop(0, P.sky[0]); gr.addColorStop(1, P.sky[1]); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  if (e === 4) { g.fillStyle = 'rgba(255,255,255,.85)'; for (const [cx, cy, s] of [[140, 70, 1], [430, 46, .7], [640, 96, .8]]) { const ox = ((cx - camX * 0.06) % 1100 + 1100) % 1100 - 70; g.beginPath(); g.ellipse(ox, cy, 44 * s, 13 * s, 0, 0, 7); g.ellipse(ox + 26 * s, cy + 3, 30 * s, 10 * s, 0, 0, 7); g.fill(); } }
+  const sg = g.createRadialGradient(820, 74, 4, 820, 74, 90);
+  sg.addColorStop(0, 'rgba(255,244,190,.95)'); sg.addColorStop(0.25, 'rgba(255,240,170,.55)'); sg.addColorStop(1, 'rgba(255,240,170,0)');
+  g.fillStyle = sg; g.fillRect(700, 0, 240, 220);
+  g.fillStyle = '#fff6c9'; g.beginPath(); g.arc(820, 74, 23, 0, 7); g.fill();
+}
+function backdrop(g, e, camX) {
+  const par = 0.35, bx = 980 - camX * par;   // the Defiance water tower, far off
+  if (e === 0) { g.strokeStyle = PAL[0].line; g.lineWidth = 1.4; g.strokeRect(bx - 34, 150, 68, 44); g.beginPath(); g.moveTo(bx - 22, 194); g.lineTo(bx - 14, 300); g.moveTo(bx + 22, 194); g.lineTo(bx + 14, 300); g.stroke(); return; }
+  const P = PAL[e]; g.fillStyle = P.far; g.globalAlpha = .55;
+  g.fillRect(0, 356, W, GROUND - 356);
+  for (let i = 0; i < 7; i++) { const rx = ((i * 173 + 60 - camX * 0.35) % 1150 + 1150) % 1150 - 90; g.fillRect(rx, 332 + (i % 3) * 8, 74, 30); }
+  g.globalAlpha = 1;
+  g.beginPath(); g.ellipse(bx, 168, 40, 26, 0, 0, 7); g.fill(); g.fillRect(bx - 5, 188, 10, 120);
+  g.beginPath(); g.moveTo(bx - 30, 308); g.lineTo(bx, 190); g.lineTo(bx + 30, 308); g.closePath(); g.globalAlpha = .5; g.fill(); g.globalAlpha = 1;
+  if (e >= 3) { g.fillStyle = e === 4 ? '#33506e' : P.far; g.font = 'bold 11px Georgia'; g.textAlign = 'center'; g.fillText('DEFIANCE', bx, 172); }
+}
+function groundAndRoad(g, e, camX) {
+  if (e === 0) { g.strokeStyle = PAL[0].line; g.lineWidth = 1.4; g.beginPath(); g.moveTo(0, GROUND - 14); g.lineTo(W, GROUND - 14); g.moveTo(0, GROUND + 44); g.lineTo(W, GROUND + 44); g.stroke();
+    g.beginPath(); for (let x = -(camX % 64); x < W; x += 64) { g.moveTo(x, GROUND + 15); g.lineTo(x + 30, GROUND + 15); } g.stroke(); return; }
+  const P = PAL[e];
+  g.fillStyle = P.grass; g.fillRect(0, GROUND + 44, W, H - GROUND - 44);
+  g.fillStyle = P.walk; g.fillRect(0, GROUND - 14, W, 14);
+  g.fillStyle = P.road; g.fillRect(0, GROUND, W, 44);
+  g.fillStyle = e === 1 ? '#f2e14e' : '#e8e4d8';
+  for (let x = -(camX % 64); x < W; x += 64) g.fillRect(x, GROUND + 20, 30, 4);
+}
+function riverAndBridge(g, e, camX) {
+  const x0 = RIVER.x0 - camX, x1 = RIVER.x1 - camX, bx0 = BRIDGE.x0 - camX, bx1 = BRIDGE.x1 - camX;
+  if (x1 < -80 || x0 > W + 80) return;
+  if (e === 0) { g.strokeStyle = PAL[0].line; g.lineWidth = 1.4;
+    g.beginPath(); g.moveTo(x0, GROUND + 10); g.lineTo(x0 + 30, GROUND + 90); g.lineTo(x1 - 30, GROUND + 90); g.lineTo(x1, GROUND + 10); g.stroke();
+    g.beginPath(); for (let i = 0; i < 5; i++) { const y = GROUND + 34 + i * 12; g.moveTo(x0 + 46 + (i % 2) * 16, y); g.lineTo(x1 - 46 - (i % 2) * 16, y); } g.stroke();
+    g.beginPath(); g.moveTo(bx0, GROUND - 14); g.quadraticCurveTo((bx0 + bx1) / 2, GROUND - 150, bx1, GROUND - 14);
+    for (let x = bx0 + 40; x < bx1; x += 46) { const t = (x - bx0) / (bx1 - bx0), y = GROUND - 14 - Math.sin(t * Math.PI) * 66; g.moveTo(x, y); g.lineTo(x, GROUND - 14); } g.stroke(); return; }
+  const P = PAL[e];
+  g.fillStyle = P.water; g.fillRect(x0, GROUND + 6, x1 - x0, H - GROUND - 6);
+  if (e >= 3) { g.fillStyle = 'rgba(255,255,255,.25)'; for (let i = 0; i < 6; i++) { const y = GROUND + 26 + i * 13, off = (i * 67) % 90; g.fillRect(x0 + 20 + off, y, 60, 3); } }
+  g.fillStyle = P.grass; g.beginPath(); g.moveTo(x0 - 60, GROUND + 44); g.lineTo(x0 + 26, GROUND + 44); g.lineTo(x0 + 60, H); g.lineTo(x0 - 60, H); g.closePath(); g.fill();
+  g.beginPath(); g.moveTo(x1 + 60, GROUND + 44); g.lineTo(x1 - 26, GROUND + 44); g.lineTo(x1 - 60, H); g.lineTo(x1 + 60, H); g.closePath(); g.fill();
+  g.strokeStyle = e === 1 ? '#8a8a92' : '#6a6d75'; g.lineWidth = e === 1 ? 8 : 5;
+  g.beginPath(); g.moveTo(bx0, GROUND - 16); g.quadraticCurveTo((bx0 + bx1) / 2, GROUND - 158, bx1, GROUND - 16); g.stroke();
+  g.lineWidth = e === 1 ? 5 : 3;
+  for (let x = bx0 + 40; x < bx1; x += 46) { const t = (x - bx0) / (bx1 - bx0), y = GROUND - 16 - Math.sin(t * Math.PI) * 70; g.beginPath(); g.moveTo(x, y); g.lineTo(x, GROUND - 16); g.stroke(); }
+}
+function building(g, e, b, camX) {
+  const x = b.x - camX, y0 = GROUND - 14, top = y0 - b.h;
+  if (x + b.w < -40 || x > W + 40) return;
+  const P = PAL[Math.max(e, 1)], col = P.bld[(b.x / 137 | 0) % P.bld.length];
+  if (e === 0) { g.strokeStyle = PAL[0].line; g.lineWidth = 1.3; g.strokeRect(x, top, b.w, b.h);
+    if (b.kind === 'house') { g.beginPath(); g.moveTo(x - 6, top); g.lineTo(x + b.w / 2, top - 34); g.lineTo(x + b.w + 6, top); g.stroke(); }
+    const cols = Math.max(2, b.w / 34 | 0), rows = Math.max(2, b.h / 40 | 0);
+    for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) g.strokeRect(x + 10 + i * ((b.w - 20) / cols), top + 12 + j * ((b.h - 24) / rows), 14, 18);
+    if (b.label) { g.fillStyle = PAL[0].line; g.font = '13px Courier New'; g.textAlign = 'center'; g.fillText(b.label, x + b.w / 2, top + (b.kind === 'house' ? 66 : 24)); }
+    return; }
+  const snap = e === 1, S = v => snap ? Math.round(v / 6) * 6 : v;
+  g.fillStyle = col; g.fillRect(S(x), S(top), S(b.w), S(b.h));
+  if (b.kind === 'house') { g.fillStyle = P.roof; g.beginPath(); g.moveTo(S(x - 6), S(top)); g.lineTo(S(x + b.w / 2), S(top - 34)); g.lineTo(S(x + b.w + 6), S(top)); g.closePath(); g.fill(); }
+  else { g.fillStyle = P.roof; g.fillRect(S(x), S(top), S(b.w), 8); }
+  if (e >= 3) { const sh = g.createLinearGradient(x, 0, x + b.w, 0); sh.addColorStop(0, 'rgba(0,0,0,0)'); sh.addColorStop(1, 'rgba(0,0,0,.18)'); g.fillStyle = sh; g.fillRect(x, top, b.w, b.h); }
+  if (b.kind !== 'house' && e >= 2) { g.fillStyle = 'rgba(0,0,0,.22)'; g.fillRect(x + 6, y0 - 34, b.w - 12, 12); }
+  const cols = Math.max(2, b.w / 34 | 0), rows = Math.max(2, b.h / 40 | 0);
+  for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) {
+    const wx = x + 10 + i * ((b.w - 20) / cols), wy = top + 12 + j * ((b.h - 24) / rows);
+    const lit = ((i * 7 + j * 13 + (b.x | 0)) % 5 === 0);
+    g.fillStyle = e === 1 ? '#fdf6c9' : e === 2 ? '#cfe2ea' : lit ? '#ffd98a' : '#9fc3d8';
+    g.fillRect(S(wx), S(wy), snap ? 12 : 14, snap ? 12 : 18);
+    if (e === 4) { g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(wx, wy, 14, 5); }
+  }
+  if (b.label && e >= 2) { g.fillStyle = e >= 3 ? '#3a3428' : '#44403a'; g.font = 'bold 12px Georgia'; g.textAlign = 'center';
+    if (b.kind === 'house') { g.font = 'bold 21px Georgia'; g.fillText(b.label, x + b.w / 2, top + 64); }
+    else g.fillText(b.label, x + b.w / 2, top + 24); }
+  if (b.kind === 'house') { g.fillStyle = P.roof; g.fillRect(S(x + b.w / 2 - 11), S(y0 - 34), 22, 34); }
+}
+function tree(g, e, wx, camX) {
+  const x = wx - camX; if (x < -50 || x > W + 50) return; const y0 = GROUND - 14;
+  if (e === 0) { g.strokeStyle = PAL[0].line; g.lineWidth = 1.3; g.beginPath(); g.moveTo(x, y0); g.lineTo(x, y0 - 34); g.stroke(); g.beginPath(); g.arc(x, y0 - 52, 22, 0, 7); g.stroke(); return; }
+  const P = PAL[e]; g.fillStyle = P.trunk; g.fillRect(x - 3, y0 - 34, 6, 34);
+  g.fillStyle = P.tree; for (const [ox, oy, r] of [[0, -56, 24], [-17, -44, 17], [17, -44, 17]]) { g.beginPath(); g.arc(x + ox, y0 + oy, e === 1 ? r - 4 : r, 0, 7); g.fill(); }
+  if (e === 4) { g.fillStyle = 'rgba(255,255,255,.14)'; g.beginPath(); g.arc(x - 8, y0 - 64, 13, 0, 7); g.fill(); }
+}
+function lamp(g, e, wx, camX) {
+  const x = wx - camX; if (x < -30 || x > W + 30) return; const y0 = GROUND - 14;
+  if (e === 0) { g.strokeStyle = PAL[0].line; g.beginPath(); g.moveTo(x, y0); g.lineTo(x, y0 - 96); g.lineTo(x + 16, y0 - 96); g.stroke(); return; }
+  const P = PAL[e]; g.fillStyle = '#3c3f46'; g.fillRect(x - 2, y0 - 96, 4, 96); g.fillRect(x - 2, y0 - 96, 18, 4);
+  g.fillStyle = '#ffe9a8'; g.fillRect(x + 12, y0 - 94, 7, 5);
+  if (e === 4) { const gl = g.createRadialGradient(x + 15, y0 - 92, 2, x + 15, y0 - 92, 26); gl.addColorStop(0, 'rgba(255,233,168,.5)'); gl.addColorStop(1, 'rgba(255,233,168,0)'); g.fillStyle = gl; g.fillRect(x - 12, y0 - 118, 54, 54); }
+}
+function trafficLight(g, e, camX) {
+  const x = 2180 - camX; if (x < -30 || x > W + 30) return; const y0 = GROUND - 14;
+  if (e === 0) { g.strokeStyle = PAL[0].line; g.beginPath(); g.moveTo(x, y0); g.lineTo(x, y0 - 120); g.stroke(); g.strokeRect(x - 8, y0 - 150, 16, 34); return; }
+  g.fillStyle = '#33363d'; g.fillRect(x - 2, y0 - 122, 4, 122); g.fillRect(x - 9, y0 - 152, 18, 36);
+  const cols = ['#e84a3a', '#f2c14e', '#4fc45e'], lit = (Date.now() / 2400 | 0) % 3;
+  cols.forEach((c, i) => { g.fillStyle = i === lit ? c : 'rgba(0,0,0,.35)'; g.beginPath(); g.arc(x, y0 - 143 + i * 11, 4.4, 0, 7); g.fill(); });
+}
+function car(g, e, sx) {
+  const y = GROUND + 40, wr = 11;                 // wheel radius; body sits on the road
+  const bx = sx - 58, by = y - 40;                // body box
+  if (e === 0) { g.strokeStyle = PAL[0].line; g.lineWidth = 1.5;
+    g.strokeRect(bx, by + 12, 116, 20); g.beginPath(); g.moveTo(bx + 24, by + 12); g.lineTo(bx + 36, by); g.lineTo(bx + 78, by); g.lineTo(bx + 92, by + 12); g.stroke();
+    for (const wx of [bx + 24, bx + 92]) { g.beginPath(); g.arc(wx, y - 4, wr, 0, 7); g.stroke();
+      g.beginPath(); for (let s = 0; s < 3; s++) { const a = state.wheel + s * Math.PI / 3; g.moveTo(wx, y - 4); g.lineTo(wx + Math.cos(a) * wr, y - 4 + Math.sin(a) * wr); } g.stroke(); }
+    return; }
+  const P = PAL[e];
+  if (e >= 3) { g.fillStyle = 'rgba(0,0,0,.28)'; g.beginPath(); g.ellipse(sx, y + 3, 62, 6, 0, 0, 7); g.fill(); }
+  let bodyGrad = null;
+  if (e >= 3) { bodyGrad = g.createLinearGradient(0, by, 0, by + 34); bodyGrad.addColorStop(0, '#f0684e'); bodyGrad.addColorStop(.55, P.car); bodyGrad.addColorStop(1, '#8e2415'); }
+  g.fillStyle = bodyGrad || P.car;
+  g.beginPath();
+  if (e === 1) { g.fillRect(bx, by + 12, 116, 20); g.fillRect(bx + 26, by + 2, 60, 12); }
+  else { g.moveTo(bx, by + 30); g.lineTo(bx, by + 14); g.lineTo(bx + 22, by + 12); g.lineTo(bx + 36, by + 1); g.lineTo(bx + 78, by + 1); g.lineTo(bx + 94, by + 12); g.lineTo(bx + 116, by + 16); g.lineTo(bx + 116, by + 30); g.closePath(); g.fill(); }
+  g.fillStyle = e === 1 ? '#bfe8f5' : e === 2 ? '#bcd9e8' : '#a8d4ea';
+  if (e === 1) { g.fillRect(bx + 32, by + 4, 20, 9); g.fillRect(bx + 56, by + 4, 20, 9); }
+  else { g.beginPath(); g.moveTo(bx + 39, by + 4); g.lineTo(bx + 55, by + 4); g.lineTo(bx + 55, by + 11); g.lineTo(bx + 30, by + 11); g.closePath(); g.fill();
+         g.beginPath(); g.moveTo(bx + 59, by + 4); g.lineTo(bx + 76, by + 4); g.lineTo(bx + 88, by + 11); g.lineTo(bx + 59, by + 11); g.closePath(); g.fill(); }
+  if (e === 4) { g.fillStyle = 'rgba(255,255,255,.5)'; g.fillRect(bx + 6, by + 15, 104, 3); g.fillStyle = '#ffe9a8'; g.fillRect(bx + 110, by + 19, 6, 5); }
+  for (const wx of [bx + 24, bx + 92]) { g.fillStyle = '#1d1d20'; g.beginPath(); g.arc(wx, y - 4, wr, 0, 7); g.fill();
+    g.fillStyle = e === 1 ? '#c9c9c2' : '#d8d8d2'; g.beginPath(); g.arc(wx, y - 4, 5.5, 0, 7); g.fill();
+    if (e >= 2) { g.strokeStyle = '#8a8a84'; g.lineWidth = 1.6; g.beginPath(); for (let s = 0; s < 3; s++) { const a = state.wheel + s * Math.PI / 3; g.moveTo(wx, y - 4); g.lineTo(wx + Math.cos(a) * 5, y - 4 + Math.sin(a) * 5); } g.stroke(); } }
+}
+function drawScene(g, e, camX) {
+  sky(g, e, camX); backdrop(g, e, camX);
+  riverAndBridge(g, e, camX);
+  groundAndRoad(g, e, camX);
+  for (const b of BUILDINGS) building(g, e, b, camX);
+  for (const t of TREES) tree(g, e, t, camX);
+  for (const l of LAMPS) lamp(g, e, l, camX);
+  trafficLight(g, e, camX);
+  car(g, e, state.x - camX);
+  if (e === 0) { /* the river banks sit under the road line in wireframe; redraw road edge */
+    g.strokeStyle = PAL[0].line; g.beginPath(); g.moveTo(0, GROUND - 14); g.lineTo(W, GROUND - 14); g.stroke(); }
+}
+function render() {
+  const e = eraIdx(), camX = clamp(state.x - 300, 0, WORLD_END - W);
+  if (e === 1) {
+    drawScene(octx, 1, camX);
+    tctx.imageSmoothingEnabled = true; tctx.clearRect(0, 0, 240, 135); tctx.drawImage(osc, 0, 0, 240, 135);
+    ctx.imageSmoothingEnabled = false; ctx.clearRect(0, 0, W, H); ctx.drawImage(tiny, 0, 0, W, H); ctx.imageSmoothingEnabled = true;
+  } else { drawScene(ctx, e, camX); }
+  if (state.done) {
+    ctx.fillStyle = 'rgba(10,10,14,.78)'; const bw = 560, bh = 54, bx = (W - bw) / 2, by = 148;
+    ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 10); ctx.fill();
+    ctx.fillStyle = '#ffe9a8'; ctx.font = 'bold 21px Georgia'; ctx.textAlign = 'center';
+    ctx.fillText('637 Clinton — where Clinton ends. You turn here.', W / 2, by + 34);
+  }
+  document.getElementById('hudYear').textContent = year();
+  const er = ERAS[e]; document.getElementById('hudEra').textContent = er.name + ' — ' + er.label;
+  const sc = document.getElementById('scrub'); if (document.activeElement !== sc) sc.value = Math.round(p() * 1000);
+}
+/* ================= drive loop + controls ================= */
+let last = performance.now();
+function loop(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (state.playing && !state.done) {
+    const dx = 250 * state.speed * dt;
+    state.x += dx; state.wheel += dx / 11;
+    if (state.x >= CAR_STOP) { state.x = CAR_STOP; state.done = true; state.playing = false; setPlayLabel(); }
+  }
+  render(); requestAnimationFrame(loop);
+}
+const btnPlay = document.getElementById('btnPlay');
+function setPlayLabel() { btnPlay.textContent = state.done ? '↺ Drive again' : state.playing ? '❚❚ Pause' : '▶ Drive'; }
+btnPlay.addEventListener('click', () => {
+  if (state.done) { state.x = 140; state.done = false; state.playing = true; }
+  else state.playing = !state.playing;
+  setPlayLabel();
+});
+document.getElementById('btnRestart').addEventListener('click', () => { state.x = 140; state.done = false; state.playing = true; setPlayLabel(); });
+const btnSpeed = document.getElementById('btnSpeed');
+btnSpeed.addEventListener('click', () => { state.speed = state.speed === 1 ? 2 : 1; btnSpeed.textContent = 'Speed: ' + state.speed + '×'; });
+document.getElementById('scrub').addEventListener('input', ev => { window.__clinton.setT(ev.target.value / 1000); if (state.done) setPlayLabel(); });
+document.getElementById('btnHelp').addEventListener('click', () => document.getElementById('help').classList.toggle('open'));
+document.getElementById('btnFull').addEventListener('click', () => { const st = document.getElementById('stage'); if (st.requestFullscreen) st.requestFullscreen(); });
+document.getElementById('btnPop').addEventListener('click', () => window.open(location.href, '_blank'));
+window.addEventListener('keydown', ev => { if (ev.code === 'Space' && ev.target === document.body) { ev.preventDefault(); btnPlay.click(); } });
+setPlayLabel(); requestAnimationFrame(loop);
+</script>
+</body>
+</html>
