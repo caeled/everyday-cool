@@ -20,6 +20,10 @@
   .hud b{color:var(--ink)}
   .hud button{background:#0d1322;color:var(--dim);border:1px solid var(--line);border-radius:8px;padding:3px 12px;font:inherit;cursor:pointer}
   .hud button.on{color:var(--gold);border-color:var(--gold)}
+  .touchpad{display:none;gap:10px;flex-wrap:wrap;padding:12px 4px 2px}
+  .touchpad button{flex:1 1 0;min-height:56px;background:#0d1322;color:var(--ink);border:1px solid var(--line);border-radius:10px;font:700 15px ui-monospace,Consolas,monospace;cursor:pointer;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  .touchpad button:active{border-color:var(--gold);color:var(--gold)}
+  @media (pointer:coarse){ .touchpad{display:flex} }
   table.keys{border-collapse:collapse;margin:10px 0;font-size:15px}
   table.keys td{padding:3px 14px 3px 0;color:var(--dim)}
   table.keys td:first-child{color:var(--ink);font-family:ui-monospace,Consolas,monospace;white-space:nowrap}
@@ -54,12 +58,19 @@
       <button id="btnPause">⏸ Pause</button>
       <button id="btnSound" class="on">🔊 Sound</button>
     </div>
+    <div class="touchpad" id="touchpad" aria-label="Touch controls">
+      <button id="tpLeft" aria-label="Turn left">◀ TURN</button>
+      <button id="tpThrust" aria-label="Thrust">▲ THRUST</button>
+      <button id="tpRight" aria-label="Turn right">TURN ▶</button>
+      <button id="tpFire" aria-label="Fire">● FIRE</button>
+    </div>
   </div>
 
   <table class="keys">
     <tr><td>← → or A / D</td><td>Turn the ship</td></tr>
     <tr><td>↑ or W</td><td>Thrust (burns fuel)</td></tr>
     <tr><td>Space / Click</td><td>Fire (click aims the nose at the pointer first)</td></tr>
+    <tr><td>Touch buttons</td><td>On a phone or tablet: hold ◀ ▶ to turn, ▲ to thrust, ● to fire. A tap on the sky aims the nose and fires.</td></tr>
     <tr><td>Touch a fuel pod</td><td>Tractor it in: +40 fuel</td></tr>
     <tr><td>P</td><td>Pause</td></tr>
   </table>
@@ -102,6 +113,7 @@ var terrain = [], bunkers = [], pods = [], shots = [], bolts = [], parts = [], s
 var score = 0, best = +(localStorage.getItem('gravitar-best') || 0);
 var lives = 3, planet = 0, fuel = 100, state = 'ready', deathT = 0, fireCd = 0, grav = 62;
 var keys = {}, sndOn = true, AC = null, paused = false;
+var touch = { left: false, right: false, thrust: false, fire: false };
 document.getElementById('hBest').textContent = best;
 for (var i = 0; i < 120; i++) stars.push({ x: Math.random()*W, y: Math.random()*H * 0.7, s: Math.random() < 0.25 ? 2.2 : 1.3 });
 function audio(){ if (!AC) { try { AC = new (window.AudioContext||window.webkitAudioContext)(); } catch(e){} }
@@ -172,11 +184,12 @@ function step(now){
   var dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
   if (!paused && state === 'play') {
     fireCd = Math.max(0, fireCd - dt);
+    if (touch.fire) fire();
     if (ship.alive) {
-      if (keys.ArrowLeft || keys.a || keys.A) ship.a -= 3.4 * dt;
-      if (keys.ArrowRight || keys.d || keys.D) ship.a += 3.4 * dt;
+      if (keys.ArrowLeft || keys.a || keys.A || touch.left) ship.a -= 3.4 * dt;
+      if (keys.ArrowRight || keys.d || keys.D || touch.right) ship.a += 3.4 * dt;
       ship.vy += grav * dt; /* the pull — always, without exception */
-      if ((keys.ArrowUp || keys.w || keys.W) && fuel > 0) {
+      if ((keys.ArrowUp || keys.w || keys.W || touch.thrust) && fuel > 0) {
         ship.vx += Math.cos(ship.a) * 205 * dt; ship.vy += Math.sin(ship.a) * 205 * dt;
         fuel -= 9.5 * dt;
         if (Math.random() < 0.3) parts.push({ x: ship.x - Math.cos(ship.a) * 14, y: ship.y - Math.sin(ship.a) * 14, vx: -ship.vx * 0.2, vy: -ship.vy * 0.2 + 30, t: 0, life: 0.3, col: '#ffb35c' });
@@ -320,7 +333,24 @@ cv.addEventListener('mousedown', function(e){
   if (state !== 'play' || !ship.alive) return;
   var p = canvasPos(e); ship.a = Math.atan2(p.y - ship.y, p.x - ship.x); fire();
 });
+cv.addEventListener('touchstart', function(e){
+  if (state === 'play' && ship.alive) { var p = canvasPos(e); ship.a = Math.atan2(p.y - ship.y, p.x - ship.x); }
+  e.preventDefault();
+}, { passive: false });
 cv.addEventListener('touchend', function(e){ if (state === 'play') fire(); e.preventDefault(); }, { passive: false });
+/* touch pad — hold-to-press buttons that feed the same loop the keys do */
+function bindHold(id, prop){
+  var el = document.getElementById(id);
+  function on(e){ e.preventDefault(); try { el.setPointerCapture(e.pointerId); } catch(err){} touch[prop] = true; if (prop === 'fire') fire(); }
+  function off(e){ if (e) e.preventDefault(); touch[prop] = false; }
+  el.addEventListener('pointerdown', on);
+  el.addEventListener('pointerup', off);
+  el.addEventListener('pointercancel', off);
+  el.addEventListener('lostpointercapture', off);
+  el.addEventListener('contextmenu', function(e){ e.preventDefault(); });
+}
+bindHold('tpLeft', 'left'); bindHold('tpRight', 'right'); bindHold('tpThrust', 'thrust'); bindHold('tpFire', 'fire');
+if ('ontouchstart' in window || navigator.maxTouchPoints > 0) document.getElementById('touchpad').style.display = 'flex';
 window.addEventListener('keydown', function(e){
   keys[e.key] = true;
   if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].indexOf(e.key) >= 0) e.preventDefault();
@@ -343,7 +373,8 @@ requestAnimationFrame(step);
 window.__gravitar = {
   state: function(){ return { state: state, score: score, lives: lives, planet: planet, fuel: Math.round(fuel),
     bunkers: bunkers.filter(function(b){ return b.alive; }).length,
-    ship: { x: Math.round(ship.x), y: Math.round(ship.y), vx: Math.round(ship.vx), vy: Math.round(ship.vy), alive: ship.alive } }; },
+    ship: { x: Math.round(ship.x), y: Math.round(ship.y), vx: Math.round(ship.vx), vy: Math.round(ship.vy), a: Math.round(ship.a * 100) / 100, alive: ship.alive },
+    shots: shots.length, touch: { left: touch.left, right: touch.right, thrust: touch.thrust, fire: touch.fire } }; },
   start: startGame, fire: fire,
   place: function(x, y, a){ ship.x = x; ship.y = y; ship.vx = 0; ship.vy = 0; if (a !== undefined) ship.a = a; },
   bunkerPos: function(){ for (var i = 0; i < bunkers.length; i++) if (bunkers[i].alive) return { x: Math.round(bunkers[i].x), y: Math.round(bunkers[i].y) }; return null; },

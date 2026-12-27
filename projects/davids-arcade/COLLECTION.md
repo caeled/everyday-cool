@@ -264,3 +264,6 @@ Flat cabinet copies of the evening's Vector Shelf additions in `games/` (lesson 
 
 ## 2026-12-13 (night) — three more flat cabinets: Black Widow, Space Duel, Quantum
 Flat cabinet copies of the night's Vector Shelf completions in `games/` (lesson links point back to Nerd Heaven, footer to David's index, shelf link to the collection arcade), three card-star entries in `index.html` after Gravitar's, and the service worker bumped to `davids-arcade-v34`.
+
+## 2026-12-26 — Gravitar touch fix re-copied
+Steven's field report from his iPhone: Gravitar's touch screen did not work — the cabinet's only touch handler fired the gun, while turning and thrust lived on the keyboard alone. The home-room fix in Nerd Heaven (hold-button touch pad feeding the same loop the keys feed, multi-touch; tap on the sky aims before firing) is re-copied here in the same pass under the standing rule: `games/gravitar.html` carries it with this room's link deltas unchanged. Touch audit on the lone file (CDP touch events, phone viewport): 13/13 PASS, zero exceptions. Service worker bumped to `davids-arcade-v35`. Files: `games/gravitar.html`, `sw.js`, `COLLECTION.md`.
