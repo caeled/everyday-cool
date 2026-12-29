@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reading Hands · Everyday Cool</title>
+<meta name="description" content="Point a camera at someone signing and take the gist of what they say — sign glosses in the signer's own order, read on your machine, nothing uploaded.">
+<style>
+  :root{
+    --ink:#e8ecf4; --dim:#9aa7bd; --faint:#6b7690;
+    --bg:#0b0e16; --panel:#12172a; --panel2:#171e36; --line:#26304f;
+    --gold:#f2c14e; --teal:#37d0ba; --rose:#ef7d9b;
+    --chip:#1c2542; --chipfs:#14283a;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{background:var(--bg);color:var(--ink);
+    font-family:ui-rounded,"Avenir Next","Segoe UI",system-ui,-apple-system,sans-serif;
+    line-height:1.55;padding:28px 18px 64px}
+  main{max-width:1008px;margin:0 auto}
+  .eyebrow{letter-spacing:.22em;font-size:12px;color:var(--gold);text-transform:uppercase;margin:0 0 10px}
+  h1{font-size:clamp(34px,6vw,54px);line-height:1.04;margin:0 0 12px;font-weight:800}
+  .premise{font-size:clamp(16px,2.4vw,19px);color:var(--dim);max-width:46em;margin:0 0 22px}
+  .premise b{color:var(--ink)}
+  .stage{position:relative;width:100%;aspect-ratio:16/9;background:#04050c;
+    border:1px solid var(--line);border-radius:18px;overflow:hidden}
+  .flip{position:absolute;inset:0;transform:scaleX(-1)}
+  .flip video,.flip canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .flip canvas{pointer-events:none}
+  .stageEmpty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+    text-align:center;color:var(--faint);padding:24px;font-size:16px}
+  .bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:16px 0 4px}
+  button,.filebtn{background:var(--panel2);color:var(--ink);border:1px solid var(--line);
+    border-radius:999px;padding:10px 20px;font:inherit;font-size:15px;cursor:pointer}
+  button:hover,.filebtn:hover{border-color:var(--gold)}
+  button:focus-visible,.filebtn:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+  #btnCam{background:var(--gold);color:#171106;font-weight:700;border-color:var(--gold)}
+  button[disabled]{opacity:.45;cursor:default}
+  .hint{color:var(--faint);font-size:14px}
+  .status{color:var(--dim);max-width:1008px;margin:10px auto 0;font-size:16px}
+  .status b{color:var(--ink)}
+  .cols{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:18px}
+  @media (max-width:760px){.cols{grid-template-columns:1fr}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px 18px}
+  .card h2{font-size:13px;letter-spacing:.18em;text-transform:uppercase;color:var(--gold);margin:0 0 10px}
+  .guess{display:flex;align-items:center;gap:10px;margin:7px 0;font-size:16px}
+  .guess .gname{width:8.5em;text-transform:uppercase;letter-spacing:.04em}
+  .guess .track{flex:1;height:10px;background:#0a0e1e;border-radius:99px;overflow:hidden}
+  .guess .fill{height:100%;background:var(--teal);border-radius:99px;transition:width .18s}
+  .guess.top .fill{background:var(--gold)}
+  .guess .pct{width:3.2em;text-align:right;color:var(--dim);font-variant-numeric:tabular-nums}
+  .none{color:var(--faint)}
+  .gist{min-height:64px;display:flex;flex-wrap:wrap;gap:8px;align-content:flex-start}
+  .tok{background:var(--chip);border:1px solid var(--line);border-radius:10px;
+    padding:5px 12px;font-size:19px;letter-spacing:.05em}
+  .tok.fs{background:var(--chipfs);border-style:dashed;color:var(--teal)}
+  .spell{margin-top:12px;color:var(--dim);font-size:16px}
+  .spell b{color:var(--teal);letter-spacing:.28em;font-size:19px}
+  .spell .cursor{display:inline-block;width:9px;height:19px;background:var(--teal);
+    vertical-align:-3px;animation:blink 1s steps(1) infinite}
+  @keyframes blink{50%{opacity:0}}
+  .plain{margin-top:12px;color:var(--faint);font-size:13.5px}
+  section.prose{margin-top:34px;max-width:46em}
+  section.prose h2{font-size:22px;margin:0 0 8px}
+  section.prose p{color:var(--dim)}
+  section.prose b{color:var(--ink)}
+  section.prose a{color:var(--gold)}
+  details{margin-top:14px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 16px}
+  summary{cursor:pointer;color:var(--ink);font-weight:600}
+  .vocab{color:var(--dim);font-size:14.5px;line-height:1.9;margin-top:10px}
+  footer{margin-top:44px;color:var(--faint);font-size:13.5px;max-width:46em}
+  footer a{color:var(--dim)}
+</style>
+</head>
+<body>
+<main>
+  <p class="eyebrow">Everyday Cool · Codes &amp; Communication</p>
+  <h1>Reading Hands</h1>
+  <p class="premise">Point a camera at someone signing — or open a video of them — and take
+  <b>the gist of what they say</b>. The words arrive as sign glosses, <b>in the signer's own order</b>:
+  ASL is its own language, not English on the hands, so this page doesn't rearrange it into English
+  and call that the answer. Everything is read <b>on your machine</b>; no frame ever leaves it.</p>
+
+  <div class="stage" id="stage">
+    <div class="flip">
+      <video id="vid" playsinline muted></video>
+      <canvas id="overlay"></canvas>
+    </div>
+    <div class="stageEmpty" id="stageEmpty">No picture yet.<br>Start the camera, or open a video of someone signing.</div>
+  </div>
+
+  <div class="bar">
+    <button id="btnCam" type="button">Start camera</button>
+    <label class="filebtn" for="fileIn">Open a video…</label>
+    <input id="fileIn" type="file" accept="video/*" style="display:none">
+    <button id="btnClear" type="button">Clear the gist</button>
+    <span class="hint">The camera watches the signer's dominant hand. Face the signer to the camera, hands in frame, decent light.</span>
+  </div>
+
+  <p class="status" id="status">Loading the reader…</p>
+
+  <div class="cols">
+    <div class="card">
+      <h2>What it sees right now</h2>
+      <div id="guesses"><p class="none">No hand in frame yet.</p></div>
+    </div>
+    <div class="card">
+      <h2>The gist so far</h2>
+      <div class="gist" id="gist"><span class="none">Nothing read yet.</span></div>
+      <p class="spell" id="spellRow" style="display:none">Fingerspelling: <b id="spellText"></b><span class="cursor"></span></p>
+      <p class="plain">Glosses in the signer's order. A dashed chip is a fingerspelled word, letter by letter. The last step — turning the gist into your own understanding — is yours, the way it is when a person reads sign.</p>
+    </div>
+  </div>
+
+  <details>
+    <summary>The vocabulary — 100 signs and the fingerspelled alphabet</summary>
+    <p class="vocab" id="vocab">Loading…</p>
+    <p class="plain">A hundred signs is roughly the first rung of a language — not fluency, but the words that do most of the daily work: pronouns, question words, verbs, family, time, feelings. Fingerspelling covers everything else slowly, names first of all.</p>
+  </details>
+
+  <section class="prose">
+    <h2>Before you rely on it</h2>
+    <p>This is a <b>research model</b>, not an interpreter. On signers it was trained on it reads about
+    nine signs in ten; on a new signer, in poor light, or mid-conversation, it will guess wrong sometimes —
+    which is why it always shows its three best guesses with their confidence instead of one certain answer.
+    It reads <b>one hand</b> (the dominant one), so two-handed signs are read from half their shape.
+    It does not read facial grammar, and it does not do continuous signing — it reads one sign at a time,
+    the way a learner does. For anything that matters — medical, legal, a real conversation with a Deaf
+    person — the right tool is a human interpreter. For catching the gist across a kitchen table, this is
+    an honest start.</p>
+    <p><a href="lesson.html">Read the lesson</a> — how it works, why the glosses stay in ASL order, and the
+    worked example. New to sign itself? Start with the
+    <a href="../secret-squares/workshop-asl.html">Secret Squares ASL workshop</a>, which teaches the
+    fingerspelled alphabet this reader understands.</p>
+  </section>
+
+  <footer>
+    <p>The recognizer is <a href="https://github.com/erzer12/Signstream">SignStream</a> by Harshil P
+    (MIT license; model and label file vendored in this folder), trained on the
+    <a href="https://www.cs.bu.edu/fac/betke/research/projects/ASLRecognition/">WLASL</a> dataset of
+    isolated ASL signs. Hand tracking is Google's MediaPipe HandLandmarker; inference is ONNX Runtime Web.
+    Both run in your browser. Full credits in THIRD-PARTY.md.</p>
+    <p>An Everyday Cool workshop · Steven Powell · Built with Muse</p>
+  </footer>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.wasm.min.js"></script>
+<script type="module">
+import { FilesetResolver, HandLandmarker } from 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs';
+
+// ============================================================
+// Reading Hands — the pipeline.
+// Hand landmarks: MediaPipe HandLandmarker (in the browser).
+// Recognition: the SignStream model (MIT), a BiGRU over
+// 16-frame windows of one hand's 21 landmarks, normalized
+// exactly as its training code normalized them:
+//   origin at the wrist, scale = wrist -> middle-finger MCP.
+// The commit logic is this page's own: a sign joins the gist
+// only after it wins three readings in a row above threshold.
+// ============================================================
+
+var SEQ = 16, FEAT = 63, THRESH = 0.45, STAB = 3;
+var LABELS = [];
+var CONNECTIONS = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],
+                   [9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
+
+var vid = document.getElementById('vid');
+var overlay = document.getElementById('overlay');
+var octx = overlay.getContext('2d');
+var statusEl = document.getElementById('status');
+var guessesEl = document.getElementById('guesses');
+var gistEl = document.getElementById('gist');
+var spellRow = document.getElementById('spellRow');
+var spellText = document.getElementById('spellText');
+var stageEmpty = document.getElementById('stageEmpty');
+
+var state = {
+  ready: false, source: 'none',       // 'none' | 'camera' | 'file'
+  labels: [], tokens: [], spell: '',
+  topK: [], handSeen: false, frames: 0, inferences: 0
+};
+
+// ---------- normalization + ring buffer (SignStream's contract) ----------
+function normalize(lms) {
+  var wx = lms[0].x, wy = lms[0].y, wz = lms[0].z;
+  var rx = lms[9].x - wx, ry = lms[9].y - wy, rz = lms[9].z - wz;
+  var scale = Math.sqrt(rx * rx + ry * ry + rz * rz);
+  if (scale < 1e-6) scale = 1;
+  var out = new Float32Array(FEAT);
+  for (var i = 0; i < 21; i++) {
+    out[i * 3] = (lms[i].x - wx) / scale;
+    out[i * 3 + 1] = (lms[i].y - wy) / scale;
+    out[i * 3 + 2] = (lms[i].z - wz) / scale;
+  }
+  return out;
+}
+var ZERO = new Float32Array(FEAT);
+var buf = [], bufPtr = 0, bufCount = 0, zeroCount = SEQ;
+for (var bi = 0; bi < SEQ; bi++) buf.push(new Float32Array(FEAT));
+function isZeroF(f) { for (var i = 0; i < f.length; i++) if (f[i] !== 0) return false; return true; }
+function pushFrame(frame, isZero) {
+  if (frame.length !== FEAT) {           // never let a malformed frame poison the buffer
+    var fixed = new Float32Array(FEAT);
+    fixed.set(frame.subarray ? frame.subarray(0, FEAT) : Array.prototype.slice.call(frame, 0, FEAT));
+    frame = fixed;
+  }
+  var wasZero = isZeroF(buf[bufPtr]);
+  buf[bufPtr] = frame;
+  bufPtr = (bufPtr + 1) % SEQ;
+  bufCount = Math.min(bufCount + 1, SEQ);
+  if (wasZero && !isZero) zeroCount--;
+  if (!wasZero && isZero) zeroCount++;
+  state.frames++;
+}
+function bufTensor() {
+  var out = new Float32Array(SEQ * FEAT);
+  for (var i = 0; i < SEQ; i++) out.set(buf[(bufPtr + i) % SEQ], i * FEAT);
+  return out;
+}
+function bufReset() {
+  buf = []; for (var i = 0; i < SEQ; i++) buf.push(new Float32Array(FEAT));
+  bufPtr = 0; bufCount = 0; zeroCount = SEQ;
+}
+
+// ---------- the gist: commit logic ----------
+var stab = { label: '', count: 0 };
+var lastWord = '', lastLetter = '', needSep = false, lastHandAt = 0;
+function isLetter(l) { return /^[A-Z]$/.test(l); }
+function flushSpell() {
+  if (state.spell) {
+    state.tokens.push({ text: state.spell, fs: true });
+    state.spell = '';
+  }
+}
+function tryCommit(label) {
+  if (label === 'nothing') { lastWord = ''; needSep = false; return; }
+  if (isLetter(label)) {
+    if (needSep && lastLetter === label) return;
+    state.spell += label;
+    lastLetter = label; needSep = true; lastWord = '';
+  } else if (label === 'del') {
+    state.spell = state.spell.slice(0, -1);
+    needSep = false; lastLetter = '';
+  } else if (label === 'space') {
+    flushSpell();
+    needSep = false; lastLetter = '';
+  } else {
+    if (label === lastWord) return;
+    flushSpell();
+    state.tokens.push({ text: label.toUpperCase(), fs: false });
+    lastWord = label; needSep = false; lastLetter = '';
+  }
+  renderGist();
+}
+function onResult(topK) {
+  state.topK = topK;
+  state.inferences++;
+  renderGuesses();
+  var top = topK[0];
+  if (!top || top.prob < THRESH) { stab = { label: '', count: 0 }; return; }
+  if (stab.label === top.label) stab.count++;
+  else stab = { label: top.label, count: 1 };
+  if (stab.count >= STAB) {
+    tryCommit(top.label);
+    stab = { label: '', count: 0 };
+  }
+}
+
+// ---------- rendering ----------
+function renderGuesses() {
+  if (!state.topK.length) {
+    guessesEl.innerHTML = '<p class="none">No hand in frame yet.</p>';
+    return;
+  }
+  guessesEl.innerHTML = state.topK.map(function (g, i) {
+    var name = isLetter(g.label) || g.label === 'del' || g.label === 'space' || g.label === 'nothing'
+      ? g.label : g.label.toUpperCase();
+    return '<div class="guess' + (i === 0 ? ' top' : '') + '"><span class="gname">' + name + '</span>' +
+      '<span class="track"><span class="fill" style="width:' + Math.round(g.prob * 100) + '%"></span></span>' +
+      '<span class="pct">' + Math.round(g.prob * 100) + '%</span></div>';
+  }).join('');
+}
+function renderGist() {
+  if (!state.tokens.length && !state.spell) {
+    gistEl.innerHTML = '<span class="none">Nothing read yet.</span>';
+  } else {
+    gistEl.innerHTML = state.tokens.map(function (t) {
+      return '<span class="tok' + (t.fs ? ' fs' : '') + '">' + t.text + '</span>';
+    }).join('') || '<span class="none">…</span>';
+  }
+  spellRow.style.display = state.spell ? '' : 'none';
+  spellText.textContent = state.spell;
+}
+function setStatus(html) { statusEl.innerHTML = html; }
+
+// ---------- model + landmarker ----------
+var session = null, landmarker = null, inferBusy = false, inferPromise = null;
+async function initModel() {
+  var meta = await (await fetch('models/model_meta.json')).json();
+  LABELS = meta.sign_names;
+  state.labels = LABELS;
+  ort.env.wasm.numThreads = 1;
+  ort.env.wasm.simd = true;
+  ort.env.wasm.wasmPaths = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/';
+  session = await ort.InferenceSession.create('models/model.onnx', {
+    executionProviders: ['wasm'], graphOptimizationLevel: 'all'
+  });
+  document.getElementById('vocab').textContent =
+    LABELS.filter(function (l) { return !isLetter(l) && l !== 'del' && l !== 'space' && l !== 'nothing'; })
+      .map(function (l) { return l.toUpperCase(); }).join(' · ') +
+    ' — plus A–Z, and the reader’s helpers NOTHING (no sign), SPACE and DEL.';
+}
+async function initLandmarker() {
+  var vision = await FilesetResolver.forVisionTasks(
+    'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
+  var opts = function (delegate) {
+    return {
+      baseOptions: {
+        modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',
+        delegate: delegate
+      },
+      runningMode: 'VIDEO', numHands: 2,
+      minHandDetectionConfidence: 0.5, minHandPresenceConfidence: 0.5, minTrackingConfidence: 0.5
+    };
+  };
+  try { landmarker = await HandLandmarker.createFromOptions(vision, opts('GPU')); }
+  catch (e) { landmarker = await HandLandmarker.createFromOptions(vision, opts('CPU')); }
+}
+function inferFlat(flat) {
+  var tensor = new ort.Tensor('float32', flat, [1, SEQ, FEAT]);
+  var feeds = {};
+  feeds[session.inputNames[0]] = tensor;
+  inferPromise = session.run(feeds).then(function (results) {
+    var logits = results[session.outputNames[0]].data;
+    var max = -Infinity, i, v;
+    for (i = 0; i < logits.length; i++) if (logits[i] > max) max = logits[i];
+    var sum = 0, probs = new Float32Array(logits.length);
+    for (i = 0; i < logits.length; i++) { v = Math.exp(logits[i] - max); probs[i] = v; sum += v; }
+    var idx = Array.from(probs.keys()).sort(function (a, b) { return probs[b] - probs[a]; }).slice(0, 3);
+    onResult(idx.map(function (j) { return { label: LABELS[j], prob: probs[j] / sum }; }));
+  }).catch(function (e) { /* one bad window is not a story */ })
+    .finally(function () { inferBusy = false; });
+  return inferPromise;
+}
+function runInference() {
+  if (inferBusy || !session) return null;
+  if (bufCount < SEQ || zeroCount >= SEQ / 2) return null;
+  inferBusy = true;
+  try { return inferFlat(bufTensor()); }
+  catch (e) { inferBusy = false; return null; }
+}
+function pushAndInfer(frame, isZero) {
+  pushFrame(frame, isZero);
+  return runInference();
+}
+
+// ---------- per-frame: track, draw, feed ----------
+var lastVideoTs = -1;
+function dominantOf(result) {
+  if (!result.landmarks || !result.landmarks.length) return -1;
+  var best = 0, bd = Math.abs(result.landmarks[0][0].x - 0.5);
+  for (var i = 1; i < result.landmarks.length; i++) {
+    var d = Math.abs(result.landmarks[i][0].x - 0.5);
+    if (d < bd) { bd = d; best = i; }
+  }
+  return best;
+}
+function drawHands(result, domIdx) {
+  var w = vid.videoWidth, h = vid.videoHeight;
+  if (!w) return;
+  if (overlay.width !== w || overlay.height !== h) { overlay.width = w; overlay.height = h; }
+  octx.clearRect(0, 0, w, h);
+  (result.landmarks || []).forEach(function (lms, hi) {
+    var dom = hi === domIdx;
+    octx.strokeStyle = dom ? 'rgba(242,193,78,.9)' : 'rgba(55,208,186,.45)';
+    octx.fillStyle = dom ? 'rgba(242,193,78,.95)' : 'rgba(55,208,186,.6)';
+    octx.lineWidth = Math.max(2, w / 320);
+    octx.beginPath();
+    CONNECTIONS.forEach(function (c) {
+      octx.moveTo(lms[c[0]].x * w, lms[c[0]].y * h);
+      octx.lineTo(lms[c[1]].x * w, lms[c[1]].y * h);
+    });
+    octx.stroke();
+    lms.forEach(function (p) {
+      octx.beginPath();
+      octx.arc(p.x * w, p.y * h, Math.max(2, w / 300), 0, 6.2832);
+      octx.fill();
+    });
+  });
+}
+function loop() {
+  requestAnimationFrame(loop);
+  if (!landmarker || !vid.videoWidth || vid.readyState < 2) return;
+  var now = performance.now();
+  if (now <= lastVideoTs) return;
+  lastVideoTs = now;
+  var result;
+  try { result = landmarker.detectForVideo(vid, now); } catch (e) { return; }
+  var dom = dominantOf(result);
+  drawHands(result, dom);
+  if (dom >= 0) {
+    state.handSeen = true;
+    lastHandAt = now;
+    pushAndInfer(normalize(result.landmarks[dom]), false);
+    if (state.source !== 'none') setStatus('<b>Reading…</b> the gist builds below, in the signer\u2019s order.');
+  } else {
+    if (state.handSeen) { /* hand just left */ }
+    state.handSeen = false;
+    pushAndInfer(ZERO, true);
+    if (state.source !== 'none') setStatus('Watching — <b>no hand in frame</b>.');
+    if (state.spell && now - lastHandAt > 1100) { flushSpell(); renderGist(); }
+    if (now - lastHandAt > 450) needSep = false;
+  }
+}
+
+// ---------- sources ----------
+var camStream = null;
+document.getElementById('btnCam').addEventListener('click', async function () {
+  var btn = this;
+  if (camStream) {
+    camStream.getTracks().forEach(function (t) { t.stop(); });
+    camStream = null; vid.srcObject = null; state.source = 'none';
+    btn.textContent = 'Start camera';
+    stageEmpty.style.display = '';
+    setStatus('Camera off. Start the camera or open a video.');
+    return;
+  }
+  try {
+    camStream = await navigator.mediaDevices.getUserMedia({
+      video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' }, audio: false
+    });
+    vid.srcObject = camStream;
+    await vid.play();
+    state.source = 'camera';
+    btn.textContent = 'Stop camera';
+    stageEmpty.style.display = 'none';
+    setStatus('Camera on. Sign to it — one sign at a time, a beat between signs helps.');
+  } catch (e) {
+    setStatus('The camera didn\u2019t open (' + (e && e.name ? e.name : 'error') + '). A video file works too.');
+  }
+});
+document.getElementById('fileIn').addEventListener('change', function () {
+  var f = this.files && this.files[0];
+  if (!f) return;
+  if (camStream) document.getElementById('btnCam').click();
+  vid.srcObject = null;
+  vid.src = URL.createObjectURL(f);
+  vid.loop = true;
+  vid.play();
+  state.source = 'file';
+  stageEmpty.style.display = 'none';
+  setStatus('Playing <b>' + f.name + '</b> — reading as it plays.');
+});
+document.getElementById('btnClear').addEventListener('click', function () {
+  state.tokens = []; state.spell = '';
+  lastWord = ''; lastLetter = ''; needSep = false;
+  stab = { label: '', count: 0 };
+  bufReset();
+  renderGist();
+});
+
+// ---------- boot ----------
+(async function () {
+  try {
+    setStatus('Loading the sign model…');
+    await initModel();
+    setStatus('Loading the hand tracker…');
+    await initLandmarker();
+    state.ready = true;
+    setStatus('Ready. <b>Start the camera</b> or <b>open a video</b> of someone signing.');
+    requestAnimationFrame(loop);
+  } catch (e) {
+    setStatus('The reader couldn\u2019t load — it needs an internet connection for its libraries ' +
+      '(the sign model itself lives in this folder). ' + (e && e.message ? e.message : ''));
+  }
+})();
+
+// ---------- audit seam ----------
+window.__rh = {
+  state: state,
+  feedFrames: async function (frames) {
+    bufReset();
+    stab = { label: '', count: 0 };
+    state.tokens = []; state.spell = '';
+    lastWord = ''; lastLetter = ''; needSep = false;
+    for (var i = 0; i < frames.length; i++) {
+      var f = frames[i];
+      var isZ = !f || f.every(function (v) { return v === 0; });
+      var p = pushAndInfer(isZ ? ZERO : new Float32Array(f), isZ);
+      if (p) await p;
+    }
+    if (inferPromise) await inferPromise;
+    return { tokens: state.tokens, spell: state.spell, topK: state.topK, inferences: state.inferences };
+  },
+  feedWindows: async function (windows) {
+    stab = { label: '', count: 0 };
+    state.tokens = []; state.spell = '';
+    lastWord = ''; lastLetter = ''; needSep = false;
+    for (var i = 0; i < windows.length; i++) {
+      if (session && !inferBusy) { inferBusy = true; await inferFlat(new Float32Array(windows[i])); }
+    }
+    return { tokens: state.tokens, spell: state.spell, topK: state.topK, inferences: state.inferences };
+  },
+  version: 1
+};
+</script>
+</body>
+</html>

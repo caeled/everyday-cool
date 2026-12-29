@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Lesson · Reading Hands · Everyday Cool</title>
+<style>
+  :root{--ink:#e8ecf4;--dim:#9aa7bd;--faint:#6b7690;--bg:#0b0e16;--panel:#12172a;--line:#26304f;--gold:#f2c14e;--teal:#37d0ba}
+  *{box-sizing:border-box}
+  body{background:var(--bg);color:var(--ink);font-family:ui-rounded,"Avenir Next","Segoe UI",system-ui,-apple-system,sans-serif;line-height:1.65;padding:28px 18px 64px;margin:0}
+  main{max-width:46em;margin:0 auto}
+  .eyebrow{letter-spacing:.22em;font-size:12px;color:var(--gold);text-transform:uppercase}
+  h1{font-size:clamp(30px,5vw,42px);line-height:1.1;margin:6px 0 14px}
+  h2{font-size:22px;margin:34px 0 8px}
+  p{color:var(--dim)} b{color:var(--ink)} a{color:var(--gold)}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px 20px;margin:16px 0}
+  .gloss{font-size:20px;letter-spacing:.06em;color:var(--ink);line-height:2}
+  .gloss .t{color:var(--gold)}
+  .eng{color:var(--dim);font-style:italic}
+  ul{color:var(--dim)} li{margin:6px 0}
+  footer{margin-top:44px;color:var(--faint);font-size:13.5px}
+</style>
+</head>
+<body>
+<main>
+  <p class="eyebrow">Reading Hands · The Lesson</p>
+  <h1>Its own language, read at the speed of gist</h1>
+
+  <p>Start with two sentences in English, and the same thought signed:</p>
+
+  <div class="card">
+    <p class="eng">"You don't sign. I am Steven, and I like cheese."</p>
+    <p class="gloss"><span class="t">YOU SIGN NOT.</span> &nbsp;<span class="t">ME NAME S-T-E-V-E-N.</span> &nbsp;<span class="t">CHEESE, ME LIKE.</span></p>
+  </div>
+
+  <p>Three things happened on the way across, and none of them is a word being swapped for a hand shape.</p>
+
+  <p><b>The negation moved.</b> English parks <i>don't</i> in the middle of the sentence; ASL states the
+  thing and then negates it — YOU SIGN, then NOT. <b>"To be" vanished.</b> There is no <i>am</i> in ME NAME
+  STEVEN, because ASL leaves the verb <i>to be</i> implied, and leaves it that way for the reader — the
+  signer's courtesy is to trust you to supply it. <b>The topic went first.</b> CHEESE is what we're talking
+  about, so it stands at the front of the sentence; ME LIKE is the news about it. Topic, then comment.
+  That ordering — topic-comment — is one of the load-bearing walls of ASL grammar, and it is not English's.</p>
+
+  <p>This is why the reader on the tool page shows <b>glosses</b> — the signs, named, in the order they were
+  signed — instead of quietly rearranging them into an English sentence and presenting that as the meaning.
+  The rearranged sentence would be a translation into a different language, and it would throw away how the
+  signer organized the thought. Reading sign, even for a fluent person, is largely <b>getting the gist</b>:
+  the concepts arrive, most of them shared with English, and your own mind does the last step. The tool is
+  built to hand you exactly that and no more.</p>
+
+  <h2>How the reader works</h2>
+  <ul>
+    <li><b>It watches a hand, not a face.</b> Google's MediaPipe tracker finds 21 points on the signer's
+    dominant hand, sixty times a second, in your browser. Nothing is uploaded; the camera's pictures never
+    leave your machine.</li>
+    <li><b>It reads in windows.</b> Sixteen frames at a time — about a quarter second — are measured
+    relative to the wrist and scaled to the hand, then a small neural network (SignStream, trained on the
+    WLASL collection of isolated signs) names its three best guesses with confidences.</li>
+    <li><b>It commits carefully.</b> A sign joins the gist only after it wins three readings in a row above
+    a confidence floor. Fingerspelled letters assemble into words as they come; a pause or a word-sign
+    closes the word. What you get is a learner's reading: one sign at a time, honestly uncertain.</li>
+  </ul>
+
+  <h2>What a hundred signs buys</h2>
+  <p>Every language is top-heavy. In English, the first thousand word families carry about 85% of everyday
+  conversation; a few hundred words do most of the daily work. Sign is built the same way — ASL-LEX, the
+  lexical database rated by Deaf signers, puts WATER, YOU and ME at the top of the frequency table. The
+  hundred signs in this reader are that first rung: pronouns, question words, core verbs, family, time,
+  feelings. Not fluency. The words a real exchange is mostly made of — and fingerspelling for everything
+  else, names first of all, which is exactly what fingerspelling is for.</p>
+
+  <h2>The honest limits</h2>
+  <ul>
+    <li><b>One hand.</b> The model reads the dominant hand only; two-handed signs are read from half their shape.</li>
+    <li><b>No face.</b> In ASL, eyebrows and mouth carry grammar — questions, negation, emphasis. This reader doesn't see them, and signs it without them.</li>
+    <li><b>One sign at a time.</b> Real signing flows, signs blending into each other. This reader needs the learner's pace: sign, beat, sign.</li>
+    <li><b>New signers are harder.</b> The model read about nine in ten signs from signers it trained on. Expect less, and believe its confidence bars more than its top guess.</li>
+    <li><b>It is not an interpreter.</b> For a conversation that matters, hire one. This is for the kitchen table.</li>
+  </ul>
+
+  <h2>Go further</h2>
+  <p>Learn the alphabet this reader understands in the
+  <a href="../secret-squares/workshop-asl.html">Secret Squares ASL workshop</a>. For real hand positions and
+  a full dictionary, Dr. Bill Vicars' <a href="https://www.lifeprint.com/">ASL University</a> is the standing
+  recommendation. The <a href="https://www.nidcd.nih.gov/health/american-sign-language">NIDCD introduction</a>
+  is a good plain-language overview, and <a href="https://asl-lex.org/">ASL-LEX</a> is where the frequency
+  ratings quoted above live.</p>
+
+  <p><a href="index.html">← Back to the reader</a></p>
+
+  <footer>Reading Hands · An Everyday Cool workshop · The worked example is Steven's, given while this page was being designed.</footer>
+</main>
+</body>
+</html>

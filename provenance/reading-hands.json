@@ -1,0 +1,19 @@
+{
+  "commit": null,
+  "format": "sha256",
+  "imported": "2026-12-28",
+  "origin": "Everyday Cool workshop \u2014 built 2026-12-28 at Steven\u2019s direction; recognizer model vendored from SignStream (MIT), see THIRD-PARTY.md",
+  "sourceType": "original",
+  "files": {
+    "index.html": "f367c5948c8b4afc31d1e21a3116621a4dacc3b2b64caf037e6a58f8fb0349b1",
+    "COLLECTION.md": "3732e4c59e65a1970f9158c8aecb0ac54ad928e2d89aac4f658caf96cebf4653",
+    "LICENSE": "b905e4d256fe4344267c33fee7695435013df8755dcb3055f9485ffbe7d4e97e",
+    "LICENSE-CONTENT.md": "200ae3bc34587bdb4c43b7d5d968168b759015980968356501097769ba0cb092",
+    "README.md": "5bae5cdbd6a63d3f30ec40718d043043e11bedd2b2a23806513add03abf5fe9a",
+    "SIGNSTREAM-LICENSE.txt": "a75bb6b6ba35da50ac3b656181b3929df0c9ba4ca1a719ad086be7f27dcea6dd",
+    "THIRD-PARTY.md": "aab2baf1f3651856c58811780c99148d3025783f1b4b6a2c557e00a9e854d15f",
+    "lesson.html": "550de2acfed0d2fc12b319bd8c1b41d6f47e79f49deaba1f2b6de32304a05224",
+    "models/model.onnx": "24f5080334743bf04bd190df89d61837ad29ae380854e29a5a9096e6b6c15c1b",
+    "models/model_meta.json": "10b471781271f7db74070947b848fa062d6be6e6ce95f7b6d421d75e2d6f25d7"
+  }
+}

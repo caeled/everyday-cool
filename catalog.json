@@ -811,6 +811,22 @@
    "bundled": true,
    "download": "downloads/games-relay.zip",
    "importCommit": null
+  },
+  {
+   "id": "reading-hands",
+   "title": "Reading Hands",
+   "topic": "Codes & communication",
+   "hook": "Take the gist of what a signer is saying.",
+   "description": "A sign reader that runs entirely in the browser: point a camera at someone signing, or open a video of them, and it reads the dominant hand with MediaPipe landmarks and a small research model (SignStream, MIT, trained on WLASL) — the hundred most useful signs plus the full fingerspelled alphabet. What it reads appears as glosses in the signer’s own order, with its three best guesses and their confidence always showing, because ASL is its own language and reading it is mostly getting the gist: the tool does not rearrange signs into English and call that the answer. Fingerspelled letters assemble into words; a sign joins the gist only after three agreeing readings. Nothing is uploaded — camera frames are processed on your own machine.",
+   "starter": "Start the camera, face it, and sign one of the hundred — or fingerspell your name, a beat between letters.",
+   "original": "https://github.com/caeled/everyday-cool/tree/main/projects/reading-hands",
+   "originLabel": "Workshop source",
+   "source": null,
+   "entry": "projects/reading-hands/index.html",
+   "detail": "Camera or video in, glosses out - 100 WLASL signs + A-Z fingerspelling - MediaPipe hand landmarks + SignStream BiGRU (MIT), all on-device - top-3 guesses with confidence - gist kept in ASL order - lesson carries the worked example: CHEESE, ME LIKE",
+   "bundled": true,
+   "download": "downloads/reading-hands.zip",
+   "importCommit": null
   }
  ]
 }
