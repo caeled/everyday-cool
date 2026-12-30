@@ -82,8 +82,12 @@
 
   <div class="bar">
     <button id="btnCam">Start camera</button>
+    <button id="btnBg">Capture background</button>
     <button id="btnSave">Save the painting</button>
     <button id="btnClear">Clear the canvas</button>
+    <label class="hint" style="display:flex;align-items:center;gap:6px">
+      <input type="checkbox" id="chkBg" disabled> Include the captured background when saving
+    </label>
     <span class="hint">A mouse or a finger on the screen paints too, and clicking a pot chooses it.</span>
   </div>
   <p class="status" id="status">Loading the hand tracker…</p>
@@ -100,9 +104,12 @@
     That is the whole gesture, the way you would dip a brush and wait for the paint to take.
     The three flat pots at the right change the brush: thin, medium, thick. The striped pot is
     the eraser; it rubs paint back off.</p>
-    <p><b>Save keeps the painting, not the room.</b> The saved picture is your painting on the
-    page's dark ground, the way it looks while you make it. The camera picture underneath is
-    never saved and never sent anywhere.</p>
+    <p><b>Paint on a real picture, if you want to.</b> Press <b>Capture background</b> while the
+    camera shows the scene, and that frame is kept. The stage stays live, so your hand keeps
+    painting in real time, but the saved picture lays your painting over the captured scene:
+    paint on the room, the desk, a person. Leave the background out of the save and the painting
+    comes out alone on the page's dark ground, the way it looks while you make it. Either way,
+    nothing is sent anywhere; the captured frame lives only in this page, on your machine.</p>
     <p>Air Paint shares its eyes with its sibling <a href="../reading-hands/index.html">Reading Hands</a>,
     which reads sign the same way this page reads a brush. One pair of eyes, a serious tool
     and a toy.</p>
@@ -374,12 +381,43 @@ document.getElementById('btnCam').addEventListener('click', async function () {
   }
 });
 
+// ---------- background capture ----------
+// A frozen camera frame, kept in this page only. The stage stays live; the
+// captured frame is composited under the painting at save time.
+var bgCanvas = null;
+document.getElementById('btnBg').addEventListener('click', function () {
+  if (!vid.videoWidth || vid.readyState < 2) {
+    setStatus('No camera picture to capture yet. Start the camera first.');
+    return;
+  }
+  bgCanvas = document.createElement('canvas');
+  bgCanvas.width = paint.width; bgCanvas.height = paint.height;
+  var bctx = bgCanvas.getContext('2d');
+  var W = bgCanvas.width, H = bgCanvas.height;
+  var vw = vid.videoWidth, vh = vid.videoHeight;
+  var scale = Math.max(W / vw, H / vh);
+  var dw = vw * scale, dh = vh * scale;
+  var ox = (W - dw) / 2, oy = (H - dh) / 2;
+  bctx.save();
+  bctx.translate(W, 0); bctx.scale(-1, 1);   // match the selfie view he paints against
+  bctx.drawImage(vid, ox, oy, dw, dh);
+  bctx.restore();
+  var chk = document.getElementById('chkBg');
+  chk.disabled = false; chk.checked = true;
+  setStatus('<b>Background captured.</b> It will be under your painting when you save. Capture again any time to retake it.');
+});
+
 // ---------- save & clear ----------
 document.getElementById('btnSave').addEventListener('click', function () {
   var out = document.createElement('canvas');
   out.width = paint.width; out.height = paint.height;
   var octx = out.getContext('2d');
-  octx.fillStyle = '#0b0e16'; octx.fillRect(0, 0, out.width, out.height);
+  var chk = document.getElementById('chkBg');
+  if (bgCanvas && chk.checked) {
+    octx.drawImage(bgCanvas, 0, 0, out.width, out.height);
+  } else {
+    octx.fillStyle = '#0b0e16'; octx.fillRect(0, 0, out.width, out.height);
+  }
   octx.drawImage(paint, 0, 0);
   out.toBlob(function (blob) {
     var a = document.createElement('a');
