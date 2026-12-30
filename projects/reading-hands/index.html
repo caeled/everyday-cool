@@ -261,6 +261,9 @@ function onResult(topK) {
   state.topK = topK;
   state.inferences++;
   renderGuesses();
+  // Nothing commits while no hand is in frame, whatever the model says
+  // about a draining window.
+  if (!state.handSeen) { stab = { label: '', count: 0 }; return; }
   var top = topK[0];
   if (!top || top.prob < THRESH) { stab = { label: '', count: 0 }; return; }
   if (stab.label === top.label) stab.count++;
@@ -349,7 +352,12 @@ function inferFlat(flat) {
 }
 function runInference() {
   if (inferBusy || !session) return null;
-  if (bufCount < SEQ || zeroCount >= SEQ / 2) return null;
+  // A commit needs a window that is mostly a real hand. At SEQ/2 the model
+  // happily read half-empty windows as letters and committed them while the
+  // page said "no hand in frame" (field test 2026-12-30: a gist full of
+  // J/C/E garbage with no hand up). SEQ/4 keeps gaps meaningful without
+  // letting them speak.
+  if (bufCount < SEQ || zeroCount >= SEQ / 4) return null;
   inferBusy = true;
   try { return inferFlat(bufTensor()); }
   catch (e) { inferBusy = false; return null; }
