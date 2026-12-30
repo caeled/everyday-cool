@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Air Paint · Everyday Cool</title>
+<meta name="description" content="Paint with your hand. A camera watches your fingertip; pinch to draw, dip into a paint pot to change colors, save the picture. Everything runs on your machine.">
+<style>
+  :root{
+    --ink:#e8ecf4; --dim:#9aa7bd; --faint:#6b7690;
+    --bg:#0b0e16; --panel:#12172a; --panel2:#171e36; --line:#26304f;
+    --gold:#f2c14e; --teal:#37d0ba; --rose:#ef7d9b;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{background:var(--bg);color:var(--ink);
+    font-family:ui-rounded,"Avenir Next","Segoe UI",system-ui,-apple-system,sans-serif;
+    line-height:1.55;padding:28px 18px 64px}
+  main{max-width:1008px;margin:0 auto}
+  .eyebrow{letter-spacing:.22em;font-size:12px;color:var(--gold);text-transform:uppercase;margin:0 0 10px}
+  h1{font-size:clamp(34px,6vw,54px);line-height:1.04;margin:0 0 12px;font-weight:800}
+  .premise{font-size:clamp(16px,2.4vw,19px);color:var(--dim);max-width:46em;margin:0 0 22px}
+  .premise b{color:var(--ink)}
+  .stage{position:relative;width:100%;aspect-ratio:16/9;background:#04050c;
+    border:1px solid var(--line);border-radius:18px;overflow:hidden}
+  .flip{position:absolute;inset:0;transform:scaleX(-1)}
+  .flip video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  #paint,#cursor{position:absolute;inset:0;width:100%;height:100%}
+  #cursor{pointer-events:none}
+  .stageEmpty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+    text-align:center;color:var(--faint);padding:24px;font-size:16px}
+  .pots{position:absolute;left:0;right:0;bottom:0;display:flex;gap:8px;align-items:flex-end;
+    justify-content:center;padding:10px 12px;background:linear-gradient(transparent,rgba(4,5,12,.72) 40%)}
+  .pot{width:44px;height:44px;border-radius:50% 50% 50% 50%/58% 58% 42% 42%;
+    border:2px solid rgba(255,255,255,.28);cursor:pointer;position:relative;flex:none;
+    box-shadow:inset 0 -6px 10px rgba(0,0,0,.35)}
+  .pot.sel{border-color:#fff;transform:scale(1.14)}
+  .pot.erase{background:repeating-linear-gradient(45deg,#2a3352,#2a3352 6px,#1a2138 6px,#1a2138 12px)}
+  .pot.sizepot{background:var(--panel2);border-radius:14px;width:44px;height:36px;
+    display:flex;align-items:center;justify-content:center}
+  .pot.sizepot i{display:block;background:var(--ink);border-radius:99px}
+  .pot .lab{position:absolute;left:50%;top:-17px;transform:translateX(-50%);
+    font-size:10.5px;color:var(--dim);letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
+  .bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:16px 0 4px}
+  button{background:var(--panel2);color:var(--ink);border:1px solid var(--line);
+    border-radius:999px;padding:10px 20px;font:inherit;font-size:15px;cursor:pointer}
+  button:hover{border-color:var(--gold)}
+  button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+  #btnCam{background:var(--gold);color:#171106;font-weight:700;border-color:var(--gold)}
+  .hint{color:var(--faint);font-size:14px}
+  .status{color:var(--dim);margin:10px 0 0;font-size:16px}
+  .status b{color:var(--ink)}
+  .now{display:flex;align-items:center;gap:10px;margin-top:14px;color:var(--dim);font-size:15px}
+  .now .swatch{width:26px;height:26px;border-radius:50%;border:2px solid rgba(255,255,255,.35);flex:none}
+  section.prose{margin-top:34px;max-width:46em}
+  section.prose h2{font-size:22px;margin:0 0 8px}
+  section.prose p{color:var(--dim)}
+  section.prose b{color:var(--ink)}
+  section.prose a{color:var(--gold)}
+  footer{margin-top:44px;color:var(--faint);font-size:13.5px;max-width:46em}
+  footer a{color:var(--dim)}
+</style>
+</head>
+<body>
+<main>
+  <p class="eyebrow">Everyday Cool · Make &amp; Play</p>
+  <h1>Air Paint</h1>
+  <p class="premise">Paint with your hand. Your <b>index fingertip is the brush</b>:
+  <b>pinch</b> thumb to fingertip to lay paint down, open the pinch to lift it.
+  Dip your fingertip into a <b>paint pot</b> along the bottom and hold it there a beat to take that color.
+  When the picture is done, save it. Everything is read <b>on your machine</b>; no frame ever leaves it.</p>
+
+  <div class="stage" id="stage">
+    <div class="flip">
+      <video id="vid" playsinline muted></video>
+    </div>
+    <canvas id="paint"></canvas>
+    <canvas id="cursor"></canvas>
+    <div class="stageEmpty" id="stageEmpty">No picture yet.<br>Start the camera, then hold your hand up and pinch to paint.</div>
+    <div class="pots" id="pots"></div>
+  </div>
+
+  <div class="bar">
+    <button id="btnCam">Start camera</button>
+    <button id="btnSave">Save the painting</button>
+    <button id="btnClear">Clear the canvas</button>
+    <span class="hint">A mouse or a finger on the screen paints too, and clicking a pot chooses it.</span>
+  </div>
+  <p class="status" id="status">Loading the hand tracker…</p>
+  <div class="now"><span class="swatch" id="nowSwatch"></span><span id="nowText">Brush: Gold, medium</span></div>
+
+  <section class="prose">
+    <h2>The manners of the brush</h2>
+    <p><b>Pinch to paint.</b> Thumb tip touching index fingertip is the pen going down;
+    opening the pinch lifts it, so strokes begin and end where you mean them to.
+    Move slowly at first: the tracker is quick, but a unhurried hand makes a surer line,
+    and the page smooths what jitter is left.</p>
+    <p><b>Dip to change color.</b> The pots along the bottom are real pots: put your fingertip
+    in one and keep it there for about half a second, until the ring around your fingertip fills.
+    That is the whole gesture, the way you would dip a brush and wait for the paint to take.
+    The three flat pots at the right change the brush: thin, medium, thick. The striped pot is
+    the eraser; it rubs paint back off.</p>
+    <p><b>Save keeps the painting, not the room.</b> The saved picture is your painting on the
+    page's dark ground, the way it looks while you make it. The camera picture underneath is
+    never saved and never sent anywhere.</p>
+    <p>Air Paint shares its eyes with its sibling <a href="../reading-hands/index.html">Reading Hands</a>,
+    which reads sign the same way this page reads a brush. One pair of eyes, a serious tool
+    and a toy.</p>
+  </section>
+
+  <footer>
+    <p>Hand tracking is Google's MediaPipe HandLandmarker, running in your browser.
+    No model verdicts here, just geometry: twenty-one points on your hand, and the fingertip is the brush.</p>
+    <p>An Everyday Cool workshop · Steven Powell · Built with Muse</p>
+  </footer>
+</main>
+
+<script type="module">
+import { FilesetResolver, HandLandmarker } from
+  'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs';
+
+var stage = document.getElementById('stage');
+var vid = document.getElementById('vid');
+var paint = document.getElementById('paint');
+var cursor = document.getElementById('cursor');
+var pctx = paint.getContext('2d');
+var cctx = cursor.getContext('2d');
+var stageEmpty = document.getElementById('stageEmpty');
+var statusEl = document.getElementById('status');
+var potsEl = document.getElementById('pots');
+var nowSwatch = document.getElementById('nowSwatch');
+var nowText = document.getElementById('nowText');
+function setStatus(html) { statusEl.innerHTML = html; }
+
+// ---------- palette ----------
+var COLORS = [
+  ['White', '#f4f6fb'], ['Yellow', '#f5d90a'], ['Gold', '#f2c14e'],
+  ['Orange', '#f08c3a'], ['Red', '#e5484d'], ['Rose', '#ef7d9b'],
+  ['Violet', '#b78bf0'], ['Blue', '#4f8ff7'], ['Teal', '#37d0ba'],
+  ['Green', '#58c472']
+];
+var SIZES = [['Thin', 3], ['Medium', 8], ['Thick', 18]];
+var brush = { color: COLORS[2][1], name: COLORS[2][0], size: SIZES[1][1], sizeName: SIZES[1][0], erase: false };
+var potRects = []; // {x0,y0,x1,y1,apply,el} in stage pixel space (screen space)
+
+function markSelected() {
+  potRects.forEach(function (p) {
+    var on = (p.kind === 'color' && !brush.erase && brush.color === p.value) ||
+             (p.kind === 'erase' && brush.erase) ||
+             (p.kind === 'size' && brush.size === p.value);
+    p.el.classList.toggle('sel', !!on);
+  });
+  nowSwatch.style.background = brush.erase ? 'repeating-linear-gradient(45deg,#2a3352,#2a3352 4px,#1a2138 4px,#1a2138 8px)' : brush.color;
+  nowText.textContent = brush.erase
+    ? 'Eraser, ' + brush.sizeName.toLowerCase()
+    : 'Brush: ' + brush.name + ', ' + brush.sizeName.toLowerCase();
+}
+function buildPots() {
+  COLORS.forEach(function (c) {
+    var d = document.createElement('div');
+    d.className = 'pot'; d.style.background = c[1]; d.title = c[0];
+    d.innerHTML = '<span class="lab">' + c[0] + '</span>';
+    (function (el, val, name) {
+      el.addEventListener('click', function () {
+        brush.color = val; brush.name = name; brush.erase = false; markSelected();
+      });
+      potsEl.appendChild(el);
+      potRects.push({ kind: 'color', value: val, el: el, apply: function () {
+        brush.color = val; brush.name = name; brush.erase = false; markSelected();
+      }});
+    })(d, c[1], c[0]);
+  });
+  var e = document.createElement('div');
+  e.className = 'pot erase'; e.title = 'Eraser';
+  e.innerHTML = '<span class="lab">Erase</span>';
+  e.addEventListener('click', function () { brush.erase = true; markSelected(); });
+  potsEl.appendChild(e);
+  potRects.push({ kind: 'erase', value: null, el: e, apply: function () { brush.erase = true; markSelected(); } });
+  SIZES.forEach(function (s) {
+    var d = document.createElement('div');
+    d.className = 'pot sizepot'; d.title = s[0];
+    d.innerHTML = '<i style="width:26px;height:' + Math.max(2, s[1] * 0.8) + 'px"></i>';
+    (function (el, val, name) {
+      el.addEventListener('click', function () { brush.size = val; brush.sizeName = name; markSelected(); });
+      potsEl.appendChild(el);
+      potRects.push({ kind: 'size', value: val, el: el, apply: function () {
+        brush.size = val; brush.sizeName = name; markSelected();
+      }});
+    })(d, s[1], s[0]);
+  });
+  markSelected();
+}
+function measurePots() {
+  var sr = stage.getBoundingClientRect();
+  potRects.forEach(function (p) {
+    var r = p.el.getBoundingClientRect();
+    p.x0 = r.left - sr.left; p.x1 = r.right - sr.left;
+    p.y0 = r.top - sr.top; p.y1 = r.bottom - sr.top;
+  });
+}
+
+// ---------- canvases ----------
+function fitCanvases() {
+  var w = stage.clientWidth, h = stage.clientHeight;
+  [paint, cursor].forEach(function (cv) {
+    if (cv.width !== w || cv.height !== h) {
+      var keep = null;
+      if (cv === paint && cv.width) {
+        keep = document.createElement('canvas');
+        keep.width = cv.width; keep.height = cv.height;
+        keep.getContext('2d').drawImage(cv, 0, 0);
+      }
+      cv.width = w; cv.height = h;
+      if (keep) pctx.drawImage(keep, 0, 0, w, h);
+    }
+  });
+  measurePots();
+}
+window.addEventListener('resize', fitCanvases);
+
+// Map a landmark (video-frame fractions) to stage pixels. The video is shown
+// with object-fit: cover, so apply the same crop math the browser does, or
+// the brush would drift away from the visible fingertip on non-16:9 cameras.
+// x comes back mirrored: the stage shows a selfie view.
+function tipToStage(lm) {
+  var sw = stage.clientWidth, sh = stage.clientHeight;
+  var vw = vid.videoWidth || 1280, vh = vid.videoHeight || 720;
+  var scale = Math.max(sw / vw, sh / vh);
+  var dw = vw * scale, dh = vh * scale;
+  var ox = (sw - dw) / 2, oy = (sh - dh) / 2;
+  return { x: sw - (lm.x * dw + ox), y: lm.y * dh + oy };
+}
+function dist(a, b) {
+  var dx = a.x - b.x, dy = a.y - b.y, dz = (a.z || 0) - (b.z || 0);
+  return Math.sqrt(dx * dx + dy * dy + dz * dz);
+}
+
+// ---------- painting state ----------
+var tip = null;          // smoothed fingertip in stage pixels
+var penDown = false;
+var lastPt = null;
+var dwell = { pot: null, since: 0 };
+var DWELL_MS = 450;
+
+function strokeTo(pt) {
+  if (lastPt) {
+    pctx.globalCompositeOperation = brush.erase ? 'destination-out' : 'source-over';
+    pctx.strokeStyle = brush.color;
+    pctx.lineWidth = brush.size;
+    pctx.lineCap = 'round'; pctx.lineJoin = 'round';
+    pctx.beginPath(); pctx.moveTo(lastPt.x, lastPt.y); pctx.lineTo(pt.x, pt.y); pctx.stroke();
+  }
+  lastPt = pt;
+}
+function drawCursor(now) {
+  cctx.clearRect(0, 0, cursor.width, cursor.height);
+  if (!tip) return;
+  cctx.beginPath();
+  cctx.arc(tip.x, tip.y, penDown ? brush.size / 2 + 3 : 13, 0, 6.2832);
+  cctx.strokeStyle = brush.erase ? '#9aa7bd' : brush.color;
+  cctx.lineWidth = 2.5; cctx.stroke();
+  if (penDown) {
+    cctx.beginPath();
+    cctx.arc(tip.x, tip.y, 3.5, 0, 6.2832);
+    cctx.fillStyle = brush.erase ? '#9aa7bd' : brush.color; cctx.fill();
+  }
+  if (dwell.pot) {
+    var f = Math.min(1, (now - dwell.since) / DWELL_MS);
+    cctx.beginPath();
+    cctx.arc(tip.x, tip.y, 19, -1.5708, -1.5708 + f * 6.2832);
+    cctx.strokeStyle = '#ffffff'; cctx.lineWidth = 3; cctx.stroke();
+  }
+}
+
+// ---------- hand loop ----------
+var landmarker = null, lastVideoTs = -1;
+function loop() {
+  requestAnimationFrame(loop);
+  var now = performance.now();
+  drawCursor(now);
+  if (!landmarker || !vid.videoWidth || vid.readyState < 2) return;
+  if (now <= lastVideoTs) return;
+  lastVideoTs = now;
+  var result;
+  try { result = landmarker.detectForVideo(vid, now); } catch (e) { return; }
+  if (!result.landmarks || !result.landmarks.length) {
+    tip = null; penDown = false; lastPt = null; dwell.pot = null;
+    return;
+  }
+  // The hand nearest the middle of the frame is the painter.
+  var lms = result.landmarks[0], bd = Math.abs(lms[0].x - 0.5);
+  for (var i = 1; i < result.landmarks.length; i++) {
+    var d = Math.abs(result.landmarks[i][0].x - 0.5);
+    if (d < bd) { bd = d; lms = result.landmarks[i]; }
+  }
+  var raw = tipToStage(lms[8]);
+  if (!tip) tip = raw;
+  tip = { x: tip.x + (raw.x - tip.x) * 0.45, y: tip.y + (raw.y - tip.y) * 0.45 };
+  var scaleRef = dist(lms[0], lms[9]) || 1;
+  var pinch = dist(lms[4], lms[8]) / scaleRef < 0.34;
+
+  // Pots win over painting: a fingertip resting in a pot is choosing, not drawing.
+  var inPot = null;
+  for (var j = 0; j < potRects.length; j++) {
+    var p = potRects[j];
+    if (tip.x >= p.x0 && tip.x <= p.x1 && tip.y >= p.y0 && tip.y <= p.y1) { inPot = p; break; }
+  }
+  if (inPot) {
+    penDown = false; lastPt = null;
+    if (dwell.pot !== inPot) dwell = { pot: inPot, since: now };
+    else if (now - dwell.since >= DWELL_MS) { inPot.apply(); dwell = { pot: null, since: now }; }
+    return;
+  }
+  dwell.pot = null;
+
+  if (pinch) {
+    if (!penDown) { penDown = true; lastPt = tip; }
+    strokeTo(tip);
+  } else {
+    penDown = false; lastPt = null;
+  }
+}
+
+// ---------- pointer fallback (mouse / touch paints too) ----------
+var ptrDown = false;
+function stagePt(ev) {
+  var r = stage.getBoundingClientRect();
+  return { x: ev.clientX - r.left, y: ev.clientY - r.top };
+}
+stage.addEventListener('pointerdown', function (ev) {
+  if (ev.target.closest('.pots')) return;
+  ptrDown = true; lastPt = stagePt(ev);
+});
+stage.addEventListener('pointermove', function (ev) {
+  if (!ptrDown) return;
+  strokeTo(stagePt(ev));
+});
+window.addEventListener('pointerup', function () { ptrDown = false; lastPt = null; });
+
+// ---------- camera ----------
+var camStream = null;
+document.getElementById('btnCam').addEventListener('click', async function () {
+  var btn = this;
+  if (camStream) {
+    camStream.getTracks().forEach(function (t) { t.stop(); });
+    camStream = null; vid.srcObject = null;
+    btn.textContent = 'Start camera';
+    stageEmpty.style.display = '';
+    setStatus('Camera off. Start the camera to paint with your hand, or paint with the mouse.');
+    return;
+  }
+  try {
+    try {
+      camStream = await navigator.mediaDevices.getUserMedia({
+        video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' }, audio: false
+      });
+    } catch (e1) {
+      // Some drivers/browsers abort on the sized request (AbortError, seen
+      // on Reading Hands, 2026-12-30). Fall back to the plainest ask, twice.
+      try {
+        camStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+      } catch (e2) {
+        await new Promise(function (r) { setTimeout(r, 700); });
+        camStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+      }
+    }
+    vid.srcObject = camStream;
+    await vid.play();
+    btn.textContent = 'Stop camera';
+    stageEmpty.style.display = 'none';
+    setStatus('<b>Camera on.</b> Hold your hand up, pinch to paint, dip into a pot to change color.');
+  } catch (e) {
+    setStatus('The camera didn\u2019t open (' + (e && e.name ? e.name : 'error') + '). The mouse still paints.');
+  }
+});
+
+// ---------- save & clear ----------
+document.getElementById('btnSave').addEventListener('click', function () {
+  var out = document.createElement('canvas');
+  out.width = paint.width; out.height = paint.height;
+  var octx = out.getContext('2d');
+  octx.fillStyle = '#0b0e16'; octx.fillRect(0, 0, out.width, out.height);
+  octx.drawImage(paint, 0, 0);
+  out.toBlob(function (blob) {
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'air-paint.png';
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+    setStatus('<b>Saved.</b> air-paint.png is on its way to your downloads.');
+  }, 'image/png');
+});
+document.getElementById('btnClear').addEventListener('click', function () {
+  pctx.clearRect(0, 0, paint.width, paint.height);
+  setStatus('Canvas clear. Fresh wall, same eyes.');
+});
+
+// ---------- boot ----------
+(async function () {
+  buildPots();
+  fitCanvases();
+  try {
+    var vision = await FilesetResolver.forVisionTasks(
+      'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
+    var opts = function (delegate) {
+      return {
+        baseOptions: {
+          modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',
+          delegate: delegate
+        },
+        runningMode: 'VIDEO', numHands: 2,
+        minHandDetectionConfidence: 0.5, minHandPresenceConfidence: 0.5, minTrackingConfidence: 0.5
+      };
+    };
+    try { landmarker = await HandLandmarker.createFromOptions(vision, opts('GPU')); }
+    catch (e) { landmarker = await HandLandmarker.createFromOptions(vision, opts('CPU')); }
+    setStatus('Ready. <b>Start the camera</b> and pinch to paint, or just use the mouse.');
+    requestAnimationFrame(loop);
+  } catch (e) {
+    setStatus('The hand tracker didn\u2019t load (' + (e && e.name ? e.name : 'error') + '). The mouse still paints.');
+  }
+})();
+</script>
+</body>
+</html>
