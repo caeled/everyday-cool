@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Air Paint VR · Everyday Cool</title>
+<meta name="description" content="Paint in the volume of the room you are standing in. Passthrough on the Quest: your real room is the canvas, the painting stays where you left it.">
+<script src="https://aframe.io/releases/1.7.0/aframe.min.js"></script>
+<style>
+  :root{
+    --ink:#e8ecf4; --dim:#9aa7bd; --faint:#6b7690;
+    --bg:#0b0e16; --panel:#12172a; --panel2:#171e36; --line:#26304f;
+    --gold:#f2c14e; --teal:#37d0ba; --rose:#ef7d9b;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{background:var(--bg);color:var(--ink);
+    font-family:ui-rounded,"Avenir Next","Segoe UI",system-ui,-apple-system,sans-serif;
+    line-height:1.55}
+  main{max-width:1008px;margin:0 auto;padding:28px 18px 64px}
+  .eyebrow{letter-spacing:.22em;font-size:12px;color:var(--gold);text-transform:uppercase;margin:0 0 10px}
+  h1{font-size:clamp(32px,5.4vw,48px);line-height:1.04;margin:0 0 12px;font-weight:800}
+  .premise{font-size:clamp(16px,2.4vw,19px);color:var(--dim);max-width:46em;margin:0 0 18px}
+  .premise b{color:var(--ink)}
+  .bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:14px 0 4px}
+  button,.filebtn{background:var(--panel2);color:var(--ink);border:1px solid var(--line);
+    border-radius:999px;padding:10px 20px;font:inherit;font-size:15px;cursor:pointer}
+  button:hover,.filebtn:hover{border-color:var(--gold)}
+  #btnAR{background:var(--gold);color:#171106;font-weight:700;border-color:var(--gold)}
+  button[disabled]{opacity:.45;cursor:default}
+  .status{color:var(--dim);margin:10px 0 0;font-size:16px}
+  .status b{color:var(--ink)}
+  .paletteRow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px}
+  .sw{width:34px;height:34px;border-radius:50%;border:2px solid rgba(255,255,255,.25);cursor:pointer;padding:0}
+  .sw.sel{border-color:#fff;transform:scale(1.15)}
+  .sw.erase{background:repeating-linear-gradient(45deg,#2a3352,#2a3352 5px,#1a2138 5px,#1a2138 10px)}
+  .sz{border-radius:12px;width:40px;height:32px;display:flex;align-items:center;justify-content:center;padding:0}
+  .sz i{display:block;background:var(--ink);border-radius:99px;width:22px}
+  .sz.sel{border-color:#fff}
+  #stageWrap{position:relative;border:1px solid var(--line);border-radius:18px;overflow:hidden;background:#04050c}
+  a-scene{display:block;width:100%;height:56vh;min-height:340px}
+  section.prose{margin-top:30px;max-width:46em}
+  section.prose h2{font-size:22px;margin:0 0 8px}
+  section.prose p{color:var(--dim)}
+  section.prose b{color:var(--ink)}
+  section.prose a{color:var(--gold)}
+  footer{margin-top:40px;color:var(--faint);font-size:13.5px;max-width:46em}
+  footer a{color:var(--dim)}
+</style>
+</head>
+<body>
+<main>
+  <p class="eyebrow">Everyday Cool · Make &amp; Play</p>
+  <h1>Air Paint VR</h1>
+  <p class="premise">The flat page's sibling, stood up in the room. Put the headset on and the
+  <b>room you are standing in is the canvas</b>: passthrough shows your real walls, and the paint
+  hangs in the air of it. Your <b>right hand is the brush</b> — pinch, or pull the trigger, to lay
+  paint down. Your <b>left hand holds the palette</b>; dip the brush in a pot to take that color.
+  The painting <b>stays where you left it</b>: it is saved as strokes, not a picture, and the room
+  picks it back up when you return. Leave a message by the door. It will be there in the morning.</p>
+
+  <div class="bar">
+    <button id="btnAR">Enter the room (passthrough)</button>
+    <button id="btnVR">Enter VR instead</button>
+    <button id="btnSave">Save the painting</button>
+    <label class="filebtn">Load a painting<input type="file" id="fileLoad" accept=".json,application/json" hidden></label>
+    <button id="btnClear">Clear the room</button>
+  </div>
+  <p class="status" id="status">Loading the room…</p>
+
+  <div class="paletteRow" id="paletteRow" aria-label="Brush colors for painting on this screen"></div>
+
+  <div id="stageWrap" style="margin-top:16px">
+    <a-scene id="scene" background="color: #0b0e16" renderer="alpha: true; antialias: true"
+      webxr="optionalFeatures: local-floor, bounded-floor" vr-mode-ui="enabled: false">
+      <a-entity id="rig" position="0 0 0">
+        <a-entity id="cam" camera="near: 0.05; far: 80" look-controls="pointerLockEnabled: false" position="0 1.6 0"></a-entity>
+      </a-entity>
+
+      <a-entity id="handL" laser-controls="hand: left" raycaster="objects: .clickable; far: 30"></a-entity>
+      <a-entity id="handR" laser-controls="hand: right" raycaster="objects: .clickable; far: 30">
+        <a-entity id="tipR" position="0 0 -0.05"></a-entity>
+      </a-entity>
+      <a-entity id="handTrackL" hand-tracking-controls="hand: left"></a-entity>
+      <a-entity id="handTrackR" hand-tracking-controls="hand: right">
+        <a-entity id="tipRT" position="0 0.02 -0.09"></a-entity>
+      </a-entity>
+
+      <a-entity light="type: ambient; intensity: 0.9; color: #ffffff"></a-entity>
+
+      <!-- the painting lives here -->
+      <a-entity id="paintRoot"></a-entity>
+
+      <!-- brush tip marker -->
+      <a-sphere id="brushTip" radius="0.011" color="#f2c14e" material="shader: flat"></a-sphere>
+
+      <!-- the palette, held by the left hand -->
+      <a-entity id="palette">
+        <a-plane width="0.30" height="0.21" color="#12172a" material="shader: flat; opacity: 0.92; transparent: true"
+          position="0 0 0"></a-plane>
+        <a-entity id="pots"></a-entity>
+        <a-sphere id="palNow" radius="0.013" color="#f2c14e" material="shader: flat" position="0 0.128 0.004"></a-sphere>
+        <a-text id="palLabel" value="GOLD" align="center" width="0.55" color="#e8ecf4" position="0 0.128 0.004"></a-text>
+      </a-entity>
+
+      <!-- starter sign -->
+      <a-entity id="sign" position="0 1.62 -1.7">
+        <a-plane width="1.06" height="0.34" color="#12172a" material="shader: flat; opacity: 0.88; transparent: true"></a-plane>
+        <a-text value="AIR PAINT\nRight hand: pinch or squeeze to paint.\nLeft hand holds the palette — dip the brush in a pot.\nWhat you paint stays in the room."
+          align="center" width="1.0" color="#e8ecf4" position="0 0 0.006" line-height="1.5"></a-text>
+      </a-entity>
+    </a-scene>
+  </div>
+
+  <section class="prose">
+    <h2>Leaving messages</h2>
+    <p>The painting is saved as <b>strokes</b> — where each line runs, its color and its thickness —
+    never as a flat image, so it can be stood inside of again. The room <b>remembers on its own</b>:
+    every stroke is kept in this browser on this headset, and the next visit finds the room as it
+    was left. <b>Save the painting</b> writes the strokes to a file you can keep or hand to someone;
+    <b>Load a painting</b> on this page, before you put the headset on, hangs that painting in the
+    room in place of the current one.</p>
+    <p>One honest limit: the painting is anchored to the room as the headset maps it. Keep the same
+    playspace and the messages stay on their walls. Redraw the boundary or move to a different room
+    and a saved painting can land shifted, the way furniture does when a room is rearranged around it.</p>
+    <p>On this screen, without a headset: drag with the mouse to paint on the wall in front of you,
+    and use the color row above the frame. What you draw here is the same painting the headset sees.
+    The flat sibling is <a href="../air-paint/index.html">Air Paint</a>; the serious one is
+    <a href="../reading-hands/index.html">Reading Hands</a>.</p>
+  </section>
+
+  <footer>
+    <p>Built on A-Frame and WebXR, in the pattern of the other Everyday Cool rooms.
+    Painting is geometry in your browser; nothing is uploaded.</p>
+    <p>An Everyday Cool workshop · Steven Powell · Built with Muse</p>
+  </footer>
+</main>
+
+<script>
+(function () {
+  'use strict';
+  var COLORS = [
+    ['White', '#f4f6fb'], ['Yellow', '#f5d90a'], ['Gold', '#f2c14e'],
+    ['Orange', '#f08c3a'], ['Red', '#e5484d'], ['Rose', '#ef7d9b'],
+    ['Violet', '#b78bf0'], ['Blue', '#4f8ff7'], ['Teal', '#37d0ba'],
+    ['Green', '#58c472']
+  ];
+  var SIZES = [['Thin', 0.005], ['Medium', 0.011], ['Thick', 0.02]];
+  var brush = { color: COLORS[2][1], name: COLORS[2][0], radius: SIZES[1][1], sizeName: SIZES[1][0], erase: false };
+
+  var sceneEl = document.getElementById('scene');
+  var paintRoot = document.getElementById('paintRoot');
+  var brushTipEl = document.getElementById('brushTip');
+  var paletteEl = document.getElementById('palette');
+  var potsEl = document.getElementById('pots');
+  var palNow = document.getElementById('palNow');
+  var palLabel = document.getElementById('palLabel');
+  var statusEl = document.getElementById('status');
+  function setStatus(html) { statusEl.innerHTML = html; }
+
+  var strokes = [];        // {mesh, color, radius, points:[Vector3]}
+  var cur = null;          // stroke in progress
+  var penDown = false;
+  var autosaveTimer = null;
+
+  // ---------- brush state ----------
+  function refreshBrushUI() {
+    brushTipEl.setAttribute('color', brush.erase ? '#9aa7bd' : brush.color);
+    brushTipEl.setAttribute('radius', brush.radius + 0.004);
+    palNow.setAttribute('color', brush.erase ? '#9aa7bd' : brush.color);
+    palLabel.setAttribute('value', (brush.erase ? 'ERASE' : brush.name.toUpperCase()) + ' · ' + brush.sizeName.toUpperCase());
+    document.querySelectorAll('#paletteRow .sw').forEach(function (el) {
+      el.classList.toggle('sel', el.dataset.color === brush.color && !brush.erase);
+    });
+    document.querySelectorAll('#paletteRow .sz').forEach(function (el) {
+      el.classList.toggle('sel', +el.dataset.radius === brush.radius);
+    });
+    var er = document.querySelector('#paletteRow .sw.erase');
+    if (er) er.classList.toggle('sel', brush.erase);
+  }
+
+  // ---------- strokes ----------
+  function tubeFor(points, radius) {
+    if (points.length < 2) return null;
+    var curve = new THREE.CatmullRomCurve3(points);
+    var segs = Math.min(260, Math.max(4, points.length * 2));
+    return new THREE.TubeGeometry(curve, segs, radius, 7, false);
+  }
+  function makeStrokeMesh(color, radius) {
+    var mesh = new THREE.Mesh(new THREE.BufferGeometry(),
+      new THREE.MeshBasicMaterial({ color: color }));
+    var el = document.createElement('a-entity');
+    el.setObject3D('mesh', mesh);
+    paintRoot.appendChild(el);
+    return { mesh: mesh, el: el, color: color, radius: radius, points: [] };
+  }
+  function redrawStroke(s) {
+    var g = tubeFor(s.points, s.radius);
+    if (g) { s.mesh.geometry.dispose(); s.mesh.geometry = g; }
+  }
+  function beginStroke() {
+    cur = makeStrokeMesh(brush.color, brush.radius);
+    cur.points = [];
+  }
+  function addPoint(p) {
+    if (!cur) return;
+    var last = cur.points[cur.points.length - 1];
+    if (last && last.distanceTo(p) < 0.018) return;
+    cur.points.push(p.clone());
+    if (cur.points.length === 1) {
+      var dot = new THREE.Mesh(new THREE.SphereGeometry(cur.radius, 10, 8),
+        new THREE.MeshBasicMaterial({ color: cur.color }));
+      dot.position.copy(p);
+      cur.el.setObject3D('dot', dot);
+    } else {
+      var d = cur.el.getObject3D('dot');
+      if (d) { cur.el.removeObject3D('dot'); }
+      redrawStroke(cur);
+    }
+    if (cur.points.length > 420) { endStroke(); beginStroke(); }
+  }
+  function endStroke() {
+    if (!cur) return;
+    if (cur.points.length) { strokes.push(cur); scheduleAutosave(); }
+    else { paintRoot.removeChild(cur.el); }
+    cur = null;
+  }
+  function eraseNear(p) {
+    var reach = brush.radius + 0.03;
+    for (var i = strokes.length - 1; i >= 0; i--) {
+      var s = strokes[i], hit = false;
+      for (var j = 0; j < s.points.length; j++) {
+        if (s.points[j].distanceTo(p) < reach + s.radius) { hit = true; break; }
+      }
+      if (hit) {
+        paintRoot.removeChild(s.el);
+        strokes.splice(i, 1);
+        scheduleAutosave();
+      }
+    }
+  }
+  function clearAll() {
+    strokes.forEach(function (s) { paintRoot.removeChild(s.el); });
+    strokes = [];
+    if (cur) { paintRoot.removeChild(cur.el); cur = null; }
+    scheduleAutosave();
+  }
+
+  // ---------- save / load ----------
+  function serialize() {
+    return {
+      app: 'air-paint-vr', version: 1,
+      strokes: strokes.map(function (s) {
+        return { c: s.color, r: s.radius, pts: s.points.map(function (p) {
+          return [+p.x.toFixed(4), +p.y.toFixed(4), +p.z.toFixed(4)];
+        }) };
+      })
+    };
+  }
+  function restore(data) {
+    if (!data || data.app !== 'air-paint-vr' || !Array.isArray(data.strokes)) return false;
+    clearAll();
+    data.strokes.forEach(function (sd) {
+      var s = makeStrokeMesh(sd.c, sd.r);
+      s.points = sd.pts.map(function (a) { return new THREE.Vector3(a[0], a[1], a[2]); });
+      if (s.points.length === 1) {
+        var dot = new THREE.Mesh(new THREE.SphereGeometry(s.radius, 10, 8),
+          new THREE.MeshBasicMaterial({ color: s.color }));
+        dot.position.copy(s.points[0]);
+        s.el.setObject3D('dot', dot);
+      } else { redrawStroke(s); }
+      strokes.push(s);
+    });
+    scheduleAutosave();
+    return true;
+  }
+  function scheduleAutosave() {
+    clearTimeout(autosaveTimer);
+    autosaveTimer = setTimeout(function () {
+      try { localStorage.setItem('air-paint-vr-autosave', JSON.stringify(serialize())); } catch (e) {}
+    }, 300);
+  }
+  document.getElementById('btnSave').addEventListener('click', function () {
+    var blob = new Blob([JSON.stringify(serialize())], { type: 'application/json' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'air-paint-vr-painting.json';
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+    setStatus('<b>Saved.</b> The painting is a file of strokes now — load it any time to hang it back in the room.');
+  });
+  document.getElementById('fileLoad').addEventListener('change', function () {
+    var f = this.files && this.files[0];
+    if (!f) return;
+    var rd = new FileReader();
+    rd.onload = function () {
+      try {
+        if (restore(JSON.parse(rd.result))) {
+          setStatus('<b>Loaded.</b> That painting is hanging in the room now, in place of the old one.');
+        } else { setStatus('That file isn\u2019t an Air Paint VR painting.'); }
+      } catch (e) { setStatus('That file couldn\u2019t be read as a painting.'); }
+    };
+    rd.readAsText(f);
+    this.value = '';
+  });
+  document.getElementById('btnClear').addEventListener('click', function () {
+    clearAll();
+    setStatus('Room clear. Fresh walls.');
+  });
+
+  // ---------- palette (in the room) ----------
+  var potDefs = [];
+  COLORS.forEach(function (c, i) {
+    potDefs.push({ kind: 'color', value: c[1], name: c[0],
+      x: -0.12 + (i % 5) * 0.06, y: 0.055 - Math.floor(i / 5) * 0.06, r: 0.024 });
+  });
+  potDefs.push({ kind: 'erase', x: -0.12, y: -0.075, r: 0.02, label: 'ERASE' });
+  SIZES.forEach(function (s, i) {
+    potDefs.push({ kind: 'size', value: s[1], name: s[0], x: -0.06 + i * 0.055, y: -0.075, r: 0.012 + i * 0.005, label: s[0].toUpperCase() });
+  });
+  potDefs.push({ kind: 'save', x: 0.075, y: -0.075, r: 0.02, label: 'SAVE' });
+  potDefs.push({ kind: 'clear', x: 0.125, y: -0.075, r: 0.02, label: 'CLEAR' });
+  var potEls = [];
+  potDefs.forEach(function (d) {
+    var el = document.createElement('a-circle');
+    el.setAttribute('radius', d.r);
+    el.setAttribute('position', d.x + ' ' + d.y + ' 0.004');
+    el.setAttribute('material', 'shader: flat');
+    el.setAttribute('color', d.kind === 'color' ? d.value :
+      d.kind === 'size' ? '#e8ecf4' : d.kind === 'erase' ? '#5a6480' : '#26304f');
+    if (d.label) {
+      var t = document.createElement('a-text');
+      t.setAttribute('value', d.label);
+      t.setAttribute('align', 'center');
+      t.setAttribute('width', '0.34');
+      t.setAttribute('color', '#e8ecf4');
+      t.setAttribute('position', '0 -0.032 0.002');
+      el.appendChild(t);
+    }
+    el.classList.add('clickable');
+    el.dataset.pot = potDefs.indexOf(d);
+    potsEl.appendChild(el);
+    potEls.push(el);
+  });
+  var dipLockUntil = 0;
+  function applyPot(d) {
+    if (d.kind === 'color') { brush.color = d.value; brush.name = d.name; brush.erase = false; }
+    else if (d.kind === 'size') { brush.radius = d.value; brush.sizeName = d.name; }
+    else if (d.kind === 'erase') { brush.erase = true; }
+    else if (d.kind === 'save') { document.getElementById('btnSave').click(); return; }
+    else if (d.kind === 'clear') { clearAll(); return; }
+    refreshBrushUI();
+  }
+  // Palette clicks by laser or mouse funnel through one guarded act, the
+  // Cathedral pattern: a trigger pull delivers triggerdown at the press and
+  // a click at the release, and both mean the one pull.
+  var lastPotAct = 0;
+  potsEl.addEventListener('click', function (ev) {
+    var now = performance.now();
+    if (now - lastPotAct < 450) return;
+    lastPotAct = now;
+    var idx = ev.target && ev.target.dataset ? +ev.target.dataset.pot : NaN;
+    if (!isNaN(idx) && potDefs[idx]) applyPot(potDefs[idx]);
+  });
+
+  // ---------- desktop palette row ----------
+  var rowEl = document.getElementById('paletteRow');
+  COLORS.forEach(function (c) {
+    var b = document.createElement('button');
+    b.className = 'sw'; b.style.background = c[1]; b.title = c[0]; b.dataset.color = c[1];
+    b.addEventListener('click', function () { brush.color = c[1]; brush.name = c[0]; brush.erase = false; refreshBrushUI(); });
+    rowEl.appendChild(b);
+  });
+  var eb = document.createElement('button');
+  eb.className = 'sw erase'; eb.title = 'Eraser';
+  eb.addEventListener('click', function () { brush.erase = true; refreshBrushUI(); });
+  rowEl.appendChild(eb);
+  SIZES.forEach(function (s) {
+    var b = document.createElement('button');
+    b.className = 'sz'; b.title = s[0]; b.dataset.radius = s[1];
+    b.innerHTML = '<i style="height:' + Math.max(2, s[1] * 700) + 'px"></i>';
+    b.addEventListener('click', function () { brush.radius = s[1]; brush.sizeName = s[0]; refreshBrushUI(); });
+    rowEl.appendChild(b);
+  });
+
+  // ---------- input: pen ----------
+  // Pen state is a plain boolean per gesture: triggerdown/pinchstarted put
+  // it down, triggerup/pinchended lift it. Click events never touch the pen,
+  // so the Quest's release-click cannot double the stroke (Cathedral rule).
+  function penOn() {
+    if (penDown) return;
+    penDown = true;
+    if (!brush.erase) beginStroke();
+  }
+  function penOff() {
+    if (!penDown) return;
+    penDown = false;
+    endStroke();
+  }
+  ['handR', 'handTrackR'].forEach(function (id) {
+    var el = document.getElementById(id);
+    el.addEventListener('triggerdown', penOn);
+    el.addEventListener('triggerup', penOff);
+    el.addEventListener('pinchstarted', penOn);
+    el.addEventListener('pinchended', penOff);
+  });
+
+  // ---------- per-frame: tip, palette, painting ----------
+  var tipObj = new THREE.Object3D();
+  var _v1 = new THREE.Vector3(), _v2 = new THREE.Vector3(), _q = new THREE.Quaternion();
+  function activeTip() {
+    var ht = document.getElementById('tipRT');
+    ht.object3D.getWorldPosition(_v1);
+    if (_v1.lengthSq() > 0.0001) return ht;
+    return document.getElementById('tipR');
+  }
+  function activeLeft() {
+    var ht = document.getElementById('handTrackL');
+    ht.object3D.getWorldPosition(_v1);
+    if (_v1.lengthSq() > 0.0001) return ht;
+    return document.getElementById('handL');
+  }
+  var frame = 0;
+  function tick() {
+    requestAnimationFrame(tick);
+    if (!sceneEl.object3D) return;
+    frame++;
+    var tipEl = activeTip();
+    tipEl.object3D.getWorldPosition(_v1);
+    brushTipEl.object3D.position.copy(_v1);
+
+    // palette rides the left hand
+    var left = activeLeft();
+    left.object3D.getWorldPosition(_v2);
+    left.object3D.getWorldQuaternion(_q);
+    paletteEl.object3D.position.copy(_v2);
+    paletteEl.object3D.quaternion.copy(_q);
+    paletteEl.object3D.translateY(0.05);
+    paletteEl.object3D.translateZ(0.03);
+
+    if (penDown) {
+      if (brush.erase) eraseNear(_v1); else addPoint(_v1);
+    }
+    // dipping: brush tip resting in a pot chooses it
+    if (frame % 3 === 0 && performance.now() > dipLockUntil) {
+      paletteEl.object3D.getWorldPosition(_v2);
+      if (_v1.distanceTo(_v2) < 0.30) {
+        for (var i = 0; i < potEls.length; i++) {
+          potEls[i].object3D.getWorldPosition(_v2);
+          if (_v1.distanceTo(_v2) < 0.042) {
+            applyPot(potDefs[i]);
+            dipLockUntil = performance.now() + 600;
+            if (penDown && !brush.erase) { /* color changed mid-stroke: start fresh */ endStroke(); beginStroke(); }
+            break;
+          }
+        }
+      }
+    }
+  }
+
+  // ---------- desktop painting (mouse on the wall) ----------
+  var mouseDown = false;
+  function wallPoint(ev) {
+    var rect = sceneEl.renderer.domElement.getBoundingClientRect();
+    var nx = ((ev.clientX - rect.left) / rect.width) * 2 - 1;
+    var ny = -((ev.clientY - rect.top) / rect.height) * 2 + 1;
+    var cam = sceneEl.camera;
+    if (!cam) return null;
+    var vec = new THREE.Vector3(nx, ny, 0.5).unproject(cam);
+    var dir = vec.sub(cam.getWorldPosition(new THREE.Vector3())).normalize();
+    var origin = cam.getWorldPosition(new THREE.Vector3());
+    var distToPlane = (-1.4 - origin.z) / dir.z;
+    if (distToPlane < 0) return null;
+    return origin.add(dir.multiplyScalar(distToPlane));
+  }
+  sceneEl.addEventListener('loaded', function () {
+    var c = sceneEl.renderer.domElement;
+    c.addEventListener('pointerdown', function (ev) {
+      if (sceneEl.is('vr-mode')) return;
+      mouseDown = true;
+      if (!brush.erase) { beginStroke(); var p = wallPoint(ev); if (p) addPoint(p); }
+    });
+    c.addEventListener('pointermove', function (ev) {
+      if (!mouseDown || sceneEl.is('vr-mode')) return;
+      var p = wallPoint(ev);
+      if (!p) return;
+      if (brush.erase) eraseNear(p); else addPoint(p);
+    });
+    window.addEventListener('pointerup', function () {
+      if (mouseDown) { mouseDown = false; endStroke(); }
+    });
+    // restore what was left in the room
+    try {
+      var saved = localStorage.getItem('air-paint-vr-autosave');
+      if (saved) {
+        var data = JSON.parse(saved);
+        if (data && data.strokes && data.strokes.length) {
+          restore(data);
+          setStatus('<b>The room kept your painting.</b> ' + data.strokes.length +
+            ' stroke' + (data.strokes.length === 1 ? '' : 's') + ' hanging where you left them.');
+        } else { setStatus('Ready. Blank walls, for now.'); }
+      } else { setStatus('Ready. Blank walls, for now.'); }
+    } catch (e) { setStatus('Ready.'); }
+    refreshBrushUI();
+    requestAnimationFrame(tick);
+  });
+
+  // ---------- entering the room ----------
+  var camEl = document.getElementById('cam');
+  sceneEl.addEventListener('enter-vr', function () {
+    camEl.setAttribute('position', '0 0 0');
+    if (sceneEl.is('ar-mode')) { sceneEl.removeAttribute('background'); }
+    else { sceneEl.setAttribute('background', 'color: #0b0e16'); }
+  });
+  sceneEl.addEventListener('exit-vr', function () {
+    camEl.setAttribute('position', '0 1.6 0');
+    sceneEl.setAttribute('background', 'color: #0b0e16');
+  });
+  var btnAR = document.getElementById('btnAR');
+  if (navigator.xr && navigator.xr.isSessionSupported) {
+    navigator.xr.isSessionSupported('immersive-ar').then(function (ok) {
+      if (!ok) { btnAR.disabled = true; btnAR.textContent = 'Passthrough not offered on this device'; }
+    }).catch(function () {});
+  }
+  btnAR.addEventListener('click', function () {
+    if (sceneEl.enterAR) sceneEl.enterAR();
+    else setStatus('This browser doesn\u2019t offer passthrough AR here. The VR door still works.');
+  });
+  document.getElementById('btnVR').addEventListener('click', function () { sceneEl.enterVR(); });
+
+  refreshBrushUI();
+})();
+</script>
+</body>
+</html>
