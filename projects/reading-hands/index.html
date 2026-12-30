@@ -188,7 +188,12 @@ function normalize(lms) {
   if (scale < 1e-6) scale = 1;
   var out = new Float32Array(FEAT);
   for (var i = 0; i < 21; i++) {
-    out[i * 3] = (lms[i].x - wx) / scale;
+    // Mirror x: the page shows the signer a selfie view, but the raw camera
+    // frame hands the model a mirror-image hand, and fingerspelling shapes
+    // are chiral (thumb side matters). Feed the model the hand as the
+    // signer presents it. (Field test 2026-12-30: raw feed read every
+    // letter wrong; this flip is the fix under test.)
+    out[i * 3] = -(lms[i].x - wx) / scale;
     out[i * 3 + 1] = (lms[i].y - wy) / scale;
     out[i * 3 + 2] = (lms[i].z - wz) / scale;
   }
