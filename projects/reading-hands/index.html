@@ -426,9 +426,20 @@ document.getElementById('btnCam').addEventListener('click', async function () {
     return;
   }
   try {
-    camStream = await navigator.mediaDevices.getUserMedia({
-      video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' }, audio: false
-    });
+    try {
+      camStream = await navigator.mediaDevices.getUserMedia({
+        video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' }, audio: false
+      });
+    } catch (e1) {
+      // Some drivers/browsers abort on the sized request (AbortError). Fall
+      // back to the plainest possible ask, twice, before giving up.
+      try {
+        camStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+      } catch (e2) {
+        await new Promise(function (r) { setTimeout(r, 700); });
+        camStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+      }
+    }
     vid.srcObject = camStream;
     await vid.play();
     state.source = 'camera';
