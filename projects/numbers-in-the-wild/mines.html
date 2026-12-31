@@ -51,6 +51,11 @@
   .cell.open{background:#fbf9f1;border-color:#e0dcc9;cursor:default;box-shadow:inset 0 1px 3px rgba(38,50,64,.08)}
   .cell.open.num{cursor:pointer}
   .cell.boom{background:#f3c1c9;border-color:var(--bad)}
+  .cell.hint{outline:3px solid #e0a100;outline-offset:1px;z-index:1;animation:hintpulse 1.1s ease-in-out 3}
+  .cell.hint.hintmine{outline-color:var(--bad)}
+  .cell.hintsrc{box-shadow:0 0 0 3px rgba(43,80,200,.55) inset}
+  @keyframes hintpulse{50%{outline-offset:4px}}
+  @media (prefers-reduced-motion:reduce){.cell.hint{animation:none}}
   .cell.wrongflag::after{content:"✗";position:absolute;top:-3px;right:1px;font-size:12px;color:var(--bad);font-weight:900}
   .n1{color:#2b50c8}.n2{color:#2e7d32}.n3{color:#d32f2f}.n4{color:#1a237e}
   .n5{color:#8e2323}.n6{color:#00838f}.n7{color:#212121}.n8{color:#757575}
@@ -86,7 +91,8 @@
     <div class="diffs" id="diffs" role="group" aria-label="Difficulty"></div>
     <div class="tools">
       <button id="btnFlagMode" class="secondary" type="button" aria-pressed="false">🚩 Flag mode: off</button>
-      <span class="small">Left-click opens a square · right-click (or flag mode, or a long press) plants a flag · click a number whose flags are complete to chord.</span>
+      <button id="btnHint" class="secondary" type="button" title="Show one square the numbers can prove, and why">💡 Hint</button>
+      <span class="small">Left-click opens a square · right-click (or flag mode, or a long press) plants a flag · click a number whose flags are complete to chord · 💡 Hint shows one square the numbers can prove, and why.</span>
     </div>
     <div class="hud">
       <div><span class="lab">Mines left</span><b id="hMines">10</b></div>
@@ -94,7 +100,7 @@
       <div><span class="lab">Time</span><b id="hTime">0</b></div>
       <div><span class="lab">Field</span><b id="hField">Not planted yet</b></div>
     </div>
-    <p class="statusline" id="statusLine">The field is planted <em>after</em> your first click, around it — so the first click is never a mine. That is the modern classic rule, and it is stated here rather than hidden.</p>
+    <p class="statusline" id="statusLine" aria-live="polite">The field is planted <em>after</em> your first click, around it — so the first click is never a mine. That is the modern classic rule, and it is stated here rather than hidden.</p>
     <div class="board-scroll"><div class="board" id="board" aria-label="Minefield"></div></div>
     <div id="verdictSlot"></div>
   </div>
@@ -377,9 +383,77 @@ const MinesCore = (() => {
     return 'unknown';
   }
 
+  /* ---- The hint: one square the board can prove ----
+     Reads only what the player can see (revealed numbers, the mine
+     count, and the player's flags taken as asserted mines) and returns
+     the simplest proof it can find:
+       { kind: 'safe' | 'mine', idx, rule: 'satisfied' | 'full' | 'chain', from }
+       { kind: 'start' }        nothing is planted yet
+       { kind: 'inconsistent' } the flags and numbers cannot all be true
+       { kind: 'guess' }        no covered square can be proved either way
+       { kind: 'unknown' }      the search budget ran out before a proof
+     It never peeks at state.mine. Single-number rules come first because
+     they are the ones a player can learn; the backtracking checker is the
+     fallback for longer chains. */
+  function findHint(state, totalBudget) {
+    if (state.over) return null;
+    if (!state.generated) return { kind: 'start' };
+    const n = state.cols * state.rows;
+    const covered = i => !state.revealed[i] && !state.flagged[i];
+    let anyCovered = -1;
+    for (let i = 0; i < n; i++) if (covered(i)) { anyCovered = i; break; }
+    if (anyCovered < 0) return { kind: 'guess' };
+
+    // Is the position consistent at all? (A wrong flag can make it impossible.)
+    const probe = { nodes: 400000 };
+    const okSafe = consistentExists(state, anyCovered, 0, probe);
+    const okMine = okSafe === false ? consistentExists(state, anyCovered, 1, probe) : true;
+    if (okSafe === false && okMine === false) return { kind: 'inconsistent' };
+
+    // 1 · Single-number rules, safe squares first.
+    let fullHint = null;
+    for (let i = 0; i < n; i++) {
+      if (!state.revealed[i] || state.mine[i] || state.count[i] <= 0) continue;
+      let flaggedN = 0; const open = [];
+      for (const j of neighboursOf(state.cols, state.rows, i)) {
+        if (state.flagged[j]) flaggedN++; else if (!state.revealed[j]) open.push(j);
+      }
+      if (!open.length) continue;
+      if (flaggedN === state.count[i]) return { kind: 'safe', idx: open[0], rule: 'satisfied', from: i };
+      if (!fullHint && flaggedN + open.length === state.count[i]) fullHint = { kind: 'mine', idx: open[0], rule: 'full', from: i };
+    }
+    if (fullHint) return fullHint;
+
+    // 2 · The checker, over frontier squares first, under a shared budget.
+    const frontier = [], quiet = [];
+    for (let i = 0; i < n; i++) {
+      if (!covered(i)) continue;
+      const touches = neighboursOf(state.cols, state.rows, i).some(j => state.revealed[j]);
+      (touches ? frontier : quiet).push(i);
+    }
+    let left = totalBudget || 3000000, ranOut = false, convicted = -1;
+    for (const i of frontier.concat(quiet.length <= 40 ? quiet : [])) {
+      if (left <= 0) { ranOut = true; break; }
+      const b = { nodes: Math.min(200000, left) };
+      const canBeMine = consistentExists(state, i, 1, b);
+      left -= Math.min(200000, left) - Math.max(b.nodes, 0);
+      if (canBeMine === null) { ranOut = true; continue; }
+      if (canBeMine === false) return { kind: 'safe', idx: i, rule: 'chain', from: -1 };
+      if (convicted < 0) {
+        const b2 = { nodes: Math.min(200000, Math.max(left, 0)) };
+        const canBeSafe = consistentExists(state, i, 0, b2);
+        left -= Math.min(200000, Math.max(left, 0)) - Math.max(b2.nodes, 0);
+        if (canBeSafe === false) convicted = i;
+        else if (canBeSafe === null) ranOut = true;
+      }
+    }
+    if (convicted >= 0) return { kind: 'mine', idx: convicted, rule: 'chain', from: -1 };
+    return { kind: ranOut ? 'unknown' : 'guess' };
+  }
+
   return { makeRng, DIFFICULTIES, density, neighboursOf, newGame, fromMines,
            computeCounts, generate, isMine, minesLeft, toggleFlag,
-           revealCell, chord, cloneState, consistentExists, classifyClick };
+           revealCell, chord, cloneState, consistentExists, classifyClick, findHint };
 })();
 /* === END CORE === */
 
@@ -395,6 +469,7 @@ const MinesCore = (() => {
   let flagMode = false;
   let startedAt = null, timerId = null, elapsed = 0;
   let steppedIdx = -1;
+  let hintIdx = -1, hintSrc = -1, hintMine = false, hintsUsed = 0;
 
   /* Difficulty buttons, densities printed — density IS the difficulty. */
   el('diffs').innerHTML = Object.values(C.DIFFICULTIES).map(d =>
@@ -447,6 +522,8 @@ const MinesCore = (() => {
       } else if (state.over === 'won' && state.mine[i]) {
         txt = '🚩';
       }
+      if (i === hintIdx) cls += ' hint' + (hintMine ? ' hintmine' : '');
+      if (i === hintSrc) cls += ' hintsrc';
       b.className = cls;
       b.textContent = txt;
       b.setAttribute('aria-label', cellLabel(i));
@@ -472,7 +549,7 @@ const MinesCore = (() => {
       const total = state.cols * state.rows - state.mines;
       setStatus('Every safe square is open.');
       verdict(`<div class="verdict good"><b class="headline">Field cleared ✓</b>
-        <p>All ${total} safe squares are open, in ${elapsed} second${elapsed === 1 ? '' : 's'} with ${state.flagsUsed} flags planted.
+        <p>All ${total} safe squares are open, in ${elapsed} second${elapsed === 1 ? '' : 's'} with ${state.flagsUsed} flags planted${hintsUsed ? ` and ${hintsUsed} hint${hintsUsed === 1 ? '' : 's'} asked` : ''}.
         The flags never had to be perfect — the counting did. Every number on this board was a census, and you read them all the way down.</p></div>`);
     } else {
       /* Rebuild the position as the player saw it when they decided, and
@@ -506,12 +583,42 @@ const MinesCore = (() => {
     finishIfOver(res);
   }
 
+  function clearHint() { hintIdx = -1; hintSrc = -1; hintMine = false; }
+  function where(i) { return `row ${Math.floor(i / state.cols) + 1}, column ${(i % state.cols) + 1}`; }
+
+  /* The hint asks the core for one provable square and says why, in the
+     same census language the lesson uses. It never looks at the mines. */
+  function doHint() {
+    if (state.over) return;
+    const h = C.findHint(state);
+    clearHint();
+    if (!h) return;
+    if (h.kind === 'start') { setStatus('Nothing is planted yet. Open any square: the first click is always safe, so there is nothing to prove.'); render(); return; }
+    if (h.kind === 'inconsistent') { setStatus('<b>Hint:</b> the numbers and your flags cannot all be true at once, so at least one flag sits on a safe square. Recount the flags around your most recent numbers before trusting any deduction.'); render(); return; }
+    if (h.kind === 'guess') { setStatus('<b>Hint:</b> no covered square can be proved safe, or proved a mine, from what is showing. This is a forced guess: the numbers have said all they can. The lesson page explains why some boards end in one.'); render(); return; }
+    if (h.kind === 'unknown') { setStatus('<b>Hint:</b> the checker ran out of thinking time on this board before it found a proof. Try the single-number patterns first: a number whose flags are complete, or a number with exactly that many covered neighbours.'); render(); return; }
+    hintsUsed++;
+    hintIdx = h.idx; hintMine = h.kind === 'mine'; hintSrc = h.from;
+    const c = h.from >= 0 ? state.count[h.from] : 0;
+    let msg;
+    if (h.rule === 'satisfied') msg = `The ${c} at ${where(h.from)} already touches ${c} flag${c === 1 ? '' : 's'}, so its census is complete: every other covered square around it is safe. The square at ${where(h.idx)} is one of them${state.flagsUsed ? ' (as long as your flags are right)' : ''}.`;
+    else if (h.rule === 'full') msg = `The ${c} at ${where(h.from)} has exactly ${c} covered or flagged neighbour${c === 1 ? '' : 's'} left, so every one of them must be a mine. Flag the square at ${where(h.idx)}.`;
+    else if (h.kind === 'safe') msg = `No single number settles it, but read together the numbers leave the square at ${where(h.idx)} no way to be a mine: in every arrangement that fits the board, it is safe.`;
+    else msg = `No single number settles it, but read together the numbers leave the square at ${where(h.idx)} no way to be safe: in every arrangement that fits the board, it is a mine. Flag it.`;
+    setStatus('<b>Hint ' + hintsUsed + ':</b> ' + msg);
+    render();
+    const cell = boardEl.children[h.idx];
+    if (cell) { cell.focus({ preventScroll: true }); cell.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
+  }
+
   function doReveal(i) {
+    clearHint();
     if (state.over) return;
     if (state.revealed[i]) { afterAction(C.chord(state, i, rng)); return; }
     afterAction(C.revealCell(state, i, rng));
   }
   function doFlag(i) {
+    clearHint();
     if (state.over) return;
     if (C.toggleFlag(state, i)) render();
   }
@@ -541,6 +648,7 @@ const MinesCore = (() => {
     if (flagMode) doFlag(i); else doReveal(i);
   });
 
+  el('btnHint').addEventListener('click', doHint);
   el('btnFlagMode').addEventListener('click', () => {
     flagMode = !flagMode;
     el('btnFlagMode').setAttribute('aria-pressed', String(flagMode));
@@ -552,6 +660,7 @@ const MinesCore = (() => {
     state = C.newGame(diffKey);
     rng = C.makeRng((Math.random() * 1e9) >>> 0);
     startedAt = null; elapsed = 0; steppedIdx = -1;
+    clearHint(); hintsUsed = 0;
     el('hTime').textContent = '0';
     verdict('');
     setStatus('The field is planted <em>after</em> your first click, around it — so the first click is never a mine. That is the modern classic rule, and it is stated here rather than hidden.');
